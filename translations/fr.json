@@ -466,5 +466,17 @@
   },
   "The action stopped with an error.": {
     "The action stopped with an error.": "L'action s'est arrêtée sur une erreur."
+  },
+  "Drag all": {
+    "Drag all": "Tout glisser"
+  },
+  "Merge PDFs": {
+    "Merge PDFs": "Fusionner les PDF"
+  },
+  "Join texts": {
+    "Join texts": "Joindre les textes"
+  },
+  "%1 of %2": {
+    "%1 of %2": "%1 sur %2"
   }
 }
