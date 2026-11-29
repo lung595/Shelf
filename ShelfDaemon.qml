@@ -118,7 +118,7 @@ Item {
             "sub": "Commande · il y a 2 min"
         }, {
             "kind": "link",
-            "title": "github.com/AvengeMedia/DankMaterialShell",
+            "title": "github.com/duxlabs-dev/dux-shell",
             "sub": "Lien · 2 traqueurs"
         }, {
             "kind": "color",
