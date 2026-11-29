@@ -1,5 +1,5 @@
 {
-    "$schema": "https://github.com/AvengeMedia/DankMaterialShell/raw/refs/heads/master/PLUGINS/plugin-schema.json",
+    "$schema": "https://github.com/duxlabs-dev/dux-shell/raw/refs/heads/master/quickshell/PLUGINS/plugin-schema.json",
     "id": "shelf",
     "name": "Shelf",
     "description": "A shelf for dropped files and a better clipboard, inside the Island. Work in progress: the rows are still made up.",

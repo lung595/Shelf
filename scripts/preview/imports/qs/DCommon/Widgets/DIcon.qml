@@ -1,7 +1,7 @@
 import QtQuick
 
 // Stands in for DMS's DIcon offscreen: a Material Symbols ligature, filled or not.
-// Adapted from orbitBluetooth/scripts/preview/imports/qs/Widgets/DankIcon.qml (same author).
+// Adapted from orbitBluetooth/scripts/preview/imports/qs/Widgets/DankIcon.qml (the shell's icon widget, older name) (same author).
 Text {
     property string name: ""
     property real size: 20
