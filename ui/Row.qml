@@ -57,8 +57,12 @@ Item {
         onPressed: line.grabToImage(result => line.shot = result)
         onClicked: line.face.daemon.paste(line.face.items, line.at)
         drag.onActiveChanged: {
-            if (!press.drag.active)
+            // The ghost went where the pointer did: back to the row, so the next drag starts from it
+            if (!press.drag.active) {
+                ghost.x = 0;
+                ghost.y = 0;
                 return;
+            }
             // shortcut: a made-up row has no file, so it leaves as its name; real rows carry their file
             line.face.daemon.grab(line.face.items, line.at, model.url !== "" ? {
                 "text/uri-list": model.url
