@@ -1,0 +1,203 @@
+import QtQuick
+import Quickshell
+import qs.Services
+import "core/Actions.js" as Actions
+import "core/Cloud.js" as CloudRules
+
+// Lot 5 wired in the daemon, with a fake DMSService, file system and rclone: nothing listed at
+// load; the first send lists the accounts, then goes to the first choice (the shared one with
+// Share by default); its progress is on the row, its link reaches the clipboard through DMS and
+// never a toast; cancel, retry, a name already taken, dismiss; no account: the row and a toast
+// say why, the fixes are offered and routed (the terminal and pkexec are only written down);
+// a row removed mid-send cancels it. Every rclone output is written by hand, the URL made up.
+// Run with tests/qml/run.sh.
+Item {
+    id: h
+
+    readonly property string url: "https://drive.example/file/d/made-up/view"
+    property string photo: ""
+
+    function sent(method) {
+        return dms.log.filter(s => s.startsWith(method + " "));
+    }
+    function row() {
+        return daemon.store.items.get(daemon.store.indexOf(h.photo));
+    }
+    function cloudAction() {
+        return Actions.actions("image", false, daemon.clouds).find(a => a.icon === "cloud_upload");
+    }
+    function send(choice, fromTile) {
+        daemon.run(daemon.store.items, daemon.store.indexOf(h.photo), cloudAction(), choice, fromTile);
+    }
+    function rclone() {
+        return fake.calls.filter(c => c.argv[0] === "rclone");
+    }
+    function stats(bytes, total) {
+        return JSON.stringify({
+            "level": "notice",
+            "msg": "Transferred",
+            "stats": {
+                "bytes": bytes,
+                "totalBytes": total,
+                "speed": 1024,
+                "eta": 1
+            },
+            "time": "2026-11-29T20:00:00Z"
+        });
+    }
+
+    // Answers on the next turn, as the socket does
+    QtObject {
+        id: dms
+
+        signal clipboardStateUpdate(var data)
+        property var log: []
+
+        function sendRequest(method, params, callback) {
+            log.push(method + " " + JSON.stringify(params));
+            Qt.callLater(() => callback(method === "clipboard.getState" ? {
+                    "result": {
+                        "revision": 1
+                    }
+                } : method === "clipboard.search" ? {
+                    "result": {
+                        "entries": [],
+                        "total": 0,
+                        "hasMore": false
+                    }
+                } : {
+                    "result": "ok"
+                }));
+        }
+    }
+    // Made-up file system: every path is a 2 KiB file, every write works
+    readonly property var disk: (argv, input, done) => done(argv[0] === "realpath" ? 1 : 0, argv[0] === "stat" ? "2048 regular file\n" : "")
+    // Records every process asked for; a step plays one call's output and its exit
+    QtObject {
+        id: fake
+
+        property var calls: []
+
+        function spawn(argv, on) {
+            const call = {
+                argv,
+                on,
+                "killed": false
+            };
+            calls.push(call);
+            return {
+                "kill": () => call.killed = true
+            };
+        }
+        function last() {
+            return calls[calls.length - 1];
+        }
+        function play(call, lines, code, stream) {
+            const read = call.on[stream || "stdout"];
+            for (let i = 0; read && i < lines.length; i++)
+                read(lines[i]);
+            if (code !== undefined)
+                call.on.exit(code);
+        }
+    }
+
+    ShelfDaemon {
+        id: daemon
+
+        mock: false
+        dms: dms
+    }
+    Tally {
+        id: tally
+    }
+
+    readonly property var steps: [() => {
+            tally.check("nothing is listed at load", [daemon.cloud.loading, daemon.cloud.loaded, daemon.cloud.error, daemon.clouds], [false, false, "", {
+                    "choices": [],
+                    "note": ""
+                }]);
+            daemon.store.runner = Qt.binding(() => h.disk);
+            daemon.tools.runner = fake;
+            daemon.settings = Object.assign({}, daemon.settings, {
+                "cloudShare": true
+            });
+            h.photo = daemon.accept({
+                "urls": ["file:///data/photo.webp"]
+            })[0];
+        }, () => {
+            tally.check("a file on the shelf runs no rclone", h.rclone().length, 0);
+            h.send("", true);
+            tally.check("the first send lists the accounts and waits for them", [fake.last().argv, h.row().op, daemon.clouds.note, daemon.cloudNext.length], [["rclone", "listremotes"], "Looking for your accounts…", "Looking for your accounts…", 1]);
+            fake.play(fake.last(), ["gdrive:"], 0);
+            fake.play(fake.last(), ['{ "Features": { "PublicLink": true } }'], 0);
+            const up = fake.last().argv;
+            tally.check("then sends to the first choice, shared by default, never over a file", [up.slice(0, 4), up.includes("--ignore-existing"), daemon.clouds.choices], [["rclone", "copyto", "/data/photo.webp", "gdrive:Shelf/photo.webp"], true, ["Send to gdrive and share", "Send to gdrive"]]);
+            fake.play(fake.last(), [h.stats(512, 1024)], undefined, "stderr");
+        }, () => {
+            tally.check("its progress is on the row and on the tile", [h.row().op, h.row().progress, daemon.actedProgress, daemon.acted.label], ["Send to gdrive and share", 0.5, 0.5, "Send to gdrive and share"]);
+            fake.play(fake.last(), [], 0);
+            tally.check("then its link is asked for", fake.last().argv, ["rclone", "link", "gdrive:Shelf/photo.webp"]);
+            fake.play(fake.last(), [h.url], 0);
+            tally.check("it worked: the row says so, the send is forgotten", [h.row().op, h.row().done, h.row().ok, daemon.actedDone, daemon.cloud.items.count, daemon.cloudOf], ["", "Sent to gdrive, link copied", true, "Sent to gdrive, link copied", 0, {}]);
+        }, () => {
+            tally.check("the link goes to the clipboard through DMS", h.sent("clipboard.copy"), ['clipboard.copy {"text":"' + h.url + '"}']);
+            tally.check("a toast says so, without the link", [ToastService.said.includes("Link copied  "), ToastService.said.some(s => s.includes(h.url))], [true, false]);
+            // A send to the account named, cancelled, tried again, refused, dismissed
+            h.send("Send to gdrive", false);
+            tally.check("a named choice sends at once", [fake.last().argv[1], h.row().op], ["copyto", "Send to gdrive"]);
+            daemon.cloudCancel(h.photo);
+            tally.check("cancel stops rclone", fake.last().killed, true);
+            fake.play(fake.last(), [], 143);
+            tally.check("cancelled, it stays to be tried again", [h.row().done, h.row().ok, daemon.cloudOf[h.photo].id !== ""], ["Cancelled.", false, true]);
+            daemon.cloudRetry(h.photo);
+            tally.check("retry sends again", [fake.last().argv[1], h.row().op], ["copyto", "Send to gdrive"]);
+            fake.play(fake.last(), [], 9);
+            tally.check("a name already taken is not replaced", h.row().done, CloudRules.errors.exists);
+            daemon.cloudForget(h.photo);
+            tally.check("dismiss lets it go", [daemon.cloudOf, daemon.cloud.items.count, h.row().done], [{}, 0, ""]);
+            // Set up: a terminal runs rclone config (written down, never started); the accounts are listed again
+            const before = h.rclone().length;
+            h.send("Set up in a terminal", false);
+            tally.check("set up opens rclone config in a terminal, not through the runner", [Quickshell.detached, h.rclone().length, daemon.cloud.loaded], [[["xterm", "-e", "rclone", "config"]], before, false]);
+            const toasts = ToastService.shown;
+            h.send("", false);
+            fake.play(fake.last(), [], 127);
+            tally.check("no rclone: the row and a toast say why", [h.row().op, h.row().done, h.row().ok, ToastService.shown - toasts], ["", CloudRules.errors.rclone, false, 1]);
+            tally.check("the tile shows why and the fixes", [daemon.clouds.note, daemon.clouds.choices, daemon.cloudFixes, daemon.cloudOf[h.photo]], [CloudRules.errors.rclone, ["Install rclone", "Set up in a terminal"], ["Install rclone", "Set up in a terminal"], {
+                    "id": ""
+                }]);
+            h.send("Install rclone", false);
+            tally.check("install asks pkexec for rclone only (written down)", fake.last().argv, ["pkexec", "dnf", "install", "-y", "rclone"]);
+            const refused = ToastService.shown;
+            fake.play(fake.last(), [], 126);
+            tally.check("a refused install says so", [ToastService.shown - refused, ToastService.said[ToastService.said.length - 1]], [1, "The authorisation was refused. "]);
+            // Listed again, an account without links; the row leaves mid-send
+            h.send("", false);
+            fake.play(fake.last(), ["proton:"], 0);
+            fake.play(fake.last(), [], 1);
+            tally.check("an account that cannot link offers send only", [daemon.clouds.choices, fake.last().argv.slice(0, 4), daemon.cloud.items.count], [["Send to proton"], ["rclone", "copyto", "/data/photo.webp", "proton:Shelf/photo.webp"], 1]);
+            const upload = fake.last();
+            daemon.remove(daemon.store.items, daemon.store.indexOf(h.photo));
+            fake.play(upload, [], 143);
+            tally.check("a row removed mid-send cancels and forgets it", [upload.killed, daemon.cloud.items.count, daemon.cloudOf, daemon.store.items.count], [true, 0, {}, 0]);
+        }]
+
+    Timer {
+        property int step: 0
+
+        interval: 150
+        running: true
+        repeat: true
+        onTriggered: {
+            if (step >= h.steps.length) {
+                stop();
+                return tally.finish();
+            }
+            try {
+                h.steps[step++]();
+            } catch (e) {
+                tally.check("no exception", String(e), "");
+            }
+        }
+    }
+}

@@ -167,9 +167,10 @@ function remotes(stdout) {
     return stdout.split("\n").map(l => l.trim()).filter(l => l.endsWith(":")).map(l => l.slice(0, -1));
 }
 
-// A "/" in the name would make sub-folders under Shelf/
+// A "/" in the name would make sub-folders under Shelf/. A file of that name already there is
+// never replaced: rclone skips it and, with nothing sent, exits with 9
 function upload(src, remote, name) {
-    return ["rclone", "copyto", safe(src), remote + ":Shelf/" + name.replace(/\//g, "_"), "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"];
+    return ["rclone", "copyto", safe(src), remote + ":Shelf/" + name.replace(/\//g, "_"), "--ignore-existing", "--error-on-no-transfer", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"];
 }
 
 function link(remote, name) {

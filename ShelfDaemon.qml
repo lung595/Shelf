@@ -6,6 +6,7 @@ import qs.Services
 import qs.Modals.FileBrowser
 import "core/Actions.js" as Actions
 import "core/Catalogue.js" as Catalogue
+import "core/Cloud.js" as CloudRules
 import "core/Detect.js" as Detect
 import "core/Drag.js" as Outgoing
 import "core/Feed.js" as Feed
@@ -87,6 +88,7 @@ Item {
     readonly property alias secrets: secrets
     readonly property alias jobs: jobs
     readonly property alias tools: tools
+    readonly property alias cloud: cloud
     readonly property alias files: files
     // What the face shows: with mock on, only made-up rows, so a grab never pictures real data
     readonly property var shelfItems: mock ? mockShelf : store.items
@@ -95,6 +97,18 @@ Item {
     property var jobOf: ({})
     // A drop on a tile, { id, action, choice }: the action starts once that row is on the shelf
     property var waiting: null
+    // Shelf row id -> { id }: the cloud send on it (cloud.items), kept while it runs or failed;
+    // id "" when no account could be offered, so the pane shows the fix. Replaced whole, like jobOf.
+    property var cloudOf: ({})
+    // Sends waiting for the accounts to be listed, [{ id, fromTile }]
+    property var cloudNext: []
+    // What mends cloud.error: rclone installed when it is missing, then an account set up
+    readonly property var cloudFixes: cloud.error === "" ? [] : (cloud.error === I18n.trFor("shelf", CloudRules.errors.rclone) ? ["Install rclone", "Set up in a terminal"] : ["Set up in a terminal"]).map(s => I18n.trFor("shelf", s))
+    // The Cloud tile as the face shows it (Actions.tiles): the accounts, else the fix and a note why
+    readonly property var clouds: ({
+            "choices": cloudFixes.length > 0 && !cloud.loading ? cloudFixes : cloud.choices.map(c => c.label),
+            "note": cloud.loading ? I18n.trFor("shelf", "Looking for your accounts…") : cloud.error
+        })
     // Picture rows whose colour is being read, so each is read once
     property var tinting: []
 
@@ -144,6 +158,12 @@ Item {
 
     Tools {
         id: tools
+
+        // An install that failed says why (Install rclone, on the Cloud tile)
+        onInstalled: (pkg, ok) => {
+            if (!ok)
+                ToastService.showError(installError);
+        }
     }
 
     Jobs {
@@ -151,6 +171,24 @@ Item {
 
         tools: tools
         onFinished: (id, ok, out, error) => root.finish(id, ok, out, error)
+    }
+
+    // The accounts are listed on the first aim at the Cloud tile or the first send, never at load
+    Cloud {
+        id: cloud
+
+        tools: tools
+        shareFirst: root.settings.cloudShare
+        // The link goes to the clipboard through DMS; the toast never shows it
+        onLinked: (id, url) => feed.put(url, () => ToastService.showInfo(I18n.trFor("shelf", "Link copied")))
+        onFinished: (id, ok, error) => root.sent(id, ok, error)
+        onLoadingChanged: {
+            if (loading)
+                return;
+            const waiting = root.cloudNext;
+            root.cloudNext = [];
+            waiting.forEach(w => root.cloudTo(w.id, choices[0], w.fromTile));
+        }
     }
 
     // The Shelf tab's file keys: open, copy as a file, rename, and the folder and archive listings
@@ -234,6 +272,12 @@ Item {
         }];
         shelf.forEach(f => mockShelf.append(item(f)));
         clip.forEach(f => mockClips.append(item(f)));
+        // Made-up accounts, listed already: the Cloud tile never runs rclone in a preview
+        cloud.remotes = ["Proton Drive", "Google Drive", "Dropbox"];
+        cloud.links = {
+            "Google Drive": true
+        };
+        cloud.loaded = true;
         working = true; // the made-up secrets count down
     }
 
@@ -241,6 +285,9 @@ Item {
         acted = null; // it may be a row that leaves
         mockShelf.clear();
         mockClips.clear();
+        cloud.remotes = [];
+        cloud.links = {};
+        cloud.loaded = false;
     }
 
     // Index of the row with that id, -1 once it left
@@ -319,6 +366,8 @@ Item {
             return; // held, not clicked: the face reveals while the button is down
         if (action.icon === "lock_open" && held(model, row))
             return secrets.notSensitive(heldId(row.id));
+        if (model === store.items && action.icon === "cloud_upload")
+            return toCloud(index, choice, fromTile);
         if (model === store.items)
             return work(index, action, choice, fromTile);
         if (action.icon === "lock_open") {
@@ -396,6 +445,121 @@ Item {
         });
         if (j.done)
             finish(job, j.ok, j.out, j.error);
+    }
+
+    // A shelf file to the cloud: choice is a label of clouds.choices, "" for the first account.
+    // A fix's label does that fix; with the accounts not listed yet, the send waits for them.
+    function toCloud(index, choice, fromTile) {
+        if (choice === I18n.trFor("shelf", "Install rclone"))
+            return tools.install(Catalogue.pkgs.rclone);
+        if (choice === I18n.trFor("shelf", "Set up in a terminal"))
+            return Quickshell.execDetached(cloud.setup(SessionData.resolveTerminal()));
+        const id = store.items.get(index).id;
+        if (store.items.get(index).op !== "")
+            return; // one thing at a time on a row
+        if (choice === "" && !cloud.loaded && !cloud.loading)
+            cloud.load();
+        if (choice !== "" || !cloud.loading)
+            return cloudTo(id, cloud.choices.find(c => choice === "" || c.label === choice), fromTile);
+        cloudNext = cloudNext.concat([{
+                id,
+                fromTile
+            }]);
+        cloudOf = Object.assign({}, cloudOf, {
+            [id]: {
+                "id": ""
+            }
+        });
+        cloudGo(id, I18n.trFor("shelf", "Looking for your accounts…"));
+        if (fromTile)
+            show(store.items, id, "cloud_upload", I18n.trFor("shelf", "Looking for your accounts…"));
+    }
+
+    // No choice: the row and a toast say why (cloud.error), and the pane offers its fix
+    function cloudTo(id, choice, fromTile) {
+        const at = store.indexOf(id);
+        if (at < 0)
+            return;
+        const row = store.items.get(at);
+        if (fromTile)
+            show(store.items, id, "cloud_upload", choice?.label ?? I18n.trFor("shelf", "Cloud"));
+        if (!choice) {
+            const why = cloud.error || I18n.trFor("shelf", "Not available yet");
+            cloudOf = Object.assign({}, cloudOf, {
+                [id]: {
+                    "id": ""
+                }
+            });
+            ToastService.showError(why);
+            return cloudSaid(id, why, false);
+        }
+        cloudOf = Object.assign({}, cloudOf, {
+            [id]: {
+                "id": cloud.send(row.path, choice, row.title)
+            }
+        });
+        cloudGo(id, choice.label);
+    }
+
+    // The row shows the send running; the tick follows its progress
+    function cloudGo(id, label) {
+        store.items.set(store.indexOf(id), {
+            "op": label,
+            "progress": 0,
+            "done": ""
+        });
+        working = true;
+    }
+
+    // A send ended: its row says how. One that worked, or whose row left, is forgotten; one that
+    // failed stays, to be tried again or dismissed from the pane.
+    function sent(sendId, ok, error) {
+        const id = Object.keys(cloudOf).find(k => cloudOf[k].id === sendId);
+        const c = cloud.items.get(cloud.indexOf(sendId));
+        if (id === undefined || !c)
+            return;
+        const said = !ok ? error : (c.share ? I18n.trFor("shelf", "Sent to %1, link copied") : I18n.trFor("shelf", "Sent to %1")).arg(c.remote);
+        if (ok || store.indexOf(id) < 0)
+            cloudForget(id);
+        cloudSaid(id, said, ok);
+    }
+
+    function cloudSaid(id, said, ok) {
+        const at = store.indexOf(id);
+        if (at >= 0)
+            store.items.set(at, {
+                "op": "",
+                "progress": 0,
+                "done": said,
+                ok
+            });
+        if (acted && acted.model === store.items && acted.id === id) {
+            actedProgress = 1;
+            actedDone = said;
+            actedOk = ok;
+            settle.restart();
+        }
+    }
+
+    function cloudCancel(id) {
+        return cloud.cancel(cloudOf[id]?.id ?? "");
+    }
+
+    function cloudRetry(id) {
+        const c = cloud.items.get(cloud.indexOf(cloudOf[id]?.id ?? ""));
+        if (c && cloud.retry(c.id))
+            cloudGo(id, I18n.trFor("shelf", CloudRules.labels[c.share ? "share" : "send"]).arg(c.remote));
+    }
+
+    // The send is let go (a running one is not: cancel it first); the row's word goes with it
+    function cloudForget(id) {
+        cloud.forget(cloudOf[id]?.id ?? "");
+        const rest = Object.assign({}, cloudOf);
+        delete rest[id];
+        cloudOf = rest;
+        const at = store.indexOf(id);
+        if (at >= 0 && store.items.get(at).op === "")
+            store.items.setProperty(at, "done", "");
     }
 
     // A job ended: its result file goes on the shelf, a printed result to the clipboard
@@ -646,6 +810,9 @@ Item {
         else if (model === store.items) {
             if (jobOf[row.id])
                 jobs.cancel(jobOf[row.id].job);
+            // A running send ends cancelled and is forgotten then (sent())
+            if (cloudOf[row.id] && !cloudCancel(row.id))
+                cloudForget(row.id);
             store.remove(row.id);
         } else
             model.remove(index);
@@ -1105,12 +1272,15 @@ Item {
                         left = true;
                     if (row.op !== "") {
                         const at = model === store.items && root.jobOf[row.id] ? root.jobs.indexOf(root.jobOf[row.id].job) : -1;
+                        // A cloud send, or one waiting for the accounts, ends through cloudTo() or sent()
+                        const sending = model === store.items && root.cloudOf[row.id] !== undefined;
+                        const up = sending ? root.cloud.indexOf(root.cloudOf[row.id].id) : -1;
                         // -1: the tool tells no progress
-                        const progress = at >= 0 ? Math.max(0, root.jobs.items.get(at).progress) : row.progress + interval / 3000;
+                        const progress = at >= 0 ? Math.max(0, root.jobs.items.get(at).progress) : sending ? (up >= 0 ? root.cloud.items.get(up).progress : 0) : row.progress + interval / 3000;
                         const mine = root.acted && root.acted.model === model && root.acted.id === row.id;
                         if (mine)
                             root.actedProgress = Math.min(1, progress);
-                        if (at >= 0 || progress < 1) {
+                        if (at >= 0 || sending || progress < 1) {
                             model.setProperty(i, "progress", progress);
                         } else {
                             if (mine) {

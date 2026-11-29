@@ -21,8 +21,10 @@ QtObject {
     property bool loaded: false
     // Why no remote can be offered (one sentence), "" when some can
     property string error: ""
+    // "Send and share" before "send" for each remote: the Share by default setting
+    property bool shareFirst: false
     // The Cloud tile's choices: { id, remote, share, label }, the label translated
-    readonly property var choices: Cloud.choices(remotes, links).map(c => Object.assign(c, { "label": I18n.trFor("shelf", c.label).arg(c.remote) }))
+    readonly property var choices: Cloud.choices(remotes, links, shareFirst).map(c => Object.assign(c, { "label": I18n.trFor("shelf", c.label).arg(c.remote) }))
     // Rows: id, remote, name (the file's name under Shelf/), share, progress (0..1), done, ok,
     // sent (the file is up, only its link may be missing), error (one sentence). Never the link.
     readonly property ListModel items: ListModel {}

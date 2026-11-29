@@ -13,11 +13,13 @@ Item {
 
     required property var face
 
-    // A real clipboard row being dragged gets only its real actions
-    readonly property var base: Actions.tiles(tiles.face.daemon.dragKind, tiles.face.daemon.grabbed?.model === tiles.face.daemon.feed.rows)
+    // A real clipboard row being dragged gets only its real actions; Cloud gets the daemon's accounts
+    readonly property var base: Actions.tiles(tiles.face.daemon.dragKind, tiles.face.daemon.grabbed?.model === tiles.face.daemon.feed.rows, tiles.face.daemon.clouds)
     // The tile whose choices are open, or -1
     property int spread: -1
     readonly property var choices: base[spread]?.choices ?? []
+    // Why the aimed tile offers no account yet: they are being listed, or what is missing
+    readonly property string note: base[hot >= 0 ? hot : spread]?.note ?? ""
     readonly property point at: mapFromItem(tiles.face, tiles.face.dragPos.x, tiles.face.dragPos.y)
     // The tile, then the choice, under the dragged pointer; -1 for none
     property int hot: -1
@@ -35,6 +37,9 @@ Item {
             hold.stop();
             if (tile >= 0)
                 hold.start();
+            // The accounts are listed the first time the Cloud tile is aimed at, not before
+            if (base[tile]?.icon === "cloud_upload")
+                tiles.face.daemon.cloud.load();
         }
         // Another tile, or neither row: the open choices close
         if (tile >= 0 ? tile !== spread : choice < 0)
@@ -47,11 +52,16 @@ Item {
         return offering ? Actions.cell(at.x, at.y, width, band.y, band.height, count) : -1;
     }
 
-    height: running ? live.height : offering ? strip.height + more.height : 0
+    height: running ? live.height : offering ? strip.height + said.height + more.height : 0
     visible: height > 0
     clip: true
 
-    onBaseChanged: spread = -1
+    // The accounts may arrive while a tile is aimed at: its choices open once they are there
+    onBaseChanged: {
+        spread = -1;
+        if (hot >= 0)
+            hold.restart();
+    }
     onAtChanged: aim()
 
     Behavior on height {
@@ -153,7 +163,10 @@ Item {
 
                             StyledText {
                                 anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(implicitWidth, tile.width - Theme.iconSize - Theme.fontSizeMedium - Theme.spacingS * 4)
                                 text: tile.modelData.choices[0] ?? ""
+                                wrapMode: Text.NoWrap
+                                elide: Text.ElideRight
                                 font.pixelSize: Theme.fontSizeSmall
                                 color: tile.ink
                                 opacity: 0.8
@@ -173,11 +186,26 @@ Item {
         }
     }
 
+    StyledText {
+        id: said
+
+        anchors.top: strip.bottom
+        width: parent.width
+        height: text !== "" ? implicitHeight : 0
+        visible: tiles.offering && text !== ""
+        topPadding: Theme.spacingXS
+        text: tiles.note
+        wrapMode: Text.WordWrap
+        horizontalAlignment: Text.AlignHCenter
+        font.pixelSize: Theme.fontSizeSmall
+        color: tiles.face.daemon.cloud.loading ? Theme.surfaceVariantText : Theme.error
+    }
+
     // The open tile's choices, added under the tiles: one more row to aim at
     Row {
         id: more
 
-        anchors.top: strip.bottom
+        anchors.top: said.bottom
         width: parent.width
         height: tiles.choices.length > 0 ? Theme.buttonHeightS + Theme.spacingXS : 0
         topPadding: Theme.spacingXS
@@ -222,7 +250,10 @@ Item {
 
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, choice.width - Theme.spacingM * 2 - (choice.index === 0 ? Theme.fontSizeLarge + Theme.spacingXS : 0))
                         text: choice.modelData
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: choice.lit ? Font.Medium : Font.Normal
                         color: choice.ink

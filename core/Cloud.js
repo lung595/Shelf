@@ -12,6 +12,7 @@ const errors = {
     "rclone": "rclone is not installed: install it to send files to the cloud.",
     "remote": "rclone has no cloud account yet: set one up in a terminal.",
     "upload": "The upload failed.",
+    "exists": "A file of that name is already in Shelf/ on this account: nothing was replaced.",
     "link": "The file was sent, but no link could be made."
 };
 
@@ -47,8 +48,7 @@ function fileName(name) {
     return /^\.*$/.test(base) ? "file" : base;
 }
 
-// shortcut: copyto replaces a file of the same name already in Shelf/ (the user still has the
-// original), add --ignore-existing or a date in the name if same-named sends turn out common
+// Never over a file of the same name already in Shelf/ (see failure())
 function upload(src, remote, name) {
     return Catalogue.upload(src, remote, fileName(name));
 }
@@ -63,22 +63,25 @@ function linkOf(stdout) {
     return /^https?:\/\/\S+$/.test(url) ? url : "";
 }
 
-// Each remote once as "send" and, when it can make a link (links[remote]), once as "send and share"
-function choices(names, links) {
+// Each remote once as "send" and, when it can make a link (links[remote]), once as "send and share",
+// that one first with shareFirst (the "Share by default" setting: a quick drop takes the first)
+function choices(names, links, shareFirst) {
     const list = [];
     for (let i = 0; i < names.length; i++) {
         const r = names[i];
-        list.push({ "id": r + ":send", "remote": r, "share": false, "label": labels.send });
+        const pair = [{ "id": r + ":send", "remote": r, "share": false, "label": labels.send }];
         if (links[r] === true)
-            list.push({ "id": r + ":share", "remote": r, "share": true, "label": labels.share });
+            pair[shareFirst ? "unshift" : "push"]({ "id": r + ":share", "remote": r, "share": true, "label": labels.share });
+        list.push(...pair);
     }
     return list;
 }
 
 // The sentence for a step ("remote", "upload" or "link") that ended with code; 127 and -1 mean
-// rclone could not be started. A listing that fails reads as "no account": rclone config mends both.
+// rclone could not be started, 9 an upload that sent nothing: the name is taken in Shelf/.
+// A listing that fails reads as "no account": rclone config mends both.
 function failure(step, code) {
-    return errors[code === 127 || code === -1 ? "rclone" : step];
+    return errors[code === 127 || code === -1 ? "rclone" : step === "upload" && code === 9 ? "exists" : step];
 }
 
 // "Set up in a terminal": rclone's own interactive setup, "-e" as DMS's launcher passes it, xterm as its fallback

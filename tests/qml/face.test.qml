@@ -5,7 +5,7 @@ import "ui"
 // The face loads with the daemon's made-up rows and no QML warning, takes its
 // place on the daemon, switches tabs, and answers a faked drag: no target at
 // rest, the tile under the pointer, the first choice of a tile on a quick drop,
-// nothing once the drag ends. Run with tests/qml/run.sh.
+// the made-up accounts on Cloud, nothing once the drag ends. Run with tests/qml/run.sh.
 Item {
     id: h
     width: 650
@@ -45,6 +45,8 @@ Item {
             tally.check("the tile under the pointer is the target", face.target()?.action.icon, "document_scanner");
             overTile(0, 4);
             tally.check("a quick drop on a tile applies its first choice", face.target()?.choice, "WebP");
+            overTile(3, 4);
+            tally.check("the Cloud tile offers the made-up accounts, never listed", [face.target()?.choice, daemon.cloud.loading], ["Send to Proton Drive", false]);
             daemon.dragging = false;
             tally.check("the drag ended: no target", face.target(), null);
         }]
