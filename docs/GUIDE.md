@@ -172,7 +172,7 @@ Shelf uses DMS internals that are not a plugin interface. It checks every one of
 Shelf then opens its own window instead of the Island. It does so when:
 
 - no Island passed the check,
-- DMS does not send the request to an Island (the Island is turned off, for example),
+- DMS does not send the request to an Island (no Island on the focused screen shows the clipboard, for example),
 - or the *Advanced* setting asks for the window even where an Island could host Shelf.
 
 The window holds the same panel, with the same keys and the same drop tiles. It opens centred just under the top bar (at the top edge when the bar is elsewhere), at the size of DMS's *clipboard size* setting: 500 × 480, 650 × 550, 720 × 720 or 860 × 860. A click outside it or <kbd>Esc</kbd> closes it. Shelf builds the panel only while the window is open, so a closed window runs nothing.
