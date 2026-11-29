@@ -1,0 +1,78 @@
+// core/Stack.js: ticks by id across reorders and removals, what a stack of kinds can do
+// together, the ZIP and PDF merge command lines, the join and the drag data. Made-up paths only.
+// Run from the plugin root: gjs tests/stack.test.js (or every file: sh tests/run.sh)
+imports.searchPath.unshift(imports.system.programPath ? imports.system.programPath.replace(/\/[^\/]*$/, "") : "tests");
+const { load, eq, done } = imports.lib;
+
+const Stack = load("Stack.js");
+const file = (id, kind, path, more) => Object.assign({ id, kind, "name": path.slice(path.lastIndexOf("/") + 1), path, "missing": false }, more || {});
+const clip = (id, kind, title) => ({ id, kind, title, "plain": title });
+const ids = rows => Stack.actions(rows).map(a => a.id);
+
+// --- ticks
+let t = [];
+t = Stack.toggle(t, "b");
+t = Stack.toggle(t, "a");
+t = Stack.toggle(t, "c");
+eq("toggle: ticks keep their order", t, ["b", "a", "c"]);
+eq("toggle: a second tick unticks", Stack.toggle(t, "a"), ["b", "c"]);
+eq("toggle: does not change the list it was given", t, ["b", "a", "c"]);
+const rows = [file("a", "pdf", "/x/a.pdf"), file("b", "pdf", "/x/b.pdf"), file("c", "pdf", "/x/c.pdf")];
+eq("picked: tick order, not list order", Stack.picked(t, rows).map(r => r.id), ["b", "a", "c"]);
+eq("reorder: the same ticks", Stack.picked(t, rows.slice().reverse()).map(r => r.id), ["b", "a", "c"]);
+eq("prune: an id that left is dropped", Stack.prune(t, rows.filter(r => r.id !== "a")), ["b", "c"]);
+eq("prune: nothing left", Stack.prune(t, []), []);
+eq("ids: numbers (clipboard) and strings (shelf) are not mixed up", Stack.prune([1, "1"], [{ "id": 1 }]), [1]);
+
+// --- what a stack can do
+eq("nothing ticked: nothing", ids([]), []);
+eq("one file: drag and ZIP", ids([rows[0]]), ["drag", "zip"]);
+eq("PDFs: drag, ZIP and merge", ids(rows), ["drag", "zip", "merge"]);
+eq("one PDF: no merge", Stack.allowed("merge", [rows[0]]), false);
+eq("files and a folder: drag and ZIP", ids([file("p", "image", "/x/p.png"), file("f", "folder", "/x/dir"), rows[0]]), ["drag", "zip"]);
+eq("a PDF and a picture: no merge", Stack.allowed("merge", [rows[0], file("p", "image", "/x/p.png")]), false);
+eq("a missing file: drag only", ids([rows[0], file("m", "pdf", "/x/m.pdf", { "missing": true })]), ["drag"]);
+eq("two files with the same name: no ZIP (7z refuses them)", ids([file("a", "doc", "/x/notes.txt"), file("b", "doc", "/y/notes.txt")]), ["drag"]);
+eq("a PDF named like a file in another folder", ids([file("a", "pdf", "/x/a.pdf"), file("b", "pdf", "/y/a.pdf")]), ["drag", "merge"]);
+const texts = [clip(1, "text", "hello"), clip(2, "link", "https://example.org"), clip(3, "json", "{}")];
+eq("texts: drag and join", ids(texts), ["drag", "join"]);
+eq("one text: drag only", ids([texts[0]]), ["drag"]);
+eq("a text and a clipboard picture: drag only", ids([texts[0], clip(4, "image", "")]), ["drag"]);
+eq("a text and a file: drag only", ids([texts[0], rows[0]]), ["drag"]);
+eq("a dropped text has its file: ZIP and join", ids([file("t", "text", "/c/dms-shelf/t1.txt"), file("u", "link", "/c/dms-shelf/t2.txt")]), ["drag", "zip", "join"]);
+eq("a secret never joins", [Stack.allowed("join", [texts[0], clip(5, "secret", "x")]), Stack.allowed("join", [texts[0], clip(6, "otp", "1")]),
+                             Stack.allowed("join", [texts[0], { "id": "s0", "type": "github", "masked": "gh********3f" }])], [false, false, false]);
+eq("an unknown action", Stack.allowed("print", rows), false);
+eq("labels for the face", Stack.actions(rows).map(a => a.label), ["Drag all", "ZIP", "Merge PDFs"]);
+
+// --- ZIP
+const zip = Stack.job("zip", [file("p", "image", "/x/p.png"), file("f", "folder", "/y/My dir"), file("q", "doc", "/z/-rf.txt")]);
+eq("zip: first path is the input, the rest in tick order", [zip.input, zip.opts], ["/x/p.png", { "with": ["/y/My dir", "/z/-rf.txt"] }]);
+eq("zip: 7z argv, -- before every name", zip.choice.argv(zip.input, "/c/jobs/1", zip.opts),
+   ["7z", "a", "-bsp1", "-bso0", "-tzip", "-spd", "--", "/c/jobs/1/Shelf.zip", "/x/p.png", "/y/My dir", "/z/-rf.txt"]);
+eq("zip: several make Shelf.zip", zip.choice.out(zip.input, "/c/jobs/1", zip.opts), "/c/jobs/1/Shelf.zip");
+const one = Stack.job("zip", [file("f", "folder", "/y/photos")]);
+eq("zip: one keeps its name", one.choice.out(one.input, "/c/jobs/2", one.opts), "/c/jobs/2/photos.zip");
+eq("zip: a relative name gets ./", Stack.zip.argv("-x", "out", { "with": ["@list"] }).slice(-3), ["./out/Shelf.zip", "./-x", "./@list"]);
+eq("zip: progress read by the 7z parser, needs 7z", [zip.choice.parser, zip.choice.tool, zip.choice.pkg, zip.choice.probe], ["7z", "7z", "7zip", false]);
+eq("zip: refused when not allowed", [Stack.job("zip", []), Stack.job("zip", texts), Stack.job("drag", rows), Stack.job("join", texts)], [null, null, null, null]);
+
+// --- PDF merge
+const merged = Stack.job("merge", Stack.picked(["c", "a"], rows));
+eq("merge: tick order", [merged.input, merged.opts], ["/x/c.pdf", { "with": ["/x/a.pdf"] }]);
+eq("merge: qpdf argv", merged.choice.argv(merged.input, "/c/jobs/3", merged.opts), ["qpdf", "--empty", "--pages", "/x/c.pdf", "/x/a.pdf", "--", "/c/jobs/3/c-merged.pdf"]);
+eq("merge: a name starting with a dash gets ./", Stack.merge.argv("-a.pdf", "o", { "with": ["--b.pdf"] }), ["qpdf", "--empty", "--pages", "./-a.pdf", "./--b.pdf", "--", "./o/-a-merged.pdf"]);
+eq("merge: needs qpdf", [merged.choice.tool, merged.choice.pkg], ["qpdf", "qpdf"]);
+eq("merge: refused under two PDFs", Stack.job("merge", [rows[0]]), null);
+
+// --- join and drag
+eq("join: a newline between, tick order", Stack.join(["b", "a", "c"]), "b\na\nc");
+eq("join: one trailing line break per text goes", Stack.join(["one\n", "two\r\n", "three\n\n"]), "one\ntwo\nthree\n");
+eq("join: empty texts stay as empty lines", Stack.join(["a", "", "b"]), "a\n\nb");
+eq("drag: files as a uri-list, encoded", Stack.mime([file("a", "pdf", "/x/a #1.pdf"), file("b", "folder", "/y/b")], [], ""),
+   { "text/uri-list": "file:///x/a%20%231.pdf\r\nfile:///y/b\r\n", "x-special/gnome-copied-files": "copy\nfile:///x/a%20%231.pdf\nfile:///y/b" });
+eq("drag: texts as one text", Stack.mime(texts, ["one", "two"], ""), { "text/plain": "one\ntwo" });
+eq("drag: a missing file is left out", Object.keys(Stack.mime([file("m", "pdf", "/x/m.pdf", { "missing": true })], [], "")), []);
+eq("drag: the portal key rides along", Stack.mime([rows[0]], [], "k1")["application/vnd.portal.filetransfer"], "k1");
+
+done();

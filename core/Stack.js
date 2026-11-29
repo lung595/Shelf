@@ -1,0 +1,107 @@
+.pragma library
+.import "Catalogue.js" as Catalogue
+.import "Drag.js" as Drag
+
+// The selection stack: rows ticked by id, and what the ticked rows can do together (drag them all,
+// ZIP them, merge PDFs, join texts). Pure, so tests/stack.test.js pins every rule and command line.
+// ZIP and merge are choices in Catalogue's shape: run/Jobs.qml runs them as they are, with
+// start(job.choice, job.input, job.opts).
+//
+// A row is a shelf item (ShelfStore: id, kind, name, path, missing) or a clipboard row (ClipFeed:
+// id, kind, title, plain). Only a shelf item has a file on disk.
+
+// Marks a string the face translates later (I18n.trFor), so tests/i18n.test.js finds it
+function tr(s) {
+    return s;
+}
+
+// Tick or untick; the ticks keep the order they were made in, which is the order of a merge or a join
+function toggle(ticks, id) {
+    return ticks.includes(id) ? ticks.filter(t => t !== id) : ticks.concat([id]);
+}
+
+// Ticks are ids, not indexes, so a reorder keeps them; an id no row has any more is dropped
+function prune(ticks, rows) {
+    return ticks.filter(id => rows.some(r => r.id === id));
+}
+
+// The ticked rows in tick order
+function picked(ticks, rows) {
+    return prune(ticks, rows).map(id => rows.find(r => r.id === id));
+}
+
+function onDisk(row) {
+    return typeof row.path === "string" && row.path.startsWith("/") && row.missing !== true;
+}
+
+// A text row: not a file kind, and not a secret (a join would write it back into the history)
+function isText(row) {
+    return !Catalogue.quick[row.kind] && row.kind !== "folder" && row.kind !== "secret" && row.kind !== "otp" && row.masked === undefined;
+}
+
+function nameOf(path) {
+    return path.slice(path.lastIndexOf("/") + 1);
+}
+
+// 7z stores each file under its own name: two with the same name stop it with "Duplicate filename on disk"
+function clash(rows) {
+    const names = rows.map(r => nameOf(r.path));
+    return names.some((n, i) => names.indexOf(n) !== i);
+}
+
+const all = [
+    { "id": "drag", "icon": "drag_pan", "label": tr("Drag all") },
+    { "id": "zip", "icon": "folder_zip", "label": tr("ZIP") },
+    { "id": "merge", "icon": "merge", "label": tr("Merge PDFs") },
+    { "id": "join", "icon": "join", "label": tr("Join texts") }
+];
+
+function allowed(id, rows) {
+    const files = rows.length > 0 && rows.every(onDisk);
+    if (id === "drag")
+        return rows.length > 0;
+    if (id === "zip")
+        return files && !clash(rows);
+    if (id === "merge")
+        return rows.length >= 2 && files && rows.every(r => r.kind === "pdf");
+    if (id === "join")
+        return rows.length >= 2 && rows.every(isText);
+    return false;
+}
+
+// The actions offered for these rows (picked() output), in a fixed order
+function actions(rows) {
+    return all.filter(a => allowed(a.id, rows));
+}
+
+// Files and folders in one archive. "--" ends 7z's switches and its @listfile reading, -spd its
+// wildcards; one item keeps its own name, several make Shelf.zip in the job's fresh folder.
+const zip = Catalogue.choice("zip", "ZIP", "7z",
+    (i, d, o) => (o.with || []).length ? d + "/Shelf.zip" : Catalogue.named(i, d, "zip"),
+    (i, out, o) => ["a", "-bsp1", "-bso0", "-tzip", "-spd", "--", Catalogue.safe(out)].concat([i].concat(o.with || []).map(Catalogue.safe)), "7z");
+
+// Catalogue's own: qpdf --empty --pages A B -- OUT, the first PDF then opts.with in order
+const merge = Catalogue.menu("pdf").find(a => a.id === "merge").choices[0];
+
+// What run/Jobs.qml starts for "zip" or "merge": { choice, input, opts }; null when not allowed
+function job(id, rows) {
+    if ((id !== "zip" && id !== "merge") || !allowed(id, rows))
+        return null;
+    const paths = rows.map(r => r.path);
+    return { "choice": id === "zip" ? zip : merge, "input": paths[0], "opts": { "with": paths.slice(1) } };
+}
+
+// texts are the full texts of the rows, in tick order (a clipboard row holds only a preview).
+// One trailing line break per text goes, so a copied line does not leave an empty line behind.
+function join(texts) {
+    return texts.map(t => String(t).replace(/\r?\n$/, "")).join("\n");
+}
+
+// What a dragged stack carries: its files as Drag.mime's lists, its texts (full, in tick order) as one text
+function mime(rows, texts, portalKey) {
+    const urls = rows.filter(onDisk).map(r => Drag.uri(r.path));
+    const data = urls.length ? Drag.mime(urls, portalKey) : {};
+    if (texts.length)
+        data["text/plain"] = join(texts);
+    return data;
+}

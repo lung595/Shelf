@@ -23,6 +23,8 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - **English and French**, following DMS's language (`translations/fr.json`).
 - `dms ipc call shelf status`: a line of JSON with the Islands found, the ones left alone, whether the panel is open and on which tab. Counts and states only, never clipboard content.
 - **Groundwork, built and tested but not wired to the panel yet**: installing a missing tool (`pkexec dnf install`), and the rclone progress reader for the cloud.
+- **Groundwork for the selection stack and the paste queue, not wired to the panel yet.** Rows ticked together keep their ticks when the list moves. They can be dragged all at once, put in one ZIP (files and folders), merged into one PDF in tick order (two PDFs or more), or joined into one text, one per line (texts only, never a secret). The paste queue gives your copies back one per paste, in order, with a "2 of 5" counter; the mode ends after the last one or on cancel, and a secret in the queue only ever shows masked.
+- **Groundwork, built and tested but not wired to the panel yet**: reading DMS's clipboard history (at most two pictures read at a time); a memory-only secret store with deadlines, which deletes a secret from DMS's history only when it arrived after Shelf loaded and is not pinned; the shelf's own store in `~/.cache/dms-shelf/`; a watch that catches password-manager copies; the runner for actions and tool installs; detection of an entry's kind, of secrets, of link trackers and of risky commands; the command lines of every planned action; readers for the progress of ffmpeg, 7z, Ghostscript, pdftoppm, rclone and the checksum helper (`scripts/hash.py`, three hashes in one read).
 
 ### Security
 

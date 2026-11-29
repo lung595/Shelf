@@ -14,9 +14,10 @@ const shown = new Set();
 for (const file of ["ShelfDaemon.qml", ...listDir("ui"), ...listDir("store"), ...listDir("run")])
     for (const m of read(file).matchAll(/I18n\.trFor\("shelf", "((?:[^"\\]|\\.)*)"\)/g))
         shown.add(JSON.parse('"' + m[1] + '"'));
-// Marked with tr() in Actions.js: pill texts, kind names, captions of the real rows
-for (const m of read("core/Actions.js").matchAll(/\btr\("((?:[^"\\]|\\.)*)"\)/g))
-    shown.add(JSON.parse('"' + m[1] + '"'));
+// Marked with tr(): Actions.js's pill texts, kind names and captions; the stack's actions; the queue's counter
+for (const file of ["core/Actions.js", "core/Stack.js", "core/Queue.js"])
+    for (const m of read(file).matchAll(/\btr\("((?:[^"\\]|\\.)*)"\)/g))
+        shown.add(JSON.parse('"' + m[1] + '"'));
 // Read through a variable by the face and the daemon: labels, running labels, results, captions, badges
 for (const kind in Actions.quick)
     for (const action of Actions.actions(kind))
