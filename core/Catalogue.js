@@ -1,0 +1,182 @@
+.pragma library
+
+// The real actions behind the mockup's tiles (Actions.js tiles()): per kind of file, the
+// tool each choice needs, its Fedora package, its command line, where its result goes and
+// how its progress is read. Pure, so tests/catalogue.test.js checks every command line.
+//
+// A choice is { id, label, tool, pkg, parser, probe, out(input, outDir, opts), argv(input, outDir, opts) }.
+// argv is always an array for Process, never a shell string. out is the result's path, always
+// a new name inside outDir ("" when the result is the tool's stdout or nothing). The caller
+// gives each job a fresh outDir, so a result never lands on a file the shelf already holds.
+// parser names the Parse.js reader ("ffmpeg", "7z", "hash", "gs", "pdftoppm", "rclone"), null
+// for an indeterminate bar; probe asks for Parse.ffprobeDuration on probe(input) first.
+
+// Fedora package of each binary, for the install button
+const pkgs = {
+    "ffmpeg": "ffmpeg-free", "ffprobe": "ffmpeg-free", "7z": "7zip", "python3": "python3",
+    "tesseract": "tesseract", "gs": "ghostscript", "pdftoppm": "poppler-utils", "pdftotext": "poppler-utils",
+    "qpdf": "qpdf", "exiftool": "perl-Image-ExifTool", "soffice": "libreoffice-writer", "pandoc": "pandoc-cli",
+    "udisksctl": "udisks2", "gdbus": "glib2", "xdg-open": "xdg-utils", "rclone": "rclone"
+};
+
+// A relative path could read as an option ("-x"), a 7z list file ("@x") or an ffmpeg protocol ("pipe:x")
+function safe(path) {
+    return path.startsWith("/") ? path : "./" + path;
+}
+
+// "a/photo.png" is "photo" and "png"; a leading dot (".bashrc") is part of the name
+function stem(path) {
+    const name = path.slice(path.lastIndexOf("/") + 1);
+    const dot = name.lastIndexOf(".");
+    return dot > 0 ? name.slice(0, dot) : name;
+}
+
+function extOf(path) {
+    const name = path.slice(path.lastIndexOf("/") + 1);
+    const dot = name.lastIndexOf(".");
+    return dot > 0 ? name.slice(dot + 1) : "";
+}
+
+// outDir/<stem>[-tag][.ext]; never the input itself, even when the input sits in outDir
+function named(input, outDir, ext, tag) {
+    const make = t => outDir + "/" + stem(input) + (t ? "-" + t : "") + (ext ? "." + ext : "");
+    return make(tag) === input ? make((tag ? tag + "-" : "") + "shelf") : make(tag);
+}
+
+// One choice. out(input, outDir, opts) gives the result path; line(input, out, opts) the argv after the tool
+function choice(id, label, tool, out, line, parser, probe) {
+    return {
+        "id": id, "label": label, "tool": tool, "pkg": pkgs[tool], "parser": parser || null, "probe": !!probe,
+        "out": out,
+        "argv": (input, outDir, opts) => [tool].concat(line(input, out(input, outDir, opts || {}), opts || {}))
+    };
+}
+
+function action(id, icon, label, choices) {
+    return { "id": id, "icon": icon, "label": label, "choices": choices };
+}
+
+const stdout = () => "";
+
+// ffmpeg writing <stem>[-tag].ext; timed media read their progress, stills stay indeterminate.
+// shortcut: a still named with "%d" reads as an image sequence, use -update 1 if it ever matters
+function ff(id, label, ext, args, tag, timed) {
+    return choice(id, label, "ffmpeg", (i, d) => named(i, d, ext, tag),
+                  (i, out, o) => ["-nostdin", "-y", "-v", "error", "-progress", "pipe:1", "-nostats", "-i", safe(i)]
+                                     .concat(typeof args === "function" ? args(o) : args, [safe(out)]),
+                  timed ? "ffmpeg" : null, timed);
+}
+
+// The helper prints all three hashes in one read: the choice only says which one to show
+const checksum = action("checksum", "fingerprint", "Checksum", [["sha256", "SHA-256"], ["sha1", "SHA-1"], ["md5", "MD5"]].map(([id, label]) =>
+    choice(id, label, "python3", stdout, (i, out, o) => [o.script, safe(i)], "hash")));
+
+const zip = action("zip", "folder_zip", "ZIP", [
+    choice("zip", "ZIP", "7z", (i, d) => named(i, d, "zip"), (i, out) => ["a", "-bsp1", "-bso0", "-tzip", "-spd", safe(out), safe(i)], "7z")]);
+
+const ocr = action("ocr", "document_scanner", "Texte", [
+    choice("ocr", "Texte", "tesseract", stdout, i => [safe(i), "stdout", "-l", "fra+eng"])]);
+
+const open = action("open", "open_in_new", "Ouvrir", [choice("open", "Ouvrir", "xdg-open", stdout, i => [safe(i)])]);
+
+// The file manager selects the file; the URI is quoted for the GVariant string array
+function reveal(path) {
+    return "['file://" + path.split("/").map(encodeURIComponent).join("/").replace(/'/g, "%27") + "']";
+}
+
+const audioCodecs = { "mp3": ["-c:a", "libmp3lame", "-q:a", "2"], "flac": ["-c:a", "flac"], "ogg": ["-c:a", "libvorbis", "-q:a", "5"], "wav": [] };
+
+// The three tile actions of each kind, in the mockup's order; tiles() adds Cloud
+const quick = {
+    image: [action("convert", "transform", "Convertir", [
+                ff("webp", "WebP", "webp", ["-c:v", "libwebp", "-quality", "80"]),
+                ff("png", "PNG", "png", []),
+                ff("jpg", "JPG", "jpg", ["-q:v", "3"]),
+                ff("avif", "AVIF", "avif", ["-c:v", "libaom-av1", "-still-picture", "1", "-crf", "30"])]),
+            ocr,
+            // Never upscales: a picture narrower than 1920 px keeps its width
+            action("shrink", "compress", "Réduire", [ff("shrink", "Réduire", "jpg", ["-vf", "scale='min(1920,iw)':-2", "-q:v", "3"], "small")])],
+    // gs reads "%d" in -sOutputFile as a page number, hence the "%%"
+    pdf: [action("shrink", "compress", "Réduire", [
+              choice("shrink", "Réduire", "gs", (i, d) => named(i, d, "pdf", "small"),
+                     (i, out) => ["-sDEVICE=pdfwrite", "-dPDFSETTINGS=/ebook", "-dNOPAUSE", "-dBATCH", "-sOutputFile=" + out.replace(/%/g, "%%"), safe(i)], "gs")]),
+          // pdftoppm writes <prefix>-1.png, <prefix>-2.png...: out is the prefix
+          action("pages", "image", "En images", [["png", "PNG", "-png"], ["jpg", "JPG", "-jpeg"]].map(([id, label, flag]) =>
+              choice(id, label, "pdftoppm", (i, d) => named(i, d, "", "page"), (i, out) => [flag, "-r", "150", "-progress", safe(i), safe(out)], "pdftoppm"))),
+          action("text", "document_scanner", "Texte", [choice("text", "Texte", "pdftotext", stdout, i => ["-layout", safe(i), "-"])])],
+    // soffice picks the name itself: <stem>.pdf in --outdir
+    doc: [action("pdf", "picture_as_pdf", "En PDF", [
+              choice("pdf", "En PDF", "soffice", (i, d) => d + "/" + stem(i) + ".pdf", (i, out) => ["--headless", "--convert-to", "pdf", "--outdir", safe(out.slice(0, out.lastIndexOf("/"))), safe(i)])]),
+          zip, checksum],
+    iso: [checksum,
+          // Read-only loop device; next() turns loop-setup's "Mapped file X as /dev/loopN." into the mount
+          action("mount", "hard_drive", "Monter", [Object.assign(
+              choice("mount", "Monter", "udisksctl", stdout, i => ["loop-setup", "-r", "-f", safe(i), "--no-user-interaction"]),
+              { "next": out => { const m = out.match(/\/dev\/loop\d+/); return m ? ["udisksctl", "mount", "-b", m[0], "--no-user-interaction"] : null; } })]),
+          action("reveal", "folder_open", "Dossier", [
+              choice("reveal", "Dossier", "gdbus", stdout, i => ["call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path",
+                     "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems", reveal(i), ""])])],
+    archive: [action("extract", "unarchive", "Extraire", [
+                  choice("extract", "Extraire", "7z", (i, d) => named(i, d, ""), (i, out) => ["x", "-bsp1", "-bso0", "-y", "-o" + out, safe(i)], "7z")]),
+              action("list", "list", "Contenu", [choice("list", "Contenu", "7z", stdout, i => ["l", "-slt", "-ba", safe(i)])]),
+              checksum],
+    video: [action("gif", "gif_box", "En GIF", [
+                ff("gif", "En GIF", "gif", ["-vf", "fps=12,scale=480:-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse"], "", true)]),
+            action("shrink", "compress", "Réduire", [
+                ff("shrink", "Réduire", "mp4", ["-c:v", "libx264", "-crf", "28", "-preset", "medium", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"], "small", true)]),
+            action("audio", "music_note", "Audio", [ff("audio", "Audio", "mp3", ["-vn"].concat(audioCodecs.mp3), "", true)])],
+    audio: [action("convert", "transform", "Convertir", ["mp3", "flac", "ogg", "wav"].map(ext =>
+                ff(ext, ext.toUpperCase(), ext, ["-vn"].concat(audioCodecs[ext]), "", true))),
+            zip, checksum],
+    file: [checksum, zip, open]
+};
+
+// Actions only the overflow menu offers
+const extra = {
+    // -o writes a cleaned copy: exiftool never rewrites the original
+    image: [action("clean", "cleaning_services", "Nettoyer", [
+                choice("clean", "Nettoyer", "exiftool", (i, d) => named(i, d, extOf(i), "clean"), (i, out) => ["-all=", "-o", safe(out), safe(i)])]),
+            action("resize", "photo_size_select_large", "Redimensionner", [
+                ff("resize", "Redimensionner", "png", o => ["-vf", "scale=" + (o.width || 1280) + ":-2"], "resized")])],
+    pdf: [action("clean", "cleaning_services", "Nettoyer", [
+              choice("clean", "Nettoyer", "exiftool", (i, d) => named(i, d, "pdf", "clean"), (i, out) => ["-all=", "-o", safe(out), safe(i)])]),
+          // The dropped PDF first, then opts.with in order
+          action("merge", "merge", "Fusionner", [
+              choice("merge", "Fusionner", "qpdf", (i, d) => named(i, d, "pdf", "merged"), (i, out, o) => ["--empty", "--pages", safe(i)].concat((o.with || []).map(safe), ["--", safe(out)]))])],
+    doc: [action("pandoc", "description", "Pandoc", ["md", "html", "docx"].map(ext =>
+              choice(ext, ext.toUpperCase(), "pandoc", (i, d) => named(i, d, ext), (i, out) => [safe(i), "-o", safe(out)])))]
+};
+
+// Its choices are the user's remotes (remotes()); upload() and link() build the commands
+const cloud = { "id": "cloud", "icon": "cloud_upload", "label": "Cloud", "tool": "rclone", "pkg": pkgs.rclone, "parser": "rclone", "choices": [] };
+
+function tiles(kind) {
+    return quick[kind] ? quick[kind].concat([cloud]) : [];
+}
+
+function menu(kind) {
+    return extra[kind] || [];
+}
+
+function probe(input) {
+    return ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", safe(input)];
+}
+
+// "rclone listremotes" prints one "name:" per line
+function remotes(stdout) {
+    return stdout.split("\n").map(l => l.trim()).filter(l => l.endsWith(":")).map(l => l.slice(0, -1));
+}
+
+// A "/" in the name would make sub-folders under Shelf/
+function upload(src, remote, name) {
+    return ["rclone", "copyto", safe(src), remote + ":Shelf/" + name.replace(/\//g, "_"), "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"];
+}
+
+function link(remote, name) {
+    return ["rclone", "link", remote + ":Shelf/" + name.replace(/\//g, "_")];
+}
+
+// Its JSON lists "PublicLink": true when link() can work on this remote
+function features(remote) {
+    return ["rclone", "backend", "features", remote + ":"];
+}
