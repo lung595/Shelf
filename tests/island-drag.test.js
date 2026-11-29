@@ -1,0 +1,31 @@
+// Pure logic of core/Drag.js: the file URL and the mime map of a row dragged out
+// of the shelf. Made-up paths only.
+// Run from the plugin root: gjs tests/island-drag.test.js (or every file: sh tests/run.sh)
+imports.searchPath.unshift(imports.system.programPath ? imports.system.programPath.replace(/\/[^\/]*$/, "") : "tests");
+const { load, eq, done } = imports.lib;
+
+const Drag = load("Drag.js");
+
+// --- pathOf -----------------------------------------------------------------------
+eq("a path is its own path", Drag.pathOf("/tmp/a b.png"), "/tmp/a b.png");
+eq("a file URL as QML prints it decodes once", Drag.pathOf("file:///tmp/a b%25.png"), "/tmp/a b%.png");
+eq("an encoded file URL decodes", Drag.pathOf("file:///tmp/caf%C3%A9.txt"), "/tmp/café.txt");
+eq("a lone percent is kept as it is", Drag.pathOf("file:///tmp/100%.png"), "/tmp/100%.png");
+eq("a web link has no path", Drag.pathOf("https://example.org/a"), "");
+
+// --- uri --------------------------------------------------------------------------
+eq("each segment is encoded, the slashes stay", Drag.uri("/tmp/a b#1?.png"), "file:///tmp/a%20b%231%3F.png");
+eq("accents are encoded", Drag.uri("/tmp/café.txt"), "file:///tmp/caf%C3%A9.txt");
+eq("a half-decoded file URL comes out encoded", Drag.uri("file:///tmp/a b%25.png"), "file:///tmp/a%20b%25.png");
+eq("an encoded file URL stays the same", Drag.uri("file:///tmp/a%20b.png"), "file:///tmp/a%20b.png");
+eq("a web link passes as it is", Drag.uri("https://example.org/a b"), "https://example.org/a b");
+
+// --- mime -------------------------------------------------------------------------
+eq("files: CRLF uri-list and the GNOME list, no portal key yet", Drag.mime(["file:///tmp/a", "file:///tmp/b"], ""), {
+    "text/uri-list": "file:///tmp/a\r\nfile:///tmp/b\r\n",
+    "x-special/gnome-copied-files": "copy\nfile:///tmp/a\nfile:///tmp/b"
+});
+eq("the portal key rides along when there is one", Drag.mime(["file:///tmp/a"], "k42")["application/vnd.portal.filetransfer"], "k42");
+eq("a web link gets no GNOME file list", Object.keys(Drag.mime(["https://example.org/"], "")), ["text/uri-list"]);
+
+done();
