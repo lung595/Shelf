@@ -14,12 +14,8 @@ function progressOn(parser) {
 // state is the job's own { duration, total, hashes }, filled as lines arrive.
 function step(parser, line, state) {
     let pct = null;
-    // Not Parse.ffmpegProgress: it uses String.matchAll, which QML's engine (Qt 6.11) lacks,
-    // and a SplitParser hands one line at a time anyway
-    if (parser === "ffmpeg") {
-        const m = line.match(/^out_time_us=(\d+)$/);
-        pct = line === "progress=end" ? 100 : m ? Parse.percent(Number(m[1]), (state.duration || 0) * 1e6) : null;
-    }
+    if (parser === "ffmpeg")
+        pct = Parse.ffmpegProgress(line, state.duration || 0).pct;
     else if (parser === "7z")
         pct = Parse.sevenZipProgress(line);
     else if (parser === "hash") {
