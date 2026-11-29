@@ -9,9 +9,10 @@ const GLib = imports.gi.GLib;
 
 const read = path => new TextDecoder().decode(GLib.file_get_contents(root + "/" + path)[1]);
 const Actions = load("Actions.js");
+const Index = load("settings/SettingsIndex.js");
 
 const shown = new Set();
-for (const file of ["ShelfDaemon.qml", ...listDir("ui"), ...listDir("store"), ...listDir("run")])
+for (const file of ["ShelfDaemon.qml", "ShelfSettings.qml", ...listDir("ui"), ...listDir("store"), ...listDir("run"), ...listDir("settings")])
     for (const m of read(file).matchAll(/I18n\.trFor\("shelf", "((?:[^"\\]|\\.)*)"\)/g))
         shown.add(JSON.parse('"' + m[1] + '"'));
 // Marked with tr() in Actions.js: pill texts, kind names, captions of the real rows
@@ -25,6 +26,10 @@ for (const kind in Actions.stats)
     Actions.stats[kind].forEach(figure => shown.add(figure[1]));
 for (const kind in Actions.badge)
     shown.add(Actions.badge[kind][0]);
+// The settings page reads its words from its index through a variable: names, labels, help lines, tool uses
+Index.CATEGORIES.forEach(c => [c.name, c.help].forEach(s => shown.add(s)));
+Index.ENTRIES.forEach(e => [e.label, e.help].forEach(s => shown.add(s)));
+Object.values(Index.TOOL_USES).forEach(s => shown.add(s));
 
 function listDir(sub) {
     const dir = GLib.Dir.open(root + "/" + sub, 0);
