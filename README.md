@@ -1,0 +1,189 @@
+<div align="center">
+
+<!-- Screenshots come later, rendered offscreen by scripts/preview/face.sh. -->
+
+**A shelf for dropped files and a smarter clipboard, inside the Island of [Dux Modular Shell](https://github.com/duxlabs-dev/dux-shell) (DMS).**
+
+Drop a file on the Island and it waits on the shelf. Drag it over and pick what to do with it.
+Copy a token and it comes back masked, then goes away by itself.
+
+[Getting started](#getting-started) · [Usage](#usage) · [Privacy](#privacy) · [Troubleshooting](#troubleshooting) · [User guide](docs/GUIDE.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
+
+</div>
+
+> [!IMPORTANT]
+> **Shelf is not released yet.** It is in development (version 0.0.1 on the `dev` branch). This README describes the 1.0 target; features land one step at a time, in the order of the [roadmap](ROADMAP.md). What works today is listed under `Unreleased` in the [changelog](CHANGELOG.md).
+
+**Status:** the Island face, the two tabs, drops onto the shelf (kept in memory) and dragging rows out work on `dev`. The real clipboard history, secrets, actions, cloud, settings and the fallback window are not wired yet.
+
+## What it does
+
+Shelf lives in DMS's Island, in the place of its clipboard view. One panel, two tabs:
+
+| Tab | Key | What it holds |
+| --- | --- | --- |
+| **Shelf** | <kbd>Mod</kbd>+<kbd>S</kbd> | Files, folders, links, text and pictures you dropped on the Island, or added with **+** |
+| **Clipboard** | <kbd>Mod</kbd>+<kbd>V</kbd> | DMS's clipboard history, with a preview of each entry and what it is (link, colour, command, JSON...) |
+
+- **Quick actions by kind.** Drag something over the Island and a row of tiles offers the three handiest actions for its kind, plus Cloud: a picture gets *Convert*, *Text* (OCR) and *Shrink*; a PDF *Shrink*, *To images* and *Text*; an archive *Extract*, *List* and *Checksum*. Rest on a tile to see its choices (WebP, PNG, JPG, AVIF...). Only the result lands on the shelf; your original file is never changed.
+- **Secrets stay hidden.** API keys, private keys, JWTs, payment cards, IBANs and 2FA codes are shown masked (`gh********3f`), revealed only while you hold the eye, and deleted by themselves after a delay (2FA codes after 60 s, others after 5 min). They live in memory only.
+- **Cloud through rclone.** Send a file to one of your rclone remotes, or send it and copy a public link, with a progress bar. The network is used only for these gestures.
+- **Nothing on screen at rest.** No bar pill, no widget: Shelf shows only when the Island opens.
+
+## Getting started
+
+### Requirements
+
+| Dependency | Version | Needed for |
+| --- | --- | --- |
+| [Dux Modular Shell](https://github.com/duxlabs-dev/dux-shell) | 2.1.0 or newer, with the Island | Everything |
+
+Every other tool is optional. A missing one only greys out the actions that need it, with an *Install* button (1.0).
+
+| Tool | Fedora package | Enables |
+| --- | --- | --- |
+| `ffmpeg`, `ffprobe` | `ffmpeg-free` | Picture convert, shrink and resize; video to GIF, shrink, audio; audio convert; durations |
+| `7z` | `7zip` | ZIP, extract and list archives |
+| `python3` | `python3` | Checksums with progress; dragging a file into a Flatpak app |
+| `tesseract` | `tesseract`, `tesseract-langpack-eng` (and `-fra`...) | Text from a picture (OCR) |
+| `gs` | `ghostscript` | Shrink a PDF |
+| `pdftoppm`, `pdftotext` | `poppler-utils` | PDF pages to images, PDF text, the first page as preview |
+| `qpdf` | `qpdf` | Merge PDFs |
+| `exiftool` | `perl-Image-ExifTool` | Clean metadata from pictures and PDFs |
+| `soffice` | `libreoffice-writer`, `libreoffice-calc`, `libreoffice-impress` | Documents to PDF |
+| `pandoc` | `pandoc-cli` | Convert between Markdown, HTML and DOCX |
+| `udisksctl` | `udisks2` | Mount an ISO, read-only |
+| `gdbus` | `glib2` | Reveal a file in the file manager |
+| `xdg-open` | `xdg-utils` | Open a file or a link |
+| `rclone` | `rclone` | Cloud: send, and send and share |
+| `kdeconnect-cli` | `kde-connect` | Send to a device |
+
+### 1. Install
+
+> [!NOTE]
+> Shelf is not in the [plugin browser](https://plugins.duxlabs.dev/) until its first release. Until then, use the manual install below.
+
+From the plugin browser: **Settings → Plugins**, search for **Shelf**, click *Install*. Or from a terminal:
+
+```sh
+dms plugins install shelf
+```
+
+<details>
+<summary>Manual install</summary>
+
+```sh
+git clone https://github.com/lung595/Shelf ~/.config/dms/plugins/shelf
+git -C ~/.config/dms/plugins/shelf checkout dev   # the work in progress
+```
+
+Then click **Settings → Plugins → *Scan for plugins***.
+</details>
+
+### 2. Enable
+
+In **Settings → Plugins**, turn **Shelf** on. From then on, the Island's clipboard view is Shelf's. Turn it off and DMS's own view comes back.
+
+### 3. Bind the keys
+
+> [!IMPORTANT]
+> **Enabling Shelf does not change your keys.** <kbd>Mod</kbd>+<kbd>V</kbd> keeps calling DMS's own clipboard until you bind it to Shelf yourself.
+
+**niri** (`~/.config/niri/config.kdl`, or the file that holds your DMS binds), in place of your current <kbd>Mod</kbd>+<kbd>V</kbd>:
+
+```kdl
+binds {
+    Mod+S { spawn "dms" "ipc" "call" "shelf" "toggle" "shelf"; }
+    Mod+V { spawn "sh" "-c" "dms ipc call shelf toggle clipboard | grep -q SHELF_OK || dms ipc call clipboard toggle"; }
+}
+```
+
+<kbd>Mod</kbd>+<kbd>V</kbd> falls back to DMS's clipboard when Shelf is off or removed (`dms ipc call` succeeds even for a missing target, so the bind checks Shelf's answer). With both keys on Shelf, pressing one then the other switches tabs, and the same key twice closes the Island. Other compositors: bind the same two commands.
+
+## Usage
+
+| On a row | Action |
+| --- | --- |
+| Click or <kbd>Enter</kbd> | Paste into the app you were in |
+| <kbd>Shift</kbd>+click | Copy only |
+| Rest the pointer, or <kbd>↑</kbd> <kbd>↓</kbd> | Show it in the preview pane |
+| <kbd>Space</kbd> | Widen the preview over the list |
+| Drag | Take it to another app (files, links, text, secrets alike) |
+| <kbd>Delete</kbd> | Remove it |
+
+| In the panel | Action |
+| --- | --- |
+| Type | Search (the field unfolds from its icon) |
+| <kbd>Tab</kbd> | Switch tabs |
+| **+** | Add files with DMS's file picker |
+| <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab | Put the clipboard's content on the shelf |
+| <kbd>Esc</kbd> | Close the preview, the search, then the Island |
+
+| Dragging onto the Island | Action |
+| --- | --- |
+| Drop on a tile | Run that action with its last choice |
+| Rest on a tile | Show its other choices in a second row |
+| Drop anywhere else | Put it on the shelf |
+
+By default an item stays on the shelf for 24 hours and the shelf empties when the session ends; a pinned item stays until you remove it. The full tour is in the **[user guide](docs/GUIDE.md)**.
+
+### Command line
+
+```sh
+dms ipc call shelf toggle shelf       # open the Shelf tab, or close it if it is shown
+dms ipc call shelf toggle clipboard   # same for the Clipboard tab
+dms ipc call shelf open clipboard     # open on a tab, never close
+dms ipc call shelf status             # JSON: Islands found, open, tab... never clipboard content
+```
+
+## Privacy
+
+> [!NOTE]
+> This is the 1.0 design. On `dev` today, Shelf starts only `python3` for the document portal (first item), writes nothing to disk and reads no clipboard history.
+
+- **No network access, no telemetry.** The network is used only by rclone, and only when you send to the cloud or ask for its remotes. Links open in your browser only when you click them.
+- **Programs Shelf starts**, each with a fixed list of arguments (never a shell string):
+  - when you press a file row, in case you drag it: `python3 -I` with a short built-in script that hands the file to the document portal, so a Flatpak app can open it; it ends after 60 s;
+  - when you run an action: that action's tool from the [requirements](#requirements) (`ffmpeg`, `ffprobe`, `7z`, `python3` with `scripts/hash.py`, `tesseract`, `gs`, `pdftoppm`, `pdftotext`, `qpdf`, `exiftool`, `soffice`, `pandoc`, `udisksctl`, `gdbus`, `xdg-open`, `kdeconnect-cli`);
+  - when you run a copied command: your terminal, only after you press *Run*;
+  - for the cloud: `rclone listremotes` and `rclone backend features` when you open the Cloud tile, `rclone copyto` and `rclone link` when you send;
+  - when you press *Install*: `pkexec dnf install -y` with that tool's package;
+  - at load and after an install: a check of which tools exist.
+- **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Shelf keeps no copy of it.
+- **Secrets**: kept in memory only, never in the state file, the settings, a toast or a log, and gone when the session ends. An entry of DMS's history that is detected as a secret is deleted from that history a moment after it arrives (a setting, on by default): it sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never an older one and never a pinned one.
+- **Files**: Shelf points at your original file and copies it only when there is no stable one (a picture dragged from a browser, a file under `/tmp`), into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder. Shelf deletes or overwrites files only inside it.
+- **Written to disk** by DMS, on this machine only: your settings, and the names and places of pinned items in `~/.local/state/dms/plugins/shelf_state.json`. Never the content of a row.
+- **Toasts and logs** never hold the content of a row.
+
+In detail: [Privacy](docs/GUIDE.md#privacy) in the user guide.
+
+## Troubleshooting
+
+| Problem | Solution |
+| --- | --- |
+| I want DMS's own clipboard back | `dms ipc call plugins disable shelf`; your <kbd>Mod</kbd>+<kbd>V</kbd> bind then falls back to it |
+| <kbd>Mod</kbd>+<kbd>V</kbd> still opens DMS's clipboard | Bind it to Shelf, see [Bind the keys](#3-bind-the-keys) |
+| The Island shows DMS's clipboard view after an update of Shelf | `dms restart` (a plugin reload keeps old files of its subfolders) |
+| Shelf said it could not open and the clipboard is back to normal | Its face failed once, so DMS's view was given back until the next reload: run `dms restart`, and [report it](https://github.com/lung595/Shelf/issues/new?template=bug.yml) if it happens again |
+| `dms ipc call shelf status` says `"incompatible"` above 0 | That Island lacks something Shelf needs (often after a DMS update): it keeps DMS's own view |
+| The bar's clipboard button opens DMS's clipboard | It always does: only the Island hosts Shelf |
+
+More in [DEBUGGING.md](docs/DEBUGGING.md).
+
+## Documentation
+
+| File | Content |
+| --- | --- |
+| [docs/GUIDE.md](docs/GUIDE.md) | Full user guide |
+| [docs/DEBUGGING.md](docs/DEBUGGING.md) | Checking what Shelf is doing, and reporting a problem |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
+| [ROADMAP.md](ROADMAP.md) | What comes next, in order |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Architecture, tests and release process, for anyone working on the code |
+
+## Credits
+
+The grid of actions you drop onto is inspired by Dropzone for macOS (the idea only, no code). The outgoing drag and its document portal transfer follow the Quick Capture plugin for DMS. The settings pieces and the test harness come from [Orbit Bluetooth](https://github.com/lung595/orbitBluetooth), the look of the figures and pills from the Dux Software Depot plugin for DMS, and its install button pattern too. Built on [Dux Modular Shell](https://github.com/duxlabs-dev/dux-shell) ([docs](https://duxlabs.dev/docs)) and [Quickshell](https://quickshell.org).
+
+## License
+
+[MIT](LICENSE) © lung595

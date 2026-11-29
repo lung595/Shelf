@@ -1,0 +1,194 @@
+# Shelf: user guide
+
+Everything Shelf will do, in detail. To install it and bind the keys, see the [README](../README.md#getting-started).
+
+> [!IMPORTANT]
+> Shelf is not released yet. This guide describes the 1.0 target. Each section starts with a **Status** line saying what already works on the `dev` branch; the order in which the rest arrives is in the [roadmap](../ROADMAP.md).
+
+## Contents
+
+- [The panel](#the-panel)
+- [The Shelf tab](#the-shelf-tab) · [How long items stay](#how-long-items-stay)
+- [The Clipboard tab](#the-clipboard-tab)
+- [Dropping onto the Island](#dropping-onto-the-island) · [Actions by kind](#actions-by-kind) · [Missing tools](#missing-tools)
+- [Dragging out](#dragging-out)
+- [Secrets](#secrets)
+- [Cloud](#cloud)
+- [Keys and command line](#keys-and-command-line)
+- [When the Island cannot host Shelf](#when-the-island-cannot-host-shelf)
+- [Report a problem](#report-a-problem)
+- [Privacy](#privacy)
+
+## The panel
+
+**Status:** works on `dev`.
+
+Shelf replaces the clipboard view of DMS's Island while it is enabled. The panel has one header line: the two tabs as a pill (**Shelf** and **Clipboard**), a search icon that unfolds into a field as soon as you type, and **+** to add files. Below, the list on the left and the preview of the current row on the right, drawn as one surface in the item's own colour: the row flows into the pane.
+
+- The pane follows the current row: rest the pointer on a row for a moment, or move with <kbd>↑</kbd> <kbd>↓</kbd>. <kbd>Space</kbd> widens the preview over the list.
+- The kind's actions sit at the top right of the pane; its figures (size, pages, duration, pixels...) and any running action at the bottom.
+- A line of key hints sits at the foot of the panel.
+- The panel's size is DMS's *clipboard size* setting (micro, compact, medium, large); Shelf lays out at all four.
+- Colours, sizes and motion follow your DMS theme, light or dark. With DMS's animations off, nothing moves.
+
+## The Shelf tab
+
+**Status:** drops, **+** and dragging out work on `dev`, kept in memory for the session. Keeping items, private copies, real previews and <kbd>Ctrl</kbd>+<kbd>V</kbd> are not built yet.
+
+The shelf holds what you put aside for a moment: files, folders, links, text and pictures.
+
+- **Drop** anything on the Island; dropping outside the tiles puts it on the shelf.
+- **+** opens DMS's file picker; pick one file or several.
+- <kbd>Ctrl</kbd>+<kbd>V</kbd> while the Shelf tab is open adds what the clipboard holds.
+- Shelf points at your original file. It makes a private copy in `~/.cache/dms-shelf/` only when there is no stable file: a picture dragged from a browser, a file under `/tmp` or `/run`.
+- A file that was moved or deleted since shows greyed, *file not found*, without actions.
+- Previews show the item itself: the picture, the first lines of a text or code file, a PDF's first page and page count, a video frame and its duration, audio duration and tags, an archive's listing, a folder's item count.
+
+### How long items stay
+
+By default an item stays 24 hours and the shelf empties when the session ends. A pinned item stays until you remove it, also across reboots. Settings: the lifetime, *empty an item once it is dropped elsewhere* (off), *keep everything across reboots* (off). Private copies in the cache go with their items.
+
+## The Clipboard tab
+
+**Status:** not wired yet; the tab is empty on `dev` (the reading of DMS's history is built and tested on its own).
+
+The Clipboard tab is your DMS clipboard history, pinned entries first, 100 at a time and more as you scroll. Search is sent to DMS's history. Each entry gets a kind, a badge and its figures:
+
+| Kind | Figures | Actions |
+| --- | --- | --- |
+| Link | Site, trackers found | Open, strip trackers, QR code |
+| Colour (`#hex`, `rgb()`, `hsl()`) | The swatch | To RGB, HSL or hex |
+| Command | Danger badge on risky ones | Run in your terminal |
+| JSON | Keys | Pretty, minify |
+| Path | | Open, reveal |
+| Timestamp | | To a date |
+| Base64 | Size | Decode |
+| Text | Words, characters | Paste without formatting, change case, trim, sort lines, URL encode / decode |
+| Picture | Size, pixels | As for a picture on the shelf |
+
+A command is marked risky when it holds `rm -rf`, `sudo`, `curl | sh`, `dd`, `mkfs`, `--force`, or hidden or bidirectional characters. Shelf never runs a command by itself: *Run* opens your terminal with it.
+
+## Dropping onto the Island
+
+**Status:** the tiles show on `dev`; the actions do not run yet.
+
+While something is dragged over the Island, the panel opens on the Shelf tab and a row of four flat tiles shows the three handiest actions for its kind, then **Cloud**. Each tile shows its icon, its name and its default choice.
+
+- **Drop on a tile**: that action runs with the choice you used last. One wide tile fills up, then turns into the result.
+- **Rest on a tile** (about half a second): its other choices open as a second row under the tiles (formats, cloud accounts). Drop on one.
+- **Drop anywhere else**: a plain deposit on the shelf, marked by a light dashed outline.
+
+Only the result lands on the shelf; your original stays where it was and is never changed. A failed action gets a red seal and one plain sentence. Actions keep running when the Island closes.
+
+### Actions by kind
+
+| Kind | Tiles | In the menu |
+| --- | --- | --- |
+| Picture | Convert (WebP, PNG, JPG, AVIF), Text (OCR), Shrink | Clean metadata, resize |
+| PDF | Shrink, To images (PNG, JPG), Text | Clean metadata, merge |
+| Document | To PDF, ZIP, Checksum | Convert with pandoc (Markdown, HTML, DOCX) |
+| ISO | Checksum, Mount (read-only), Folder | |
+| Archive | Extract, List, Checksum | |
+| Video | GIF, Shrink, Audio | |
+| Audio | Convert (MP3, FLAC, OGG, WAV), ZIP, Checksum | |
+| Other file | Checksum, ZIP, Open | |
+
+Every kind also gets **Cloud** as its fourth tile.
+
+**Checksum** gives SHA-256, SHA-1 or MD5 with a progress bar. When the clipboard holds a hash of the same length, Shelf compares them and says *identical* in green or *different* in red; otherwise it copies the hash.
+
+### Missing tools
+
+An action whose tool is not installed is greyed out, with an *Install* button that asks for your password (`pkexec dnf install`) and checks again afterwards. Refusing is fine: nothing changes. The tools and their packages are listed in the [README](../README.md#requirements).
+
+## Dragging out
+
+**Status:** works on `dev` for shelf rows.
+
+Any row can be dragged to another app: files, links, text, secrets too. The same tiles appear for a row you grab. The Island folds when the drag leaves it, and a brief check marks the row afterwards; the row stays.
+
+- Files leave as file links that other apps read back whole, even with `#`, `?` or `%` in their name, plus the list file managers paste from.
+- Flatpak apps receive the file through the document portal, so they can open it despite their sandbox.
+- A clipboard picture leaves as a temporary PNG.
+
+## Secrets
+
+**Status:** detection and the memory-only store are built and tested, not wired to the panel yet.
+
+Shelf spots these, in the clipboard and on the shelf:
+
+- API keys and tokens shaped like GitHub's, GitLab's, Slack's, Stripe's, AWS's, Google's and OpenAI's; JWTs; PEM private keys;
+- payment cards (with the Luhn check) and IBANs (with the mod 97 check);
+- 2FA codes: 6 to 8 digits alone;
+- copies from password managers that mark themselves, if it can be done safely (still to be tried).
+
+There is no guess from how random a text looks: too many false alarms.
+
+- **Masked**: a row shows `gh********3f`; a 2FA code is fully masked. Hold the eye to reveal it; it hides again when you let go.
+- **Deleted by itself**: a countdown ring runs down, 60 s for a 2FA code and 5 minutes for the rest (both settings), then the secret is gone.
+- **Memory only**: never in the state file, the settings, a toast, the search or a log; gone when the session ends.
+- **Never on disk** (on by default): DMS saves its clipboard history to its database. When a new entry turns out to be a secret, Shelf deletes it from DMS's history and keeps it in memory instead. It sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never one that was already there and never a pinned one.
+- **Not sensitive** puts a false alarm back into DMS's history; **Mark as sensitive** does the opposite.
+- A secret pastes and drags like any text.
+
+## Cloud
+
+**Status:** not built yet.
+
+Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, into a `Shelf` folder. The Cloud tile's choices are your remotes, each as **send** and, when the remote can make public links, **send and share**, which copies the link to the clipboard and says so. A wavy progress bar shows the upload; you can cancel it and retry.
+
+- With no rclone, or no remote yet, the tile says so and offers to install rclone or to run `rclone config` in a terminal. Shelf never sets up an account for you.
+- Some remotes cannot make public links (Proton Drive, for example): they only offer *send*.
+- The network is used only for these gestures.
+
+## Keys and command line
+
+| Key | Action |
+| --- | --- |
+| <kbd>Mod</kbd>+<kbd>S</kbd> / <kbd>Mod</kbd>+<kbd>V</kbd> | Open the Shelf or Clipboard tab; the other key switches tabs, the same key again closes (once bound, see the [README](../README.md#3-bind-the-keys)) |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Move between rows |
+| <kbd>Enter</kbd> or click | Paste into the app you were in |
+| <kbd>Shift</kbd>+click | Copy only |
+| <kbd>Space</kbd> | Widen or narrow the preview |
+| <kbd>Tab</kbd> | Switch tabs |
+| <kbd>Delete</kbd> | Remove the row |
+| <kbd>Esc</kbd> | Close the preview, then the search, then the Island |
+
+```sh
+dms ipc call shelf toggle shelf       # open the Shelf tab, or close it if it is shown
+dms ipc call shelf toggle clipboard   # same for the Clipboard tab
+dms ipc call shelf open shelf         # open on a tab, never close
+dms ipc call shelf status             # JSON, counts and states only
+```
+
+DMS's own `dms ipc call clipboard toggle`, the bar's clipboard button, a bar popout, a screenshot, a click outside and <kbd>Esc</kbd> still close an open Island.
+
+## When the Island cannot host Shelf
+
+**Status:** not built yet; today DMS's own clipboard opens instead.
+
+Shelf uses DMS internals that are not a plugin interface. It checks every one of them before taking an Island's clipboard view, and an Island that lacks one keeps DMS's own view (`"incompatible"` in `dms ipc call shelf status`). If Shelf's panel fails to appear, DMS's view comes back within 1.5 s with a toast.
+
+In 1.0, Shelf then opens its own window just under the bar, with the same panel, and a thin strip still opens it when a drag reaches it. A setting in *Advanced* chooses the window on purpose.
+
+## Report a problem
+
+Open a [bug report](https://github.com/lung595/Shelf/issues/new?template=bug.yml) with the output of `dms ipc call shelf status` and your DMS version. The status holds counts and states only, never clipboard content. Never paste clipboard content, a secret or a file path into an issue. How to look further yourself: [DEBUGGING.md](DEBUGGING.md).
+
+## Privacy
+
+This is the 1.0 design. On `dev` today, Shelf starts only `python3` for the document portal (first item), writes nothing to disk and reads no clipboard history.
+
+- **No network access, no telemetry.** The network is used only by rclone, and only when you send to the cloud or ask for its remotes. Links open in your browser only when you click them.
+- **Programs Shelf starts**, each with a fixed list of arguments (never a shell string):
+  - when you press a file row, in case you drag it: `python3 -I` with a short built-in script that hands the file to the document portal, so a Flatpak app can open it; it ends after 60 s;
+  - when you run an action: that action's tool (`ffmpeg`, `ffprobe`, `7z`, `python3` with `scripts/hash.py`, `tesseract`, `gs`, `pdftoppm`, `pdftotext`, `qpdf`, `exiftool`, `soffice`, `pandoc`, `udisksctl`, `gdbus`, `xdg-open`, `kdeconnect-cli`);
+  - when you run a copied command: your terminal, only after you press *Run*;
+  - for the cloud: `rclone listremotes` and `rclone backend features` when you open the Cloud tile, `rclone copyto` and `rclone link` when you send;
+  - when you press *Install*: `pkexec dnf install -y` with that tool's package;
+  - at load and after an install: a check of which tools exist.
+- **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Shelf keeps no copy of it.
+- **Secrets**: kept in memory only, never in the state file, the settings, a toast or a log, and gone when the session ends. An entry of DMS's history that is detected as a secret is deleted from that history a moment after it arrives (a setting, on by default): it sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never an older one and never a pinned one.
+- **Files**: Shelf points at your original file and copies it only when there is no stable one, into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder. Shelf deletes or overwrites files only inside it.
+- **Written to disk** by DMS, on this machine only: your settings, and the names and places of pinned items in `~/.local/state/dms/plugins/shelf_state.json`. Never the content of a row.
+- **Toasts and logs** never hold the content of a row.
