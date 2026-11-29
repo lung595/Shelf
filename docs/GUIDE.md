@@ -9,7 +9,8 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 
 - [The panel](#the-panel)
 - [The Shelf tab](#the-shelf-tab) · [How long items stay](#how-long-items-stay)
-- [The Clipboard tab](#the-clipboard-tab)
+- [The Clipboard tab](#the-clipboard-tab) · [The paste queue](#the-paste-queue)
+- [Ticking several rows](#ticking-several-rows)
 - [Dropping onto the Island](#dropping-onto-the-island) · [Actions by kind](#actions-by-kind) · [Missing tools](#missing-tools)
 - [Dragging out](#dragging-out)
 - [Secrets](#secrets)
@@ -48,6 +49,7 @@ The shelf holds what you put aside for a moment: files, folders, links, text and
 - A folder or an archive lists its entries in the preview, folders and files by name, hidden ones last, 500 at most with the total. <kbd>Space</kbd> shows them all with their sizes; a double-click opens a folder's entry. An archive's entries are only listed.
 - **Clear the shelf**: press the sweep icon in the header, then *Clear all?* within 4 seconds. Pinned items stay. Only the rows go: your files stay where they are, and only Shelf's private copies in the cache are deleted.
 - Previews show the item itself: the picture, the first lines of a text or code file, a PDF's first page and page count, a video frame and its duration, audio duration and tags, an archive's listing, a folder's item count.
+- **Several at once**: see [Ticking several rows](#ticking-several-rows).
 
 ### How long items stay
 
@@ -74,6 +76,31 @@ The Clipboard tab is your DMS clipboard history, pinned entries first, 100 at a 
 To clear the history, press the sweep icon in the header, then *Clear all?* within 4 seconds. Pinned entries stay. The same thing from a terminal: `dms clipboard clear`.
 
 A command is marked risky when it holds `rm -rf`, `sudo`, `curl | sh`, `dd`, `mkfs`, `--force`, or hidden or bidirectional characters. Shelf never runs a command by itself: *Run* opens your terminal with it.
+
+### The paste queue
+
+**Status:** works on `dev`.
+
+Copy several things, then paste them one after the other. Press the queue button in the header of the Clipboard tab: the rows you had ticked come first, then every copy you make from now on, in the order you copy, also while the panel is closed. Each <kbd>Enter</kbd> on the Clipboard tab, or `dms ipc call shelf queue next` from a key binding, pastes the next one into the app you were in. The button counts *2 of 5*; the queue ends after the last paste, or when you press the button again.
+
+- A deleted entry, or a [secret](#secrets) whose time is up, leaves the queue. A secret in the queue only ever shows masked.
+- The copy that a paste from the queue makes is not queued again.
+- A click on a row still pastes that row, outside the queue.
+
+## Ticking several rows
+
+**Status:** works on `dev`, on both tabs.
+
+Tick a row with the check on its icon (it shows on hover, and on every row once one is ticked), with <kbd>Ctrl</kbd>+click or with <kbd>Ctrl</kbd>+<kbd>Space</kbd>. A plain click still selects (Shelf tab) or pastes (Clipboard tab). While rows are ticked, a bar at the foot of the panel says how many and offers what they can do together:
+
+| Action | When | What it does |
+| --- | --- | --- |
+| *Drag all* | Always | Drag the bar's button into another app: the files go as one list, the texts as one text, in tick order |
+| *ZIP* | Files and folders only | One ZIP on the shelf (`Shelf.zip` for several items) |
+| *Merge PDFs* | Two PDFs or more | One PDF on the shelf, pages in tick order |
+| *Join texts* | Clipboard tab, two texts or more | One new clipboard entry, one text per line; never a secret |
+
+Ticks belong to the open tab: switching tabs clears them, <kbd>Esc</kbd> or the bar's cross too, and a row that leaves loses its tick. On a narrow panel the bar's buttons keep only their icons; their names show as tooltips.
 
 ## Dropping onto the Island
 
@@ -160,7 +187,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | --- | --- |
 | <kbd>Mod</kbd>+<kbd>S</kbd> / <kbd>Mod</kbd>+<kbd>V</kbd> | Open the Shelf or Clipboard tab; the other key switches tabs, the same key again closes (once bound, see the [README](../README.md#3-bind-the-keys)) |
 | <kbd>↑</kbd> <kbd>↓</kbd> | Move between rows |
-| <kbd>Enter</kbd> or click | Clipboard tab: paste into the app you were in |
+| <kbd>Enter</kbd> or click | Clipboard tab: paste into the app you were in; while the [paste queue](#the-paste-queue) waits, <kbd>Enter</kbd> pastes its next entry |
 | <kbd>Shift</kbd>+click | Clipboard tab: copy only |
 | Click | Shelf tab: select the row and hold its preview |
 | <kbd>Enter</kbd> or double-click | Shelf tab: open the file in its default app |
@@ -168,15 +195,18 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> | Shelf tab: copy the file (a link or a text as text) |
 | <kbd>F2</kbd> | Shelf tab: rename the file; <kbd>Enter</kbd> renames, <kbd>Esc</kbd> cancels |
 | <kbd>Space</kbd> | Widen or narrow the preview |
+| <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
 | <kbd>Tab</kbd> | Switch tabs |
 | <kbd>Delete</kbd> | Remove the row |
-| <kbd>Esc</kbd> | Close the preview, then the search, then the Island |
+| <kbd>Esc</kbd> | Close the preview, then the search, then untick the rows, then close the Island |
 
 ```sh
 dms ipc call shelf toggle shelf       # open the Shelf tab, or close it if it is shown
 dms ipc call shelf toggle clipboard   # same for the Clipboard tab
 dms ipc call shelf open shelf         # open on a tab, never close
 dms ipc call shelf status             # JSON, counts and states only
+dms ipc call shelf queue start        # the paste queue: start, stop, paste the next entry,
+dms ipc call shelf queue next         # or its counts as JSON (status), never an entry
 ```
 
 DMS's own `dms ipc call clipboard toggle`, the bar's clipboard button, a bar popout, a screenshot, a click outside and <kbd>Esc</kbd> still close an open Island.

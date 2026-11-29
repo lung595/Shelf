@@ -11,6 +11,14 @@ Item {
     width: 650
     height: 550
 
+    function ev(k, modifiers) {
+        return {
+            "key": k,
+            "modifiers": modifiers ?? Qt.NoModifier,
+            "accepted": false
+        };
+    }
+
     // The tiles' band, as the face lays it out: under the header, inside its margins
     readonly property real bandY: Theme.spacingM + Theme.buttonHeightS + Theme.spacingS + Theme.buttonHeightM / 2
     function overTile(i, n) {
@@ -47,6 +55,15 @@ Item {
             tally.check("a quick drop on a tile applies its first choice", face.target()?.choice, "WebP");
             daemon.dragging = false;
             tally.check("the drag ended: no target", face.target(), null);
+            // The stack from the keyboard: Ctrl+Space ticks the current row, Esc lets the stack go
+            // and leaves the face open
+            daemon.tab = "clipboard";
+            face.key(h.ev(Qt.Key_Space, Qt.ControlModifier));
+            tally.check("Ctrl+Space ticks the current row", daemon.ticks, [face.it.id]);
+            tally.check("the stack's bar is offered what one row can do", daemon.stackActions.map(a => a.id), ["drag"]);
+            face.key(h.ev(Qt.Key_Escape));
+            tally.check("Esc unticks", daemon.ticks, []);
+            daemon.tab = "shelf";
         }]
 
     Timer {

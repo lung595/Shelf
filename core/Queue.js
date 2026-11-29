@@ -71,6 +71,20 @@ function drop(q, id) {
     return q.at > 0 && q.at === items.length ? off() : { "on": q.on, "items": items, "at": q.at };
 }
 
+// A paste from the queue copies its entry again; when the backend gives that copy a new id, it
+// comes back as a new entry that must not join the queue. mark() keeps what the item given looks
+// like, echo() knows a new row as its copy for a few seconds after.
+// shortcut: a picture's item has no text, so any picture copied within 5 s of a picture's paste is
+// taken for its copy; compare the backend's hash if it ever gives one
+function mark(it, now) {
+    return { "key": it.kind + "\n" + it.text, "at": now };
+}
+
+function echo(given, row, now) {
+    const it = item(row);
+    return !!given && now - given.at < 5000 && it.kind + "\n" + it.text === given.key;
+}
+
 // Cancel: the mode ends and the queue forgets its items
 function cancel() {
     return off();
