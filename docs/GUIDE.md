@@ -199,7 +199,7 @@ Without an Island nothing at the top of the screen takes a drag, so Shelf puts a
 
 ## Settings
 
-Every setting applies as soon as it is saved, except *share by default* in Cloud, which Shelf does not read yet.
+Every setting applies as soon as it is saved.
 
 Open DMS's Settings, then Plugins, then Shelf. A rail on the left lists six categories; the search field above it (<kbd>Ctrl</kbd>+<kbd>F</kbd> or <kbd>/</kbd>, <kbd>Esc</kbd> clears) filters every page at once and the rail counts the matches.
 
