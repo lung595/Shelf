@@ -146,7 +146,7 @@ dms ipc call shelf status             # JSON: Islands found, open, tab... never 
   - when you press a file row, in case you drag it: `python3 -I` with a short built-in script that hands the file to the document portal, so a Flatpak app can open it; it ends after 60 s;
   - when you run an action: that action's tool from the [requirements](#requirements) (`ffmpeg`, `ffprobe`, `7z`, `python3` with `scripts/hash.py`, `tesseract`, `gs`, `pdftoppm`, `pdftotext`, `qpdf`, `exiftool`, `soffice`, `pandoc`, `udisksctl`, `gdbus`, `xdg-open`, `kdeconnect-cli`);
   - when you run a copied command: your terminal, only after you press *Run*;
-  - for the cloud: `rclone listremotes` and `rclone backend features` when you open the Cloud tile, `rclone copyto` and `rclone link` when you send;
+  - for the cloud: `rclone listremotes` and `rclone backend features` when you first open the Cloud tile, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
   - when you press *Install*: `pkexec dnf install -y` with that tool's package;
   - at load and after an install: a check of which tools exist;
   - while the password-manager watch is on: `wl-paste --watch wl-paste --list-types`, which prints only the MIME types of each new copy (the regular clipboard; the primary selection only for tests). When a copy carries `x-kde-passwordManagerHint`, one `wl-paste --no-newline --type text` reads its text, which is kept in memory as a secret. If `wl-paste` keeps dying at start, the watch retries after 2 s, 4 s and so on, and stops after 7 quick deaths in a row;

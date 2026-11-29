@@ -133,11 +133,15 @@ There is no guess from how random a text looks: too many false alarms.
 
 ## Cloud
 
-**Status:** not built yet.
+**Status:** the sending is built and tested on `dev`; the Cloud tile does not use it yet.
 
 Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, into a `Shelf` folder. The Cloud tile's choices are your remotes, each as **send** and, when the remote can make public links, **send and share**, which copies the link to the clipboard and says so. A wavy progress bar shows the upload; you can cancel it and retry.
 
-- With no rclone, or no remote yet, the tile says so and offers to install rclone or to run `rclone config` in a terminal. Shelf never sets up an account for you.
+- Shelf asks rclone for your remotes the first time you open the Cloud tile, not before. A remote whose details cannot be read is still offered, for *send* only.
+- The file keeps its name in `Shelf/`. A file of the same name already there is replaced.
+- *Retry* sends the file again. When the file arrived but the link could not be made, it asks only for the link.
+- The link goes to the clipboard and nowhere else: not on the row, not in a log.
+- With no rclone, or no remote yet, the tile says so and offers to install rclone or to run `rclone config` in a terminal. Shelf never sets up an account for you. After the setup, the next open of the tile lists your remotes again.
 - Some remotes cannot make public links (Proton Drive, for example): they only offer *send*.
 - The network is used only for these gestures.
 
@@ -184,7 +188,7 @@ This is the 1.0 design. On `dev` today, Shelf starts only `python3` for the docu
   - when you press a file row, in case you drag it: `python3 -I` with a short built-in script that hands the file to the document portal, so a Flatpak app can open it; it ends after 60 s;
   - when you run an action: that action's tool (`ffmpeg`, `ffprobe`, `7z`, `python3` with `scripts/hash.py`, `tesseract`, `gs`, `pdftoppm`, `pdftotext`, `qpdf`, `exiftool`, `soffice`, `pandoc`, `udisksctl`, `gdbus`, `xdg-open`, `kdeconnect-cli`);
   - when you run a copied command: your terminal, only after you press *Run*;
-  - for the cloud: `rclone listremotes` and `rclone backend features` when you open the Cloud tile, `rclone copyto` and `rclone link` when you send;
+  - for the cloud: `rclone listremotes` and `rclone backend features` when you first open the Cloud tile, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
   - when you press *Install*: `pkexec dnf install -y` with that tool's package;
   - at load and after an install: a check of which tools exist.
 - **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Shelf keeps no copy of it.

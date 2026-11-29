@@ -20,6 +20,8 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - `dms ipc call shelf status`: a line of JSON with the Islands found, the ones left alone, whether the panel is open and on which tab. Counts and states only, never clipboard content.
 - **Groundwork, built and tested but not wired to the panel yet**: reading DMS's clipboard history (at most two pictures read at a time); a memory-only secret store with deadlines, which deletes a secret from DMS's history only when it arrived after Shelf loaded and is not pinned; the shelf's own store in `~/.cache/dms-shelf/`; a watch that catches password-manager copies; the runner for actions and tool installs; detection of an entry's kind, of secrets, of link trackers and of risky commands; the command lines of every planned action; readers for the progress of ffmpeg, 7z, Ghostscript, pdftoppm, rclone and the checksum helper (`scripts/hash.py`, three hashes in one read).
 
+- **Cloud sending, built and tested but not wired to the tile yet**: the remotes from `rclone listremotes`, read only on the first open of the Cloud tile; *send* for each remote and *send and share* for those that can make a public link; the upload into `Shelf/` with its progress, cancel and retry; the link handed to the shelf to copy, never kept on a row; a remote name that cannot leave `Shelf/`; one plain sentence when rclone is missing, no account is set up, the upload fails or no link comes; and `rclone config` in your terminal for the setup.
+
 ### Security
 
 - Before taking an Island's clipboard view, Shelf checks every DMS internal it needs; an Island that lacks one keeps DMS's own view.
