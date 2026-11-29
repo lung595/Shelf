@@ -68,6 +68,9 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - The pane's QR code button draws the code in the pane, made on this machine, instead of opening DMS's QR window, which wrote picture files and closed the Island.
 - The row menu has a line for each choice of an action (*Case · ABC*, *Convert · HSL*, *Convert · AVIF*...), not only the first.
 - <kbd>Esc</kbd> with words typed in the search closes the search instead of the Island.
+- Several files dropped at once all show their rows. A row pushed down while it still faded in stayed see-through: an empty band the pointer could still make current, with a preview none of the visible rows matched.
+- The pane of a shelf item shows its own size and its format from its name (*MD*, *ISO*, *JPG*...), no longer the mockup's made-up figures (*DOCX · 88 Ko · 12 pages*, *2,4 Go · SHA-256*, *2560 × 1440*). A dropped text counts its own words, not its cache file's name, and its preview shows its text.
+- Switching to the Clipboard tab while a shelf picture is current no longer logs `TypeError: Cannot read property 'split' of undefined`.
 
 ### Changed
 

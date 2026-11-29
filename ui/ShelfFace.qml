@@ -98,15 +98,17 @@ FocusScope {
         return Qt.hsla(own.hslHue, Math.max(0.35, Math.min(0.8, own.hslSaturation)), Theme.isLightMode ? 0.38 : 0.8, 1);
     }
 
+    // The current row's whole text: from the backend, or a text dropped on the shelf from its cache file
     function fetchFull() {
         full = "";
-        if (!remote || !it || it.kind === "image")
+        if (!it || it.kind === "image" || !remote && !daemon.dropped(items, it))
             return;
         const id = it.id;
-        daemon.feed.fullText(id, text => {
+        const done = text => {
             if (root.it?.id === id)
-                root.full = text;
-        });
+                root.full = text ?? "";
+        };
+        remote ? daemon.feed.fullText(id, done) : daemon.store.textOf(id, done);
     }
 
     // Where the row menu opens on screen, as DMS's clipboard menu works it out: the top left
@@ -516,9 +518,19 @@ FocusScope {
                     to: 0
                 }
             }
+            // A row pushed down while it still fades in loses its add transition: finish the fade
+            // here, or it stays see-through (Qt's ViewTransition docs, interrupted animations)
             displaced: Transition {
                 Motion.Spatial {
                     properties: "y"
+                }
+                Motion.Effect {
+                    property: "opacity"
+                    to: 1
+                }
+                Motion.Spatial {
+                    property: "scale"
+                    to: 1
                 }
             }
             onCurrentIndexChanged: {
