@@ -15,6 +15,8 @@ QtObject {
     // True while the face is open: no request is sent otherwise
     property bool active: false
     property string query: ""
+    // Rows the daemon keeps above the history (held secrets, negative ids): sync() leaves them alone
+    property int top: 0
 
     readonly property ListModel rows: ListModel {}
     property int total: 0
@@ -83,7 +85,8 @@ QtObject {
 
     // Keyed on id: a row that stays keeps its delegate and its lazy fields, others move or go
     function sync(entries) {
-        entries.forEach((e, i) => {
+        entries.forEach((e, k) => {
+            const i = k + top;
             let j = i;
             while (j < rows.count && rows.get(j).id !== e.id)
                 j++;
@@ -95,8 +98,8 @@ QtObject {
                 rows.move(j, i, 1);
             rows.set(i, Feed.fields(e));
         });
-        if (rows.count > entries.length)
-            rows.remove(entries.length, rows.count - entries.length);
+        if (rows.count > top + entries.length)
+            rows.remove(top + entries.length, rows.count - top - entries.length);
     }
 
     function indexOf(id) {
@@ -110,6 +113,8 @@ QtObject {
     // is kept and answered, so moving through the list drops the text left behind; every caller
     // asking for that row gets it (the pane and an action can wait at once).
     function fullText(id, callback) {
+        if (id < 0)
+            return callback("");
         if (_text.id === id && _text.value !== undefined)
             return callback(_text.value);
         if (_text.id === id)
@@ -162,14 +167,14 @@ QtObject {
         send("clipboard.copyEntry", {
             "id": id,
             "textOnly": textOnly === true
-        }, r => r.error ? failed(I18n.trFor("shelf", "Could not copy the entry")) : then?.());
+        }, r => r.error ? failed(I18n.trFor("shelf", "Could not copy the entry")) : then && then());
     }
 
     // Puts a new text on the clipboard: what an action made, never written over the entry
     function put(text, then) {
         send("clipboard.copy", {
             "text": text
-        }, r => r.error ? failed(I18n.trFor("shelf", "Could not copy the entry")) : then?.());
+        }, r => r.error ? failed(I18n.trFor("shelf", "Could not copy the entry")) : then && then());
     }
 
     function paste(id, then) {

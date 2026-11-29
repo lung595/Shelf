@@ -143,7 +143,10 @@ Item {
     }
 
     readonly property var steps: [() => {
-            tally.check("the open face asks the backend for the first page", dms.sent(), ['clipboard.search {"query":"","limit":100,"offset":0}']);
+            const first = dms.sent();
+            tally.check("the open face asks the backend for the first page", first.filter(s => s.startsWith("clipboard.search")), ['clipboard.search {"query":"","limit":100,"offset":0}']);
+            // Left unanswered: no new entry is read for secrets in this test
+            tally.check("the daemon reads the history's revision once, to catch new secrets", first.filter(s => !s.startsWith("clipboard.search")), ["clipboard.getState {}"]);
             dms.answer("clipboard.search");
             tally.check("the clipboard tab shows the real rows", [face.items === daemon.feed.rows, face.remote, face.items.count], [true, true, 100]);
             const ipc = find(daemon, o => o.target === "shelf" && typeof o.status === "function");

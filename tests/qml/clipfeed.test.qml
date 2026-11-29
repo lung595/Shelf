@@ -1,5 +1,6 @@
 import QtQuick
 import "store"
+import "core/Feed.js" as Feed
 
 // store/ClipFeed.qml against a fake DMSService that records every request and answers with
 // made-up entries: paging, refetch on a new revision, pinned first, the debounced search, the
@@ -135,6 +136,9 @@ Item {
         }, () => {
             // A thumbnail kept across the refetch, to check rows are kept, not rebuilt
             feed.rows.setProperty(feed.indexOf(1), "src", "kept");
+            // A row the daemon keeps above the history (a held secret), out of the feed's reach
+            feed.rows.insert(0, Feed.row({ "id": -1, "preview": "held" }));
+            feed.top = 1;
             h.entries = [entry(251)].concat(h.entries.filter(e => e.id !== 2));
             fake.clipboardStateUpdate({
                 "revision": 2
@@ -144,8 +148,10 @@ Item {
             });
             tally.check("a new revision refetches the loaded pages once", fake.sent(), [search("", 200, 0)]);
             fake.answer("clipboard.search");
-            tally.check("the new entry comes in, the removed one goes", [ids(0, 4), feed.indexOf(2), feed.rows.count], [[7, 180, 251, 1], -1, 200]);
+            tally.check("the new entry comes in under the top row, the removed one goes", [ids(0, 5), feed.indexOf(2), feed.rows.count], [[-1, 7, 180, 251, 1], -1, 201]);
             tally.check("a row that stays keeps its lazy fields", feed.rows.get(feed.indexOf(1)).src, "kept");
+            feed.rows.remove(0);
+            feed.top = 0;
             feed.query = "note 1";
             feed.query = "note 12";
             tally.check("typing sends nothing at once", fake.sent(), []);
@@ -183,6 +189,8 @@ Item {
             feed.fullText(999, t => h.texts.push("gone:" + t));
             fake.answer("clipboard.getEntry");
             tally.check("an unknown id gives an empty text", [fake.sent(), h.texts[2]], [[getEntry(999)], "gone:"]);
+            feed.fullText(-1, t => h.texts.push("top:" + t));
+            tally.check("a top row has no entry: empty at once, no request", [fake.sent(), h.texts[3]], [[], "top:"]);
         }, () => {
             let pasted = 0;
             feed.paste(4, () => pasted++);

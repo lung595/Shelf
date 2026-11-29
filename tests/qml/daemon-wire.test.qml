@@ -1,0 +1,292 @@
+import QtQuick
+import qs.Common
+import qs.Services
+import "core/Actions.js" as Actions
+
+// Lots 2 and 3 wired in the daemon, with a fake DMSService, ClipboardService, PluginService, file
+// system and tools: a new secret leaves DMS's history for the top of the clipboard tab (masked,
+// counting down, shown only while revealed), an entry present at load or pinned stays, a held
+// secret pastes as text, comes back and is caught again, "not sensitive" puts it back for good;
+// the shelf is the store's, newest first, a secret text dropped on it is held instead, an action
+// runs a real job (the remembered choice, the copied hash compared), a drag out empties the shelf
+// only when asked; and no secret reaches the plugin's state. Made-up samples only.
+// Run with tests/qml/run.sh.
+Item {
+    id: h
+
+    readonly property string token: "ghp_" + "Ab1".repeat(12)
+    readonly property string oldToken: "ghp_" + "Cd2".repeat(12)
+    readonly property string token2: "ghp_" + "Ef3".repeat(12)
+    readonly property string password: "made-up pass phrase 7"
+    readonly property string sha: "ab".repeat(32)
+    property string isoId: ""
+    property string textId: ""
+
+    function entry(id, text, more) {
+        return Object.assign({
+            "id": id,
+            "preview": text,
+            "isImage": false,
+            "mimeType": "text/plain",
+            "size": text.length,
+            "timestamp": Math.floor(Date.now() / 1000) - 300,
+            "pinned": false
+        }, more ?? {});
+    }
+    // A new entry reaches the history, as DMS announces it
+    function copied(e) {
+        dms.history.unshift(e);
+        dms.revision++;
+        dms.clipboardStateUpdate({
+            "revision": dms.revision
+        });
+    }
+    function sent(method) {
+        return dms.log.filter(s => s.startsWith(method + " "));
+    }
+
+    // Answers on the next turn, as the socket does; the history is newest first
+    QtObject {
+        id: dms
+
+        signal clipboardStateUpdate(var data)
+        property int revision: 5
+        property var history: [h.entry(4, h.sha), h.entry(3, h.oldToken, {
+                "timestamp": Math.floor(Date.now() / 1000) - 600
+            })]
+        property var log: []
+
+        function sendRequest(method, params, callback) {
+            log.push(method + " " + JSON.stringify(params));
+            Qt.callLater(() => callback(reply(method, params)));
+        }
+        function reply(method, p) {
+            if (method === "clipboard.getState")
+                return {
+                    "result": {
+                        "revision": revision
+                    }
+                };
+            if (method === "clipboard.search")
+                return {
+                    "result": {
+                        "entries": history.slice(p.offset, p.offset + p.limit),
+                        "total": history.length,
+                        "hasMore": false
+                    }
+                };
+            if (method === "clipboard.getEntry")
+                return {
+                    "result": {
+                        "id": p.id,
+                        "isImage": false,
+                        "data": Actions.toBase64(history.find(e => e.id === p.id)?.preview ?? "")
+                    }
+                };
+            // DMS announces the change, as after any write
+            if (method === "clipboard.deleteEntry") {
+                history = history.filter(e => e.id !== p.id);
+                Qt.callLater(() => clipboardStateUpdate({
+                        "revision": ++revision
+                    }));
+            }
+            return {
+                "result": "ok"
+            };
+        }
+    }
+    QtObject {
+        id: clipboard
+
+        property var log: []
+
+        function pasteEntry(entry, close) {
+            log.push("pasteEntry");
+            close();
+        }
+        function pasteClipboard(close) {
+            log.push("pasteClipboard");
+            close();
+        }
+    }
+    // The plugin's state, as PluginService keeps it; every save is logged as text
+    QtObject {
+        id: plugins
+
+        property var state: ({
+                "lastChoices": {
+                    "iso/checksum": "md5"
+                }
+            })
+        property var saved: []
+
+        function loadPluginState(id, key, fallback) {
+            return state[key] ?? fallback;
+        }
+        function savePluginState(id, key, value) {
+            saved.push(key + " " + JSON.stringify(value));
+            state[key] = value;
+        }
+    }
+    // Made-up file system: every path is a 2 KiB file, every write works, nothing is deleted
+    readonly property var disk: (argv, input, done) => done(argv[0] === "realpath" ? 1 : 0, argv[0] === "stat" ? "2048 regular file\n" : "")
+    // Made-up tools: the hash helper prints the three hashes; every tool succeeds on the next turn
+    QtObject {
+        id: bench
+
+        function spawn(argv, on) {
+            Qt.callLater(() => {
+                if (argv[0] === "python3")
+                    ["P 50", "sha256 " + h.sha, "sha1 " + "cd".repeat(20), "md5 " + "ef".repeat(16)].forEach(line => on.stdout(line));
+                on.exit(argv[0] === "realpath" ? 1 : 0);
+            });
+            return {
+                "kill": () => {}
+            };
+        }
+    }
+
+    ShelfDaemon {
+        id: daemon
+
+        mock: false
+        dms: dms
+        clipboard: clipboard
+    }
+    // What the daemon needs of a face here: that there is one
+    Item {
+        id: faceStub
+    }
+    Tally {
+        id: tally
+    }
+
+    readonly property var steps: [() => {
+            tally.check("at load the daemon reads the history's revision and its newest entry", dms.log.map(s => s.split(" ")[0]), ["clipboard.getState", "clipboard.search"]);
+            tally.check("the load revision is kept", daemon.secrets.loadRevision, 5);
+            // The store and the tools get their fakes before the plugin's state arrives
+            daemon.store.runner = Qt.binding(() => h.disk);
+            daemon.tools.runner = bench;
+            daemon.tools.present = {
+                "python3": true,
+                "7z": true
+            };
+            daemon.pluginService = plugins;
+            tally.check("the remembered choices and the saved items come back", [daemon.jobs.lastChoice("iso", "checksum"), daemon.store.loaded, daemon.shelfItems === daemon.store.items], ["md5", true, true]);
+            h.copied(h.entry(8, h.token));
+        }, () => {
+            tally.check("a new secret leaves DMS's history", [h.sent("clipboard.deleteEntry"), dms.history.map(e => e.id)], [['clipboard.deleteEntry {"id":8}'], [4, 3]]);
+            const row = daemon.feed.rows.get(0);
+            tally.check("it sits on top of the clipboard tab, masked", [daemon.feed.top, row.id, row.kind, row.title, row.plain, row.sub, row.ttl], [1, -1, "secret", daemon.secrets.items.get(0).masked, daemon.secrets.items.get(0).masked, "GitHub token", 300]);
+            tally.check("the mask is not the secret", row.plain === h.token || row.plain.includes("Ab1Ab1"), false);
+            daemon.feed.rows.setProperty(0, "revealed", true);
+            tally.check("revealed, it shows its text", daemon.feed.rows.get(0).plain, h.token);
+            daemon.feed.rows.setProperty(0, "revealed", false);
+            tally.check("let go, the mask again", daemon.feed.rows.get(0).plain, daemon.secrets.items.get(0).masked);
+            // The face arrives
+            daemon.face = faceStub;
+        }, () => {
+            const ids = Array.from({
+                "length": daemon.feed.rows.count
+            }, (_, i) => daemon.feed.rows.get(i).id);
+            tally.check("the open face lists the history under the held secret", ids, [-1, 4, 3]);
+            tally.check("an entry present at load is never deleted", h.sent("clipboard.deleteEntry").length, 1);
+            const left = daemon.feed.rows.get(0).left;
+            tally.check("the countdown runs while the face is open", left > 290 && left <= 300, true);
+            tally.check("the copied hash is the newest entry's text", daemon.clipText(), h.sha);
+            // The shelf: a file, a secret text, a plain text
+            h.isoId = daemon.accept({
+                "urls": ["file:///data/disk.iso"]
+            })[0];
+            tally.check("a secret dropped on the shelf is held, not kept", [daemon.accept({
+                    "text": h.token2,
+                    "hasText": true
+                }), daemon.feed.top, daemon.feed.rows.get(0).sub], [[], 2, "GitHub token"]);
+            h.textId = daemon.accept({
+                "text": "made up words",
+                "hasText": true
+            })[0];
+            const shelf = daemon.shelfItems;
+            tally.check("the shelf lists the store's rows, newest first", [shelf.count, shelf.get(0).id, shelf.get(1).id, shelf.get(1).title, shelf.get(1).kind, shelf.get(1).url], [2, h.textId, h.isoId, "disk.iso", "iso", "file:///data/disk.iso"]);
+            daemon.run(shelf, daemon.store.indexOf(h.isoId), Actions.quick.iso[0], "");
+            tally.check("an action runs a real job on the row", [shelf.get(1).op, daemon.working, daemon.jobs.items.count], ["Checksum", true, 1]);
+        }, () => {
+            const iso = daemon.shelfItems.get(daemon.store.indexOf(h.isoId));
+            tally.check("the checksum is compared with the copied hash", [iso.op, iso.done, iso.ok, daemon.jobs.items.count], ["", "Matches the copied hash", true, 0]);
+            tally.check("no file came of it: no new item", daemon.shelfItems.count, 2);
+            tally.check("the choice used is saved for next time", plugins.state.lastChoices, {
+                "iso/checksum": "md5"
+            });
+            // Drags out: back on the Island, then into an app; the shelf keeps its items by default
+            daemon.grabbed = {
+                "model": daemon.store.items,
+                "id": h.isoId,
+                "home": true
+            };
+            daemon.release(Qt.CopyAction);
+            tally.check("a drag back onto the Island is no drop", daemon.shelfItems.get(1).done, "Matches the copied hash");
+            daemon.grabbed = {
+                "model": daemon.store.items,
+                "id": h.isoId
+            };
+            daemon.release(Qt.CopyAction);
+            tally.check("a drag into an app keeps the item by default", [daemon.shelfItems.count, daemon.shelfItems.get(1).done], [2, "Dropped"]);
+            daemon.store.emptyAfterDrop = true;
+            daemon.togglePin(daemon.shelfItems, 1);
+            daemon.grabbed = {
+                "model": daemon.store.items,
+                "id": h.isoId
+            };
+            daemon.release(Qt.CopyAction);
+            tally.check("emptying after a drop spares a pinned item", daemon.shelfItems.count, 2);
+            daemon.grabbed = {
+                "model": daemon.store.items,
+                "id": h.textId
+            };
+            daemon.release(Qt.CopyAction);
+            tally.check("and takes an unpinned one", [daemon.shelfItems.count, daemon.shelfItems.get(0).id], [1, h.isoId]);
+            // Back to the clipboard tab: the dropped secret goes, the first one pastes
+            daemon.remove(daemon.feed.rows, 0);
+            tally.check("a held secret removed is forgotten", [daemon.feed.top, daemon.secrets.items.count, daemon.feed.rows.get(0).id], [1, 1, -1]);
+            const before = dms.log.length;
+            daemon.togglePin(daemon.feed.rows, 0);
+            tally.check("a held secret has no pin", dms.log.length, before);
+            daemon.paste(daemon.feed.rows, 0, false);
+        }, () => {
+            tally.check("a held secret pastes as a new text", [h.sent("clipboard.copy"), clipboard.log], [['clipboard.copy {"text":"' + h.token + '"}'], ["pasteClipboard"]]);
+            // The paste came back as a new history entry
+            h.copied(h.entry(11, h.token));
+        }, () => {
+            tally.check("pasted back, it leaves the history again and is held once", [h.sent("clipboard.deleteEntry").pop(), daemon.secrets.items.count, daemon.feed.top], ['clipboard.deleteEntry {"id":11}', 1, 1]);
+            daemon.run(daemon.feed.rows, 0, {
+                "icon": "lock_open",
+                "label": "Not sensitive"
+            }, "");
+        }, () => {
+            tally.check("not sensitive: back into the history", h.sent("clipboard.store").length, 1);
+            tally.check("and off the top of the tab", [daemon.secrets.items.count, daemon.feed.top, daemon.feed.rows.get(0).id], [0, 0, 4]);
+            // The stored text comes back, and a pinned secret is copied
+            dms.history.unshift(h.entry(12, h.token));
+            h.copied(h.entry(13, h.token2, {
+                "pinned": true
+            }));
+        }, () => {
+            tally.check("neither the trusted text nor a pinned entry is caught", [h.sent("clipboard.deleteEntry").length, daemon.secrets.items.count], [2, 0]);
+            // A password manager's copy, then the face closes while it is shown
+            daemon.secrets.hold(h.password);
+            tally.check("a held password is on top too", [daemon.feed.top, daemon.feed.rows.get(0).kind, daemon.feed.rows.get(0).sub], [1, "secret", "Password"]);
+            daemon.feed.rows.setProperty(0, "revealed", true);
+            daemon.face = null;
+            tally.check("closing the face masks it again", [daemon.feed.rows.get(0).revealed, daemon.feed.rows.get(0).plain === h.password], [false, false]);
+            const leaked = plugins.saved.filter(s => [h.token, h.oldToken, h.token2, h.password, "made up words"].some(t => s.includes(t)));
+            tally.check("the plugin's state got no secret and no dropped text", [plugins.saved.length > 0, leaked.length], [true, 0]);
+        }]
+
+    Timer {
+        property int step: 0
+        interval: 150
+        running: true
+        repeat: true
+        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+    }
+}

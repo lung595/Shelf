@@ -3,6 +3,8 @@ import QtCore
 import "../core/Store.js" as Store
 import "../core/Actions.js" as Actions
 import "../core/Detect.js" as Detect
+import "../core/Drag.js" as Outgoing
+import "../core/Parse.js" as Parse
 
 // Items dropped on the shelf. A file or folder is referenced where it is; only what has no stable
 // file (text or picture data, a source under /tmp or /run, a browser temp file) is copied into
@@ -28,7 +30,8 @@ QtObject {
     property bool emptyAfterDrop: false
     property bool keepAcrossReboots: false
 
-    // Rows: id, kind, name, path (the original, or the cached copy), size, added, pinned, hue, missing
+    // Rows: id, kind, name, path (the original, or the cached copy), size, added, pinned, hue, missing,
+    // plus the face's row shape (look()), so the face shows these rows as they are
     readonly property ListModel items: ListModel {}
     readonly property bool armed: reaper.running
     readonly property bool loaded: _loaded
@@ -128,6 +131,22 @@ QtObject {
             remove(id);
     }
 
+    // The user renamed the item's file (F2): the row follows its new path. Moves nothing itself
+    function moved(id, newPath) {
+        const i = indexOf(id);
+        const path = String(newPath ?? "").startsWith("/") ? Store.pathOf(newPath) : "";
+        if (i < 0 || path === "")
+            return false;
+        const it = items.get(i);
+        const name = path.slice(path.lastIndexOf("/") + 1) || path;
+        const kind = it.kind === "folder" ? "folder" : Actions.kindOf(name);
+        // A picture's own colour stays while it stays a picture; a new kind takes its kind's hue
+        const hue = kind === it.kind ? it.hue : Actions.hue[kind] ?? "";
+        items.set(i, Object.assign({ path, name, kind, hue }, look(kind, name, path, it.size)));
+        save();
+        return true;
+    }
+
     // On open: a vanished source greys its row. No polling
     function refresh() {
         for (let i = 0; i < items.count; i++) {
@@ -137,8 +156,10 @@ QtObject {
                 if (at < 0)
                     return;
                 items.setProperty(at, "missing", size < 0);
-                if (size >= 0)
-                    items.setProperty(at, "size", size);
+                if (size >= 0 && size !== items.get(at).size) {
+                    const it = items.get(at);
+                    items.set(at, Object.assign({ size }, look(it.kind, it.name, it.path, size)));
+                }
             });
         }
     }
@@ -175,17 +196,7 @@ QtObject {
         run(["mkdir", "-m", "700", "--", runtimeDir + "/dms-shelf"], null, code => {
             for (const it of Store.keep(saved, Date.now(), lifetime * 3600000, code === 0, keepAcrossReboots))
                 if (indexOf(it.id) < 0)
-                    items.append({
-                        id: it.id,
-                        kind: String(it.kind ?? "file"),
-                        name: String(it.name ?? ""),
-                        path: it.path,
-                        size: Number(it.size) || 0,
-                        added: it.added,
-                        pinned: it.pinned === true,
-                        hue: String(it.hue ?? ""),
-                        missing: false
-                    });
+                    items.append(row(it.id, String(it.kind ?? "file"), String(it.name ?? ""), it.path, Number(it.size) || 0, it.added, it.pinned === true, String(it.hue ?? "")));
             _loading = false;
             _loaded = true;
             save();
@@ -242,10 +253,23 @@ QtObject {
         });
     }
 
+    // Newest first, as the face lists them; the state keeps that order
     function append(id, kind, name, path, size) {
-        items.append({ id, kind, name, path, size, added: Date.now(), pinned: false, hue: Actions.hue[kind] ?? "", missing: false });
+        items.insert(0, row(id, kind, name, path, size, Date.now(), false, Actions.hue[kind] ?? ""));
         save();
         aim();
+    }
+
+    // A whole row: the item's fields, then every role the face reads, so no role changes type later
+    function row(id, kind, name, path, size, added, pinned, hue) {
+        return Object.assign({ id, kind, name, path, size, added, pinned, hue, "missing": false, "plain": "", "tint": "", "ttl": 0, "left": 0, "op": "", "progress": 0, "next": "", "nextOk": true, "done": "", "ok": true, "revealed": false }, look(kind, name, path, size));
+    }
+
+    // What the face shows of an item: its name, its size, its file:// URL (as core/Drag.js builds the
+    // drag's), and the file itself as the picture of an image
+    function look(kind, name, path, size) {
+        const url = Outgoing.uri(path);
+        return { "title": name, "sub": kind === "folder" ? "" : Parse.size(size), url, "src": kind === "image" ? url : "" };
     }
 
     // done(size, isFolder); size -1 when the path does not exist

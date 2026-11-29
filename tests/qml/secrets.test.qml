@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Services
 import "store"
+import "core/Actions.js" as Actions
 
 // store/Secrets.qml against a fake DMSService: a detected secret leaves DMS's history only when it is
 // new and unpinned, lives in memory with its mask, expires on its deadline, goes back with "not
@@ -12,6 +13,7 @@ Item {
     // Made-up: the right shape for Detect, never a real key
     readonly property string token: "ghp_" + "Ab1".repeat(12)
     readonly property string code: "482913"
+    readonly property string password: "made-up pass phrase 7"
     readonly property int toastsBefore: ToastService.shown
     property string tokenId: ""
 
@@ -29,6 +31,42 @@ Item {
         service: fake
         loadRevision: 10
         otpSeconds: 0.3
+    }
+
+    // DMS's history as follow() and check() see it: newest first, the full text by getEntry
+    QtObject {
+        id: live
+        signal clipboardStateUpdate(var data)
+        property int revision: 20
+        property var entries: []
+        property var texts: ({})
+        property var calls: []
+        function sendRequest(method, params, callback) {
+            calls = calls.concat([{ method, params }]);
+            if (method === "clipboard.getState")
+                callback({ result: { revision } });
+            else if (method === "clipboard.search")
+                callback({ result: { entries: entries.slice(params.offset, params.offset + params.limit), total: entries.length, hasMore: false } });
+            else if (method === "clipboard.getEntry")
+                callback({ result: { id: params.id, data: Actions.toBase64(texts[params.id]) } });
+            else {
+                entries = entries.filter(e => e.id !== params.id);
+                callback({ result: { success: true } });
+            }
+        }
+        // A new copy lands in the history, then DMS says so
+        function copied(id, text, extra) {
+            texts[id] = text;
+            entries = [Object.assign({ id, pinned: false, isImage: false, size: text.length, preview: "" }, extra ?? {})].concat(entries);
+            clipboardStateUpdate({ revision: ++revision });
+        }
+        function deleted() {
+            return calls.filter(c => c.method === "clipboard.deleteEntry").map(c => c.params.id);
+        }
+    }
+    Secrets {
+        id: followed
+        service: live
     }
     Tally {
         id: tally
@@ -84,7 +122,46 @@ Item {
             secrets.add(token, "github", 9);
             secrets.clear();
             tally.check("clear forgets everything and stops the timer", [secrets.items.count, secrets.armed, leaks(token, [])], [0, false, false]);
+
+            fake.calls = [];
+            const held = secrets.hold(h.password);
+            const row = secrets.items.get(0);
+            tally.check("a text with no history entry is held as a password", [row.type, row.label, row.source, secrets.plainOf(held)], ["password", "Password", "", h.password]);
+            tally.check("a 2FA code held that way keeps its short life", secrets.items.get(secrets.indexOf(secrets.hold(h.code))).type, "otp");
+            tally.check("the same text held twice is held once", [secrets.hold(h.password), secrets.items.count], [held, 2]);
+            tally.check("no request went out for it", fake.calls.length, 0);
+            secrets.clear();
             tally.check("no toast was shown", ToastService.shown, h.toastsBefore);
+
+            live.texts = { "7": h.token };
+            live.entries = [{ id: 7, pinned: false, isImage: false, size: 40, preview: "" }];
+            live.clipboardStateUpdate({ revision: 99 });
+            tally.check("before follow() no change is read", live.calls.length, 0);
+            followed.follow();
+            tally.check("follow() reads the revision, then the newest entry", [followed.loadRevision, live.calls.map(c => c.method)], [20, ["clipboard.getState", "clipboard.search"]]);
+            live.calls = [];
+            live.clipboardStateUpdate({ revision: 20 });
+            tally.check("the load revision itself reads nothing", live.calls.length, 0);
+            live.clipboardStateUpdate({ revision: ++live.revision });
+            tally.check("an entry present at load, a secret, is never deleted", [live.deleted(), followed.items.count, live.calls.some(c => c.method === "clipboard.getEntry")], [[], 0, false]);
+            live.copied(8, h.token + "x", { pinned: true });
+            tally.check("a pinned new entry is never deleted, nor read", [live.deleted(), live.calls.some(c => c.method === "clipboard.getEntry")], [[], false]);
+            live.copied(9, h.token);
+            tally.check("a new secret leaves the history and is held", [live.deleted(), followed.items.count, followed.items.get(0).label, followed.items.get(0).source], [[9], 1, "GitHub token", "9"]);
+            live.copied(10, "made up words, nothing secret");
+            tally.check("a new plain text stays", live.deleted(), [9]);
+            live.copied(11, "", { isImage: true, size: 9 });
+            tally.check("a picture is not read", live.calls.filter(c => c.method === "clipboard.getEntry").map(c => c.params.id), [9, 10]);
+            followed.hold(h.password);
+            live.copied(12, h.password);
+            tally.check("a held password pasted back leaves the history too, still held once", [live.deleted(), followed.items.count], [[9, 12], 2]);
+            live.copied(13, "big".repeat(30000));
+            tally.check("a big entry is not read", live.calls.some(c => c.params.id === 13), false);
+            tally.check("no request carries a secret", [JSON.stringify(live.calls).includes(h.token), JSON.stringify(live.calls).includes(h.password)], [false, false]);
+            followed.notSensitive(followed.items.get(0).id);
+            live.copied(14, h.token);
+            tally.check("a secret called not sensitive comes back as a new entry and stays", [live.deleted(), followed.items.count], [[9, 12], 1]);
+            followed.clear();
         }]
 
     Timer {

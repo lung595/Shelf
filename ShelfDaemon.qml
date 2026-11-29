@@ -5,15 +5,18 @@ import qs.Common
 import qs.Services
 import qs.Modals.FileBrowser
 import "core/Actions.js" as Actions
+import "core/Catalogue.js" as Catalogue
 import "core/Detect.js" as Detect
 import "core/Drag.js" as Outgoing
+import "core/Feed.js" as Feed
+import "run"
 import "store"
 import "ui"
 
-// The shelf: what the user dropped in this session, kept in memory only, and the
-// clipboard tab: DMS's clipboard history through store/ClipFeed.qml, whose text actions
-// are real. `dms ipc call shelf mock on` swaps in made-up rows for previews and checks;
-// no shelf action touches a file yet.
+// The shelf: what the user dropped, kept by store/ShelfStore.qml, whose file actions run
+// through run/Jobs.qml; and the clipboard tab: DMS's clipboard history through
+// store/ClipFeed.qml, whose text actions are real, under the secrets store/Secrets.qml holds.
+// `dms ipc call shelf mock on` swaps in made-up rows for previews and checks.
 //
 // The Island has no plugin entry, so the daemon swaps the Island's clipboard
 // face for its own (clipboardExpandedComponent, an undocumented internal of
@@ -68,16 +71,21 @@ Item {
     // Asks for confirmation in the terminal when the command looks risky ($2), then runs it ($1)
     // and leaves a shell open on its output
     readonly property string runScript: 'printf "$ %s\\n" "$1"; if [ -n "$2" ]; then printf "%s " "$2"; read -r a; case "$a" in [yYoO]*) ;; *) exec "${SHELL:-sh}" ;; esac; fi; eval "$1"; exec "${SHELL:-sh}"'
-    readonly property alias dropped: dropped
     readonly property alias feed: feed
+    readonly property alias store: store
+    readonly property alias secrets: secrets
+    readonly property alias jobs: jobs
+    readonly property alias tools: tools
     // What the face shows: with mock on, only made-up rows, so a grab never pictures real data
-    readonly property var shelfItems: mock ? mockShelf : dropped
+    readonly property var shelfItems: mock ? mockShelf : store.items
     readonly property var clipItems: mock ? mockClips : feed.rows
+    // Shelf row id -> { job, quiet }: the job running on it, and what an opening says once done
+    property var jobOf: ({})
+    // A drop on a tile, { id, action, choice }: the action starts once that row is on the shelf
+    property var waiting: null
+    // Picture rows whose colour is being read, so each is read once
+    property var tinting: []
 
-    // What the user dropped, kept while mock is on
-    ListModel {
-        id: dropped
-    }
     ListModel {
         id: mockShelf
     }
@@ -91,6 +99,42 @@ Item {
         service: root.dms
         active: root.face !== null && !root.mock
         onFailed: reason => ToastService.showError(reason)
+    }
+
+    // shortcut: lifetime and the two switches are fixed until the settings page; read them from pluginService then
+    ShelfStore {
+        id: store
+
+        pluginService: root.pluginService
+        pluginId: root.pluginId
+        lifetime: 24
+        emptyAfterDrop: false
+        keepAcrossReboots: false
+        onSecret: text => secrets.hold(text)
+        onFailed: ToastService.showError(I18n.trFor("shelf", "Could not add to the shelf"))
+    }
+
+    Secrets {
+        id: secrets
+
+        service: root.dms
+    }
+
+    // A password manager's copy never reaches DMS's history: it is held as a secret straight away
+    Watch {
+        enabled: !root.mock
+        onSensitive: text => secrets.hold(text)
+    }
+
+    Tools {
+        id: tools
+    }
+
+    Jobs {
+        id: jobs
+
+        tools: tools
+        onFinished: (id, ok, out, error) => root.finish(id, ok, out, error)
     }
 
     function item(fields) {
@@ -183,12 +227,76 @@ Item {
         return -1;
     }
 
+    // A held secret's row on the clipboard tab: negative ids, never a history entry's
+    function held(model, row) {
+        return model === feed.rows && row.id < 0;
+    }
+    function heldId(rowId) {
+        return "s" + (-1 - rowId);
+    }
+    function rowIdOf(secretId) {
+        return -1 - Number(secretId.slice(1));
+    }
+
+    // The held secrets sit above the history (feed.top rows), masked, each with its countdown
+    function mirror() {
+        const rows = feed.rows;
+        for (let i = feed.top - 1; i >= 0; i--)
+            if (secrets.indexOf(heldId(rows.get(i).id)) < 0) {
+                feed.top--;
+                rows.remove(i);
+            }
+        for (let i = 0; i < secrets.items.count; i++) {
+            const s = secrets.items.get(i);
+            const id = rowIdOf(s.id);
+            if (feed.indexOf(id) >= 0)
+                continue;
+            const ttl = s.type === "otp" ? secrets.otpSeconds : secrets.otherSeconds;
+            rows.insert(0, Object.assign(Feed.row({
+                "id": id,
+                "preview": s.masked,
+                "size": 0
+            }), {
+                "kind": s.type === "otp" ? "otp" : "secret",
+                "title": s.masked,
+                "plain": s.masked,
+                "sub": s.label,
+                ttl,
+                "left": Math.max(0, (s.deadline - Date.now()) / 1000)
+            }));
+            feed.top++;
+        }
+    }
+
+    // A held row shows its plain text only while its eye is held down (revealed), the mask otherwise
+    function unveil() {
+        for (let i = 0; i < feed.top; i++) {
+            const row = feed.rows.get(i);
+            const want = row.revealed ? secrets.plainOf(heldId(row.id)) : row.title;
+            if (row.plain !== want)
+                feed.rows.setProperty(i, "plain", want);
+        }
+    }
+
+    // The newest history entry's text, for a checksum to compare with; "" when it is a picture
+    function clipText() {
+        let newest = null;
+        for (let i = feed.top; i < feed.rows.count; i++)
+            if (!newest || feed.rows.get(i).time > newest.time)
+                newest = feed.rows.get(i);
+        return newest && newest.kind !== "image" ? newest.plain : "";
+    }
+
     function run(model, index, action, choice, fromTile) {
         const row = model.get(index);
         if (action.key)
             return use(model, index, action, choice);
         if (action.icon === "visibility")
             return; // held, not clicked: the face reveals while the button is down
+        if (action.icon === "lock_open" && held(model, row))
+            return secrets.notSensitive(heldId(row.id));
+        if (model === store.items)
+            return work(index, action, choice, fromTile);
         if (action.icon === "lock_open") {
             model.set(index, {
                 "kind": "text",
@@ -212,30 +320,133 @@ Item {
         working = true;
         if (!fromTile)
             return;
+        show(model, row.id, action.icon, choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.run));
+    }
+
+    // The tile an action started from shows it running
+    function show(model, id, icon, label) {
         settle.stop();
         actedProgress = 0;
         actedDone = "";
         acted = {
             "model": model,
-            "id": row.id,
-            "icon": action.icon,
-            "label": choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.run)
+            "id": id,
+            "icon": icon,
+            "label": label
         };
     }
 
-    // The dominant colour of a dropped picture becomes its row's colour
-    function tintFrom(url) {
+    // A shelf item's action, for real: the face's action (Actions.js) is the Catalogue's of the same
+    // icon and label; the choice named, else the one last used, else the first
+    function work(index, action, choice, fromTile) {
+        const row = store.items.get(index);
+        const found = Catalogue.tiles(row.kind).find(a => a.icon === action.icon && a.label === action.label);
+        const choices = found?.choices ?? [];
+        const picked = choices.find(c => c.label === choice) ?? choices.find(c => c.id === jobs.lastChoice(row.kind, found.id)) ?? choices[0];
+        if (!picked)
+            return ToastService.showInfo(I18n.trFor("shelf", "Not available yet"));
+        const label = choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.run || action.label);
+        store.items.set(index, {
+            "op": label,
+            "progress": 0,
+            "done": ""
+        });
+        working = true;
+        if (fromTile)
+            show(store.items, row.id, action.icon, label);
+        const job = jobs.start(picked, row.path, {
+            "kind": row.kind,
+            "action": found.id,
+            label,
+            "against": clipText()
+        });
+        if (typeof pluginService?.savePluginState === "function")
+            pluginService.savePluginState(pluginId, "lastChoices", jobs.remembered());
+        // A job can end before start() returns (its tool is missing): it is read back here
+        const j = jobs.items.get(jobs.indexOf(job));
+        jobOf = Object.assign({}, jobOf, {
+            [row.id]: {
+                job,
+                "quiet": ["open", "reveal", "mount"].includes(found.id) ? I18n.trFor("shelf", action.done) : ""
+            }
+        });
+        if (j.done)
+            finish(job, j.ok, j.out, j.error);
+    }
+
+    // A job ended: its result file goes on the shelf, a printed result to the clipboard
+    // (a checksum is compared with the copied hash first), an opening says so
+    function finish(job, ok, out, error) {
+        const id = Object.keys(jobOf).find(k => jobOf[k].job === job);
+        const j = jobs.items.get(jobs.indexOf(job));
+        if (id === undefined || !j)
+            return;
+        const quiet = jobOf[id].quiet;
+        const rest = Object.assign({}, jobOf);
+        delete rest[id];
+        jobOf = rest;
+        let said = error;
+        if (ok && out !== "") {
+            store.addFile(out);
+            said = I18n.trFor("shelf", "Result on the shelf");
+        } else if (ok && j.verdict !== "") {
+            said = j.verdict === "identical" ? I18n.trFor("shelf", "Matches the copied hash") : I18n.trFor("shelf", "Does not match the copied hash");
+        } else if (ok && j.text !== "" && !quiet) {
+            feed.put(j.text);
+            said = I18n.trFor("shelf", "Text copied");
+        } else if (ok) {
+            said = quiet || I18n.trFor("shelf", "Done");
+        }
+        const verdict = j.verdict;
+        jobs.forget(job);
+        const at = store.indexOf(id);
+        if (at >= 0)
+            store.items.set(at, {
+                "op": "",
+                "progress": 0,
+                "done": said,
+                "ok": ok && verdict !== "different"
+            });
+        if (acted && acted.model === store.items && acted.id === id) {
+            actedProgress = 1;
+            actedDone = said;
+            actedOk = ok && verdict !== "different";
+            settle.restart();
+        }
+    }
+
+    // The dominant colour of a dropped picture becomes its row's colour, kept with the item
+    function tintFrom(id, url) {
         const eye = sampler.createObject(root, {
             "source": url
         });
         eye.colorsChanged.connect(() => {
             if (eye.colors.length === 0)
                 return;
-            for (let i = 0; i < dropped.count; i++)
-                if (dropped.get(i).url === url)
-                    dropped.setProperty(i, "hue", eye.colors[0].toString());
+            const at = store.indexOf(id);
+            if (at >= 0) {
+                store.items.setProperty(at, "hue", eye.colors[0].toString());
+                store.save();
+            }
             eye.destroy();
         });
+    }
+
+    // A row reached the shelf: a picture gets its colour, a drop on a tile its action
+    function landed() {
+        for (let i = 0; i < store.items.count; i++) {
+            const row = store.items.get(i);
+            if (row.kind === "image" && row.hue === "" && !tinting.includes(row.id)) {
+                tinting.push(row.id);
+                tintFrom(row.id, row.url);
+            }
+        }
+        const at = waiting ? store.indexOf(waiting.id) : -1;
+        if (at < 0)
+            return;
+        const w = waiting;
+        waiting = null;
+        run(store.items, at, w.action, w.choice, true);
     }
 
     // A row leaves the shelf by drag. The drag starts from carrier, not from the row:
@@ -244,24 +455,35 @@ Item {
     // It starts on the next turn of the event loop (lift): the system drag runs a nested
     // loop, which may free the face, so the row's handler must have returned first.
     function grab(model, index, mime, picture) {
+        const row = model.get(index);
         grabbed = {
             "model": model,
-            "id": model.get(index).id
+            "id": row.id
         };
+        // The row has only the mask: a held secret leaves as its text, as a paste would
+        if (held(model, row))
+            mime = {
+                "text/plain": secrets.plainOf(heldId(row.id))
+            };
         const url = mime["text/uri-list"] ?? "";
         carrier.Drag.mimeData = url === "" ? mime : Outgoing.mime([Outgoing.uri(url)], url === portalFor ? portalKey : "");
         carrier.Drag.imageSource = picture;
         lift.restart();
     }
 
-    // The drag that left the shelf ended; a brief check when another app took it
+    // The drag that left the shelf ended; a brief check when another app took it (home: it came
+    // back to a tile instead), and the item leaves when the shelf empties after a drop
     function release(action) {
         const from = grabbed;
         grabbed = null;
         dragging = false;
         portalStop.restart();
         const at = from ? indexOf(from.model, from.id) : -1;
-        if (action === Qt.IgnoreAction || at < 0 || from.model.get(at).op !== "")
+        if (action === Qt.IgnoreAction || at < 0 || from.home || from.model.get(at).op !== "")
+            return;
+        if (from.model === store.items)
+            store.droppedOut(from.id);
+        if (indexOf(from.model, from.id) !== at)
             return;
         from.model.set(at, {
             "done": I18n.trFor("shelf", "Dropped"),
@@ -328,6 +550,12 @@ Item {
             ToastService.showInfo(copyOnly ? I18n.trFor("shelf", "Copied") : I18n.trFor("shelf", "Pasted"));
             return close();
         }
+        // A held secret goes back as a new text; Secrets takes its history entry away again
+        if (held(model, row))
+            return feed.put(secrets.plainOf(heldId(row.id)), copyOnly ? () => {
+                ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+                close();
+            } : deliver);
         if (copyOnly)
             return feed.copy(row.id, () => {
                 ToastService.showInfo(I18n.trFor("shelf", "Copied"));
@@ -345,15 +573,25 @@ Item {
     }
 
     function remove(model, index) {
-        if (model === feed.rows)
-            feed.remove(model.get(index).id);
-        else
+        const row = model.get(index);
+        if (held(model, row))
+            secrets.forget(heldId(row.id));
+        else if (model === feed.rows)
+            feed.remove(row.id);
+        else if (model === store.items) {
+            if (jobOf[row.id])
+                jobs.cancel(jobOf[row.id].job);
+            store.remove(row.id);
+        } else
             model.remove(index);
     }
 
+    // A held secret has no pin: it leaves on its deadline
     function togglePin(model, index) {
         const row = model.get(index);
-        if (model === feed.rows)
+        if (model === store.items)
+            store.pin(row.id, !row.pinned);
+        else if (model === feed.rows && !held(model, row))
             row.pinned ? feed.unpin(row.id) : feed.pin(row.id);
     }
 
@@ -423,40 +661,15 @@ Item {
         Quickshell.execDetached([SessionData.resolveTerminal() || "xterm", "-e", "sh", "-c", runScript, "sh", command, ask]);
     }
 
-    // Takes a drop, or the file picker's choice: files, web links, then plain text.
-    // What it adds goes on top of the shelf; true when something was added.
+    // Takes a drop, or the file picker's choice: files, web links (kept as text), then plain text.
+    // The store adds each one once it is checked (or copied): gives the ids the rows will have.
+    // A secret text goes to the clipboard tab's held secrets instead (store.secret)
     function accept(drop) {
         const urls = (drop.urls ?? []).map(url => url.toString());
-        for (const url of urls) {
-            const path = Outgoing.pathOf(url);
-            if (path === "") {
-                dropped.insert(0, item({
-                    "kind": "link",
-                    "title": url,
-                    "sub": I18n.trFor("shelf", "Link · dropped just now")
-                }));
-                continue;
-            }
-            const name = path.slice(path.lastIndexOf("/") + 1);
-            const kind = Actions.kindOf(name);
-            const file = Outgoing.uri(path);
-            dropped.insert(0, item({
-                "kind": kind,
-                "title": name,
-                "sub": I18n.trFor("shelf", "Dropped just now"),
-                "url": file,
-                "src": kind === "image" ? file : ""
-            }));
-            if (kind === "image")
-                tintFrom(file);
-        }
-        const text = urls.length === 0 && drop.hasText ? drop.text.trim() : "";
-        if (text !== "")
-            dropped.insert(0, item({
-                "title": text.split("\n")[0],
-                "sub": I18n.trFor("shelf", "Text · dropped just now")
-            }));
-        return urls.length > 0 || text !== "";
+        const ids = urls.map(url => store.addFile(url) || store.addText(url));
+        if (urls.length === 0 && drop.hasText)
+            ids.push(store.addText(drop.text));
+        return ids.filter(id => id !== "");
     }
 
     function browse() {
@@ -662,6 +875,7 @@ Item {
                 const target = root.face?.target() ?? null;
                 if (root.grabbed) {
                     root.dragging = false;
+                    root.grabbed.home = true;
                     const at = root.indexOf(root.grabbed.model, root.grabbed.id);
                     // Back on the shelf: only a tile does something, on a row still there
                     if (!target || at < 0)
@@ -673,8 +887,13 @@ Item {
                 drop.accept(Qt.CopyAction);
                 root.face?.land();
                 root.dragging = false;
-                if (root.accept(drop) && target)
-                    root.run(dropped, 0, target.action, target.choice, true);
+                const ids = root.accept(drop);
+                if (ids.length > 0 && target)
+                    root.waiting = {
+                        "id": ids[0],
+                        "action": target.action,
+                        "choice": target.choice
+                    };
             }
         }
     }
@@ -742,32 +961,35 @@ Item {
 
         interval: 1400
         onTriggered: {
-            for (const model of [dropped, mockShelf, mockClips])
+            for (const model of [store.items, mockShelf, mockClips])
                 for (let i = 0; i < model.count; i++)
                     if (model.get(i).done === I18n.trFor("shelf", "Dropped"))
                         model.setProperty(i, "done", "");
         }
     }
 
-    // Moves the made-up work forward: running actions and the life of secrets. Runs while
-    // there is such work, face open or not, motion on or off: it is state, not animation.
+    // Moves the work forward: a real job's progress onto its row, the made-up actions and the
+    // life of the made-up secrets. Runs while there is such work, face open or not, motion on or
+    // off: it is state, not animation. A real job ends through finish(), never here.
     Timer {
         interval: 50
         repeat: true
         running: root.working
         onTriggered: {
             let left = false;
-            for (const model of [dropped, mockShelf, mockClips]) {
+            for (const model of [store.items, mockShelf, mockClips]) {
                 for (let i = model.count - 1; i >= 0; i--) {
                     const row = model.get(i);
                     if (row.op !== "" || row.ttl > 0)
                         left = true;
                     if (row.op !== "") {
-                        const progress = row.progress + interval / 3000;
+                        const at = model === store.items && root.jobOf[row.id] ? root.jobs.indexOf(root.jobOf[row.id].job) : -1;
+                        // -1: the tool tells no progress
+                        const progress = at >= 0 ? Math.max(0, root.jobs.items.get(at).progress) : row.progress + interval / 3000;
                         const mine = root.acted && root.acted.model === model && root.acted.id === row.id;
                         if (mine)
                             root.actedProgress = Math.min(1, progress);
-                        if (progress < 1) {
+                        if (at >= 0 || progress < 1) {
                             model.setProperty(i, "progress", progress);
                         } else {
                             if (mine) {
@@ -792,6 +1014,45 @@ Item {
                 }
             }
             root.working = left;
+        }
+    }
+
+    // The held secrets' countdowns, only while someone can see them
+    Timer {
+        interval: 100
+        repeat: true
+        triggeredOnStart: true
+        running: root.face !== null && feed.top > 0
+        onTriggered: {
+            for (let i = 0; i < feed.top; i++) {
+                const at = secrets.indexOf(root.heldId(feed.rows.get(i).id));
+                if (at >= 0)
+                    feed.rows.setProperty(i, "left", Math.max(0, (secrets.items.get(at).deadline - Date.now()) / 1000));
+            }
+        }
+    }
+
+    Connections {
+        target: secrets.items
+
+        function onCountChanged() {
+            root.mirror();
+        }
+    }
+
+    Connections {
+        target: feed.rows
+
+        function onDataChanged() {
+            root.unveil();
+        }
+    }
+
+    Connections {
+        target: store.items
+
+        function onCountChanged() {
+            root.landed();
         }
     }
 
@@ -904,15 +1165,40 @@ Item {
         }
     }
 
-    onMockChanged: mock ? seed() : unseed()
-    // The face closed with no drag under way and none just handed over: the portal job goes
+    // The choice each action used last, as the user left it
+    function recall() {
+        if (typeof pluginService?.loadPluginState === "function")
+            jobs.restore(pluginService.loadPluginState(pluginId, "lastChoices", {}));
+    }
+
+    onPluginServiceChanged: recall()
+    onMockChanged: {
+        if (mock)
+            return seed();
+        unseed();
+        secrets.follow();
+    }
+    // The face closed with no drag under way and none just handed over: the portal job goes.
+    // On open, what expired while the system slept goes and a vanished file is marked missing;
+    // on close, a secret shown is masked again
     onFaceChanged: {
-        if (!face && !grabbed && !portalStop.running)
+        if (face && !mock) {
+            secrets.sweep();
+            store.refresh();
+        }
+        if (face)
+            return;
+        for (let i = 0; i < feed.top; i++)
+            feed.rows.setProperty(i, "revealed", false);
+        if (!grabbed && !portalStop.running)
             unprepare();
     }
     Component.onCompleted: {
         if (mock)
             seed();
+        else
+            secrets.follow();
+        recall();
         take();
     }
     Component.onDestruction: giveBack()

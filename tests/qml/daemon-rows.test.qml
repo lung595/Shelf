@@ -2,6 +2,7 @@ import QtQuick
 import qs.Common
 import qs.Services
 import "ui"
+import "core/Actions.js" as Actions
 
 // The lot 0 review fixes of the daemon: a reloaded shelf knows its own face, an Island
 // without DMS's clipboard services is left alone, Mod+V arms the watchdog, a drag starts
@@ -17,6 +18,9 @@ Item {
     property var d: null
     property var face: null
     property var fake: null
+    property string zip: ""
+    // The made-up file system: a .zip is a file, anything else a folder
+    readonly property var disk: (argv, input, done) => done(0, argv[0] !== "stat" ? "" : argv[argv.length - 1].endsWith(".zip") ? "7 regular file\n" : "4096 directory\n")
 
     Component {
         id: bare
@@ -99,13 +103,6 @@ Item {
             "surface": surface,
             "islandController": ctl
         })
-    readonly property var slow: ({
-            "icon": "bolt",
-            "label": "Convert",
-            "run": "Converting",
-            "done": "Converted",
-            "ok": true
-        })
 
     function timer(o, prop) {
         return o.data.find(c => c[prop] !== undefined && c.triggeredOnStart !== undefined);
@@ -116,6 +113,17 @@ Item {
 
     Tally {
         id: tally
+    }
+    // Made-up tools: each one succeeds on the next turn, printing nothing
+    QtObject {
+        id: bench
+
+        function spawn(argv, on) {
+            Qt.callLater(() => on.exit(0));
+            return {
+                "kill": () => {}
+            };
+        }
     }
 
     readonly property var steps: [() => {
@@ -172,17 +180,25 @@ Item {
         }, () => {
             tally.check("lift started no drag after the release", carrier(h.d).Drag.active, false);
             h.d.destroy();
-            // The tick without any face: an action still ends
+            // The tick without any face: a real job still ends. Made-up file system and tools
             h.d = bare.createObject(h);
+            // A function is handed through a binding: a plain assignment of one is refused
+            h.d.store.runner = Qt.binding(() => h.disk);
+            h.d.tools.runner = bench;
+            h.d.tools.present = {
+                "7z": true
+            };
             h.d.accept({
-                "text": "hello",
-                "hasText": true
+                "urls": ["/data/src.zip"]
             });
+            h.zip = h.d.shelfItems.get(0).id;
             tally.check("no work, no tick", h.d.working, false);
-            h.d.run(h.d.dropped, 0, h.slow, "");
-            tally.check("an action starts the tick", h.d.working, true);
+            h.d.run(h.d.shelfItems, 0, Actions.quick.archive[0], "");
+            tally.check("an action starts the tick", [h.d.working, h.d.shelfItems.get(0).op], [true, "Extracting"]);
         }, () => {}, () => {}, () => {}, () => {}, () => {
-            tally.check("the action ended with no face open", [h.d.dropped.get(0).op, h.d.dropped.get(0).done], ["", "Converted"]);
+            const zip = h.d.shelfItems.get(h.d.store.indexOf(h.zip));
+            tally.check("the action ended with no face open", [zip.op, zip.done, zip.ok], ["", "Result on the shelf", true]);
+            tally.check("its result is a new shelf item on top", [h.d.shelfItems.count, h.d.shelfItems.get(0).kind], [2, "folder"]);
             tally.check("the tick stopped with nothing left", h.d.working, false);
             h.d.destroy();
             // A face unparented before it goes, as the Loader does, still tells its controller
