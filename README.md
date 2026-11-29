@@ -14,7 +14,7 @@ Copy a token and it comes back masked, then goes away by itself.
 > [!IMPORTANT]
 > **Shelf is not released yet.** It is in development (version 0.0.1 on the `dev` branch). This README describes the 1.0 target; features land one step at a time, in the order of the [roadmap](ROADMAP.md). What works today is listed under `Unreleased` in the [changelog](CHANGELOG.md).
 
-**Status:** the Island face, the two tabs, drops onto the shelf (kept in memory) and dragging rows out work on `dev`. The real clipboard history, secrets, actions, cloud, settings and the fallback window are not wired yet.
+**Status:** the Island face, the two tabs, the clipboard history, held secrets, the shelf's own store (private copies in `~/.cache/dms-shelf/`), file actions and dragging rows out work on `dev`. Cloud, tool installs, settings and the fallback window are not wired yet.
 
 ## What it does
 
@@ -152,11 +152,11 @@ dms ipc call shelf status             # JSON: Islands found, open, tab... never 
   - while the password-manager watch is on: `wl-paste --watch wl-paste --list-types`, which prints only the MIME types of each new copy (the regular clipboard; the primary selection only for tests). When a copy carries `x-kde-passwordManagerHint`, one `wl-paste --no-newline --type text` reads its text, which is kept in memory as a secret. If `wl-paste` keeps dying at start, the watch retries after 2 s, 4 s and so on, and stops after 7 quick deaths in a row;
   - for the shelf's own files, all inside `~/.cache/dms-shelf/`: `install -d` makes that folder (0700) before a copy; `install -m 600` copies a dropped file there when it has no stable original; `sh` with `scripts/cache.sh` writes dropped or pasted text, or picture data, into a new file there; `find` lists that folder at load, so files no item uses are removed; `realpath` and `rm` delete such a file, or an action's failed result, only when it resolves inside that folder; `mkdir` makes an action's output folder there;
   - at load: `mkdir` of an empty `dms-shelf` folder in your session's runtime folder (`$XDG_RUNTIME_DIR`), which tells a new session from a plugin reload;
-  - when you drop a file: `stat` reads its size and type, never its content;
-- **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Shelf keeps no copy of it.
+  - when you drop a file, and for the shelf's items each time the panel opens: `stat` reads its size and type, never its content;
+- **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Each new entry is also read once when it arrives, to catch a secret; a picture, a pinned entry or one over 64 KiB is never read. Shelf keeps no copy of it.
 - **Secrets**: kept in memory only, never in the state file, the settings, a toast or a log, and gone when the session ends. An entry of DMS's history that is detected as a secret is deleted from that history a moment after it arrives (a setting, on by default): it sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never an older one and never a pinned one.
 - **Files**: Shelf points at your original file and copies it only when there is no stable one (a picture dragged from a browser, a file under `/tmp`), into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder. Shelf deletes or overwrites files only inside it.
-- **Written to disk** by DMS, on this machine only: your settings, and the names and places of pinned items in `~/.local/state/dms/plugins/shelf_state.json`. Never the content of a row.
+- **Written to disk** by DMS, on this machine only: your settings, the names and places of the shelf's items, and the choice each action used last, in `~/.local/state/dms/plugins/shelf_state.json`. Never the content of a row.
 - **Toasts and logs** never hold the content of a row.
 
 In detail: [Privacy](docs/GUIDE.md#privacy) in the user guide.

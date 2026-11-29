@@ -33,7 +33,7 @@ Shelf replaces the clipboard view of DMS's Island while it is enabled. The panel
 
 ## The Shelf tab
 
-**Status:** drops, **+** and dragging out work on `dev`, kept in memory for the session. Keeping items, private copies, real previews and <kbd>Ctrl</kbd>+<kbd>V</kbd> are not built yet.
+**Status:** drops, **+**, dragging out, private copies and how long items stay work on `dev`, newest first. Real previews, the greyed *file not found* row and <kbd>Ctrl</kbd>+<kbd>V</kbd> are not built yet.
 
 The shelf holds what you put aside for a moment: files, folders, links, text and pictures.
 
@@ -46,11 +46,11 @@ The shelf holds what you put aside for a moment: files, folders, links, text and
 
 ### How long items stay
 
-By default an item stays 24 hours and the shelf empties when the session ends. A pinned item stays until you remove it, also across reboots. Settings: the lifetime, *empty an item once it is dropped elsewhere* (off), *keep everything across reboots* (off). Private copies in the cache go with their items.
+By default an item stays 24 hours and the shelf empties when the session ends. A pinned item stays until you remove it, also across reboots. Settings: the lifetime, *empty an item once it is dropped elsewhere* (off), *keep everything across reboots* (off); on `dev` they keep these defaults until the settings page. Private copies in the cache go with their items.
 
 ## The Clipboard tab
 
-**Status:** not wired yet; the tab is empty on `dev` (the reading of DMS's history is built and tested on its own).
+**Status:** works on `dev`, with the held [secrets](#secrets) on top.
 
 The Clipboard tab is your DMS clipboard history, pinned entries first, 100 at a time and more as you scroll. Search is sent to DMS's history. Each entry gets a kind, a badge and its figures:
 
@@ -70,7 +70,7 @@ A command is marked risky when it holds `rm -rf`, `sudo`, `curl | sh`, `dd`, `mk
 
 ## Dropping onto the Island
 
-**Status:** the tiles show on `dev`; the actions do not run yet.
+**Status:** works on `dev`, except Cloud and the *Install* button. Of several files dropped on a tile, only the first gets the action.
 
 While something is dragged over the Island, the panel opens on the Shelf tab and a row of four flat tiles shows the three handiest actions for its kind, then **Cloud**. Each tile shows its icon, its name and its default choice.
 
@@ -113,14 +113,14 @@ Any row can be dragged to another app: files, links, text, secrets too. The same
 
 ## Secrets
 
-**Status:** detection and the memory-only store are built and tested, not wired to the panel yet.
+**Status:** works on `dev`, with the settings at their defaults; *Mark as sensitive* is not built yet.
 
 Shelf spots these, in the clipboard and on the shelf:
 
 - API keys and tokens shaped like GitHub's, GitLab's, Slack's, Stripe's, AWS's, Google's and OpenAI's; JWTs; PEM private keys;
 - payment cards (with the Luhn check) and IBANs (with the mod 97 check);
 - 2FA codes: 6 to 8 digits alone;
-- copies from password managers that mark themselves, if it can be done safely (still to be tried).
+- copies from password managers that mark themselves (`x-kde-passwordManagerHint`): held as a secret, never shown in the history.
 
 There is no guess from how random a text looks: too many false alarms.
 
@@ -129,7 +129,9 @@ There is no guess from how random a text looks: too many false alarms.
 - **Memory only**: never in the state file, the settings, a toast, the search or a log; gone when the session ends.
 - **Never on disk** (on by default): DMS saves its clipboard history to its database. When a new entry turns out to be a secret, Shelf deletes it from DMS's history and keeps it in memory instead. It sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never one that was already there and never a pinned one.
 - **Not sensitive** puts a false alarm back into DMS's history; **Mark as sensitive** does the opposite.
-- A secret pastes and drags like any text.
+- A secret pastes and drags like any text. Pasting it does not leave it in DMS's history: the new entry is moved out again.
+- Held secrets sit on top of the Clipboard tab, newest first, each with its countdown ring.
+- A secret text dropped on the shelf is held the same way, never kept as a file.
 
 ## Cloud
 
@@ -177,7 +179,7 @@ Open a [bug report](https://github.com/lung595/Shelf/issues/new?template=bug.yml
 
 ## Privacy
 
-This is the 1.0 design. On `dev` today, Shelf starts only `python3` for the document portal (first item), writes nothing to disk and reads no clipboard history.
+This is the 1.0 design. On `dev` today, all of it is in place except the cloud and *Install*; the full list of programs Shelf starts is in the [README](../README.md#privacy).
 
 - **No network access, no telemetry.** The network is used only by rclone, and only when you send to the cloud or ask for its remotes. Links open in your browser only when you click them.
 - **Programs Shelf starts**, each with a fixed list of arguments (never a shell string):
@@ -187,8 +189,8 @@ This is the 1.0 design. On `dev` today, Shelf starts only `python3` for the docu
   - for the cloud: `rclone listremotes` and `rclone backend features` when you open the Cloud tile, `rclone copyto` and `rclone link` when you send;
   - when you press *Install*: `pkexec dnf install -y` with that tool's package;
   - at load and after an install: a check of which tools exist.
-- **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Shelf keeps no copy of it.
+- **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Each new entry is also read once when it arrives, to catch a secret; a picture, a pinned entry or one over 64 KiB is never read. Shelf keeps no copy of it.
 - **Secrets**: kept in memory only, never in the state file, the settings, a toast or a log, and gone when the session ends. An entry of DMS's history that is detected as a secret is deleted from that history a moment after it arrives (a setting, on by default): it sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never an older one and never a pinned one.
 - **Files**: Shelf points at your original file and copies it only when there is no stable one, into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder. Shelf deletes or overwrites files only inside it.
-- **Written to disk** by DMS, on this machine only: your settings, and the names and places of pinned items in `~/.local/state/dms/plugins/shelf_state.json`. Never the content of a row.
+- **Written to disk** by DMS, on this machine only: your settings, the names and places of the shelf's items, and the choice each action used last, in `~/.local/state/dms/plugins/shelf_state.json`. Never the content of a row.
 - **Toasts and logs** never hold the content of a row.
