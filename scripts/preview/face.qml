@@ -1,0 +1,110 @@
+import QtQuick
+import QtQuick.Window
+import qs.Common
+import "../.."
+import "../../Actions.js" as Actions
+
+// Offscreen picture of the face with the daemon's made-up rows, no shell involved.
+// The real ShelfDaemon runs on the stand-ins of imports/ (no Island, no IPC) and
+// this window hosts its ShelfFace, staged through the same hooks the IPC calls use.
+// Usage: qml -I imports face.qml -- <width> <height> <state> <out.png> [light] [still]
+// States: shelf-rest, clip-rest, drag (over the second tile, which has no choices
+// to open however long the pointer rests), choices (the first
+// tile's second row open, the pointer on its second choice), running (the first
+// tile's action pinned at 50 %). "light" and "still" are read by the stub Theme.
+Window {
+    id: win
+
+    readonly property var args: Qt.application.arguments.slice(Qt.application.arguments.indexOf("--") + 1)
+    readonly property string scene: args[2] ?? ""
+    readonly property string out: args[3] ?? ""
+    // Time between two steps: every Behavior settles, and the tiles' hold timer (550 ms,
+    // real time even with motion off) opens the choices. Offscreen animations lag behind
+    // the clock, so "running" waits one more step for its 160 ms glide to reach 50 %.
+    readonly property int settle: Theme.currentAnimationBaseDuration > 0 ? 1200 : 600
+    // Where the tiles are, from the face's own layout: under the header, one band per row
+    readonly property real tilesTop: Theme.spacingM + Theme.buttonHeightS + Theme.spacingS
+    readonly property real tilesWidth: width - Theme.spacingM * 2
+
+    // The first tile offered for the first shelf row: a function, the rows arrive after the bindings
+    function tile() {
+        return Actions.tiles(daemon.shelfItems.get(0).kind)[0];
+    }
+
+    // x, y in the face of the middle of cell i of n in a band starting at top
+    function aim(i, n, top, height) {
+        face.dragAt(Theme.spacingM + tilesWidth / n * (i + 0.5), tilesTop + top + height / 2);
+    }
+
+    readonly property var steps: ({
+            "shelf-rest": [() => daemon.tab = "shelf"],
+            "clip-rest": [() => daemon.tab = "clipboard"],
+            "drag": [() => {
+                    daemon.dragKind = daemon.shelfItems.get(0).kind;
+                    daemon.dragging = true;
+                }, () => aim(1, Actions.tiles(daemon.dragKind).length, 0, Theme.buttonHeightM)],
+            "choices": [() => {
+                    daemon.dragKind = daemon.shelfItems.get(0).kind;
+                    daemon.dragging = true;
+                }, () => aim(0, Actions.tiles(daemon.dragKind).length, 0, Theme.buttonHeightM), () => aim(1, tile().choices.length, Theme.buttonHeightM + Theme.spacingXS, Theme.buttonHeightS)],
+            "running": [() => {
+                    daemon.run(daemon.shelfItems, 0, tile(), tile().choices[0] ?? "", true);
+                    daemon.shelfItems.setProperty(0, "progress", 0.5);
+                    daemon.actedProgress = 0.5;
+                }, () => {}]
+        })
+    property int step: 0
+
+    width: Number(args[0] || 650)
+    height: Number(args[1] || 550)
+    visible: true
+    color: Theme.surface
+
+    ShelfDaemon {
+        id: daemon
+    }
+
+    // The daemon's 50 ms tick runs while it holds a face and would move progress and
+    // countdowns between two runs: unhooked, the picture is the same every time
+    Connections {
+        target: daemon
+
+        function onFaceChanged() {
+            if (daemon.face)
+                daemon.face = null;
+        }
+    }
+
+    // The sheet the Island draws behind its face, so the picture is not see-through
+    Rectangle {
+        id: sheet
+
+        anchors.fill: parent
+        color: Theme.surface
+
+        ShelfFace {
+            id: face
+
+            anchors.fill: parent
+            daemon: daemon
+        }
+    }
+
+    Timer {
+        interval: win.settle
+        running: true
+        repeat: true
+        onTriggered: {
+            const list = win.steps[win.scene];
+            if (!list) {
+                console.error("unknown state: " + win.scene);
+                Qt.exit(2);
+            } else if (win.step < list.length) {
+                list[win.step++]();
+            } else {
+                stop();
+                sheet.grabToImage(result => Qt.exit(result.saveToFile(win.out) ? 0 : 1));
+            }
+        }
+    }
+}
