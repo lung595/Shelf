@@ -16,7 +16,8 @@ const pkgs = {
     "ffmpeg": "ffmpeg-free", "ffprobe": "ffmpeg-free", "7z": "7zip", "python3": "python3",
     "tesseract": "tesseract", "gs": "ghostscript", "pdftoppm": "poppler-utils", "pdftotext": "poppler-utils",
     "qpdf": "qpdf", "exiftool": "perl-Image-ExifTool", "soffice": "libreoffice-writer", "pandoc": "pandoc-cli",
-    "udisksctl": "udisks2", "gdbus": "glib2", "xdg-open": "xdg-utils", "rclone": "rclone"
+    "udisksctl": "udisks2", "gdbus": "glib2", "xdg-open": "xdg-utils", "rclone": "rclone",
+    "kdeconnect-cli": "kde-connect"
 };
 
 // A relative path could read as an option ("-x"), a 7z list file ("@x") or an ffmpeg protocol ("pipe:x")

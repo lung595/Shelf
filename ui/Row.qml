@@ -11,6 +11,7 @@ import "../core/Files.js" as Files
 // A drag hands the row to the daemon, which carries it (never Drag.* here: the row
 // can be unloaded before the drag ends). F2 turns the title into a rename field.
 // A check on the leading visual ticks the row into the selection stack; Ctrl+click too.
+// A right click opens the row menu (ui/RowMenu.qml).
 Item {
     id: line
 
@@ -116,6 +117,15 @@ Item {
             } : {
                 "text/plain": line.secret ? model.plain : model.title
             }, line.shot?.url ?? "");
+        }
+    }
+
+    // A right click opens the row menu where the pointer is
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: point => {
+            const at = line.mapToItem(line.face, point.position.x, point.position.y);
+            line.face.menuAt(line.at, at.x, at.y, false);
         }
     }
 

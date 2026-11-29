@@ -964,5 +964,59 @@
   },
   "Result next to the original": {
     "Result next to the original": "Résultat à côté de l'original"
+  },
+  "Clean metadata": {
+    "Clean metadata": "Nettoyer les métadonnées"
+  },
+  "Resize": {
+    "Resize": "Redimensionner"
+  },
+  "Pandoc": {
+    "Pandoc": "Pandoc"
+  },
+  "Delete": {
+    "Delete": "Supprimer"
+  },
+  "Mark sensitive": {
+    "Mark sensitive": "Marquer comme sensible"
+  },
+  "Remove from the shelf": {
+    "Remove from the shelf": "Retirer de Shelf"
+  },
+  "Rename": {
+    "Rename": "Renommer"
+  },
+  "Save a copy…": {
+    "Save a copy…": "Enregistrer une copie…"
+  },
+  "Sending to a device": {
+    "Sending to a device": "Envoi vers un appareil"
+  },
+  "Show in folder": {
+    "Show in folder": "Afficher dans le dossier"
+  },
+  "This item has no file to save": {
+    "This item has no file to save": "Cet élément n'a pas de fichier à enregistrer"
+  },
+  "Save a copy in": {
+    "Save a copy in": "Enregistrer une copie dans"
+  },
+  "Copy saved": {
+    "Copy saved": "Copie enregistrée"
+  },
+  "The copy could not be saved": {
+    "The copy could not be saved": "La copie n'a pas pu être enregistrée"
+  },
+  "Could not send to %1": {
+    "Could not send to %1": "Impossible d'envoyer vers %1"
+  },
+  "This item has no file to send": {
+    "This item has no file to send": "Cet élément n'a pas de fichier à envoyer"
+  },
+  "This text does not fit in a QR code": {
+    "This text does not fit in a QR code": "Ce texte est trop long pour un QR code"
+  },
+  "Close the QR code": {
+    "Close the QR code": "Fermer le QR code"
   }
 }

@@ -77,5 +77,6 @@ var TOOL_USES = {
     "udisks2": "Mounting a disk image",
     "glib2": "Showing a file in its folder",
     "xdg-utils": "Opening with the default app",
-    "rclone": "Cloud"
+    "rclone": "Cloud",
+    "kde-connect": "Sending to a device"
 };

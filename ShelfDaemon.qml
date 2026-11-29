@@ -11,6 +11,7 @@ import "core/Detect.js" as Detect
 import "core/Drag.js" as Outgoing
 import "core/Feed.js" as Feed
 import "core/Host.js" as Host
+import "core/Menu.js" as Menu
 import "core/Queue.js" as Queue
 import "core/Stack.js" as Stack
 import "settings/Keys.js" as Keys
@@ -135,6 +136,11 @@ Item {
     property real queueSince: 0
     property var gave: null
     property var fresh: []
+    // Reachable KDE Connect devices for the row menu, [{ id, name }]: read again on each open
+    property var devices: []
+    // The file the row menu's "Save a copy…" copies once its folder is picked
+    property string saving: ""
+    readonly property alias saver: saver
 
     ListModel {
         id: mockShelf
@@ -434,11 +440,11 @@ Item {
         };
     }
 
-    // A shelf item's action, for real: the face's action (Actions.js) is the Catalogue's of the same
-    // icon and label; the choice named, else the one last used, else the first
+    // A shelf item's action, for real: the face's action (Actions.js), or a menu-only one of the row
+    // menu, is the Catalogue's of the same icon and label; the choice named, else the one last used, else the first
     function work(index, action, choice, fromTile) {
         const row = store.items.get(index);
-        const found = Catalogue.tiles(row.kind).find(a => a.icon === action.icon && a.label === action.label);
+        const found = Catalogue.tiles(row.kind).concat(Catalogue.menu(row.kind)).find(a => a.icon === action.icon && a.label === action.label);
         const choices = found?.choices ?? [];
         const picked = choices.find(c => c.label === choice) ?? choices.find(c => c.id === jobs.lastChoice(row.kind, found.id)) ?? choices.find(c => c.id === Keys.firstChoice(root.settings, row.kind, found.id)) ?? choices[0];
         if (!picked)
@@ -1088,7 +1094,103 @@ Item {
                 return ToastService.showError(I18n.trFor("shelf", "This text cannot be converted"));
             real || words ? feed.put(out, deliver) : paste(model, index);
         };
-        real ? feed.fullText(id, work) : words ? droppedText(id, work) : work(row.title || row.plain);
+        textOf(model, row, work);
+    }
+
+    // A row's whole text: a held secret's from memory, a history entry's from DMS, a dropped
+    // one's from its cache file, a made-up row's own words
+    function textOf(model, row, then) {
+        if (held(model, row))
+            return then(secrets.plainOf(heldId(row.id)));
+        if (model === feed.rows)
+            return feed.fullText(row.id, then);
+        if (dropped(model, row))
+            return droppedText(row.id, then);
+        then(row.title || row.plain);
+    }
+
+    // An entry of the row menu (core/Menu.js) on the row with that id: the menu stays open while
+    // rows move. The face does rename and the QR code itself.
+    function menuDo(model, id, entry) {
+        const at = indexOf(model, id);
+        if (at < 0)
+            return;
+        if (entry.id === "pin")
+            togglePin(model, at);
+        else if (entry.id === "save")
+            saveAs(model, at);
+        else if (entry.id === "reveal")
+            locate(model, at);
+        else if (entry.id === "sensitive")
+            markSensitive(model, at);
+        else if (entry.id === "send")
+            sendTo(model, at, entry.device);
+        else if (entry.id === "delete")
+            remove(model, at);
+        else if (entry.id === "act" && entry.action.id && model !== store.items)
+            ToastService.showInfo(I18n.trFor("shelf", "Not available yet")); // a Catalogue action on a made-up row
+        else if (entry.id === "act")
+            run(model, at, entry.action, entry.choice);
+    }
+
+    // "Save a copy…": the folder comes from DMS's file browser (saver), the copy never goes over a file
+    function saveAs(model, index) {
+        const path = model === store.items && Actions.files.includes(model.get(index).kind) ? Outgoing.pathOf(model.get(index).url) : "";
+        if (path === "")
+            return ToastService.showInfo(I18n.trFor("shelf", "This item has no file to save"));
+        saving = path;
+        saver.open();
+    }
+
+    function saveIn(dir) {
+        const path = Outgoing.pathOf(String(dir));
+        if (saving === "" || path === "")
+            return;
+        files.save(saving, path, to => to === "" ? ToastService.showError(I18n.trFor("shelf", "The copy could not be saved")) : ToastService.showInfo(I18n.trFor("shelf", "Copy saved")));
+        saving = "";
+    }
+
+    // "Mark sensitive": a history entry is held like a caught secret; a text dropped on the shelf
+    // leaves it for the held secrets, as a dropped secret does (store.secret)
+    function markSensitive(model, index) {
+        const id = model.get(index).id;
+        if (model === feed.rows && !held(model, model.get(index)))
+            return feed.fullText(id, text => text !== "" && secrets.markSensitive(id, text, ok => ok || ToastService.showError(I18n.trFor("shelf", "Could not delete the entry"))));
+        if (dropped(model, model.get(index)))
+            return droppedText(id, text => {
+                secrets.hold(text);
+                store.remove(id);
+            });
+        ToastService.showInfo(I18n.trFor("shelf", "Not available yet"));
+    }
+
+    // The row menu's devices, when kdeconnect-cli is there
+    function listDevices() {
+        if (!tools.has("kdeconnect-cli"))
+            return devices = [];
+        const lines = [];
+        tools.spawn(["kdeconnect-cli", "-a", "--id-name-only"], {
+            "stdout": line => lines.push(line),
+            "exit": code => devices = code === 0 ? Menu.devices(lines.join("\n")) : []
+        });
+    }
+
+    // A file goes as itself, anything else as its text: a held secret too, picked from its own menu.
+    // shortcut: --share-text puts the text in kdeconnect-cli's argv, which the user's own processes
+    // can read while it runs; upgrade if kdeconnect-cli ever reads it from stdin.
+    function sendTo(model, index, device) {
+        const row = model.get(index);
+        const path = Actions.files.includes(row.kind) ? Outgoing.pathOf(row.url ?? "") : "";
+        if (model !== store.items && model !== feed.rows)
+            return ToastService.showInfo(I18n.trFor("shelf", "Not available yet")); // made-up rows
+        const go = argv => tools.spawn(argv, {
+            "exit": code => code === 0 ? ToastService.showInfo(I18n.trFor("shelf", "Sent to %1").arg(device.name)) : ToastService.showError(I18n.trFor("shelf", "Could not send to %1").arg(device.name))
+        });
+        if (path !== "")
+            return go(Menu.share(device.id, path));
+        if (Actions.files.includes(row.kind))
+            return ToastService.showInfo(I18n.trFor("shelf", "This item has no file to send"));
+        textOf(model, row, text => text !== "" && go(Menu.shareText(device.id, text)));
     }
 
     // A shelf row that is a dropped text or link, not a file: Actions.kindOf gives a file's kinds
@@ -1372,6 +1474,19 @@ Item {
             root.accept({
                 "urls": paths
             });
+            root.open("shelf", false);
+        }
+    }
+
+    // The row menu's "Save a copy…": a folder, then saveIn()
+    FileBrowserModal {
+        id: saver
+
+        browserTitle: I18n.trFor("shelf", "Save a copy in")
+        bucket: "shelf"
+        folderMode: true
+        onAccepted: paths => {
+            root.saveIn(paths[0] ?? "");
             root.open("shelf", false);
         }
     }

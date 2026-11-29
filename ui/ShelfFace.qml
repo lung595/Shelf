@@ -3,8 +3,10 @@ import QtQuick.Shapes
 import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
+import qs.Services
 import "../core/Actions.js" as Actions
 import "../core/Drag.js" as Outgoing
+import "../core/Qr.js" as Qr
 // ui/Row.qml is shadowed by QtQuick's Row positioner: reach it by this name
 import "." as Ui
 
@@ -12,7 +14,7 @@ import "." as Ui
 // the preview of the current row on the right. The current row and the preview
 // are drawn as one surface, in the item's own colour: the row flows into the pane.
 // While something is dragged over the Island, a row of tiles offers that kind's
-// actions; anywhere else is a plain drop on the shelf.
+// actions; anywhere else is a plain drop on the shelf. Each row has a menu (ui/RowMenu.qml).
 // It follows the contract of the face it replaces (ClipboardExpanded.qml).
 FocusScope {
     id: root
@@ -50,6 +52,10 @@ FocusScope {
     readonly property alias search: head.search
     // Where the drag is, in this item's coordinates
     property point dragPos: Qt.point(-1, -1)
+    // The QR code the row menu made of a row's text, { id, rows } (core/Qr.js): the pane shows
+    // it instead of the preview until Esc, its close button or another row
+    property var qr: null
+    readonly property alias menu: menu
 
     // The row the pane describes, read through its delegate so every change shows
     readonly property var it: list.currentItem?.entry ?? null
@@ -101,6 +107,73 @@ FocusScope {
             if (root.it?.id === id)
                 root.full = text;
         });
+    }
+
+    // Where the row menu opens on screen, as DMS's clipboard menu works it out: the top left
+    // of the window, else of the Island surface, plus the point in the face. null with neither
+    // (the preview, the tests): the stand-in menu draws at the point in the face.
+    function surface() {
+        if (host)
+            return {
+                "tracker": host.transientSurfaceTracker,
+                "screen": host.effectiveScreen,
+                "x": host.alignedX,
+                "y": host.alignedY
+            };
+        for (let p = parent; p; p = p.parent)
+            if (p.launcherTransientSurfaceTracker !== undefined)
+                return {
+                    "tracker": p.launcherTransientSurfaceTracker,
+                    "screen": p.effectiveScreen,
+                    "x": p.targetScreenX,
+                    "y": p.targetScreenY
+                };
+        return null;
+    }
+
+    // The row menu of row `at`, its corner at x, y in the face; from the keyboard its first
+    // entry is selected. The devices are read again on each open and join the menu when known.
+    function menuAt(at, x, y, keyboard) {
+        if (at < 0 || at >= list.count)
+            return;
+        select(at);
+        daemon.listDevices();
+        const row = items.get(at);
+        const where = surface();
+        menu.model = items;
+        menu.row = {
+            "id": row.id,
+            "kind": row.kind,
+            "pinned": row.pinned === true,
+            "held": daemon.held(items, row)
+        };
+        menu.transientSurfaceTracker = where?.tracker ?? null;
+        menu.open(where?.screen ?? null, (where?.x ?? 0) + x + Theme.spacingXS, (where?.y ?? 0) + y + Theme.spacingXS, keyboard === true);
+    }
+
+    // An entry of the row menu, on the row it was opened on: the face renames and draws the QR
+    // code, the daemon does the rest
+    function picked(model, id, entry) {
+        const at = daemon.indexOf(model, id);
+        if (at < 0)
+            return;
+        if (entry.id === "rename") {
+            previewing = false;
+            renaming = id;
+        } else if (entry.id === "qr") {
+            daemon.textOf(model, model.get(at), text => {
+                const rows = text === "" ? null : Qr.encode(text);
+                if (!rows)
+                    return ToastService.showInfo(I18n.trFor("shelf", "This text does not fit in a QR code"));
+                previewing = false;
+                qr = {
+                    "id": id,
+                    "rows": rows
+                };
+            });
+        } else {
+            daemon.menuDo(model, id, entry);
+        }
     }
 
     // Mockup only: makes that row the current one, as resting the pointer on it does
@@ -169,9 +242,22 @@ FocusScope {
     // opens the file, Ctrl+Enter shows it in its folder, Ctrl+C copies it, F2 renames it. On the
     // clipboard, Enter gives the paste queue's next entry while one waits. Ctrl+Space ticks the
     // current row into the stack (as in GNOME's Files), Esc lets the stack go before the Island.
+    // Menu or Shift+F10 opens the row menu, which then takes every key until it closes.
     function key(event) {
         const k = event.key;
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+        if (menu.renderActive) {
+            event.accepted = true;
+            if (k === Qt.Key_Down)
+                menu.selectNext();
+            else if (k === Qt.Key_Up)
+                menu.selectPrevious();
+            else if (k === Qt.Key_Return || k === Qt.Key_Enter)
+                menu.activateSelected();
+            else if (k === Qt.Key_Escape || k === Qt.Key_Menu || k === Qt.Key_Left)
+                menu.hide();
+            return;
+        }
         // The rename field has the keyboard: what it lets through is for no row, and Esc only
         // ends the rename, never the Island
         if (renaming !== null) {
@@ -202,6 +288,11 @@ FocusScope {
             root.daemon.togglePin(root.items, list.currentIndex);
         else if (k === Qt.Key_Tab || k === Qt.Key_Backtab)
             root.daemon.tab = root.onShelf ? "clipboard" : "shelf";
+        else if ((k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)) && root.it) {
+            const at = pane.more.mapToItem(root, 0, pane.more.height);
+            root.menuAt(list.currentIndex, at.x, at.y, true);
+        } else if (k === Qt.Key_Escape && root.qr)
+            root.qr = null;
         else if (k === Qt.Key_Escape && root.previewing)
             root.previewing = false;
         else if (k === Qt.Key_Escape && root.wantSearch && search.text === "")
@@ -222,8 +313,13 @@ FocusScope {
         previewing = false;
         pinned = false;
         renaming = null;
+        menu.hide();
     }
-    onItChanged: fetchFull()
+    onItChanged: {
+        fetchFull();
+        if (qr && qr.id !== it?.id)
+            qr = null;
+    }
     onListPathChanged: {
         if (listPath !== "")
             daemon.files.list(listPath, kind === "archive");
@@ -282,6 +378,7 @@ FocusScope {
             root.wantSearch = false;
             root.pinned = false;
             root.renaming = null;
+            root.qr = null;
             search.text = "";
             list.currentIndex = 0;
             Qt.callLater(root.focusFace);
@@ -637,5 +734,11 @@ FocusScope {
         Ui.Row {
             face: root
         }
+    }
+
+    RowMenu {
+        id: menu
+
+        face: root
     }
 }

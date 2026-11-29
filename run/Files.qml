@@ -105,6 +105,20 @@ QtObject {
         }));
     }
 
+    // The row menu's "Save a copy…": src copied into dir under its own name, else "name-2.ext" and
+    // on, never over a file. done(path): the copy, "" when it could not be made.
+    // shortcut: a file made in dir between test and cp is skipped by cp -n, which still exits 0
+    // here (coreutils 9.11), so it reads as saved; fine for a folder the user just picked.
+    function save(src, dir, done, k) {
+        const n = k || 1;
+        const to = dir + "/" + Rules.placeName(src.slice(src.lastIndexOf("/") + 1), n);
+        run(["test", "-e", to], there => {
+            if (there === 0)
+                return n < 50 ? save(src, dir, done, n + 1) : done("");
+            run(["cp", "-n", "-T", "--", src, to], code => done(code === 0 ? to : ""));
+        });
+    }
+
     // One level of a folder, or every entry of an archive, into listings[path]. Read again only
     // when the path's mtime changed.
     // shortcut: a folder's mtime moves when an entry comes or goes, not when one grows; its sizes
