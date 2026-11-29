@@ -56,9 +56,13 @@ function keep(items, now, lifetimeMs, newSession, acrossReboots) {
         && typeof it.added === "number" && (it.pinned === true || ((!newSession || acrossReboots) && now < deadline(it, lifetimeMs))));
 }
 
-// Cache file names that no item and no write in progress uses
+// Cache entries that no item and no write in progress uses. names are paths under root as
+// find -maxdepth 2 -printf %P gives them: the top level, and jobs/<id> for each job's folder,
+// which goes whole once no item lies in it. "jobs" itself stays; deeper names are left to
+// their top-level folder.
 function orphans(names, paths, root) {
-    return names.filter(n => n && !paths.includes(root + "/" + n));
+    const used = n => paths.some(p => p === root + "/" + n || p.startsWith(root + "/" + n + "/"));
+    return names.filter(n => n && n !== "jobs" && (!n.includes("/") || /^jobs\/[^/]+$/.test(n)) && !used(n));
 }
 
 // realRoot and real are realpath answers. Only a file strictly inside a folder named dms-shelf
@@ -70,6 +74,8 @@ function inside(real, realRoot) {
 
 // The only delete of the plugin. run(argv, input, done(code, stdout)) runs a program. Both paths are
 // resolved by the system first, so a symlink pointing out or a ".." path is judged by where it lands.
+// A folder (an extracted archive, a job's folder) goes with what it holds: rm -r never follows
+// a symlink inside it.
 function remove(path, root, run, done) {
     if (typeof path !== "string" || !path.startsWith("/") || typeof root !== "string" || !root.startsWith("/"))
         return done(false);
@@ -77,6 +83,6 @@ function remove(path, root, run, done) {
         const [realRoot, real] = String(out).split("\n");
         if (code !== 0 || !inside(real, realRoot))
             return done(false);
-        run(["rm", "-f", "--", real], null, c => done(c === 0));
+        run(["rm", "-rf", "--", real], null, c => done(c === 0));
     });
 }

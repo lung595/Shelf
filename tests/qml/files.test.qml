@@ -41,6 +41,9 @@ Item {
         // -c %d:%i: the file's identity, the disk's value for it; -L -c %Y: the mtime
         if (p === "stat" && argv[2] === "%d:%i")
             return disk[argv[4]] ? done(0, "2049:" + disk[argv[4]] + "\n") : done(1, "");
+        // -L -c %a: the mode, the disk's value when it is a string
+        if (p === "stat" && argv[3] === "%a")
+            return typeof disk[argv[5]] === "string" ? done(0, disk[argv[5]] + "\n") : done(1, "");
         if (p === "stat")
             return done(0, stamp + "\n");
         // test -e: is it on the disk; cp -n: never over a file that is there
@@ -162,6 +165,41 @@ Item {
             };
             files.save("/d/-p.tar.gz", "/u", path => saved = path);
             tally.check("cp fails: no path", saved, "");
+            codes = {};
+
+            // --- a result next to its original ---
+            disk = {
+                "/home/u/secret.mp4": "4750",
+                "/c/jobs/j1/secret.webm": true,
+                "/home/u/secret.webm": true
+            };
+            ran = [];
+            let placed = null;
+            files.place("/c/jobs/j1/secret.webm", "/home/u", "/home/u/secret.mp4", path => placed = path);
+            tally.check("a result gets the original's group and others bits, then the next free name", [placed, ran.slice(0, 2)], ["/home/u/secret-2.webm", [["stat", "-L", "-c", "%a", "--", "/home/u/secret.mp4"], ["chmod", "u=rwX,g=rX,o=", "--", "/c/jobs/j1/secret.webm"]]]);
+            disk = {
+                "/c/jobs/j1/x.webm": true
+            };
+            ran = [];
+            files.place("/c/jobs/j1/x.webm", "/home/u", "/home/u/x.mp4", path => placed = path);
+            tally.check("the original's mode unread: the result stays on the shelf", [placed, ran.length], ["/c/jobs/j1/x.webm", 1]);
+            disk = {
+                "/home/u/x.mp4": "600",
+                "/c/jobs/j1/x.webm": true
+            };
+            codes = {
+                "chmod": 1
+            };
+            files.place("/c/jobs/j1/x.webm", "/home/u", "/home/u/x.mp4", path => placed = path);
+            tally.check("chmod fails: it never moves", [placed, ran.some(a => a[0] === "mv")], ["/c/jobs/j1/x.webm", false]);
+            disk = {
+                "/home/u/shared.zip": "666",
+                "/c/jobs/j1/shared": true
+            };
+            codes = {};
+            ran = [];
+            files.place("/c/jobs/j1/shared", "/home/u", "/home/u/shared.zip", path => placed = path);
+            tally.check("an original everyone may write: the same for its result", [placed, ran[1]], ["/home/u/shared", ["chmod", "u=rwX,g=rXw,o=rXw", "--", "/c/jobs/j1/shared"]]);
             codes = {};
 
             // --- open ---

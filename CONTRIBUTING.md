@@ -25,10 +25,10 @@ Then **Settings → Plugins → *Scan for plugins***, and turn **Shelf** on.
 > [!IMPORTANT]
 > `dms ipc call plugins reload shelf` reloads only `ShelfDaemon.qml`. After a change to any file under `core/`, `store/` or `ui/`, run `dms restart`, or Quickshell keeps the old copy.
 
-Useful while working:
+Useful while working (the dev-only commands are listed in [DEBUGGING.md](docs/DEBUGGING.md#developer-commands)):
 
 ```sh
-dms ipc call shelf status        # JSON: Islands found, incompatible, gaveUp, mock, open, tab, face and drop sizes
+dms ipc call shelf status        # JSON: Islands found, incompatible, gaveUp, mock, open, window, tab, face and drop sizes, entries
 dms ipc call shelf mock on       # made-up rows in both tabs (default only on the offscreen platform)
 dms ipc call shelf demo          # open on made-up rows
 dms ipc call shelf fake image 300 200  # a drag of that kind at x, y (pixels) in the face; an empty kind ends it

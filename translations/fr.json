@@ -404,9 +404,6 @@
   "This command may be dangerous. Run it? [y/N]": {
     "This command may be dangerous. Run it? [y/N]": "Cette commande peut être dangereuse. L'exécuter ? [o/N]"
   },
-  "This DMS has no QR code window": {
-    "This DMS has no QR code window": "Ce DMS n'a pas de fenêtre de QR code"
-  },
   "This text cannot be converted": {
     "This text cannot be converted": "Ce texte ne peut pas être converti"
   },

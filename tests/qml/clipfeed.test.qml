@@ -191,6 +191,17 @@ Item {
             tally.check("an unknown id gives an empty text", [fake.sent(), h.texts[2]], [[getEntry(999)], "gone:"]);
             feed.fullText(-1, t => h.texts.push("top:" + t));
             tally.check("a top row has no entry: empty at once, no request", [fake.sent(), h.texts[3]], [[], "top:"]);
+            // An action's text has its own request: the pane asking for another row never drops it
+            feed.textOf(1, t => h.texts.push("own:" + t));
+            feed.fullText(3, t => h.texts.push("pane:" + t));
+            feed.fullText(5, t => h.texts.push("pane:" + t));
+            fake.answer("clipboard.getEntry");
+            tally.check("an action's text arrives while the pane moves on", h.texts.slice(4), ["own:héllo"]);
+            fake.answer("clipboard.getEntry");
+            fake.answer("clipboard.getEntry");
+            fake.sent();
+            feed.textOf(5, t => h.texts.push("cached:" + t));
+            tally.check("the text the pane read already comes at once, no request", [fake.sent(), h.texts[h.texts.length - 1].startsWith("cached:")], [[], true]);
         }, () => {
             let pasted = 0;
             feed.paste(4, () => pasted++);

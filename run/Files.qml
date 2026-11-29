@@ -95,13 +95,18 @@ QtObject {
     // A job's result next to its original ("Where results go"): its own name in dir, else
     // "name-2.ext" and on. mv -n never writes over a file; the paths tell whether it moved.
     // done(path): where it is now; src again when it could not move (it stays on the shelf)
-    function place(src, dir, done, k) {
-        const n = k || 1;
-        const to = dir + "/" + Rules.placeName(src.slice(src.lastIndexOf("/") + 1), n);
+    // Before it leaves the 0700 job folder, group and others get on it what they have on like,
+    // the original (X: a folder result stays open to whoever may read it), the user read and
+    // write: a private original never gets a copy others can read beside it. Its mode unread, it stays.
+    function place(src, dir, like, done, k) {
+        const may = (mode, shift) => ((mode >> shift) & 4 ? "rX" : "") + ((mode >> shift) & 2 ? "w" : "");
+        if (!k)
+            return run(["stat", "-L", "-c", "%a", "--", like], (code, out) => code !== 0 ? done(src) : run(["chmod", "u=rwX,g=" + may(parseInt(out, 8), 3) + ",o=" + may(parseInt(out, 8), 0), "--", src], set => set === 0 ? place(src, dir, like, done, 1) : done(src)));
+        const to = dir + "/" + Rules.placeName(src.slice(src.lastIndexOf("/") + 1), k);
         run(["mv", "-n", "-T", "--", src, to], () => run(["test", "-e", src], left => {
             if (left !== 0)
                 return done(to);
-            run(["test", "-e", to], there => there === 0 && n < 50 ? place(src, dir, done, n + 1) : done(src));
+            run(["test", "-e", to], there => there === 0 && k < 50 ? place(src, dir, like, done, k + 1) : done(src));
         }));
     }
 

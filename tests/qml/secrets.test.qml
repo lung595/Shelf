@@ -221,6 +221,15 @@ Item {
             live.copied(15, h.password);
             tally.check("past its deadline, the pasted password still leaves the history", [live.deleted(), followed.items.count], [[9, 12, 15], 1]);
             followed.clear();
+            // Never on disk off: a new secret stays in the history, but a held one pasted back never
+            // lands there for good (a password manager's copy DMS itself never saved)
+            followed.neverOnDisk = false;
+            followed.hold(h.password);
+            live.copied(16, h.password);
+            live.copied(17, h.token);
+            tally.check("Never on disk off: the held secret's echo still leaves, a new secret stays", [live.deleted(), followed.items.count], [[9, 12, 15, 16], 1]);
+            followed.neverOnDisk = true;
+            followed.clear();
         }]
 
     Timer {

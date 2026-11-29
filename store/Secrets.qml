@@ -120,9 +120,12 @@ Item {
 
     // A new clipboard entry: entry is a clipboard.search row, text its full text, revision the
     // clipboardStateUpdate revision it arrived with. Moves a detected secret out of DMS's history.
+    // A held secret's echo (its own paste or copy) leaves even with Never on disk off: a password
+    // manager's copy was never in the history, and must not end up there through Shelf.
     function catchEntry(entry, text, revision) {
-        const hit = vault.trusted[text] ? null : detected(text) ?? heldAs(text);
-        if (!service || !hit || !Vault.shouldDelete(entry, loadRevision, revision, neverOnDisk))
+        const held = vault.trusted[text] ? null : heldAs(text);
+        const hit = vault.trusted[text] ? null : detected(text) ?? held;
+        if (!service || !hit || !Vault.shouldDelete(entry, loadRevision, revision, neverOnDisk || held !== null))
             return false;
         // Kept only once DMS dropped it, so a failed delete leaves no second copy here
         service.sendRequest("clipboard.deleteEntry", { id: entry.id }, response => {

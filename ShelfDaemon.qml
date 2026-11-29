@@ -41,6 +41,8 @@ Item {
     // True from the shelf's own request for the Island until the Island opens; Mod+V (DMS's own clipboard call) finds it false
     property bool asked: false
     property var face: null
+    // Every face alive, newest last: two can show at once (the window and an Island, two Islands)
+    property var faces: []
     // Kind of what is being dragged over the Island, to offer that kind's actions
     property string dragKind: ""
     // The shelf row being dragged out, { model, id }; null when the drag comes from outside.
@@ -456,6 +458,14 @@ Item {
         };
     }
 
+    // The choice a quick drop on a tile applies to this kind: the one last used, else the setting's
+    // first one, else the tile's first; "" for an action without choices
+    function chosen(kind, action) {
+        const found = Catalogue.tiles(kind).find(a => a.icon === action.icon && a.label === action.label);
+        const id = jobs.lastChoice(kind, found?.id) || Keys.firstChoice(root.settings, kind, found?.id);
+        return found?.choices.find(c => c.id === id)?.label ?? action.choices[0] ?? "";
+    }
+
     // A shelf item's action, for real: the face's action (Actions.js), or a menu-only one of the row
     // menu, is the Catalogue's of the same icon and label; the choice named, else the one last used, else the first
     function work(index, action, choice, fromTile) {
@@ -627,7 +637,7 @@ Item {
         const src = String(job.input ?? "");
         const home = src.startsWith("/") && !src.startsWith(store.cacheRoot + "/") ? src.slice(0, src.lastIndexOf("/")) : "";
         if (ok && out !== "" && settings.results === "beside" && home !== "" && out !== job.dir) {
-            files.place(out, home, path => store.addFile(path));
+            files.place(out, home, src, path => store.addFile(path));
             said = I18n.trFor("shelf", "Result next to the original");
         } else if (ok && out !== "") {
             store.addFile(out);
@@ -658,7 +668,8 @@ Item {
         }
     }
 
-    // The dominant colour of a dropped picture becomes its row's colour, kept with the item
+    // The dominant colour of a dropped picture becomes its row's colour, kept with the item.
+    // Gives the sampler, which goes once it has a colour or after its expiry.
     function tintFrom(id, url) {
         const eye = sampler.createObject(root, {
             "source": url
@@ -673,6 +684,7 @@ Item {
             }
             eye.destroy();
         });
+        return eye;
     }
 
     // A row reached the shelf: a picture gets its colour, a drop on a tile its action
@@ -997,8 +1009,8 @@ Item {
             finish(job, ran.ok, ran.out, ran.error);
     }
 
-    // The full texts of these rows in their order, read one at a time (feed.fullText answers only
-    // the last row asked); a made-up row's text is its own
+    // The full texts of these rows in their order, read one at a time; a made-up row's text is
+    // its own
     function textsOf(rows, done) {
         const real = tabItems === feed.rows;
         const wanted = rows.map(r => ({
@@ -1014,7 +1026,7 @@ Item {
                 texts.push(w.text);
                 return step();
             }
-            feed.fullText(w.id, text => {
+            feed.textOf(w.id, text => {
                 texts.push(text);
                 step();
             });
@@ -1102,7 +1114,7 @@ Item {
             if (key === "reveal")
                 return reveal(pathFrom(text));
             if (key === "qr")
-                return qrCode(text);
+                return face?.showQr(id, text);
             if (key === "run")
                 return runCommand(text);
             const out = Actions.transform(key, choice, text);
@@ -1119,7 +1131,7 @@ Item {
         if (held(model, row))
             return then(secrets.plainOf(heldId(row.id)));
         if (model === feed.rows)
-            return feed.fullText(row.id, then);
+            return feed.textOf(row.id, then);
         if (dropped(model, row))
             return droppedText(row.id, then);
         then(row.title || row.plain);
@@ -1173,7 +1185,7 @@ Item {
     function markSensitive(model, index) {
         const id = model.get(index).id;
         if (model === feed.rows && !held(model, model.get(index)))
-            return feed.fullText(id, text => text !== "" && secrets.markSensitive(id, text, ok => ok || ToastService.showError(I18n.trFor("shelf", "Could not delete the entry"))));
+            return feed.textOf(id, text => text !== "" && secrets.markSensitive(id, text, ok => ok || ToastService.showError(I18n.trFor("shelf", "Could not delete the entry"))));
         if (dropped(model, model.get(index)))
             return droppedText(id, text => {
                 secrets.hold(text);
@@ -1193,9 +1205,9 @@ Item {
         });
     }
 
-    // A file goes as itself, anything else as its text: a held secret too, picked from its own menu.
-    // shortcut: --share-text puts the text in kdeconnect-cli's argv, which the user's own processes
-    // can read while it runs; upgrade if kdeconnect-cli ever reads it from stdin.
+    // A file goes as itself, anything else as its text; a secret never (core/Menu.js offers it no
+    // device). shortcut: --share-text puts the text in kdeconnect-cli's argv, which every local
+    // account can read while it runs (/proc without hidepid); upgrade if it ever reads stdin.
     function sendTo(model, index, device) {
         const row = model.get(index);
         const path = Actions.files.includes(row.kind) ? Outgoing.pathOf(row.url ?? "") : "";
@@ -1299,13 +1311,6 @@ Item {
     function reveal(path) {
         close();
         Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path", "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems", "['" + Outgoing.uri(path).replace(/'/g, "%27") + "']", ""]);
-    }
-
-    function qrCode(text) {
-        if (typeof PopoutService.showQRGeneratorModal !== "function")
-            return ToastService.showError(I18n.trFor("shelf", "This DMS has no QR code window"));
-        close();
-        PopoutService.showQRGeneratorModal(text);
     }
 
     // In the user's terminal, as DMS starts its own commands; a risky one asks there first
@@ -1458,10 +1463,13 @@ Item {
             close();
             return "SHELF_OK";
         }
-        // Never a toggle: on the other tab it would close the sheet instead of switching. A sheet
-        // already open on an Island keeps its place when the focused screen has none; the window
-        // when it already shows, so a tab switch stays in it.
-        const route = () => ask(() => PopoutService.routeToIsland("clipboard", null, false)) || onIsland;
+        // Already on an Island: the tab switch is enough, routing would build a second face on
+        // the focused screen's Island
+        if (onIsland)
+            return "SHELF_OK";
+        // Never a toggle: on the other tab it would close the sheet instead of switching. The
+        // window when it already shows, so a tab switch stays in it.
+        const route = () => ask(() => PopoutService.routeToIsland("clipboard", null, false));
         if (settings.host === "island") {
             // Never the window: no Island to route to gives DMS's own clipboard
             if (!route())
@@ -1559,8 +1567,16 @@ Item {
         id: sampler
 
         ColorQuantizer {
+            id: eye
+
             depth: 2
             rescaleSize: 64
+            // A picture Qt cannot read never gives a colour: its sampler goes after a while
+            property Timer expiry: Timer {
+                interval: 10000
+                running: true
+                onTriggered: eye.destroy()
+            }
         }
     }
 

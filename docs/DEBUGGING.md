@@ -13,6 +13,7 @@ How to see what Shelf is doing, get DMS's own clipboard back, and report a probl
 - [After a crash](#after-a-crash)
 - [Getting DMS's clipboard back](#getting-dmss-clipboard-back)
 - [Cases](#cases)
+- [Developer commands](#developer-commands)
 - [Reporting](#reporting)
 
 ## The status
@@ -29,10 +30,12 @@ One line of JSON, never any clipboard content:
 | `incompatible` | Islands left alone because a DMS internal Shelf needs is missing |
 | `gaveUp` | `true` when the face failed to appear in time and DMS's view was given back, until the next reload |
 | `mock` | `true` when the rows are made up (`dms ipc call shelf mock on`) |
-| `open` | Whether the Island is open on Shelf |
+| `open` | Whether the Island or Shelf's own window is open on Shelf |
+| `window` | Whether Shelf's own window is open |
 | `tab` | `shelf` or `clipboard` |
 | `faceLive` | Whether a face exists right now (only while open) |
 | `faceSize`, `dropSize` | Width and height of the face and of the drop target, or `null` |
+| `entries` | How many entries DMS's clipboard history holds, as its backend last said (a count only) |
 
 A healthy Shelf, closed: `islands` 1 or more, `incompatible` 0, `gaveUp` false. If the command prints nothing useful, Shelf is not loaded: see the next section.
 
@@ -81,7 +84,23 @@ The Island's clipboard view is DMS's again at once, and a <kbd>Mod</kbd>+<kbd>V<
 | The Island shows DMS's clipboard after a Shelf update | The old daemon's files are still loaded | `dms restart` |
 | <kbd>Mod</kbd>+<kbd>V</kbd> opens DMS's clipboard | The key still calls DMS | Bind it as in the README |
 | The bar's clipboard button opens DMS's clipboard | Expected: only the Island hosts Shelf | Nothing |
-| The Clipboard tab is empty | Expected on `dev`: the history is not wired yet | `dms ipc call shelf mock on` to check the face with made-up rows |
+| The Clipboard tab is empty | DMS's history is empty, or its clipboard backend is not answering (`entries` 0) | Copy something and open the tab again; `dms ipc call shelf mock on` checks the face with made-up rows |
+
+## Developer commands
+
+The `shelf` target answers more than the commands in the README. These are for working on Shelf, not for daily use:
+
+| Command | What it does |
+| --- | --- |
+| `mock on`, `mock off` | Made-up rows on both tabs, shown instead of yours |
+| `reset` | Puts the made-up rows back as they were (mock mode only) |
+| `demo` | Puts the made-up rows back, opens the Shelf tab and runs a made-up action on three rows (mock mode only) |
+| `preview` | Shows or hides the current row's preview, as <kbd>Space</kbd> does |
+| `show N` | Shows row N in the pane |
+| `act` | Pretends the first shelf row was dropped on its first tile (mock mode only) |
+| `fake KIND X Y` | Pretends a drag of that kind at x, y (pixels) in the panel; an empty kind ends it |
+| `grab PATH` | Saves a picture of the panel, never of the screen, and only of made-up rows |
+| `refresh` | Reloads the whole shell, DMS and every plugin, not only Shelf |
 
 ## Reporting
 

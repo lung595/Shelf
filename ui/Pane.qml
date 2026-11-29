@@ -130,7 +130,8 @@ Item {
                 iconColor: need ? Theme.onSurface_38 : Theme.surfaceText
                 tooltipText: need ? (installing ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(need.pkg) : I18n.trFor("shelf", modelData.label)
                 enabled: !pane.face.busy && !installing
-                onClicked: pane.face.daemon.run(pane.face.items, pane.current, modelData, modelData.choices[0] ?? "")
+                // A job leaves "" to the daemon: the choice used last, else the setting's first one
+                onClicked: pane.face.daemon.run(pane.face.items, pane.current, modelData, modelData.key ? (modelData.choices[0] ?? "") : "")
                 onPressedChanged: {
                     if (modelData.icon === "visibility")
                         pane.face.items.setProperty(pane.current, "revealed", pressed);

@@ -25,7 +25,7 @@ Shelf lives in DMS's Island, in the place of its clipboard view. One panel, two 
 | **Shelf** | <kbd>Mod</kbd>+<kbd>S</kbd> | Files, folders, links, text and pictures you dropped on the Island, or added with **+** |
 | **Clipboard** | <kbd>Mod</kbd>+<kbd>V</kbd> | DMS's clipboard history, with a preview of each entry and what it is (link, colour, command, JSON...) |
 
-- **Quick actions by kind.** Drag something over the Island and a row of tiles offers the three handiest actions for its kind, plus Cloud: a picture gets *Convert*, *Text* (OCR) and *Shrink*; a PDF *Shrink*, *To images* and *Text*; an archive *Extract*, *List* and *Checksum*. Rest on a tile to see its choices (WebP, PNG, JPG, AVIF...). Only the result lands on the shelf; your original file is never changed.
+- **Quick actions by kind.** Drag something over the Island and a row of tiles offers the three handiest actions for its kind, plus Cloud: a picture gets *Convert*, *Text* (OCR) and *Shrink*; a PDF *Shrink*, *To images* and *Text*; an archive *Extract*, *Contents* and *Checksum*. Rest on a tile to see its choices (WebP, PNG, JPG, AVIF...). Only the result lands on the shelf; your original file is never changed.
 - **Secrets stay hidden.** API keys, private keys, JWTs, payment cards, IBANs and 2FA codes are shown masked (`gh********3f`), revealed only while you hold the eye, and deleted by themselves after a delay (2FA codes after 60 s, others after 5 min). They live in memory only.
 - **A file manager's gestures on the shelf.** Click selects, double-click opens, <kbd>F2</kbd> renames the real file (never over another one), <kbd>Space</kbd> shows what a folder or an archive holds.
 - **Several at once.** Tick rows, then drag them all, ZIP them, merge PDFs or join texts. The paste queue gives your copies back one paste after another.
@@ -116,8 +116,9 @@ binds {
 | <kbd>Space</kbd> | Widen the preview; a folder or an archive lists all its entries | Widen the preview |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick it | Tick it |
 | Rest the pointer, or <kbd>↑</kbd> <kbd>↓</kbd> | Show it in the preview pane | Same |
-| Drag | Take it to another app | Same (secrets too) |
+| Drag | Take it to another app | Take its text to another app (secrets too; a picture leaves as its preview text) |
 | <kbd>Delete</kbd> | Remove it from the shelf (your file stays) | Remove it from the history |
+| <kbd>Ctrl</kbd>+<kbd>S</kbd> | Pin or unpin it | Same |
 | Right-click, <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd> | The row's menu: pin, save a copy, rename, show in folder, every action of its kind, send to a device | Pin, mark sensitive, the text actions, send to a device or show a QR code |
 
 A setting swaps click and <kbd>Shift</kbd>+click on the Clipboard tab, for those who would rather copy first.
@@ -127,7 +128,7 @@ A setting swaps click and <kbd>Shift</kbd>+click on the Clipboard tab, for those
 | Type | Search (the field unfolds from its icon) |
 | <kbd>Tab</kbd> | Switch tabs |
 | **+** | Add files with DMS's file picker |
-| <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab | Put the clipboard's content on the shelf |
+| <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab | Put the clipboard's content on the shelf (not built yet) |
 | The sweep icon in the header | Clear the tab: press it, then *Clear all?* within 4 seconds. Pinned items stay, your files too |
 | The queue button (Clipboard tab) | Start or stop the paste queue |
 | With rows ticked | A bar offers *Drag all*, *ZIP*, *Merge PDFs* or *Join texts*, as the ticked rows allow |
@@ -151,6 +152,8 @@ dms ipc call shelf status             # JSON: Islands found, open, tab, window..
 dms ipc call shelf queue start        # the paste queue: start, stop, next, status (counts only)
 ```
 
+The `shelf` target has more commands, for working on Shelf only: see [Developer commands](docs/DEBUGGING.md#developer-commands).
+
 ## Privacy
 
 > [!NOTE]
@@ -159,19 +162,19 @@ dms ipc call shelf queue start        # the paste queue: start, stop, next, stat
 - **No network access, no telemetry.** The network is used only by rclone, when you send to the cloud or ask for its remotes, and by KDE Connect, when you send to a device. Links open in your browser only when you click them. The QR code is made by Shelf itself.
 - **Programs Shelf starts**, each with a fixed list of arguments (never a shell string):
   - when you press a file row, in case you drag it: `python3 -I` with a short built-in script that hands the file to the document portal, so a Flatpak app can open it; it ends after 60 s;
-  - from a row's menu, when `kdeconnect-cli` is installed: `kdeconnect-cli -a --id-name-only` each time the menu opens, to list the reachable devices; `kdeconnect-cli --device=… --share=FILE` or `--share-text=TEXT` when you pick *Send to*. The text sent is in that program's arguments while it runs, where other programs of your session can read it. *Save a copy…* runs `test -e`, then `cp -n -T`, never over a file;
+  - from a row's menu, when `kdeconnect-cli` is installed: `kdeconnect-cli -a --id-name-only` each time the menu opens, to list the reachable devices; `kdeconnect-cli --device=… --share=FILE` or `--share-text=TEXT` when you pick *Send to*. The text sent is in that program's arguments while it runs, where every account on this machine can read it, so a secret is never offered a device (its QR code stands in). *Save a copy…* runs `test -e`, then `cp -n -T`, never over a file;
   - when you run an action: that action's tool from the [requirements](#requirements) (`ffmpeg`, `ffprobe`, `7z`, `python3` with `scripts/hash.py`, `tesseract`, `gs`, `pdftoppm`, `pdftotext`, `qpdf`, `exiftool`, `soffice`, `pandoc`, `udisksctl`, `gdbus`, `xdg-open`, `kdeconnect-cli`);
   - when you run a copied command: your terminal, only after you press *Run*;
-  - for the cloud: `rclone listremotes` and `rclone backend features` when you first open the Cloud tile, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
+  - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on the Cloud tile or send a file (a drag only passing over it starts nothing), `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
   - when you press *Install*: `pkexec dnf install -y` with that tool's package;
   - at load and after an install: a check of which tools exist;
   - while the password-manager watch is on: `wl-paste --watch wl-paste --list-types`, which prints only the MIME types of each new copy (the regular clipboard; the primary selection only for tests). When a copy carries `x-kde-passwordManagerHint`, one `wl-paste --no-newline --type text` reads its text, which is kept in memory as a secret. If `wl-paste` keeps dying at start, the watch retries after 2 s, 4 s and so on, and stops after 7 quick deaths in a row;
   - for the shelf's own files, all inside `~/.cache/dms-shelf/`: `install -d` makes that folder (0700) before a copy; `install -m 600` copies a dropped file there when it has no stable original; `sh` with `scripts/cache.sh` writes dropped or pasted text, or picture data, into a new file there; `find` lists that folder at load, so files no item uses are removed; `realpath` and `rm` delete such a file, or an action's failed result, only when it resolves inside that folder; `mkdir` makes an action's output folder there;
   - at load: `mkdir` of an empty `dms-shelf` folder in your session's runtime folder (`$XDG_RUNTIME_DIR`), which tells a new session from a plugin reload;
   - when you drop a file, and for the shelf's items each time the panel opens: `stat` reads its size and type, never its content;
-  - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview;
+  - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `gdbus call` to your file manager's `org.freedesktop.FileManager1.ShowItems` for <kbd>Ctrl</kbd>+<kbd>Enter</kbd> and *Show in folder*; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview;
   - when you pick *Save a copy…* in a row's menu: `test -e` then `cp -n -T` into the folder you chose, with a number added to the name when it is taken;
-  - when *Where results go* is set to next to the original: `mv -n -T` then `test -e` to move a result beside its original, with a number added to its name when that name is taken.
+  - when *Where results go* is set to next to the original: `stat` reads the original's mode and `chmod` gives other accounts only the access they have to the original, then `mv -n -T` and `test -e` move the result beside its original, with a number added to its name when that name is taken.
 - **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Each new entry is also read once when it arrives, to catch a secret; a picture, a pinned entry or one over 64 KiB is never read. Shelf keeps no copy of it.
 - **Secrets**: kept in memory only, never in the state file, the settings, a toast or a log, and gone when the session ends. An entry of DMS's history that is detected as a secret is deleted from that history a moment after it arrives (a setting, on by default): it sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never an older one and never a pinned one. An entry you mark sensitive from its menu is deleted from that history the same way.
 - **Files**: Shelf points at your original file and copies it only when there is no stable one (a picture dragged from a browser, a file under `/tmp`), into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder, or moved next to its original when *Where results go* says so, never over a file. Shelf deletes or overwrites files only inside its folder. *Save a copy…* writes a new file in the folder you pick, never over one. The one change to an original is your own <kbd>F2</kbd> rename: same folder, never over another file.

@@ -25,10 +25,13 @@ function item(id, icon, label, more) {
 // and choice, device, or pkg; id "" is a line. An action whose tool is missing is greyed
 // (enabled false), and one "Install %1" per missing package follows the actions.
 // The pane's QR code stands in for the devices when none is reachable; a secret gets it only here.
+// A secret never goes to a device: --share-text puts it in kdeconnect-cli's arguments, which every
+// local account can read while it runs. Its QR code stands in.
+// An action with choices gets one line per choice (Case · ABC, Convert · PNG).
 function entries(row, on) {
     const file = Actions.files.includes(row.kind);
     const secret = row.kind === "secret" || row.kind === "otp";
-    const devices = on.devices ?? [];
+    const devices = secret || row.held ? [] : on.devices ?? [];
     const out = [];
     if (!row.held)
         out.push(row.pinned ? item("pin", "keep_off", tr("Unpin")) : item("pin", "push_pin", tr("Pin")));
@@ -41,10 +44,11 @@ function entries(row, on) {
     if (!file && !secret && !row.held)
         out.push(item("sensitive", "lock", tr("Mark sensitive")));
 
-    const acts = Actions.tiles(row.kind, on.real, on.clouds).filter(a => devices.length > 0 || a.key !== "qr").map(a => item("act", a.icon, a.label, {
+    const acts = [];
+    Actions.tiles(row.kind, on.real, on.clouds).filter(a => devices.length > 0 || a.key !== "qr").forEach(a => (a.choices.length > 1 ? a.choices : [a.choices[0] ?? ""]).forEach(c => acts.push(item("act", a.icon, a.label, {
         "action": a,
-        "choice": a.choices[0] ?? ""
-    }));
+        "choice": c
+    }))));
     // Merge needs the other PDFs: the stack's "Merge PDFs" does it
     if (on.shelf && file)
         Catalogue.menu(row.kind).filter(a => a.id !== "merge").forEach(a => a.choices.forEach(c => acts.push(item("act", a.icon, a.label, {

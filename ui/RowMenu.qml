@@ -29,7 +29,7 @@ DContextMenu {
         } : {
             "type": "item",
             "icon": entry.icon,
-            "text": (entry.device ? I18n.trFor("shelf", entry.label).arg(entry.device.name) : entry.pkg ? I18n.trFor("shelf", entry.label).arg(entry.pkg) : I18n.trFor("shelf", entry.label)) + (entry.choice && entry.action?.id ? " · " + entry.choice : ""),
+            "text": (entry.device ? I18n.trFor("shelf", entry.label).arg(entry.device.name) : entry.pkg ? I18n.trFor("shelf", entry.label).arg(entry.pkg) : I18n.trFor("shelf", entry.label)) + (entry.choice && (entry.action?.id || entry.action?.choices.length > 1) ? " · " + entry.choice : ""),
             "enabled": entry.enabled !== false,
             "isDestructive": entry.danger === true,
             "action": () => face.picked(model, row.id, entry)

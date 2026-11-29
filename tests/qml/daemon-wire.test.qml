@@ -166,9 +166,13 @@ Item {
         dms: dms
         clipboard: clipboard
     }
-    // What the daemon needs of a face here: that there is one
+    // What the daemon needs of a face here: that there is one, and where a QR code goes
     Item {
         id: faceStub
+        property var qr: null
+        function showQr(id, text) {
+            qr = [id, text];
+        }
     }
     Tally {
         id: tally
@@ -297,12 +301,20 @@ Item {
         }, () => {
             tally.check("not sensitive: back into the history", h.sent("clipboard.store").length, 1);
             tally.check("and off the top of the tab", [daemon.secrets.items.count, daemon.feed.top, daemon.feed.rows.get(0).id], [0, 0, 4]);
+            // The pane's QR button: the code of the row's whole text, drawn by the face
+            daemon.run(daemon.feed.rows, 0, {
+                "key": "qr",
+                "icon": "qr_code_2",
+                "label": "QR code",
+                "choices": []
+            }, "");
             // The stored text comes back, and a pinned secret is copied
             dms.history.unshift(h.entry(12, h.token));
             h.copied(h.entry(13, h.token2, {
                 "pinned": true
             }));
         }, () => {
+            tally.check("the pane's QR code is drawn by the face, never DMS's window", faceStub.qr, [4, h.sha]);
             tally.check("neither the trusted text nor a pinned entry is caught", [h.sent("clipboard.deleteEntry").length, daemon.secrets.items.count], [2, 0]);
             // A password manager's copy, then the face closes while it is shown
             daemon.secrets.hold(h.password);

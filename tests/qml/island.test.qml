@@ -171,8 +171,9 @@ Item {
             ctl.expanded = true;
             ctl.activeActivity = "clipboard";
             h.opened = PopoutService.opened;
+            const routed = PopoutService.routed;
             h.second.open("shelf", true);
-            tally.check("an Island sheet swaps its tab, no modal over it", [h.second.tab, PopoutService.opened - h.opened, modal.shouldBeVisible], ["shelf", 0, false]);
+            tally.check("an Island sheet swaps its tab, no modal over it, no second Island", [h.second.tab, PopoutService.opened - h.opened, modal.shouldBeVisible, PopoutService.routed - routed], ["shelf", 0, false, 0]);
             h.second.open("shelf", true);
             tally.check("and closes on its own tab", PopoutService.closed - closed, 2);
             ctl.expanded = false;
