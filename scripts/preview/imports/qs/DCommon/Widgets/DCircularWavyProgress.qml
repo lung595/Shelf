@@ -5,6 +5,7 @@ import qs.Common
 // Stands in for DMS's DCircularWavyProgress offscreen: a plain arc (no wave), from the top
 Item {
     id: ring
+    property bool indeterminate: false
     property real progress: 0
     property color color: Theme.primary
 

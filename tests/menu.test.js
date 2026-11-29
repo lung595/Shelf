@@ -39,6 +39,8 @@ eq("a shelf file to a device", ids({ "kind": "video" }, Object.assign({}, shelf,
 eq("the send entry carries its device", Menu.entries({ "kind": "video" }, Object.assign({}, shelf, { "devices": [phone] })).find(e => e.id === "send").device, phone);
 eq("a shelf file without a device: no QR code", ids({ "kind": "video" }, shelf).includes("qr"), false);
 eq("the shelf removes, in red", [Menu.entries({ "kind": "file" }, shelf).pop().label, Menu.entries({ "kind": "file" }, shelf).pop().danger], ["Remove from the shelf", true]);
+const gone = Menu.entries({ "kind": "pdf", "missing": true }, Object.assign({}, shelf, { "devices": [phone] })).filter(e => e.id !== "");
+eq("a file gone missing: every entry greyed but Remove, even with a device", [gone.filter(e => e.enabled !== false).map(e => e.id), gone.some(e => e.id === "send")], [["delete"], true]);
 eq("no line first or twice in a row", [clip, shelf].every(on => ["text", "secret", "image", "otp"].every(kind => {
     const list = Menu.entries({ "kind": kind, "held": kind === "secret" || kind === "otp" }, on).map(e => e.id);
     return list[0] !== "" && list.every((id, i) => id !== "" || list[i + 1] !== "");

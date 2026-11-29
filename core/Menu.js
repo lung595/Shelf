@@ -19,11 +19,12 @@ function item(id, icon, label, more) {
     }, more);
 }
 
-// row: a plain copy (kind, pinned, held). on: { shelf, real (a real clipboard row), clouds, devices,
+// row: a plain copy (kind, pinned, held, missing). on: { shelf, real (a real clipboard row), clouds, devices,
 // lacks(action, choice) (Catalogue.lacks for this row: { pkg } or null), installing (the package
 // being installed, "" when idle) }. An entry is { id, icon, label }, plus what it acts with: action
 // and choice, device, or pkg; id "" is a line. An action whose tool is missing is greyed
-// (enabled false), and one "Install %1" per missing package follows the actions.
+// (enabled false), and one "Install %1" per missing package follows the actions. A row whose file
+// went missing keeps only its delete entry enabled.
 // The pane's QR code stands in for the devices when none is reachable; a secret gets it only here.
 // A secret never goes to a device: --share-text puts it in kdeconnect-cli's arguments, which every
 // local account can read while it runs. Its QR code stands in.
@@ -83,6 +84,8 @@ function entries(row, on) {
     out.push(item("", "", ""), item("delete", "delete", on.shelf ? tr("Remove from the shelf") : tr("Delete"), {
         "danger": true
     }));
+    if (row.missing)
+        out.forEach(e => e.enabled = e.id === "delete");
     return out.filter((e, i) => e.id !== "" || i > 0);
 }
 

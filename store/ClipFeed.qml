@@ -17,6 +17,8 @@ QtObject {
     property string query: ""
     // Rows the daemon keeps above the history (held secrets, negative ids): sync() leaves them alone
     property int top: 0
+    // Entries left out of the rows (a new secret on its way out of the history); paging still counts them
+    property var hides: entry => false
 
     readonly property ListModel rows: ListModel {}
     property int total: 0
@@ -80,7 +82,7 @@ QtObject {
         _entries = before.concat(result.entries || []);
         total = result.total || 0;
         hasMore = result.hasMore === true;
-        sync(Feed.order(_entries));
+        sync(Feed.order(_entries).filter(e => !hides(e)));
     }
 
     // Keyed on id: a row that stays keeps its delegate and its lazy fields, others move or go
