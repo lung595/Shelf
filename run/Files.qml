@@ -61,8 +61,9 @@ QtObject {
     }
 
     // F2: a new name in the same folder. mv -n never writes over a file, and says nothing when
-    // it skips: only the two paths tell whether it moved. done({ ok, path, error }): error is a
-    // sentence for a toast, "" when there was nothing to do.
+    // it skips: only the file's identity (device and inode, the link itself for a symlink) at
+    // both paths tells whether it moved. done({ ok, path, error }): error is a sentence for a
+    // toast, "" when there was nothing to do.
     function rename(path, name, done) {
         const to = Rules.renameTarget(path, name);
         if (!to.ok)
@@ -71,14 +72,24 @@ QtObject {
                 "path": path,
                 "error": to.error === "same" ? "" : said(to.error)
             });
-        run(["mv", "-n", "-T", "--", path, to.path], () => run(["test", "-e", to.path], there => run(["test", "-e", path], left => {
-            const moved = there === 0 && left !== 0;
-            done({
-                "ok": moved,
-                "path": moved ? to.path : path,
-                "error": moved ? "" : there === 0 ? said("taken") : said("failed")
-            });
-        })));
+        const identity = (at, then) => run(["stat", "-c", "%d:%i", "--", at], (code, out) => then(code === 0 ? String(out).trim() : ""));
+        identity(path, before => {
+            // Gone meanwhile: another file under the new name must not pass for this one
+            if (before === "")
+                return done({
+                    "ok": false,
+                    "path": path,
+                    "error": said("nofile")
+                });
+            run(["mv", "-n", "-T", "--", path, to.path], () => identity(to.path, there => identity(path, left => {
+                const moved = there === before && left === "";
+                done({
+                    "ok": moved,
+                    "path": moved ? to.path : path,
+                    "error": moved ? "" : there !== "" ? said("taken") : said("failed")
+                });
+            })));
+        });
     }
 
     // A job's result next to its original ("Where results go"): its own name in dir, else
@@ -108,14 +119,15 @@ QtObject {
                 delete asked[path];
                 return;
             }
-            // -p with no password: an archive with hidden names fails instead of asking on stdin
-            const argv = archive ? ["7z", "l", "-slt", "-ba", "-p", "--", path] : ["find", path, "-mindepth", "1", "-maxdepth", "1", "-printf", "%Y\\t%s\\t%f\\0"];
+            // -p with no password: an archive with hidden names fails instead of asking on stdin;
+            // find -H: a shelved symlink to a folder lists the folder, not the link
+            const argv = archive ? ["7z", "l", "-slt", "-ba", "-p", "--", path] : ["find", "-H", path, "-mindepth", "1", "-maxdepth", "1", "-printf", "%Y\\t%s\\t%f\\0"];
             run(argv, (status, stdout) => {
                 delete asked[path];
                 const entries = archive ? Rules.archiveEntries(stdout) : Rules.folderEntries(stdout);
                 keep(path, Object.assign({
                     "stamp": stamp
-                }, status === 0 || entries.length > 0 ? Rules.listing(entries) : {
+                }, status === 0 || entries.length > 0 ? Rules.listing(entries, Rules.count(stdout, archive)) : {
                     "error": said(archive ? "archive" : "folder")
                 }));
             });

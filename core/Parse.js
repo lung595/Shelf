@@ -73,9 +73,10 @@ function rcloneStats(line) {
     return s ? { "bytes": s.bytes, "totalBytes": s.totalBytes, "speed": s.speed, "eta": s.eta } : null;
 }
 
-// 7z l -slt -ba: one "Key = value" block per entry, blocks split by an empty line
-function sevenZipList(stdout) {
-    return stdout.split(/\n\s*\n/).map(block => {
+// 7z l -slt -ba: one "Key = value" block per entry, blocks split by an empty line; at most
+// `limit` blocks are read when it is given
+function sevenZipList(stdout, limit) {
+    return stdout.split(/\n\s*\n/, limit).map(block => {
         const f = {}, re = /^(\w[\w ]*?) = (.*)$/gm;
         let m;
         while ((m = re.exec(block)))

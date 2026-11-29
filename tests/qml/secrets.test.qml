@@ -68,6 +68,27 @@ Item {
         id: followed
         service: live
     }
+    // DMS's socket, down when the plugin loads; once up, its backend restarts and counts from 0 again
+    QtObject {
+        id: down
+        signal clipboardStateUpdate(var data)
+        property bool isConnected: false
+        property int revision: 30
+        property var calls: []
+        function sendRequest(method, params, callback) {
+            calls = calls.concat([method]);
+            if (!isConnected)
+                callback({ error: "not connected to DMS socket" });
+            else if (method === "clipboard.getState")
+                callback({ result: { revision } });
+            else
+                callback({ result: { entries: [], total: 0, hasMore: false } });
+        }
+    }
+    Secrets {
+        id: late
+        service: down
+    }
     Tally {
         id: tally
     }
@@ -161,6 +182,29 @@ Item {
             followed.notSensitive(followed.items.get(0).id);
             live.copied(14, h.token);
             tally.check("a secret called not sensitive comes back as a new entry and stays", [live.deleted(), followed.items.count], [[9, 12], 1]);
+            followed.clear();
+
+            // Pasted in its last moment: it outlives the paste's way back into the history
+            const last = followed.hold(h.password);
+            followed.items.setProperty(followed.indexOf(last), "deadline", Date.now() + 50);
+            followed.aim();
+            tally.check("a paste hands out the text", followed.pasteOf(last), h.password);
+
+            late.follow();
+            tally.check("follow() before DMS's socket is up gives up quietly", [late.loadRevision, down.calls], [null, ["clipboard.getState"]]);
+            down.isConnected = true;
+            tally.check("the socket up: it follows", [late.loadRevision, down.calls.slice(1)], [30, ["clipboard.getState", "clipboard.search"]]);
+            down.calls = [];
+            down.revision = 2;
+            down.clipboardStateUpdate({ revision: 2 });
+            tally.check("the backend restarted, its revision lower: it follows again", [late.loadRevision, down.calls], [2, ["clipboard.getState", "clipboard.search"]]);
+            down.calls = [];
+            down.revision = 3;
+            down.clipboardStateUpdate({ revision: 3 });
+            tally.check("and reads the next copy", down.calls, ["clipboard.search"]);
+        }, () => {
+            live.copied(15, h.password);
+            tally.check("past its deadline, the pasted password still leaves the history", [live.deleted(), followed.items.count], [[9, 12, 15], 1]);
             followed.clear();
         }]
 

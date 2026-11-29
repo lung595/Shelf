@@ -64,6 +64,8 @@ Item {
     readonly property bool windowForced: settings.host === "window"
     // Islands hosting the face now; with none, every open goes to the shelf's window
     property int hosted: 0
+    // The shelf's own window, where no Island hosts the face
+    readonly property alias shelfWindow: fallback
     // The General setting: a click or Enter on a clipboard row copies, Shift pastes
     readonly property bool copyFirst: settings.clipboardClick === "copy"
     // Made-up rows; on only in the offscreen preview and tests, whose stand-ins have no Island.
@@ -625,7 +627,7 @@ Item {
         }
         // A held secret goes back as a new text; Secrets takes its history entry away again
         if (held(model, row))
-            return feed.put(secrets.plainOf(heldId(row.id)), copyOnly ? () => {
+            return feed.put(secrets.pasteOf(heldId(row.id)), copyOnly ? () => {
                 ToastService.showInfo(I18n.trFor("shelf", "Copied"));
                 close();
             } : deliver);
@@ -689,12 +691,14 @@ Item {
     function use(model, index, action, choice) {
         const row = model.get(index);
         const real = model === feed.rows;
+        // A text or a link dropped on the shelf: its own words, read back from its cache file
+        const words = dropped(model, row);
         const key = action.key;
         const id = row.id;
         const kind = row.kind;
         if (key === "plain")
-            return real ? feed.copy(id, deliver, true) : paste(model, index);
-        if (!real && Actions.outward.includes(key))
+            return real ? feed.copy(id, deliver, true) : words ? droppedText(id, text => feed.put(text, deliver)) : paste(model, index);
+        if (!real && !words && Actions.outward.includes(key))
             return ToastService.showInfo(I18n.trFor("shelf", action.label));
         const work = text => {
             if (key === "open" && kind === "path")
@@ -710,9 +714,18 @@ Item {
             const out = Actions.transform(key, choice, text);
             if (out === null)
                 return ToastService.showError(I18n.trFor("shelf", "This text cannot be converted"));
-            real ? feed.put(out, deliver) : paste(model, index);
+            real || words ? feed.put(out, deliver) : paste(model, index);
         };
-        real ? feed.fullText(id, work) : work(row.title || row.plain);
+        real ? feed.fullText(id, work) : words ? droppedText(id, work) : work(row.title || row.plain);
+    }
+
+    // A shelf row that is a dropped text or link, not a file: Actions.kindOf gives a file's kinds
+    function dropped(model, row) {
+        return model === store.items && !Actions.files.includes(row.kind);
+    }
+
+    function droppedText(id, then) {
+        store.textOf(id, text => text === null ? ToastService.showInfo(I18n.trFor("shelf", "This item has no file to open")) : then(text));
     }
 
     function opened(url) {
@@ -723,6 +736,11 @@ Item {
     // Double-click or Enter on a shelf row: its file in its default app, a dropped link in the browser
     function launch(model, index) {
         const row = model.get(index);
+        if (dropped(model, row) && row.kind === "link")
+            return droppedText(row.id, text => {
+                close();
+                files.open(Actions.target("link", text));
+            });
         const uri = row.url !== "" ? row.url : row.kind === "link" ? row.title : "";
         if (uri === "")
             return ToastService.showInfo(I18n.trFor("shelf", "This item has no file to open"));
@@ -745,10 +763,13 @@ Item {
     }
 
     // Ctrl+C on a shelf row: its file goes on the clipboard as a file, a text or a link as text
+    // (never the private cache file that holds it)
     function copy(model, index) {
         const row = model.get(index);
         const path = Outgoing.pathOf(row.url);
         const said = () => ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+        if (dropped(model, row))
+            return droppedText(row.id, text => feed.put(text, said));
         if (path !== "")
             return files.copyFile(path, said);
         feed.put(row.plain || row.title, said);
@@ -937,20 +958,22 @@ Item {
 
     // DMS picks the Island of the focused screen, as it does for Mod+V
     function open(wanted, toggle) {
-        const shown = fallback.shouldBeVisible || taken.some(t => t.controller.expanded && t.controller.activeActivity === "clipboard");
+        const onIsland = taken.some(t => t.controller.expanded && t.controller.activeActivity === "clipboard");
+        const shown = onIsland || fallback.shouldBeVisible || PopoutService.clipboardHistoryModal?.shouldBeVisible === true;
         const same = shown && tab === wanted;
         tab = wanted === "clipboard" ? "clipboard" : "shelf";
         if (same && toggle) {
             close();
             return "SHELF_OK";
         }
-        // Never a toggle: on the other tab it would close the sheet instead of switching.
-        // The window when it already shows, so a tab switch stays in it.
-        const route = () => ask(() => PopoutService.routeToIsland("clipboard", null, false));
+        // Never a toggle: on the other tab it would close the sheet instead of switching. A sheet
+        // already open on an Island keeps its place when the focused screen has none; the window
+        // when it already shows, so a tab switch stays in it.
+        const route = () => ask(() => PopoutService.routeToIsland("clipboard", null, false)) || onIsland;
         if (settings.host === "island") {
             // Never the window: no Island to route to gives DMS's own clipboard
             if (!route())
-                toggle ? PopoutService.toggleClipboardHistory() : PopoutService.openClipboardHistory();
+                PopoutService.openClipboardHistory();
         } else if (Host.useWindow(windowForced || fallback.shouldBeVisible, hosted, route))
             fallback.openOn(null);
         return "SHELF_OK";

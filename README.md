@@ -94,11 +94,11 @@ In **Settings → Plugins**, turn **Shelf** on. From then on, the Island's clipb
 ```kdl
 binds {
     Mod+S { spawn "dms" "ipc" "call" "shelf" "toggle" "shelf"; }
-    Mod+V { spawn "sh" "-c" "dms ipc call shelf toggle clipboard | grep -q SHELF_OK || dms ipc call clipboard toggle"; }
+    Mod+V { spawn "sh" "-c" "dms ipc call shelf toggle clipboard 2>&1 | grep -qi 'target not found' && dms ipc call clipboard toggle"; }
 }
 ```
 
-<kbd>Mod</kbd>+<kbd>V</kbd> falls back to DMS's clipboard when Shelf is off or removed (`dms ipc call` succeeds even for a missing target, so the bind checks Shelf's answer). With both keys on Shelf, pressing one then the other switches tabs, and the same key twice closes the Island. Other compositors: bind the same two commands.
+<kbd>Mod</kbd>+<kbd>V</kbd> falls back to DMS's clipboard only when Shelf is off or removed (`dms ipc call` succeeds even for a missing target, so the bind looks for its *target not found* message). Any other answer leaves DMS's toggle alone, as it would close the sheet Shelf just opened. With both keys on Shelf, pressing one then the other switches tabs, and the same key twice closes the Island. Other compositors: bind the same two commands.
 
 ## Usage
 
@@ -153,7 +153,7 @@ dms ipc call shelf status             # JSON: Islands found, open, tab... never 
   - for the shelf's own files, all inside `~/.cache/dms-shelf/`: `install -d` makes that folder (0700) before a copy; `install -m 600` copies a dropped file there when it has no stable original; `sh` with `scripts/cache.sh` writes dropped or pasted text, or picture data, into a new file there; `find` lists that folder at load, so files no item uses are removed; `realpath` and `rm` delete such a file, or an action's failed result, only when it resolves inside that folder; `mkdir` makes an action's output folder there;
   - at load: `mkdir` of an empty `dms-shelf` folder in your session's runtime folder (`$XDG_RUNTIME_DIR`), which tells a new session from a plugin reload;
   - when you drop a file, and for the shelf's items each time the panel opens: `stat` reads its size and type, never its content;
-  - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `mv -n -T` then `test -e` when you rename a row's file with <kbd>F2</kbd>; `stat` and `find` (one level) to list a folder, `7z l` to list an archive, for the preview;
+  - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview;
 - **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Each new entry is also read once when it arrives, to catch a secret; a picture, a pinned entry or one over 64 KiB is never read. Shelf keeps no copy of it.
 - **Secrets**: kept in memory only, never in the state file, the settings, a toast or a log, and gone when the session ends. An entry of DMS's history that is detected as a secret is deleted from that history a moment after it arrives (a setting, on by default): it sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never an older one and never a pinned one.
 - **Files**: Shelf points at your original file and copies it only when there is no stable one (a picture dragged from a browser, a file under `/tmp`), into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder. Shelf deletes or overwrites files only inside it. The one change to an original is your own <kbd>F2</kbd> rename: same folder, never over another file.

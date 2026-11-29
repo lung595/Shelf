@@ -24,6 +24,8 @@ Item {
     property int nextId: 0
     // A secret is short: a bigger entry is never read
     readonly property int maxBytes: 65536
+    // A pasted secret lives at least this long, so the history entry its paste makes is still known
+    readonly property int pasteGraceMs: 5000
 
     // Set by follow(): the newest history entry seen; nothing at or below it is ever deleted
     property var _floor: null
@@ -46,6 +48,17 @@ Item {
         target: root._following ? root.service : null
         function onClipboardStateUpdate(data) {
             root.check(data?.revision);
+        }
+    }
+
+    // DMS's socket can come up after the plugin, or come back after a backend restart: follow
+    // again then. A test's fake service has no isConnected.
+    Connections {
+        target: root.service
+        ignoreUnknownSignals: true
+        function onIsConnectedChanged() {
+            if (root.service.isConnected)
+                root.follow();
         }
     }
 
@@ -86,6 +99,17 @@ Item {
 
     function plainOf(id) {
         return vault.plain[id] ?? "";
+    }
+
+    // The plain text for a paste, which comes back as a new history entry. A password has no
+    // pattern: only heldAs() knows it, so the secret must outlive the round trip to DMS.
+    function pasteOf(id) {
+        const i = indexOf(id);
+        if (i >= 0 && items.get(i).deadline < Date.now() + pasteGraceMs) {
+            items.setProperty(i, "deadline", Date.now() + pasteGraceMs);
+            aim();
+        }
+        return plainOf(id);
     }
 
     function reveal(id, on) {
@@ -138,7 +162,12 @@ Item {
     // A history change: each entry newer than any seen is read once, oldest first, and caught when secret.
     // shortcut: more than 5 copies between two updates leave the older ones unread, fine for a person copying
     function check(revision) {
-        if (!_following || typeof revision !== "number" || revision <= loadRevision)
+        if (!_following || typeof revision !== "number")
+            return;
+        // The backend restarted and counts from 0 again: what its history holds now is the new floor
+        if (revision < loadRevision)
+            return follow();
+        if (revision === loadRevision)
             return;
         service.sendRequest("clipboard.search", { "query": "", "limit": 5, "offset": 0 }, found => {
             const fresh = (found?.result?.entries ?? []).filter(e => e.id > root._floor).reverse();

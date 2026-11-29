@@ -91,6 +91,15 @@ QtObject {
         return id;
     }
 
+    // A dropped text's or link's own words, read back from its cache file: done(text), or done(null)
+    // for a file row or a file gone. Never kept: the state file holds no content.
+    function textOf(id, done) {
+        const i = indexOf(id);
+        if (i < 0 || Actions.files.includes(items.get(i).kind))
+            return done(null);
+        run(["cat", "--", items.get(i).path], null, (code, out) => done(code === 0 ? String(out) : null));
+    }
+
     // Picture (or other) data as base64, as clipboard.getEntry gives it
     function addData(base64, mime) {
         if (!base64)

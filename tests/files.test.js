@@ -59,5 +59,12 @@ eq("the entries given are left as they were", many[0].name, "f0000");
 eq("a result keeps its name first, then a number before the extension",
    [1, 2, 3].map(k => Files.placeName("photo.webp", k)), ["photo.webp", "photo-2.webp", "photo-3.webp"]);
 eq("a double extension and a name without one", [Files.placeName("a.tar.gz", 2), Files.placeName("page", 2), Files.placeName(".env", 2)], ["a-2.tar.gz", "page-2", ".env-2"]);
+// --- a huge folder or archive: only the first `scan` entries parsed, all of them counted ----
+const huge = Array.from({ length: Files.scan + 7 }, (_, i) => "f\t1\tn" + i + "\0").join("");
+eq("a folder: `scan` entries parsed, every one counted", [Files.folderEntries(huge).length, Files.count(huge, false), Files.count(found, false)], [Files.scan, Files.scan + 7, 7]);
+const blocks = Array.from({ length: Files.scan + 3 }, (_, i) => "Path = d/n" + i + "\nSize = 1\nAttributes = A").join("\n\n") + "\n";
+eq("an archive: the same, by its Path lines", [Files.archiveEntries(blocks).length, Files.count(blocks, true), Files.count(listed, true), Files.count("", true)], [Files.scan, Files.scan + 3, 4, 0]);
+const shown = Files.listing(Files.folderEntries(huge), Files.count(huge, false));
+eq("the total told is every entry, the list still capped", [shown.total, shown.entries.length, shown.entries[0].name], [Files.scan + 7, 500, "n0"]);
 
 done();

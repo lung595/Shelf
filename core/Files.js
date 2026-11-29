@@ -8,6 +8,11 @@
 
 // What the pane lists of a folder or an archive at most; the total is still told
 const cap = 500;
+// What is parsed and sorted at most: past it, entries are only counted, so a huge folder does
+// not freeze the shell (300 000 entries took 5 s to sort in the shell's JS engine).
+// shortcut: past `scan` entries, the `cap` shown are the first by name among the first `scan`
+// read, not among all; upgrade to a one-pass top-`cap` selection if that shows.
+const scan = 20000;
 
 // UTF-8 length: the 255-byte limit of a Linux file name is in bytes, not characters
 function bytes(s) {
@@ -63,7 +68,7 @@ function stem(name, folder) {
 // never a NUL, so the NUL ends an entry and only the first two tabs split it. A folder's own
 // size says nothing of what it holds: 0.
 function folderEntries(stdout) {
-    return stdout.split("\0").filter(s => s !== "").map(s => {
+    return stdout.split("\0", scan).filter(s => s !== "").map(s => {
         const a = s.indexOf("\t"), b = s.indexOf("\t", a + 1);
         const folder = s.slice(0, a) === "d";
         return { "name": s.slice(b + 1), "size": folder ? 0 : Number(s.slice(a + 1, b)) || 0, "folder": folder };
@@ -72,17 +77,28 @@ function folderEntries(stdout) {
 
 // 7z l -slt -ba: the entries' whole paths inside the archive
 function archiveEntries(stdout) {
-    return Parse.sevenZipList(stdout).map(e => ({ "name": e.path, "size": e.size, "folder": e.folder }));
+    return Parse.sevenZipList(stdout, scan).map(e => ({ "name": e.path, "size": e.size, "folder": e.folder }));
 }
 
-// { total, entries }: by name, case aside, hidden ones last, at most `cap`
-function listing(entries) {
-    const hidden = e => /(^|\/)\./.test(e.name);
-    const sorted = entries.slice().sort((a, b) => {
-        if (hidden(a) !== hidden(b))
-            return hidden(a) ? 1 : -1;
-        const x = a.name.toLowerCase(), y = b.name.toLowerCase();
-        return x < y ? -1 : x > y ? 1 : a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+// How many entries the output holds, parsed or not: a NUL ends a folder's entry, a
+// "Path = " line starts an archive's
+function count(stdout, archive) {
+    const mark = archive ? "\nPath = " : "\0";
+    let n = archive && stdout.startsWith("Path = ") ? 1 : 0;
+    for (let at = stdout.indexOf(mark); at !== -1; at = stdout.indexOf(mark, at + 1))
+        n++;
+    return n;
+}
+
+// { total, entries }: by name, case aside, hidden ones last, at most `cap`. total defaults to
+// the entries given. Each name's keys are worked out once, not on every comparison.
+function listing(entries, total) {
+    const keyed = entries.map(e => ({ "e": e, "hidden": /(^|\/)\./.test(e.name), "low": e.name.toLowerCase() }));
+    keyed.sort((a, b) => {
+        if (a.hidden !== b.hidden)
+            return a.hidden ? 1 : -1;
+        const x = a.low, y = b.low;
+        return x < y ? -1 : x > y ? 1 : a.e.name < b.e.name ? -1 : a.e.name > b.e.name ? 1 : 0;
     });
-    return { "total": entries.length, "entries": sorted.slice(0, cap) };
+    return { "total": total ?? entries.length, "entries": keyed.slice(0, cap).map(k => k.e) };
 }
