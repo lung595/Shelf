@@ -598,5 +598,23 @@
   },
   "%1 of %2": {
     "%1 of %2": "%1 sur %2"
+  },
+  "Send to %1": {
+    "Send to %1": "Envoyer vers %1"
+  },
+  "Send to %1 and share": {
+    "Send to %1 and share": "Envoyer vers %1 et partager"
+  },
+  "rclone is not installed: install it to send files to the cloud.": {
+    "rclone is not installed: install it to send files to the cloud.": "rclone n'est pas installé : installez-le pour envoyer des fichiers dans le cloud."
+  },
+  "rclone has no cloud account yet: set one up in a terminal.": {
+    "rclone has no cloud account yet: set one up in a terminal.": "rclone n'a encore aucun compte cloud : configurez-en un dans un terminal."
+  },
+  "The upload failed.": {
+    "The upload failed.": "L'envoi a échoué."
+  },
+  "The file was sent, but no link could be made.": {
+    "The file was sent, but no link could be made.": "Le fichier est envoyé, mais aucun lien n'a pu être créé."
   }
 }
