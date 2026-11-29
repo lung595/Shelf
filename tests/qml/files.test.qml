@@ -1,0 +1,272 @@
+import QtQuick
+import qs.Common
+import qs.Services
+import "run"
+import "ui"
+
+// Lot 3b's file keys without running a program: a fake runner answers for mv, test, gio,
+// xdg-open, stat, find and 7z over a made-up disk. The argv each one gets, a rename that
+// never writes over a file, gio's fallback, the listing kept per path and mtime, the row
+// that follows its renamed file, and the shelf's click model on the face (a click pins the
+// pane, F2 opens the field, Esc ends it and leaves the Island open). Every name is made up.
+// Run with tests/qml/run.sh.
+Item {
+    id: h
+    width: 650
+    height: 550
+
+    // What the fake runner saw, and what it answers
+    property var ran: []
+    property var disk: ({})
+    property var codes: ({})
+    property string stamp: "100"
+    property string found: ""
+    property string listed: ""
+    property var sent: []
+    property var said: []
+
+    function fake(argv, done) {
+        ran.push(argv);
+        const p = argv[0];
+        if (p === "mv") {
+            // -n: never over a file that is there
+            const [src, dst] = argv.slice(-2);
+            if (disk[src] && !disk[dst]) {
+                disk[dst] = true;
+                delete disk[src];
+            }
+            return done(0, "");
+        }
+        if (p === "test")
+            return done(disk[argv[2]] ? 0 : 1, "");
+        if (p === "stat")
+            return done(0, stamp + "\n");
+        if (p === "find")
+            return done(codes.find ?? 0, found);
+        if (p === "7z")
+            return done(codes["7z"] ?? 0, listed);
+        done(codes[p] ?? 0, "");
+    }
+    function result(path, name) {
+        let got = null;
+        files.rename(path, name, r => got = r);
+        return got;
+    }
+    function key(code, modifiers) {
+        const event = {
+            "key": code,
+            "modifiers": modifiers ?? Qt.NoModifier,
+            "accepted": false
+        };
+        face.key(event);
+        return event.accepted;
+    }
+
+    Files {
+        id: files
+
+        runner: h.fake
+        service: QtObject {
+            property var answer: ({
+                    "result": true
+                })
+            function sendRequest(method, params, callback) {
+                h.sent.push([method, params]);
+                callback(answer);
+            }
+        }
+        onFailed: reason => h.said.push(reason)
+    }
+
+    Component {
+        id: real
+
+        ShelfDaemon {
+            mock: false
+        }
+    }
+
+    ShelfDaemon {
+        id: daemon
+    }
+    ShelfFace {
+        id: face
+
+        anchors.fill: parent
+        daemon: daemon
+    }
+    Tally {
+        id: tally
+    }
+
+    readonly property var steps: [() => {
+            // --- rename ---
+            disk = {
+                "/d/-a.txt": true
+            };
+            ran = [];
+            tally.check("a rename: mv -n -T --, then both paths", [result("/d/-a.txt", "b\tc.txt"), ran], [{
+                        "ok": true,
+                        "path": "/d/b\tc.txt",
+                        "error": ""
+                    }, [["mv", "-n", "-T", "--", "/d/-a.txt", "/d/b\tc.txt"], ["test", "-e", "/d/b\tc.txt"], ["test", "-e", "/d/-a.txt"]]]);
+            disk = {
+                "/d/x.txt": true,
+                "/d/y.txt": true
+            };
+            tally.check("a name already taken: both files stay", [result("/d/x.txt", "y.txt"), Object.keys(disk)], [{
+                        "ok": false,
+                        "path": "/d/x.txt",
+                        "error": "A file with that name already exists"
+                    }, ["/d/x.txt", "/d/y.txt"]]);
+            disk = {};
+            tally.check("a file gone meanwhile", result("/d/gone.txt", "new.txt").error, "The file could not be renamed");
+            ran = [];
+            tally.check("the same name or a slash: mv never runs", [result("/d/x.txt", "x.txt").error, result("/d/x.txt", "a/b").error, ran.length], ["", "A name cannot contain a slash", 0]);
+
+            // --- open ---
+            ran = [];
+            said = [];
+            files.open("file:///d/a%20b.pdf");
+            tally.check("gio opens a file", ran, [["gio", "open", "file:///d/a%20b.pdf"]]);
+            codes = {
+                "gio": -1
+            };
+            ran = [];
+            files.open("https://example.org/x");
+            tally.check("no gio: xdg-open", ran.map(a => a[0]), ["gio", "xdg-open"]);
+            codes = {
+                "gio": 4
+            };
+            files.open("file:///d/a.pdf");
+            codes = {
+                "gio": -1,
+                "xdg-open": 3
+            };
+            files.open("file:///d/a.pdf");
+            tally.check("no app: one sentence each time", said, ["No app could open this item", "No app could open this item"]);
+            codes = {};
+            ran = [];
+            files.open("-x");
+            files.open("/d/a.pdf");
+            tally.check("nothing without a scheme reaches a program", ran.length, 0);
+
+            // --- copy ---
+            let copied = false;
+            files.copyFile("/d/-a.txt", () => copied = true);
+            tally.check("the file goes on the clipboard as a file", [sent, copied], [[["clipboard.copyFile", {
+                                "filePath": "/d/-a.txt"
+                            }]], true]);
+
+            // --- listing ---
+            ran = [];
+            found = "f\t2\tb.txt\0d\t40\tsub\0f\t3\t.hidden\0";
+            files.list("/d/f", false);
+            tally.check("stat, then find on one level", ran, [["stat", "-L", "-c", "%Y", "--", "/d/f"], ["find", "/d/f", "-mindepth", "1", "-maxdepth", "1", "-printf", "%Y\\t%s\\t%f\\0"]]);
+            tally.check("kept with its mtime", files.listings["/d/f"], {
+                "stamp": "100",
+                "total": 3,
+                "entries": [{
+                        "name": "b.txt",
+                        "size": 2,
+                        "folder": false
+                    }, {
+                        "name": "sub",
+                        "size": 0,
+                        "folder": true
+                    }, {
+                        "name": ".hidden",
+                        "size": 3,
+                        "folder": false
+                    }]
+            });
+            ran = [];
+            files.list("/d/f", false);
+            tally.check("the same mtime: not read again", ran.map(a => a[0]), ["stat"]);
+            stamp = "101";
+            ran = [];
+            files.list("/d/f", false);
+            tally.check("a new mtime: read again", ran.map(a => a[0]), ["stat", "find"]);
+            ran = [];
+            listed = "Path = d/x.txt\nSize = 5\nAttributes = A\n";
+            files.list("/d/a.zip", true);
+            tally.check("an archive: 7z -slt, no password asked", [ran[1], files.listings["/d/a.zip"].total], [["7z", "l", "-slt", "-ba", "-p", "--", "/d/a.zip"], 1]);
+            codes = {
+                "7z": 2
+            };
+            listed = "";
+            files.list("/d/bad.zip", true);
+            tally.check("an archive 7z cannot read", files.listings["/d/bad.zip"].error, "This archive cannot be read");
+            codes = {};
+            ran = [];
+            files.list("relative", false);
+            tally.check("only a whole path is listed", ran.length, 0);
+            for (let i = 0; i < 20; i++)
+                files.list("/d/many" + i, false);
+            const kept = Object.keys(files.listings);
+            tally.check("the last 16 paths only", [kept.length, kept.includes("/d/f"), kept[15]], [16, false, "/d/many19"]);
+
+            // --- the row follows its file ---
+            const d = real.createObject(h);
+            d.files.runner = h.fake;
+            d.shelfItems.append(d.item({
+                "kind": "pdf",
+                "title": "a.pdf",
+                "url": "file:///d/a.pdf"
+            }));
+            const id = d.shelfItems.get(0).id;
+            disk = {
+                "/d/a.pdf": true
+            };
+            d.rename(d.shelfItems, id, "été 2026.png");
+            const row = d.shelfItems.get(0);
+            tally.check("renamed: url, title, kind, picture", [row.url, row.title, row.kind, row.src], ["file:///d/%C3%A9t%C3%A9%202026.png", "été 2026.png", "image", "file:///d/%C3%A9t%C3%A9%202026.png"]);
+            d.destroy();
+
+            // --- the face ---
+            const before = ToastService.shown;
+            daemon.rename(daemon.shelfItems, daemon.shelfItems.get(0).id, "other.png");
+            tally.check("a made-up row has no file to rename", ToastService.shown, before + 1);
+            face.select(2);
+            face.rest(0);
+        }, () => {
+            tally.check("a click pins the pane: resting elsewhere leaves it", [face.pinned, face.it?.id], [true, daemon.shelfItems.get(2).id]);
+            tally.check("F2 turns the row into a field", [key(Qt.Key_F2), face.renaming], [true, daemon.shelfItems.get(2).id]);
+            tally.check("keys the field lets through go nowhere", [key(Qt.Key_Delete), daemon.shelfItems.count], [true, 6]);
+            tally.check("Esc ends the rename and is kept", [key(Qt.Key_Escape), face.renaming], [true, null]);
+            daemon.tab = "clipboard";
+            tally.check("another tab: nothing pinned", face.pinned, false);
+            daemon.tab = "shelf";
+            daemon.files.listings = {
+                "/d/Projets": {
+                    "stamp": "1",
+                    "total": 1,
+                    "entries": [{
+                            "name": "a.txt",
+                            "size": 1,
+                            "folder": false
+                        }]
+                }
+            };
+            daemon.shelfItems.insert(0, daemon.item({
+                "kind": "folder",
+                "title": "Projets",
+                "url": "file:///d/Projets"
+            }));
+            face.select(0);
+        }, () => {
+            tally.check("a folder row shows its listing", [face.listPath, face.listing?.total], ["/d/Projets", 1]);
+            // The pane's listing goes away under the next row without a TypeError
+            face.select(1);
+        }, () => {
+            tally.check("another row: no listing", face.listing, null);
+        }]
+
+    Timer {
+        property int step: 0
+        interval: 700
+        running: true
+        repeat: true
+        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+    }
+}

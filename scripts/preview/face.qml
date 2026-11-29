@@ -12,7 +12,9 @@ import "../../core/Actions.js" as Actions
 // States: shelf-rest, clip-rest, drag (over the second tile, which has no choices
 // to open however long the pointer rests), choices (the first
 // tile's second row open, the pointer on its second choice), running (the first
-// tile's action pinned at 50 %). "light" and "still" are read by the stub Theme.
+// tile's action pinned at 50 %), listing (a made-up folder row and its entries in the pane),
+// listing-wide (the same after Space), rename (F2 on the second row). "light" and "still"
+// are read by the stub Theme.
 Window {
     id: win
 
@@ -37,6 +39,30 @@ Window {
         face.dragAt(Theme.spacingM + tilesWidth / n * (i + 0.5), tilesTop + top + height / 2);
     }
 
+    // A made-up folder on top of the shelf, its entries already read: the stub Process runs nothing
+    function folder() {
+        const entries = [["Factures", 0, true], ["devis-2026.pdf", 348160], ["photo-été.jpg", 2202009], ["notes.md", 912], ["sources.zip", 12582912], [".git", 0, true]];
+        daemon.files.listings = {
+            "/home/u/Projets": {
+                "stamp": "1",
+                "total": 24,
+                "entries": entries.map(e => ({
+                            "name": e[0],
+                            "size": e[1],
+                            "folder": e[2] ?? false
+                        }))
+            }
+        };
+        daemon.shelfItems.insert(0, daemon.item({
+            "kind": "folder",
+            "title": "Projets",
+            "sub": "Dossier",
+            "url": "file:///home/u/Projets"
+        }));
+        // The insert pushed the current row down: back up to the folder
+        face.select(0);
+    }
+
     readonly property var steps: ({
             "shelf-rest": [() => daemon.tab = "shelf"],
             "clip-rest": [() => daemon.tab = "clipboard"],
@@ -52,7 +78,16 @@ Window {
                     daemon.run(daemon.shelfItems, 0, tile(), tile().choices[0] ?? "", true);
                     daemon.shelfItems.setProperty(0, "progress", 0.5);
                     daemon.actedProgress = 0.5;
-                }, () => {}]
+                }, () => {}],
+            "listing": [() => folder()],
+            "listing-wide": [() => folder(), () => face.previewing = true],
+            "rename": [() => face.key({
+                        "key": Qt.Key_Down,
+                        "modifiers": Qt.NoModifier
+                    }), () => face.key({
+                        "key": Qt.Key_F2,
+                        "modifiers": Qt.NoModifier
+                    })]
         })
     property int step: 0
 

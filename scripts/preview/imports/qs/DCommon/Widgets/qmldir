@@ -4,6 +4,7 @@ DIcon 1.0 DIcon.qml
 DActionButton 1.0 DActionButton.qml
 DButtonGroup 1.0 DButtonGroup.qml
 DSearchField 1.0 DSearchField.qml
+DTextField 1.0 DTextField.qml
 DListView 1.0 DListView.qml
 DKeycap 1.0 DKeycap.qml
 DCircularWavyProgress 1.0 DCircularWavyProgress.qml
