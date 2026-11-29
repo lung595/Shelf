@@ -1,0 +1,307 @@
+import QtQuick
+import QtCore
+import "../core/Store.js" as Store
+import "../core/Actions.js" as Actions
+import "../core/Detect.js" as Detect
+
+// Items dropped on the shelf. A file or folder is referenced where it is; only what has no stable
+// file (text or picture data, a source under /tmp or /run, a browser temp file) is copied into
+// ~/.cache/dms-shelf/ (folder 0700, files 0600). Lives in the daemon, since the face is rebuilt on
+// every open. The state file gets metadata only, and a secret text never becomes an item. One
+// single-shot Timer aims at the nearest deadline, so nothing ticks while no item can expire.
+// Every file operation goes through run(): a Quickshell Process by default, a fake in the tests.
+QtObject {
+    id: store
+
+    property var pluginService: null    // PluginService, injected; nothing is loaded or saved without it
+    property string pluginId: "shelf"
+    // runner(argv, input, done(code, stdout)): input is written to the program's stdin, or null
+    property var runner: null
+    property string home: Store.pathOf(StandardPaths.writableLocation(StandardPaths.HomeLocation))
+    property string cacheRoot: Store.pathOf(StandardPaths.writableLocation(StandardPaths.GenericCacheLocation)) + "/dms-shelf"
+    // The system empties it at logout and reboot: a marker there tells a new session from a reload
+    property string runtimeDir: Store.pathOf(StandardPaths.writableLocation(StandardPaths.RuntimeLocation))
+    property string cacheScript: Store.pathOf(Qt.resolvedUrl("../scripts/cache.sh"))
+
+    // Settings
+    property real lifetime: 24          // hours
+    property bool emptyAfterDrop: false
+    property bool keepAcrossReboots: false
+
+    // Rows: id, kind, name, path (the original, or the cached copy), size, added, pinned, hue, missing
+    readonly property ListModel items: ListModel {}
+    readonly property bool armed: reaper.running
+    readonly property bool loaded: _loaded
+
+    // A text that Detect.secret matches: for the daemon to hand to Secrets. Nothing of it is kept here
+    signal secret(string text)
+    // A drop could not be added (vanished, unreadable, cache not writable); the daemon words it
+    signal failed
+
+    property bool _loaded: false
+    property bool _loading: false
+    property int _seq: 0
+    // Cache files being written: the orphan sweep must not take them
+    property var _pending: []
+
+    property Timer reaper: Timer {
+        onTriggered: store.expire()
+    }
+
+    onPluginServiceChanged: load()
+    Component.onCompleted: load()
+    onLifetimeChanged: aim()
+
+    // A dropped file or folder (file:// URL or path). Returns the id the row will have, or ""
+    function addFile(url) {
+        const src = Store.pathOf(url);
+        if (!src)
+            return "";
+        const id = newId();
+        probe(src, (size, dir) => {
+            const name = src.slice(src.lastIndexOf("/") + 1) || src;
+            const kind = dir ? "folder" : Actions.kindOf(name);
+            if (size < 0)
+                failed();
+            // shortcut: a folder is always referenced, even under /tmp; copy it once a real case asks
+            else if (dir || !Store.needsCopy(src, home, cacheRoot))
+                append(id, kind, name, src, size);
+            else
+                copyIn(id, name, kind, dest => ["install", "-m", "600", "-T", "--", src, dest], null);
+        });
+        return id;
+    }
+
+    // Text dropped from an app or pasted. A secret is refused: no file, no row, no state entry
+    function addText(text) {
+        const t = String(text ?? "");
+        if (t.trim() === "")
+            return "";
+        if (Detect.secret(t)) {
+            secret(t);
+            return "";
+        }
+        const id = newId();
+        copyIn(id, "text-" + Store.stamp(Date.now()) + ".txt", Detect.kind(t), (dest, file) => ["sh", cacheScript, cacheRoot, file], t);
+        return id;
+    }
+
+    // Picture (or other) data as base64, as clipboard.getEntry gives it
+    function addData(base64, mime) {
+        if (!base64)
+            return "";
+        const id = newId();
+        const name = (String(mime).startsWith("image/") ? "image-" : "data-") + Store.stamp(Date.now()) + "." + Store.extOf(mime);
+        copyIn(id, name, Actions.kindOf(name), (dest, file) => ["sh", cacheScript, cacheRoot, file, "base64"], base64);
+        return id;
+    }
+
+    function remove(id) {
+        const i = indexOf(id);
+        if (i < 0)
+            return;
+        const path = items.get(i).path;
+        items.remove(i);
+        // An original is never deleted; erase() would refuse it anyway
+        if (path.startsWith(cacheRoot + "/"))
+            erase(path);
+        save();
+        aim();
+    }
+
+    function pin(id, on) {
+        const i = indexOf(id);
+        if (i < 0)
+            return;
+        items.setProperty(i, "pinned", on === true);
+        // shortcut: unpinning restarts the lifetime from now, so an old item does not vanish at once
+        if (on !== true)
+            items.setProperty(i, "added", Date.now());
+        save();
+        aim();
+    }
+
+    // The daemon calls it after a drag out landed in another app
+    function droppedOut(id) {
+        const i = indexOf(id);
+        if (emptyAfterDrop && i >= 0 && !items.get(i).pinned)
+            remove(id);
+    }
+
+    // On open: a vanished source greys its row. No polling
+    function refresh() {
+        for (let i = 0; i < items.count; i++) {
+            const id = items.get(i).id;
+            probe(items.get(i).path, size => {
+                const at = indexOf(id);
+                if (at < 0)
+                    return;
+                items.setProperty(at, "missing", size < 0);
+                if (size >= 0)
+                    items.setProperty(at, "size", size);
+            });
+        }
+    }
+
+    function expire() {
+        const now = Date.now();
+        const ms = lifetime * 3600000;
+        for (let i = items.count - 1; i >= 0; i--)
+            if (Store.deadline(items.get(i), ms) <= now)
+                remove(items.get(i).id);
+        aim();
+    }
+
+    function aim() {
+        const ms = lifetime * 3600000;
+        let next = Infinity;
+        for (let i = 0; i < items.count; i++)
+            next = Math.min(next, Store.deadline(items.get(i), ms));
+        reaper.stop();
+        if (next < Infinity) {
+            // A Timer's interval is a 32-bit int: a far deadline is aimed at again when it fires
+            reaper.interval = Math.min(2147483647, Math.max(1, next - Date.now()));
+            reaper.start();
+        }
+    }
+
+    // Saved items come back, minus the unpinned ones after a session end (unless kept across
+    // reboots) and the expired ones; then the cache drops every file no item uses
+    function load() {
+        if (_loaded || _loading || !pluginService)
+            return;
+        _loading = true;
+        const saved = pluginService.loadPluginState(pluginId, "items", []);
+        run(["mkdir", "-m", "700", "--", runtimeDir + "/dms-shelf"], null, code => {
+            for (const it of Store.keep(saved, Date.now(), lifetime * 3600000, code === 0, keepAcrossReboots))
+                if (indexOf(it.id) < 0)
+                    items.append({
+                        id: it.id,
+                        kind: String(it.kind ?? "file"),
+                        name: String(it.name ?? ""),
+                        path: it.path,
+                        size: Number(it.size) || 0,
+                        added: it.added,
+                        pinned: it.pinned === true,
+                        hue: String(it.hue ?? ""),
+                        missing: false
+                    });
+            _loading = false;
+            _loaded = true;
+            save();
+            aim();
+            refresh();
+            sweep();
+        });
+    }
+
+    function sweep() {
+        run(["find", cacheRoot, "-mindepth", "1", "-maxdepth", "1", "-printf", "%f\n"], null, (code, out) => {
+            if (code !== 0)
+                return;
+            const used = _pending.slice();
+            for (let i = 0; i < items.count; i++)
+                used.push(items.get(i).path);
+            for (const name of Store.orphans(String(out).split("\n"), used, cacheRoot))
+                erase(cacheRoot + "/" + name);
+        });
+    }
+
+    // Metadata only: never the text or the picture
+    function save() {
+        if (!_loaded || !pluginService)
+            return;
+        const list = [];
+        for (let i = 0; i < items.count; i++) {
+            const it = items.get(i);
+            list.push({ id: it.id, kind: it.kind, name: it.name, path: it.path, size: it.size, added: it.added, pinned: it.pinned, hue: it.hue });
+        }
+        pluginService.savePluginState(pluginId, "items", list);
+    }
+
+    // Every delete goes through Store.remove, which refuses whatever does not resolve inside the cache
+    function erase(path, done) {
+        Store.remove(path, cacheRoot, run, ok => done && done(ok));
+    }
+
+    function copyIn(id, name, kind, argvFor, input) {
+        const file = Store.fileName(id, name);
+        const dest = cacheRoot + "/" + file;
+        _pending = _pending.concat([dest]);
+        const end = size => {
+            _pending = _pending.filter(p => p !== dest);
+            if (size >= 0)
+                return append(id, kind, name, dest, size);
+            erase(dest);
+            failed();
+        };
+        run(["install", "-d", "-m", "700", "--", cacheRoot], null, made => {
+            if (made !== 0)
+                return end(-1);
+            run(argvFor(dest, file), input, wrote => wrote !== 0 ? end(-1) : probe(dest, end));
+        });
+    }
+
+    function append(id, kind, name, path, size) {
+        items.append({ id, kind, name, path, size, added: Date.now(), pinned: false, hue: Actions.hue[kind] ?? "", missing: false });
+        save();
+        aim();
+    }
+
+    // done(size, isFolder); size -1 when the path does not exist
+    function probe(path, done) {
+        run(["stat", "-L", "-c", "%s %F", "--", path], null, (code, out) => code !== 0 ? done(-1, false) : done(parseInt(out) || 0, / directory\s*$/.test(out)));
+    }
+
+    function newId() {
+        return "i" + Date.now().toString(36) + (_seq++).toString(36);
+    }
+
+    function indexOf(id) {
+        for (let i = 0; i < items.count; i++)
+            if (items.get(i).id === id)
+                return i;
+        return -1;
+    }
+
+    // A Process per call, built here so the offscreen tests (no Quickshell.Io) never load it. Quickshell
+    // emits neither started nor exited for a missing program: running going false first means -1.
+    function run(argv, input, done) {
+        if (runner)
+            return runner(argv, input, done);
+        const p = Qt.createQmlObject("import Quickshell.Io\nProcess { stdout: StdioCollector {} }", store);
+        let code = null, out = null, started = false, ended = false;
+        const end = () => {
+            if (ended || code === null || out === null)
+                return;
+            ended = true;
+            p.destroy();
+            done(code, out);
+        };
+        p.started.connect(() => {
+            started = true;
+            if (input !== null) {
+                p.write(input);
+                p.stdinEnabled = false;
+            }
+        });
+        p.exited.connect(c => {
+            code = c;
+            end();
+        });
+        p.stdout.streamFinished.connect(() => {
+            out = p.stdout.text;
+            end();
+        });
+        p.runningChanged.connect(() => {
+            if (!p.running && !started) {
+                code = -1;
+                out = "";
+                end();
+            }
+        });
+        p.stdinEnabled = input !== null;
+        p.command = argv;
+        p.running = true;
+    }
+}
