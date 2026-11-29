@@ -32,14 +32,14 @@ var ENTRIES = [
     _entry("panelSize", "general", "Panel size", "Set by DMS's Clipboard size, in Settings, Clipboard, Appearance", ["size", "big", "small", "width", "height", "micro", "compact", "medium", "large", "sheet"]),
 
     // --- secrets -------------------------------------------------------------------
-    _entry("detectTokens", "secrets", "API keys and tokens", "GitHub, GitLab, Slack, Stripe, AWS, Google and OpenAI-style keys", ["token", "api", "key", "github", "gitlab", "slack", "stripe", "aws", "google", "openai", "detect"]),
-    _entry("detectPrivateKeys", "secrets", "Private keys", "PEM blocks, such as SSH and TLS private keys", ["pem", "ssh", "tls", "certificate", "rsa", "detect"]),
-    _entry("detectJwt", "secrets", "Web tokens (JWT)", "Signed tokens that keep you logged in to a website", ["jwt", "bearer", "session", "login", "auth", "detect"]),
-    _entry("detectCards", "secrets", "Payment cards", "Card numbers that pass the Luhn check", ["credit", "debit", "visa", "mastercard", "luhn", "bank", "detect"]),
-    _entry("detectIban", "secrets", "IBANs", "Bank account numbers that pass the mod 97 check", ["bank", "account", "iban", "transfer", "detect"]),
-    _entry("detectOtp", "secrets", "2FA codes", "6 to 8 digits alone, such as a one-time code", ["otp", "totp", "code", "two factor", "authenticator", "digits", "detect"]),
-    _entry("detectPasswordManagers", "secrets", "Password manager copies", "Copies that a password manager marks as sensitive", ["password", "keepass", "bitwarden", "1password", "hint", "manager", "detect"]),
-    _entry("otpSeconds", "secrets", "Forget 2FA codes after", "A 2FA code leaves Shelf after this long", ["delete", "countdown", "timer", "expire", "otp", "seconds", "delay"]),
+    _entry("detectTokens", "secrets", "API keys and tokens", "GitHub, GitLab, Slack, Stripe, AWS, Google and OpenAI-style keys", ["token", "api", "key", "github", "gitlab", "slack", "stripe", "aws", "google", "openai", "detect", "secret"]),
+    _entry("detectPrivateKeys", "secrets", "Private keys", "PEM blocks, such as SSH and TLS private keys", ["pem", "ssh", "tls", "certificate", "rsa", "detect", "secret"]),
+    _entry("detectJwt", "secrets", "Web tokens (JWT)", "Signed tokens that keep you logged in to a website", ["jwt", "bearer", "session", "login", "auth", "detect", "secret"]),
+    _entry("detectCards", "secrets", "Payment cards", "Card numbers that pass the Luhn check", ["credit", "debit", "visa", "mastercard", "luhn", "bank", "detect", "secret"]),
+    _entry("detectIban", "secrets", "IBANs", "Bank account numbers that pass the mod 97 check", ["bank", "account", "iban", "transfer", "detect", "secret"]),
+    _entry("detectOtp", "secrets", "2FA codes", "6 to 8 digits alone, such as a one-time code", ["otp", "totp", "code", "two factor", "authenticator", "digits", "detect", "secret"]),
+    _entry("detectPasswordManagers", "secrets", "Password manager copies", "Copies that a password manager marks as sensitive", ["password", "keepass", "bitwarden", "1password", "hint", "manager", "detect", "secret"]),
+    _entry("otpSeconds", "secrets", "Forget 2FA codes after", "A 2FA code leaves Shelf after this long", ["delete", "countdown", "timer", "expire", "otp", "seconds", "delay", "secret"]),
     _entry("otherSeconds", "secrets", "Forget other secrets after", "Keys, cards and the rest leave Shelf after this long", ["delete", "countdown", "timer", "expire", "minutes", "delay"]),
     _entry("neverOnDisk", "secrets", "Never on disk", "A new secret is removed from DMS's saved history and kept in memory only", ["history", "database", "disk", "delete", "privacy", "memory", "save"]),
 
@@ -48,7 +48,7 @@ var ENTRIES = [
     _entry("audioFormat", "actions", "Convert audio to", "What a quick drop on Convert makes of a sound file", ["sound", "music", "mp3", "flac", "ogg", "wav", "format", "default"]),
     _entry("checksum", "actions", "Checksum", "The hash a quick drop on Checksum shows", ["hash", "sha256", "sha1", "md5", "verify", "integrity", "default"]),
     _entry("quality", "actions", "Quality", "Smaller files, or better pictures and sound, when converting and shrinking", ["compress", "size", "shrink", "bitrate", "crf", "smaller", "better"]),
-    _entry("results", "actions", "Where results go", "On the shelf, in Shelf's private folder, or next to the original file", ["output", "save", "folder", "cache", "location", "file", "destination"]),
+    _entry("results", "actions", "Where results go", "On the shelf, kept in Shelf's private folder, or next to the original, never over it", ["output", "save", "folder", "cache", "location", "file", "destination"]),
 
     // --- cloud ---------------------------------------------------------------------
     _entry("cloudShare", "cloud", "Share by default", "A quick drop on Cloud also copies a public link, where the remote can make one", ["link", "public", "share", "send", "upload", "rclone"]),
@@ -61,3 +61,21 @@ var ENTRIES = [
     _entry("host", "advanced", "Open Shelf in", "The Island when it can host Shelf, otherwise a window under the bar", ["island", "window", "fallback", "popup", "panel", "where"]),
     _entry("reset", "advanced", "Reset settings", "Puts every setting back to its default", ["default", "restore", "reset", "clear", "factory"])
 ];
+
+// What each Fedora package of core/Catalogue.js does for Shelf, for the Tools page's list
+var TOOL_USES = {
+    "ffmpeg-free": "Pictures, sound and video",
+    "7zip": "ZIP and other archives",
+    "python3": "Checksums",
+    "tesseract": "Text from a picture",
+    "ghostscript": "Shrinking a PDF",
+    "poppler-utils": "PDF pages and text",
+    "qpdf": "Merging PDFs",
+    "perl-Image-ExifTool": "Cleaning metadata",
+    "libreoffice-writer": "Documents to PDF",
+    "pandoc-cli": "Document formats",
+    "udisks2": "Mounting a disk image",
+    "glib2": "Showing a file in its folder",
+    "xdg-utils": "Opening with the default app",
+    "rclone": "Cloud"
+};
