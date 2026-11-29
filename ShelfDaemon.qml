@@ -351,6 +351,16 @@ Item {
             model.remove(index);
     }
 
+    // Every unpinned entry of the clipboard tab; with mock on, only the made-up rows
+    function clearClips() {
+        if (mock) {
+            for (let i = mockClips.count - 1; i >= 0; i--)
+                if (!mockClips.get(i).pinned)
+                    mockClips.remove(i);
+        } else
+            feed.clear();
+    }
+
     function togglePin(model, index) {
         const row = model.get(index);
         if (model === feed.rows)

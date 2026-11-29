@@ -182,6 +182,11 @@ QtObject {
         }, r => r.error && failed(I18n.trFor("shelf", "Could not delete the entry")));
     }
 
+    // DMS's clearHistory keeps pinned entries
+    function clear() {
+        send("clipboard.clearHistory", null, r => r.error ? failed(I18n.trFor("shelf", "Could not clear the history")) : refetch());
+    }
+
     function pin(id) {
         send("clipboard.pinEntry", {
             "id": id

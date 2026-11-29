@@ -9,7 +9,7 @@ import "../../core/Actions.js" as Actions
 // The real ShelfDaemon runs on the stand-ins of imports/ (no Island, no IPC) and
 // this window hosts its ShelfFace, staged through the same hooks the IPC calls use.
 // Usage: qml -I imports face.qml -- <width> <height> <state> <out.png> [light] [still]
-// States: shelf-rest, clip-rest, drag (over the second tile, which has no choices
+// States: shelf-rest, clip-rest, clip-clear (the sweep armed), drag (over the second tile, which has no choices
 // to open however long the pointer rests), choices (the first
 // tile's second row open, the pointer on its second choice), running (the first
 // tile's action pinned at 50 %). "light" and "still" are read by the stub Theme.
@@ -32,6 +32,18 @@ Window {
         return Actions.tiles(daemon.shelfItems.get(0).kind)[0];
     }
 
+    // The header's sweep by its objectName: it sits inside the face, out of reach of an id
+    function find(item, name) {
+        if (item.objectName === name)
+            return item;
+        for (const child of item.children) {
+            const hit = find(child, name);
+            if (hit)
+                return hit;
+        }
+        return null;
+    }
+
     // x, y in the face of the middle of cell i of n in a band starting at top
     function aim(i, n, top, height) {
         face.dragAt(Theme.spacingM + tilesWidth / n * (i + 0.5), tilesTop + top + height / 2);
@@ -40,6 +52,7 @@ Window {
     readonly property var steps: ({
             "shelf-rest": [() => daemon.tab = "shelf"],
             "clip-rest": [() => daemon.tab = "clipboard"],
+            "clip-clear": [() => daemon.tab = "clipboard", () => find(face, "sweep").armed = true],
             "drag": [() => {
                     daemon.dragKind = daemon.shelfItems.get(0).kind;
                     daemon.dragging = true;

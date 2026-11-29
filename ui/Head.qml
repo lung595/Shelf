@@ -77,6 +77,69 @@ Item {
             }
         }
 
+        // Clear the history in two presses: the icon unfolds into a red "Clear all?" pill
+        // that a second press confirms; left alone it folds back after 4 s
+        Item {
+            id: sweep
+
+            property bool armed: false
+
+            objectName: "sweep"
+
+            anchors.verticalCenter: parent.verticalCenter
+            visible: !head.face.onShelf && !head.face.searching && head.face.items.count > 0
+            width: armed ? confirm.implicitWidth : Theme.buttonHeightS
+            height: Theme.buttonHeightS
+            clip: true
+            onVisibleChanged: armed = false
+
+            Behavior on width {
+                Motion.Spatial {}
+            }
+
+            Timer {
+                running: sweep.armed
+                interval: 4000
+                onTriggered: sweep.armed = false
+            }
+
+            DActionButton {
+                anchors.verticalCenter: parent.verticalCenter
+                buttonSize: Theme.buttonHeightS
+                iconSize: Theme.iconSize
+                iconName: "delete_sweep"
+                iconColor: Theme.surfaceVariantText
+                tooltipText: I18n.trFor("shelf", "Clear the history (pinned entries stay)")
+                enabled: !sweep.armed
+                opacity: sweep.armed ? 0 : 1
+                onClicked: sweep.armed = true
+
+                Behavior on opacity {
+                    Motion.Effect {}
+                }
+            }
+
+            DButton {
+                id: confirm
+
+                anchors.verticalCenter: parent.verticalCenter
+                variant: "tonal"
+                danger: true
+                iconName: "delete_sweep"
+                text: I18n.trFor("shelf", "Clear all?")
+                enabled: sweep.armed
+                opacity: sweep.armed ? 1 : 0
+                onClicked: {
+                    sweep.armed = false;
+                    head.face.daemon.clearClips();
+                }
+
+                Behavior on opacity {
+                    Motion.Effect {}
+                }
+            }
+        }
+
         DActionButton {
             anchors.verticalCenter: parent.verticalCenter
             buttonSize: Theme.buttonHeightS

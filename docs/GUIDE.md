@@ -66,6 +66,8 @@ The Clipboard tab is your DMS clipboard history, pinned entries first, 100 at a 
 | Text | Words, characters | Paste without formatting, change case, trim, sort lines, URL encode / decode |
 | Picture | Size, pixels | As for a picture on the shelf |
 
+To clear the history, press the sweep icon in the header, then *Clear all?* within 4 seconds. Pinned entries stay. The same thing from a terminal: `dms clipboard clear`.
+
 A command is marked risky when it holds `rm -rf`, `sudo`, `curl | sh`, `dd`, `mkfs`, `--force`, or hidden or bidirectional characters. Shelf never runs a command by itself: *Run* opens your terminal with it.
 
 ## Dropping onto the Island
