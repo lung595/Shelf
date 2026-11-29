@@ -1,0 +1,72 @@
+// Pure logic of core/Feed.js: entries turned into rows, pinned first, base64 decoding, and the
+// thumbnail queue that keeps at most two getEntry in flight. Every entry is made up.
+// Run from the plugin root: gjs tests/clipfeed.test.js (or every file: sh tests/run.sh)
+imports.searchPath.unshift(imports.system.programPath ? imports.system.programPath.replace(/\/[^\/]*$/, "") : "tests");
+const { load, eq, done } = imports.lib;
+
+const Feed = load("Feed.js");
+
+// --- rows ---------------------------------------------------------------------------
+const text = { id: 1, isImage: false, mimeType: "text/plain", pinned: false, preview: "https://example.org", size: 19, timestamp: 5 };
+const image = { id: 2, isImage: true, mimeType: "image/png", pinned: true, preview: "[[ image 2 MiB png 1920x1080 ]]", size: 2097152 };
+eq("a text row takes its kind from the preview", [Feed.fields(text).kind, Feed.fields(text).title, Feed.fields(text).size], ["link", "https://example.org", "19 B"]);
+eq("an image row reads size and pixels from its preview", [Feed.fields(image).kind, Feed.fields(image).title, Feed.fields(image).size, Feed.fields(image).pixels, Feed.fields(image).sub],
+   ["image", "", "2 MiB", "1920×1080", "PNG · 2 MiB · 1920×1080"]);
+eq("a hex colour tints its row", Feed.fields({ id: 3, preview: "#FDB975" }).tint, "#FDB975");
+eq("an rgb() colour does not (not a QML colour)", Feed.fields({ id: 3, preview: "rgb(1, 2, 3)" }).tint, "");
+eq("a full row carries every role and no lazy field", [Feed.row(text).src, Feed.row(text).hue, Feed.row(text).pinned, "missing" in Feed.row(text)], ["", "", false, true]);
+eq("a refetch leaves the lazy fields alone", ["src", "hue"].filter(k => k in Feed.fields(image)), []);
+const e = (id, pinned) => ({ id, pinned });
+eq("pinned first, each group in the backend's order, once per id",
+   Feed.order([e(1), e(2, true), e(3), e(4, true), e(3), e(2, true)]).map(x => x.id), [2, 4, 1, 3]);
+
+// --- base64 -------------------------------------------------------------------------
+eq("ascii", Feed.decodeText("aGVsbG8gd29ybGQ="), "hello world");
+eq("UTF-8 with accents", Feed.decodeText("aMOpbGzDtA=="), "héllô");
+eq("line breaks in the base64 are skipped", Feed.decodeText("aGVs\nbG8="), "hello");
+eq("not base64: given back as is", Feed.decodeText("not*base64"), "not*base64");
+eq("empty", Feed.decodeText(""), "");
+eq("latin-1 bytes stay as bytes", Feed.decodeText("6Q=="), "é");
+const big = "x".repeat(20000);
+eq("long text decodes in chunks", Feed.decodeText(imports.gi.GLib.base64_encode(new TextEncoder().encode(big))), big);
+
+// --- thumbnail queue --------------------------------------------------------------------
+let q = Feed.queue();
+[1, 2, 3].forEach(id => Feed.request(q, id));
+eq("two start at once", Feed.take(q, 2), [1, 2]);
+eq("the third waits", [Feed.take(q, 2), q.queue], [[], [3]]);
+Feed.request(q, 1);
+eq("asking again for a flying id adds nothing", q.queue, [3]);
+Feed.cancel(q, 3);
+Feed.cancel(q, 1);
+eq("a queued cancel leaves the queue; a flying one keeps its slot", [q.queue, q.flying], [[], [1, 2]]);
+eq("the cancelled answer is dropped", Feed.land(q, 1), false);
+eq("a wanted answer is kept", Feed.land(q, 2), true);
+Feed.request(q, 5);
+eq("a freed slot takes the next", Feed.take(q, 2), [5]);
+Feed.cancel(q, 5);
+Feed.request(q, 5);
+eq("asked again before its answer: wanted again", Feed.land(q, 5), true);
+
+// Scrolling through 100 image rows: each row asks when it shows, cancels when it hides,
+// answers come back a few ticks later. Never more than 2 in flight.
+q = Feed.queue();
+let flying = [], most = 0, sent = 0, kept = 0, shown = new Set();
+for (let tick = 0; tick < 300; tick++) {
+    const top = Math.min(92, Math.floor(tick / 2));
+    for (let id = 0; id < 100; id++) {
+        const visible = id >= top && id < top + 8;
+        if (visible !== shown.has(id))
+            visible ? (shown.add(id), Feed.request(q, id)) : (shown.delete(id), Feed.cancel(q, id));
+    }
+    const start = Feed.take(q, 2);
+    sent += start.length;
+    flying = flying.concat(start.map(id => ({ id, at: tick + 3 })));
+    most = Math.max(most, q.flying.length);
+    flying.filter(f => f.at === tick).forEach(f => kept += Feed.land(q, f.id) ? 1 : 0);
+    flying = flying.filter(f => f.at !== tick);
+}
+eq("scrolling 100 image rows keeps at most 2 in flight", most, 2);
+eq("every row on screen at the end got its picture", [q.flying.length, q.queue.length, kept >= 8, sent < 200], [0, 0, true, true]);
+
+done();

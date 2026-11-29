@@ -1,0 +1,221 @@
+import QtQuick
+import qs.Common
+import "../core/Feed.js" as Feed
+
+// The clipboard history as rows for the face, read from DMS's clipboard backend. It calls
+// DMSService.sendRequest itself: ClipboardService's search, filter and selection are shared with
+// DMS's own modal and launcher, and its write calls show toasts. Lives in the daemon, since the
+// face is rebuilt on every open. Write paths only send their request: the backend's next
+// clipboardStateUpdate brings the change back through a refetch.
+QtObject {
+    id: feed
+
+    // DMSService, injected so tests can hand a fake one
+    property var service: null
+    // True while the face is open: no request is sent otherwise
+    property bool active: false
+    property string query: ""
+
+    readonly property ListModel rows: ListModel {}
+    property int total: 0
+    property bool hasMore: false
+    property bool loading: false
+
+    // Every error of a write path, already in the user's words
+    signal failed(string reason)
+
+    readonly property int pageSize: 100
+    property var _entries: []
+    property int _seq: 0
+    property var _revision: undefined
+    property var _thumbs: Feed.queue()
+    property var _text: ({
+            "id": -1,
+            "value": ""
+        })
+
+    function send(method, params, callback) {
+        if (service)
+            service.sendRequest(method, params, callback);
+    }
+
+    // The first pages again, as many as are loaded, so a refetch keeps the rows scrolled to
+    function refetch() {
+        if (!active || !service)
+            return;
+        const seq = ++_seq;
+        loading = true;
+        send("clipboard.search", {
+            "query": query.trim(),
+            "limit": Math.max(pageSize, Math.ceil(_entries.length / pageSize) * pageSize),
+            "offset": 0
+        }, r => {
+            if (seq === _seq)
+                take(r, []);
+        });
+    }
+
+    function loadMore() {
+        if (!active || !service || loading || !hasMore)
+            return;
+        const seq = _seq;
+        loading = true;
+        send("clipboard.search", {
+            "query": query.trim(),
+            "limit": pageSize,
+            "offset": _entries.length
+        }, r => {
+            if (seq === _seq)
+                take(r, _entries);
+        });
+    }
+
+    function take(response, before) {
+        loading = false;
+        if (response.error)
+            return;
+        const result = response.result || {};
+        _entries = before.concat(result.entries || []);
+        total = result.total || 0;
+        hasMore = result.hasMore === true;
+        sync(Feed.order(_entries));
+    }
+
+    // Keyed on id: a row that stays keeps its delegate and its lazy fields, others move or go
+    function sync(entries) {
+        entries.forEach((e, i) => {
+            let j = i;
+            while (j < rows.count && rows.get(j).id !== e.id)
+                j++;
+            if (j === rows.count) {
+                rows.insert(i, Feed.row(e));
+                return;
+            }
+            if (j !== i)
+                rows.move(j, i, 1);
+            rows.set(i, Feed.fields(e));
+        });
+        if (rows.count > entries.length)
+            rows.remove(entries.length, rows.count - entries.length);
+    }
+
+    function indexOf(id) {
+        for (let i = 0; i < rows.count; i++)
+            if (rows.get(i).id === id)
+                return i;
+        return -1;
+    }
+
+    // The whole text of one row (a preview holds about 100 characters). Only the last asked row
+    // is kept and answered, so moving through the list drops the text left behind.
+    function fullText(id, callback) {
+        if (_text.id === id && _text.value !== undefined)
+            return callback(_text.value);
+        const asked = _text.id === id;
+        _text = {
+            "id": id,
+            "value": undefined,
+            "callback": callback
+        };
+        if (asked)
+            return;
+        send("clipboard.getEntry", {
+            "id": id
+        }, r => {
+            if (_text.id !== id)
+                return;
+            const entry = r.result;
+            _text.value = !entry || entry.isImage ? "" : Feed.decodeText(entry.data);
+            _text.callback(_text.value);
+        });
+    }
+
+    // A thumbnail for an image row, its src set when it comes; cancel() when the row scrolls away
+    // drops it, queued or not, so pictures only stay in memory for the rows on screen
+    function request(id) {
+        Feed.request(_thumbs, id);
+        pump();
+    }
+
+    function cancel(id) {
+        Feed.cancel(_thumbs, id);
+        const i = indexOf(id);
+        if (i >= 0 && rows.get(i).src !== "")
+            rows.setProperty(i, "src", "");
+    }
+
+    function pump() {
+        Feed.take(_thumbs, 2).forEach(id => send("clipboard.getEntry", {
+                "id": id
+            }, r => {
+                const wanted = Feed.land(_thumbs, id);
+                const entry = r.result;
+                const i = indexOf(id);
+                if (wanted && entry && entry.isImage && i >= 0)
+                    rows.setProperty(i, "src", "data:" + entry.mimeType + ";base64," + entry.data);
+                pump();
+            }));
+    }
+
+    // Puts the entry on the clipboard; `then` runs once it is there (the daemon closes and pastes)
+    function copy(id, then) {
+        send("clipboard.copyEntry", {
+            "id": id
+        }, r => r.error ? failed(I18n.trFor("shelf", "Could not copy the entry")) : then?.());
+    }
+
+    function paste(id, then) {
+        copy(id, then);
+    }
+
+    function remove(id) {
+        send("clipboard.deleteEntry", {
+            "id": id
+        }, r => r.error && failed(I18n.trFor("shelf", "Could not delete the entry")));
+    }
+
+    function pin(id) {
+        send("clipboard.pinEntry", {
+            "id": id
+        }, r => {
+            if (!r.error)
+                return;
+            // error text from the backend: "maximum pinned entries reached (N)"
+            const limit = /^maximum pinned entries reached \((\d+)\)/.exec(r.error);
+            failed(limit ? I18n.trFor("shelf", "Maximum pinned entries reached (%1)").arg(limit[1]) : I18n.trFor("shelf", "Could not pin the entry"));
+        });
+    }
+
+    function unpin(id) {
+        send("clipboard.unpinEntry", {
+            "id": id
+        }, r => r.error && failed(I18n.trFor("shelf", "Could not unpin the entry")));
+    }
+
+    onActiveChanged: {
+        if (active)
+            return refetch();
+        _thumbs.queue.concat(_thumbs.flying).forEach(id => cancel(id));
+        _text = {
+            "id": -1,
+            "value": ""
+        };
+    }
+    onServiceChanged: refetch()
+    onQueryChanged: debounce.restart()
+
+    readonly property Timer debounce: Timer {
+        interval: 150
+        onTriggered: feed.refetch()
+    }
+
+    readonly property Connections updates: Connections {
+        target: feed.service
+        function onClipboardStateUpdate(data) {
+            if (data && data.revision !== feed._revision) {
+                feed._revision = data.revision;
+                feed.refetch();
+            }
+        }
+    }
+}
