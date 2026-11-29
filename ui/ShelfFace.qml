@@ -64,7 +64,7 @@ FocusScope {
     readonly property color accent: accentOf(it)
     // The current folder or archive of the shelf, and its entries once the daemon read them:
     // { total, entries } or { error }; null until then
-    readonly property string listPath: onShelf && (kind === "folder" || kind === "archive") ? Outgoing.pathOf(it?.url ?? "") : ""
+    readonly property string listPath: onShelf && (kind === "folder" || kind === "archive") && it?.missing !== true ? Outgoing.pathOf(it?.url ?? "") : ""
     readonly property var listing: listPath === "" ? null : daemon.files.listings[listPath] ?? null
     // The current clipboard row's whole text, once the backend gives it; "" until then
     property string full: ""
@@ -145,7 +145,8 @@ FocusScope {
             "id": row.id,
             "kind": row.kind,
             "pinned": row.pinned === true,
-            "held": daemon.held(items, row)
+            "held": daemon.held(items, row),
+            "missing": row.missing === true
         };
         menu.transientSurfaceTracker = where?.tracker ?? null;
         menu.open(where?.screen ?? null, (where?.x ?? 0) + x + Theme.spacingXS, (where?.y ?? 0) + y + Theme.spacingXS, keyboard === true);
@@ -280,7 +281,7 @@ FocusScope {
             root.daemon.queueNext();
         else if (k === Qt.Key_Return || k === Qt.Key_Enter)
             list.count > 0 && root.daemon.paste(root.items, list.currentIndex, ((event.modifiers & Qt.ShiftModifier) !== 0) !== root.daemon.copyFirst);
-        else if (k === Qt.Key_F2 && root.onShelf && root.it) {
+        else if (k === Qt.Key_F2 && root.onShelf && root.it && !root.it.missing) {
             root.previewing = false;
             root.renaming = root.it.id;
         } else if (k === Qt.Key_C && ctrl && root.onShelf && search.text === "" && list.count > 0)

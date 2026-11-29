@@ -21,6 +21,8 @@ Item {
     readonly property real button: Theme.buttonHeightS - Theme.spacingXS
     // The cloud send on this shelf row, { id }: running or failed; id "" when no account was found
     readonly property var sending: pane.face.onShelf && pane.face.it ? pane.face.daemon.cloudOf[pane.face.it.id] ?? null : null
+    // Its file went missing (store.refresh): its actions are greyed, the menu keeps Remove
+    readonly property bool gone: pane.face.it?.missing === true
     // The three dots: the face opens the row menu under them from the keyboard too
     readonly property alias more: more
     readonly property var deeds: {
@@ -117,7 +119,8 @@ Item {
         Repeater {
             model: pane.deeds
 
-            // A missing tool greys the icon as DMS greys a disabled one; a click installs its package
+            // A missing tool greys the icon as DMS greys a disabled one; a click installs its package.
+            // A missing file greys them all, and no click does anything.
             DActionButton {
                 required property var modelData
                 readonly property var need: pane.face.daemon.lacking(pane.face.items, pane.face.kind, modelData, "")
@@ -127,9 +130,9 @@ Item {
                 buttonSize: pane.button
                 iconSize: Theme.iconSize - 4
                 iconName: installing ? "downloading" : modelData.icon
-                iconColor: need ? Theme.onSurface_38 : Theme.surfaceText
+                iconColor: need || pane.gone ? Theme.onSurface_38 : Theme.surfaceText
                 tooltipText: need ? (installing ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(need.pkg) : I18n.trFor("shelf", modelData.label)
-                enabled: !pane.face.busy && !installing
+                enabled: !pane.face.busy && !installing && !pane.gone
                 // A job leaves "" to the daemon: the choice used last, else the setting's first one
                 onClicked: pane.face.daemon.run(pane.face.items, pane.current, modelData, modelData.key ? (modelData.choices[0] ?? "") : "")
                 onPressedChanged: {

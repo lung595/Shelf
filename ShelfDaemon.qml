@@ -257,7 +257,8 @@ Item {
             "nextOk": true,
             "done": "",
             "ok": true,
-            "revealed": false
+            "revealed": false,
+            "missing": false
         }, fields);
     }
 
@@ -407,6 +408,8 @@ Item {
 
     function run(model, index, action, choice, fromTile) {
         const row = model.get(index);
+        if (gone(model, index))
+            return;
         if (action.key)
             return use(model, index, action, choice);
         if (action.icon === "visibility")
@@ -790,7 +793,8 @@ Item {
     // Copied in short from quickCapture's portal_transfer.py (same author).
     function prepare(model, index) {
         const url = model.get(index)?.url ?? "";
-        const path = Outgoing.pathOf(url);
+        // A vanished file is never dragged: nothing goes to the portal
+        const path = model.get(index)?.missing === true ? "" : Outgoing.pathOf(url);
         hand(url, path === "" ? [] : [path]);
     }
 
@@ -963,6 +967,8 @@ Item {
     // A held secret has no pin: it leaves on its deadline
     function togglePin(model, index) {
         const row = model.get(index);
+        if (gone(model, index))
+            return;
         if (model === store.items)
             store.pin(row.id, !row.pinned);
         else if (model === feed.rows && !held(model, row))
@@ -1252,9 +1258,19 @@ Item {
         Qt.openUrlExternally(url);
     }
 
+    // A shelf row whose file went missing (store.refresh) can only be removed: anything else says so
+    function gone(model, index) {
+        if (model.get(index)?.missing !== true)
+            return false;
+        ToastService.showInfo(I18n.trFor("shelf", "File not found"));
+        return true;
+    }
+
     // Double-click or Enter on a shelf row: its file in its default app, a dropped link in the browser
     function launch(model, index) {
         const row = model.get(index);
+        if (gone(model, index))
+            return;
         if (dropped(model, row) && row.kind === "link")
             return droppedText(row.id, text => {
                 close();
@@ -1275,6 +1291,8 @@ Item {
 
     // Ctrl+Enter on a shelf row: its file, selected in its folder
     function locate(model, index) {
+        if (gone(model, index))
+            return;
         const path = Outgoing.pathOf(model.get(index).url);
         if (path === "")
             return ToastService.showInfo(I18n.trFor("shelf", "This item has no file to show"));
@@ -1285,6 +1303,8 @@ Item {
     // (never the private cache file that holds it)
     function copy(model, index) {
         const row = model.get(index);
+        if (gone(model, index))
+            return;
         const path = Outgoing.pathOf(row.url);
         const said = () => ToastService.showInfo(I18n.trFor("shelf", "Copied"));
         if (dropped(model, row))

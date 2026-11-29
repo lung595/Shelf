@@ -158,21 +158,29 @@ QtObject {
         return true;
     }
 
-    // On open: a vanished source greys its row. No polling
+    // On open, one stat for all the items: a vanished source greys its row. No polling
     function refresh() {
+        const ids = [], paths = [];
         for (let i = 0; i < items.count; i++) {
-            const id = items.get(i).id;
-            probe(items.get(i).path, size => {
-                const at = indexOf(id);
-                if (at < 0)
+            ids.push(items.get(i).id);
+            paths.push(items.get(i).path);
+        }
+        if (ids.length === 0)
+            return;
+        // One line per path, in order: its size, or "-" when it is gone; no line leaves a row as it was
+        run(["sh", "-c", 'for p; do stat -L -c %s -- "$p" 2>/dev/null || echo -; done', "sh"].concat(paths), null, (code, out) => {
+            out.split("\n").slice(0, ids.length).forEach((line, n) => {
+                const at = indexOf(ids[n]);
+                if (at < 0 || line === "")
                     return;
+                const size = line === "-" ? -1 : parseInt(line) || 0;
                 items.setProperty(at, "missing", size < 0);
                 if (size >= 0 && size !== items.get(at).size) {
                     const it = items.get(at);
                     items.set(at, Object.assign({ size }, look(it.kind, it.name, it.path, size)));
                 }
             });
-        }
+        });
     }
 
     function expire() {

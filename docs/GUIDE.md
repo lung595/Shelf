@@ -36,7 +36,7 @@ Shelf replaces the clipboard view of DMS's Island while it is enabled. The panel
 
 ## The Shelf tab
 
-**Status:** drops, **+**, dragging out, opening, renaming, copying, the listings of folders and archives, private copies and how long items stay work on `dev`, newest first. The other real previews, the greyed *file not found* row and <kbd>Ctrl</kbd>+<kbd>V</kbd> are not built yet.
+**Status:** drops, **+**, dragging out, opening, renaming, copying, the listings of folders and archives, private copies, how long items stay and the greyed *file not found* row work on `dev`, newest first. The other real previews and <kbd>Ctrl</kbd>+<kbd>V</kbd> are not built yet.
 
 The shelf holds what you put aside for a moment: files, folders, links, text and pictures.
 
@@ -44,7 +44,7 @@ The shelf holds what you put aside for a moment: files, folders, links, text and
 - **+** opens DMS's file picker; pick one file or several.
 - <kbd>Ctrl</kbd>+<kbd>V</kbd> while the Shelf tab is open will add what the clipboard holds. Not built yet: today the key goes to the search field.
 - Shelf points at your original file. It makes a private copy in `~/.cache/dms-shelf/` only when there is no stable file: a picture dragged from a browser, a file under `/tmp` or `/run`.
-- A file that was moved or deleted since shows greyed, *file not found*, without actions.
+- A file that was moved or deleted since shows greyed, *File not found*: it cannot be opened, copied, renamed or dragged, its actions are greyed, and its menu keeps only *Remove from the shelf*. Shelf checks each time the panel opens, never in the background.
 - A click selects a row and holds the preview on it until the pointer leaves the list. A double-click or <kbd>Enter</kbd> opens the file in its default app, a dropped link in your browser; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> shows it in its folder; <kbd>Ctrl</kbd>+<kbd>C</kbd> copies the file, so a file manager can paste it (a link or a text is copied as text).
 - <kbd>F2</kbd> renames the file: the name without its extension comes selected, <kbd>Enter</kbd> renames, <kbd>Esc</kbd> keeps the old name. The new name stays in the same folder and never replaces another file: *A file with that name already exists* says so.
 - A folder or an archive lists its entries in the preview, folders and files by name, hidden ones last, 500 at most with the total. Past 20 000 entries the rest are only counted, so the 500 are the first by name among the first 20 000 read. <kbd>Space</kbd> shows them all with their sizes; a double-click opens a folder's entry. An archive's entries are only listed.
