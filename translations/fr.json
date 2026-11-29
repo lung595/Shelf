@@ -445,5 +445,26 @@
   },
   "ZIP": {
     "ZIP": "ZIP"
+  },
+  "The authorisation was refused.": {
+    "The authorisation was refused.": "L'autorisation a été refusée."
+  },
+  "The installation failed.": {
+    "The installation failed.": "L'installation a échoué."
+  },
+  "%1 is not installed.": {
+    "%1 is not installed.": "%1 n'est pas installé."
+  },
+  "The output folder could not be made.": {
+    "The output folder could not be made.": "Le dossier de sortie n'a pas pu être créé."
+  },
+  "Cancelled.": {
+    "Cancelled.": "Annulé."
+  },
+  "The tool could not be started.": {
+    "The tool could not be started.": "L'outil n'a pas pu démarrer."
+  },
+  "The action stopped with an error.": {
+    "The action stopped with an error.": "L'action s'est arrêtée sur une erreur."
   }
 }
