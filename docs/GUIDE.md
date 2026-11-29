@@ -165,11 +165,19 @@ DMS's own `dms ipc call clipboard toggle`, the bar's clipboard button, a bar pop
 
 ## When the Island cannot host Shelf
 
-**Status:** not built yet; today DMS's own clipboard opens instead.
+**Status:** the window is built and tested but not wired in yet; until it is, DMS's own clipboard opens instead.
 
 Shelf uses DMS internals that are not a plugin interface. It checks every one of them before taking an Island's clipboard view, and an Island that lacks one keeps DMS's own view (`"incompatible"` in `dms ipc call shelf status`). If Shelf's panel fails to appear, DMS's view comes back within 1.5 s with a toast.
 
-In 1.0, Shelf then opens its own window just under the bar, with the same panel, and a thin strip still opens it when a drag reaches it. A setting in *Advanced* chooses the window on purpose.
+Shelf then opens its own window instead of the Island. It does so when:
+
+- no Island passed the check,
+- DMS does not send the request to an Island (the Island is turned off, for example),
+- or the *Advanced* setting asks for the window even where an Island could host Shelf.
+
+The window holds the same panel, with the same keys and the same drop tiles. It opens centred just under the top bar (at the top edge when the bar is elsewhere), at the size of DMS's *clipboard size* setting: 500 × 480, 650 × 550, 720 × 720 or 860 × 860. A click outside it or <kbd>Esc</kbd> closes it. Shelf builds the panel only while the window is open, so a closed window runs nothing.
+
+Without an Island nothing at the top of the screen takes a drag, so Shelf puts a thin see-through strip just under the bar, centred and as wide as the window, on every screen. Drag something across it: the window opens on that screen at the Shelf tab, and you drop onto the window. The strip never takes the keyboard; it catches clicks only inside its few pixels. A shelf row dragged out of the window closes the window and does not reopen it on its way past the strip.
 
 ## Report a problem
 
