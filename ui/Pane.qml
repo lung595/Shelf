@@ -317,7 +317,7 @@ Item {
             spacing: Theme.spacingXS
 
             StyledText {
-                text: (pane.face.it?.op ?? "") + "  ·  " + Math.round((pane.face.it?.progress ?? 0) * 100) + " %"
+                text: (pane.face.it?.op ?? "") + ((pane.face.it?.progress ?? 0) < 0 ? "" : "  ·  " + Math.round((pane.face.it?.progress ?? 0) * 100) + " %")
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.surfaceVariantText
             }
@@ -330,7 +330,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - (stop.visible ? stop.width + parent.spacing : 0)
                     height: Theme.spacingM
-                    value: pane.face.it?.progress ?? 0
+                    value: Math.max(0, pane.face.it?.progress ?? 0)
                     isPlaying: pane.face.busy
                     fillColor: pane.face.accent
                     playheadColor: pane.face.accent

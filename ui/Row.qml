@@ -200,6 +200,7 @@ Item {
         anchors.margins: -2
         visible: line.busy
         progress: model.progress
+        indeterminate: model.progress < 0
         color: line.accent
     }
 
@@ -278,7 +279,7 @@ Item {
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
             font.pixelSize: Theme.fontSizeSmall
-            text: line.busy ? model.op + "  ·  " + Math.round(model.progress * 100) + " %" : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.face.remote ? line.status() : model.sub
+            text: line.busy ? model.op + (model.progress < 0 ? "" : "  ·  " + Math.round(model.progress * 100) + " %") : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.face.remote ? line.status() : model.sub
             color: line.busy ? line.accent : model.done === "" ? Theme.surfaceVariantText : model.ok ? Theme.success : Theme.error
         }
     }

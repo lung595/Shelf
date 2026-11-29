@@ -27,6 +27,7 @@ Item {
     // Every row the clipboard tab was handed, as it was painted first
     property var painted: []
     property var queued: []
+    property bool stall: false
 
     function entry(id, text, more) {
         return Object.assign({
@@ -151,6 +152,11 @@ Item {
         id: bench
 
         function spawn(argv, on) {
+            // A mount that never ends, to watch it run
+            if (argv[0] === "udisksctl" && h.stall)
+                return {
+                    "kill": () => {}
+                };
             Qt.callLater(() => {
                 if (argv[0] === "python3")
                     ["P 50", "sha256 " + h.sha, "sha1 " + "cd".repeat(20), "md5 " + "ef".repeat(16)].forEach(line => on.stdout(line));
@@ -350,6 +356,15 @@ Item {
             tally.check("cleared, both are back, newest first", [daemon.feed.top, daemon.feed.rows.get(0).sub, daemon.feed.rows.get(1).sub], [2, "GitHub token", "Password"]);
             tally.check("the secret held before the queue does not join it", daemon.queue.items.map(it => it.id), h.queued);
             daemon.stopQueue();
+            // A job whose tool tells no progress (a mount), started from its tile
+            h.stall = true;
+            daemon.tools.present = Object.assign({
+                "udisksctl": true
+            }, daemon.tools.present);
+            daemon.run(daemon.shelfItems, daemon.store.indexOf(h.isoId), Actions.quick.iso[1], "", true);
+        }, () => {
+            const iso = daemon.shelfItems.get(daemon.store.indexOf(h.isoId));
+            tally.check("a job that tells no progress stays indeterminate on its row and its tile", [iso.op, iso.progress, daemon.actedProgress], ["Mount", -1, -1]);
         }]
 
     Timer {

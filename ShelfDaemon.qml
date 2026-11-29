@@ -50,6 +50,7 @@ Item {
     property var grabbed: null
     // The action a tile just started, { model, id, icon, label }: the tiles show it running
     property var acted: null
+    // How far it is, 0..1; -1 while its tool tells none
     property real actedProgress: 0
     property string actedDone: ""
     property bool actedOk: true
@@ -486,14 +487,18 @@ Item {
         if (!picked)
             return ToastService.showInfo(I18n.trFor("shelf", "Not available yet"));
         const label = choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.run || action.label);
+        // -1: a tool with no progress reader tells none (as Jobs keeps it)
+        const progress = picked.parser ? 0 : -1;
         store.items.set(index, {
             "op": label,
-            "progress": 0,
+            progress,
             "done": ""
         });
         working = true;
-        if (fromTile)
+        if (fromTile) {
             show(store.items, row.id, action.icon, label);
+            actedProgress = progress;
+        }
         const job = jobs.start(picked, row.path, {
             "kind": row.kind,
             "action": found.id,
@@ -1670,8 +1675,8 @@ Item {
                         // A cloud send, or one waiting for the accounts, ends through cloudTo() or sent()
                         const sending = model === store.items && root.cloudOf[row.id] !== undefined;
                         const up = sending ? root.cloud.indexOf(root.cloudOf[row.id].id) : -1;
-                        // -1: the tool tells no progress
-                        const progress = at >= 0 ? Math.max(0, root.jobs.items.get(at).progress) : sending ? (up >= 0 ? root.cloud.items.get(up).progress : 0) : row.progress + interval / 3000;
+                        // -1: the tool tells no progress, and the row says so
+                        const progress = at >= 0 ? root.jobs.items.get(at).progress : sending ? (up >= 0 ? root.cloud.items.get(up).progress : 0) : row.progress + interval / 3000;
                         const mine = root.acted && root.acted.model === model && root.acted.id === row.id;
                         if (mine)
                             root.actedProgress = Math.min(1, progress);

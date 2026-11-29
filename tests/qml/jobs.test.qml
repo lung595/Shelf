@@ -139,6 +139,14 @@ Item {
         tally.check("its folder goes too", argv(), ["realpath", "-e", "--", h.base, h.base + "/jobs/" + v]);
         resolve(h.base + "/jobs/" + v);
         tally.check("cancel twice does nothing", jobs.cancel(v), false);
+        const w = jobs.start(pick("video", "gif", "gif"), "/made/up/clip.mp4", { "kind": "video", "action": "gif" });
+        fake.play([], 0);
+        fake.play(["N/A"], 1);
+        fake.play(["out_time_us=1000000", "progress=continue"]);
+        tally.check("a failed duration probe: indeterminate, no percent", [argv()[0], row(w).progress], ["ffmpeg", -1]);
+        jobs.cancel(w);
+        fake.play([], 255);
+        resolve(h.base + "/jobs/" + w);
 
         // --- A file result: kept; 7z reads raw chunks
         const z = jobs.start(pick("archive", "extract", "extract"), "/made/up/src.zip", { "kind": "archive" });

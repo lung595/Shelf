@@ -113,7 +113,7 @@ While something is dragged over the Island, the panel opens on the Shelf tab and
 - **Rest on a tile** (about half a second): its other choices open as a second row under the tiles (formats, cloud accounts). Drop on one.
 - **Drop anywhere else**: a plain deposit on the shelf, marked by a light dashed outline.
 
-Only the result lands on the shelf; your original stays where it was and is never changed. A failed action gets a red seal and one plain sentence. Actions keep running when the Island closes.
+Only the result lands on the shelf; your original stays where it was and is never changed. An action whose tool tells how far it is shows a percent; one that does not (a mount, a still picture) shows a spinning ring and no percent. A failed action gets a red seal and one plain sentence. Actions keep running when the Island closes.
 
 ### Actions by kind
 

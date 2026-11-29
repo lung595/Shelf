@@ -103,6 +103,8 @@ QtObject {
         let text = "";
         run(job, Catalogue.probe(job.input), () => {
             job.state.duration = Parse.ffprobeDuration(text);
+            if (job.state.duration === null)
+                set(job, "progress", -1);
             main(job);
         }, { "stdout": t => text += t });
     }
