@@ -1,0 +1,140 @@
+// Catalogue.js: the tiles match the mockup's (Actions.js), every command line has the
+// shape the plan's "Tools" section gives, results never land on the input, a relative
+// path cannot pass for an option, and every tool has a Fedora package to install.
+// Run from the plugin root: gjs tests/catalogue.test.js (or every file: sh tests/run.sh)
+imports.searchPath.unshift(imports.system.programPath ? imports.system.programPath.replace(/\/[^\/]*$/, "") : "tests");
+const { load, eq, done } = imports.lib;
+
+const Cat = load("Catalogue.js");
+const Actions = load("Actions.js");
+
+const kinds = ["image", "pdf", "doc", "iso", "archive", "video", "audio", "file"];
+const D = "/c/job";
+const opts = { script: "/p/scripts/hash.py" };
+const find = (list, id) => list.find(a => a.id === id);
+const pick = (kind, id, choice) => {
+    const a = find(Cat.tiles(kind).concat(Cat.menu(kind)), id);
+    return choice ? find(a.choices, choice) : a.choices[0];
+};
+const argv = (kind, id, choice, input, o) => pick(kind, id, choice).argv(input, D, o || opts);
+const FF = ["ffmpeg", "-nostdin", "-y", "-v", "error", "-progress", "pipe:1", "-nostats", "-i"];
+
+// --- the mockup's tiles -----------------------------------------------------------
+eq("same icons and labels as the mockup, Cloud last", kinds.map(k => Cat.tiles(k).map(a => a.icon + " " + a.label)),
+   kinds.map(k => Actions.tiles(k).map(a => a.icon + " " + a.label)));
+eq("same choices as the mockup where it has some", kinds.map(k => Cat.tiles(k).slice(0, 3).map(a => a.choices.length > 1 ? a.choices.map(c => c.label) : [])),
+   kinds.map(k => Actions.tiles(k).slice(0, 3).map(a => a.choices)));
+eq("a text kind or an unknown one has no file action", [Cat.tiles("link"), Cat.tiles(""), Cat.menu("video")], [[], [], []]);
+eq("menu-only actions", ["image", "pdf", "doc"].map(k => Cat.menu(k).map(a => a.id + ":" + a.choices.map(c => c.id).join("/"))),
+   [["clean:clean", "resize:resize"], ["clean:clean", "merge:merge"], ["pandoc:md/html/docx"]]);
+
+// --- image ------------------------------------------------------------------------
+eq("image to WebP", argv("image", "convert", "webp", "/h/photo.png"), FF.concat(["/h/photo.png", "-c:v", "libwebp", "-quality", "80", "/c/job/photo.webp"]));
+eq("image to PNG, JPG, AVIF", ["png", "jpg", "avif"].map(c => argv("image", "convert", c, "/h/photo.heic").slice(10)),
+   [["/c/job/photo.png"], ["-q:v", "3", "/c/job/photo.jpg"], ["-c:v", "libaom-av1", "-still-picture", "1", "-crf", "30", "/c/job/photo.avif"]]);
+eq("a still gives no progress and needs no probe", ["webp", "png", "jpg", "avif"].map(c => [pick("image", "convert", c).parser, pick("image", "convert", c).probe]),
+   [[null, false], [null, false], [null, false], [null, false]]);
+eq("image text by OCR, on stdout", [argv("image", "ocr", "", "/h/scan.png"), pick("image", "ocr").out("/h/scan.png", D, opts)],
+   [["tesseract", "/h/scan.png", "stdout", "-l", "fra+eng"], ""]);
+eq("image shrink never upscales", argv("image", "shrink", "", "/h/photo.png").slice(10), ["-vf", "scale='min(1920,iw)':-2", "-q:v", "3", "/c/job/photo-small.jpg"]);
+eq("image clean metadata writes a copy in outDir", argv("image", "clean", "", "/h/photo.jpg"), ["exiftool", "-all=", "-o", "/c/job/photo-clean.jpg", "/h/photo.jpg"]);
+eq("image resize to the given width, 1280 by default", [argv("image", "resize", "", "/h/a.png", { width: 800 }).slice(10), argv("image", "resize", "", "/h/a.png").slice(11, 12)],
+   [["-vf", "scale=800:-2", "/c/job/a-resized.png"], ["scale=1280:-2"]]);
+
+// --- pdf --------------------------------------------------------------------------
+eq("pdf shrink with gs", argv("pdf", "shrink", "", "/h/devis.pdf"),
+   ["gs", "-sDEVICE=pdfwrite", "-dPDFSETTINGS=/ebook", "-dNOPAUSE", "-dBATCH", "-sOutputFile=/c/job/devis-small.pdf", "/h/devis.pdf"]);
+eq("gs reads %d in a name as a page number", argv("pdf", "shrink", "", "/h/a%d.pdf")[5], "-sOutputFile=/c/job/a%%d-small.pdf");
+eq("pdf pages to PNG or JPG", ["png", "jpg"].map(c => argv("pdf", "pages", c, "/h/devis.pdf")),
+   [["pdftoppm", "-png", "-r", "150", "-progress", "/h/devis.pdf", "/c/job/devis-page"], ["pdftoppm", "-jpeg", "-r", "150", "-progress", "/h/devis.pdf", "/c/job/devis-page"]]);
+eq("pdf text on stdout", argv("pdf", "text", "", "/h/devis.pdf"), ["pdftotext", "-layout", "/h/devis.pdf", "-"]);
+eq("pdf clean metadata", argv("pdf", "clean", "", "/h/devis.pdf"), ["exiftool", "-all=", "-o", "/c/job/devis-clean.pdf", "/h/devis.pdf"]);
+eq("pdf merge, the dropped one first", argv("pdf", "merge", "", "/h/a.pdf", { with: ["/h/b.pdf", "-c.pdf"] }),
+   ["qpdf", "--empty", "--pages", "/h/a.pdf", "/h/b.pdf", "./-c.pdf", "--", "/c/job/a-merged.pdf"]);
+eq("pdf parsers", ["shrink", "pages", "text"].map(id => pick("pdf", id).parser), ["gs", "pdftoppm", null]);
+
+// --- doc --------------------------------------------------------------------------
+eq("doc to PDF with soffice", [argv("doc", "pdf", "", "/h/rapport.docx"), pick("doc", "pdf").out("/h/rapport.docx", D, opts)],
+   [["soffice", "--headless", "--convert-to", "pdf", "--outdir", "/c/job", "/h/rapport.docx"], "/c/job/rapport.pdf"]);
+eq("doc to ZIP with 7z", argv("doc", "zip", "", "/h/rapport.docx"), ["7z", "a", "-bsp1", "-bso0", "-tzip", "-spd", "/c/job/rapport.zip", "/h/rapport.docx"]);
+eq("doc with pandoc", ["md", "html", "docx"].map(c => argv("doc", "pandoc", c, "/h/notes.odt")),
+   [["pandoc", "/h/notes.odt", "-o", "/c/job/notes.md"], ["pandoc", "/h/notes.odt", "-o", "/c/job/notes.html"], ["pandoc", "/h/notes.odt", "-o", "/c/job/notes.docx"]]);
+
+// --- checksum ---------------------------------------------------------------------
+eq("checksum runs the helper, whatever the hash shown", ["sha256", "sha1", "md5"].map(c => argv("file", "checksum", c, "/h/f.bin")),
+   [["python3", opts.script, "/h/f.bin"], ["python3", opts.script, "/h/f.bin"], ["python3", opts.script, "/h/f.bin"]]);
+eq("checksum is the same action on every kind that has it", ["doc", "iso", "archive", "audio", "file"].map(k => pick(k, "checksum").parser), ["hash", "hash", "hash", "hash", "hash"]);
+
+// --- iso --------------------------------------------------------------------------
+const mount = pick("iso", "mount");
+eq("iso mount sets up a read-only loop device", argv("iso", "mount", "", "/h/Fedora.iso"), ["udisksctl", "loop-setup", "-r", "-f", "/h/Fedora.iso", "--no-user-interaction"]);
+eq("then mounts the device loop-setup named", [mount.next("Mapped file /h/Fedora.iso as /dev/loop3.\n"), mount.next("Error setting up loop device")],
+   [["udisksctl", "mount", "-b", "/dev/loop3", "--no-user-interaction"], null]);
+eq("iso reveal in the file manager, the URI encoded", argv("iso", "reveal", "", "/h/my disk's #1.iso"),
+   ["gdbus", "call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path", "/org/freedesktop/FileManager1",
+    "--method", "org.freedesktop.FileManager1.ShowItems", "['file:///h/my%20disk%27s%20%231.iso']", ""]);
+
+// --- archive ----------------------------------------------------------------------
+eq("archive extract into a new folder", argv("archive", "extract", "", "/h/sources.tar.gz"), ["7z", "x", "-bsp1", "-bso0", "-y", "-o/c/job/sources.tar", "/h/sources.tar.gz"]);
+eq("archive list", argv("archive", "list", "", "/h/a.zip"), ["7z", "l", "-slt", "-ba", "/h/a.zip"]);
+eq("7z parsers", [pick("archive", "extract").parser, pick("archive", "list").parser, pick("doc", "zip").parser], ["7z", null, "7z"]);
+
+// --- video and audio --------------------------------------------------------------
+eq("video to GIF with a palette", argv("video", "gif", "", "/h/demo.mkv").slice(10),
+   ["-vf", "fps=12,scale=480:-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse", "/c/job/demo.gif"]);
+eq("video shrink to H.264", argv("video", "shrink", "", "/h/demo.mkv").slice(10),
+   ["-c:v", "libx264", "-crf", "28", "-preset", "medium", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "/c/job/demo-small.mp4"]);
+eq("video audio to MP3", argv("video", "audio", "", "/h/demo.mkv").slice(10), ["-vn", "-c:a", "libmp3lame", "-q:a", "2", "/c/job/demo.mp3"]);
+eq("audio convert", ["mp3", "flac", "ogg", "wav"].map(c => argv("audio", "convert", c, "/h/song.opus").slice(10)),
+   [["-vn", "-c:a", "libmp3lame", "-q:a", "2", "/c/job/song.mp3"], ["-vn", "-c:a", "flac", "/c/job/song.flac"],
+    ["-vn", "-c:a", "libvorbis", "-q:a", "5", "/c/job/song.ogg"], ["-vn", "/c/job/song.wav"]]);
+eq("timed media read ffmpeg progress after a probe", [["video", "gif"], ["video", "shrink"], ["video", "audio"], ["audio", "convert"]].map(([k, id]) => [pick(k, id).parser, pick(k, id).probe]),
+   [["ffmpeg", true], ["ffmpeg", true], ["ffmpeg", true], ["ffmpeg", true]]);
+eq("the duration probe", Cat.probe("/h/demo.mkv"), ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", "/h/demo.mkv"]);
+
+// --- file -------------------------------------------------------------------------
+eq("file open", argv("file", "open", "", "/h/notes.xyz"), ["xdg-open", "/h/notes.xyz"]);
+
+// --- cloud ------------------------------------------------------------------------
+eq("remotes from rclone listremotes", Cat.remotes("gdrive:\nproton:\n\n"), ["gdrive", "proton"]);
+eq("no remote", [Cat.remotes(""), Cat.remotes("2026/11/29 NOTICE: Config file not found")], [[], []]);
+eq("upload into Shelf/ with JSON stats", Cat.upload("/c/job/photo.webp", "gdrive", "photo.webp"),
+   ["rclone", "copyto", "/c/job/photo.webp", "gdrive:Shelf/photo.webp", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"]);
+eq("a slash in the name makes no sub-folder", Cat.upload("/h/a", "gdrive", "a/b.txt")[3], "gdrive:Shelf/a_b.txt");
+eq("link and features", [Cat.link("gdrive", "photo.webp"), Cat.features("gdrive")],
+   [["rclone", "link", "gdrive:Shelf/photo.webp"], ["rclone", "backend", "features", "gdrive:"]]);
+eq("cloud reads rclone stats", [Cat.tiles("image")[3].tool, Cat.tiles("image")[3].parser], ["rclone", "rclone"]);
+
+// --- every choice -----------------------------------------------------------------
+const all = [];
+for (const k of kinds)
+    for (const a of Cat.tiles(k).concat(Cat.menu(k)))
+        for (const c of a.choices)
+            all.push([k + "/" + a.id + "/" + c.id, c]);
+
+eq("every choice: an argv array of strings starting with its tool", all.filter(([, c]) => {
+    const v = c.argv("/h/x.bin", D, Object.assign({ with: ["/h/y.pdf"] }, opts));
+    return !Array.isArray(v) || v[0] !== c.tool || v.some(s => typeof s !== "string");
+}).map(([n]) => n), []);
+eq("every tool has a Fedora package", all.concat([["probe", { tool: "ffprobe", pkg: Cat.pkgs.ffprobe }], ["cloud", Cat.tiles("file")[3]]])
+   .filter(([, c]) => !c.pkg || c.pkg !== Cat.pkgs[c.tool]).map(([n]) => n), []);
+eq("every parser is one Parse.js reads", all.filter(([, c]) => ![null, "ffmpeg", "7z", "hash", "gs", "pdftoppm"].includes(c.parser)).map(([n]) => n), []);
+
+// The shelf's cache copy of an original can sit in outDir: the result must still be a new name
+const twins = { image: "photo.png", pdf: "devis.pdf", doc: "rapport", iso: "Fedora.iso", archive: "sources", video: "demo.mp4", audio: "song.mp3", file: "x.zip" };
+eq("no result is the input, even an input inside outDir", all.filter(([n, c]) => {
+    const input = D + "/" + twins[n.split("/")[0]];
+    const out = c.out(input, D, opts);
+    return out === input || (out && !out.startsWith(D + "/"));
+}).map(([n]) => n), []);
+eq("a twin gets -shelf", [pick("image", "convert", "png").out(D + "/photo.png", D, opts), pick("archive", "extract").out(D + "/sources", D, opts)],
+   [D + "/photo-shelf.png", D + "/sources-shelf"]);
+
+// --- a relative path cannot pass for an option ------------------------------------
+eq("every choice puts ./ before a path starting with -", all.filter(([, c]) => c.argv("-rf.png", "-out", Object.assign({ with: ["-b.pdf"] }, opts))
+    .some((s, i) => i > 0 && /^(-rf\.png|-out\/|-b\.pdf)/.test(s))).map(([n]) => n), []);
+eq("so do the probe and the upload", [Cat.probe("-x.mkv").pop(), Cat.upload("-x", "r", "-x")[2]], ["./-x.mkv", "./-x"]);
+eq("an absolute path stays as it is, other relative ones get ./ too", [argv("file", "open", "", "/h/-a"), argv("file", "open", "", "pipe:1")],
+   [["xdg-open", "/h/-a"], ["xdg-open", "./pipe:1"]]);
+
+done();
