@@ -11,7 +11,7 @@ const read = path => new TextDecoder().decode(GLib.file_get_contents(root + "/" 
 const Actions = load("Actions.js");
 
 const shown = new Set();
-for (const file of ["ShelfDaemon.qml", ...listDir("ui"), ...listDir("store"), ...listDir("run")])
+for (const file of ["ShelfDaemon.qml", ...listDir("ui"), ...listDir("store"), ...listDir("run"), ...listDir("window")])
     for (const m of read(file).matchAll(/I18n\.trFor\("shelf", "((?:[^"\\]|\\.)*)"\)/g))
         shown.add(JSON.parse('"' + m[1] + '"'));
 // Marked with tr() in Actions.js: pill texts, kind names, captions of the real rows
