@@ -2,6 +2,7 @@
 
 .import "Detect.js" as Detect
 .import "Parse.js" as Parse
+.import "Actions.js" as Actions
 
 // The clipboard feed's logic, kept out of store/ClipFeed.qml so gjs tests cover it: an entry of
 // clipboard.search turned into a row, the order of the rows, the base64 of getEntry decoded, and
@@ -19,7 +20,7 @@ function fields(entry) {
         "title": text,
         "sub": image ? [image.format.toUpperCase(), image.size, image.w + "×" + image.h].join(" · ") : "",
         "plain": text,
-        // shortcut: only #hex is a QML colour; rgb() and hsl() get their tint when lot 1's colour actions convert them
+        // shortcut: only #hex is a QML colour; Actions.convert(text, "HEX") would tint rgb() and hsl() once tests/clipfeed.test.js expects it
         "tint": kind === "color" && text.trim()[0] === "#" ? text.trim() : "",
         "size": image ? image.size : Parse.size(entry.size),
         "pixels": image ? image.w + "×" + image.h : "",
@@ -45,33 +46,11 @@ function order(entries) {
     return unique.filter(e => e.pinned).concat(unique.filter(e => !e.pinned));
 }
 
-// getEntry's data as text: base64 of UTF-8 bytes. Decoded here because Qt.atob(string) is
-// deprecated on Qt 6.11 and prints a warning on every call.
-const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+// getEntry's data as text: base64 of UTF-8 bytes (decoded by hand: Qt.atob(string) is
+// deprecated on Qt 6.11 and prints a warning on every call). Not base64: the data as is.
 function decodeText(data) {
-    const s = String(data || "").replace(/[\s=]/g, "");
-    const bytes = [];
-    let bits = 0, value = 0;
-    for (const c of s) {
-        const v = alphabet.indexOf(c);
-        if (v < 0)
-            return String(data);
-        value = (value << 6) | v;
-        bits += 6;
-        if (bits >= 8) {
-            bits -= 8;
-            bytes.push((value >> bits) & 0xff);
-        }
-    }
-    const chunks = [];
-    for (let i = 0; i < bytes.length; i += 8192)
-        chunks.push(String.fromCharCode.apply(null, bytes.slice(i, i + 8192)));
-    const binary = chunks.join("");
-    try {
-        return decodeURIComponent(escape(binary));
-    } catch (e) {
-        return binary; // not UTF-8: Latin-1 as the bytes say
-    }
+    const text = Actions.fromBase64(data);
+    return text === null ? String(data) : text;
 }
 
 // --- thumbnail queue: {queue, flying, dropped}, changed in place -----------------------------

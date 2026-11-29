@@ -12,6 +12,15 @@ Item {
     required property var face
     // The current row's index in the face's list
     required property int current
+    // A real clipboard row's figures and pill, worked out from its whole text (Actions.facts)
+    readonly property var facts: pane.face.remote && pane.face.it ? Actions.facts(pane.face.it, pane.face.full) : null
+    // Each button has its place; those that do not fit wait for the overflow menu
+    readonly property real button: Theme.buttonHeightS - Theme.spacingXS
+    readonly property var deeds: {
+        const all = Actions.actions(pane.face.kind, pane.face.remote);
+        const room = Math.floor((pane.width - mark.width - Theme.spacingM * 2) / button) - (pin.visible ? 2 : 1);
+        return all.slice(0, Math.max(1, room));
+    }
 
     // A new current row: the preview pops in, the figures swell
     function freshen() {
@@ -66,7 +75,7 @@ Item {
         Rectangle {
             id: mark
 
-            readonly property var said: Actions.badge[pane.face.kind] ?? ["", ""]
+            readonly property var said: pane.facts?.badge ?? Actions.badge[pane.face.kind] ?? ["", ""]
             readonly property color tone: said[1] === "error" ? Theme.error : said[1] === "warning" ? Theme.warning : said[1] === "success" ? Theme.success : pane.face.accent
 
             anchors.verticalCenter: parent.verticalCenter
@@ -80,7 +89,8 @@ Item {
                 id: word
 
                 anchors.centerIn: parent
-                text: I18n.trFor("shelf", mark.said[0])
+                // An item's own value ("%1") is shown as is; a phrase is translated, its %1 filled in
+                text: mark.said[2] === undefined ? I18n.trFor("shelf", mark.said[0]) : mark.said[0] === "%1" ? String(mark.said[2]) : I18n.trFor("shelf", mark.said[0]).arg(mark.said[2])
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.Medium
                 color: mark.tone
@@ -98,13 +108,13 @@ Item {
         height: pane.face.rowHeight
 
         Repeater {
-            model: Actions.actions(pane.face.kind)
+            model: pane.deeds
 
             DActionButton {
                 required property var modelData
 
                 anchors.verticalCenter: parent.verticalCenter
-                buttonSize: Theme.buttonHeightS - Theme.spacingXS
+                buttonSize: pane.button
                 iconSize: Theme.iconSize - 4
                 iconName: modelData.icon
                 iconColor: Theme.surfaceText
@@ -118,9 +128,25 @@ Item {
             }
         }
 
+        // Ctrl+S does the same
+        DActionButton {
+            id: pin
+
+            readonly property bool pinned: pane.face.it?.pinned ?? false
+
+            anchors.verticalCenter: parent.verticalCenter
+            visible: pane.face.remote
+            buttonSize: pane.button
+            iconSize: Theme.iconSize - 4
+            iconName: pinned ? "keep_off" : "keep"
+            iconColor: pinned ? pane.face.accent : Theme.surfaceText
+            tooltipText: pinned ? I18n.trFor("shelf", "Unpin") : I18n.trFor("shelf", "Pin")
+            onClicked: pane.face.daemon.togglePin(pane.face.items, pane.current)
+        }
+
         DActionButton {
             anchors.verticalCenter: parent.verticalCenter
-            buttonSize: Theme.buttonHeightS - Theme.spacingXS
+            buttonSize: pane.button
             iconSize: Theme.iconSize - 4
             iconName: "more_vert"
             iconColor: Theme.surfaceVariantText
@@ -138,6 +164,8 @@ Item {
         anchors.margins: Theme.spacingM
         anchors.topMargin: 0
         it: pane.face.it
+        // Enough to fill the pane: a whole book would only slow the layout down
+        full: pane.face.full.slice(0, 4000)
         accent: pane.face.accent
         moving: pane.face.moving
         spatial: spatial
@@ -205,7 +233,7 @@ Item {
             }
 
             Repeater {
-                model: Actions.stats[pane.face.kind] ?? []
+                model: pane.facts?.stats ?? Actions.stats[pane.face.kind] ?? []
 
                 Figure {
                     required property var modelData

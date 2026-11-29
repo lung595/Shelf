@@ -1,4 +1,16 @@
 {
+  "%1 d ago": {
+    "%1 d ago": "il y a %1 j"
+  },
+  "%1 h ago": {
+    "%1 h ago": "il y a %1 h"
+  },
+  "%1 min ago": {
+    "%1 min ago": "il y a %1 min"
+  },
+  "%1 trackers": {
+    "%1 trackers": "%1 traqueurs"
+  },
   "14 files listed": {
     "14 files listed": "14 fichiers listés"
   },
@@ -26,8 +38,14 @@
   "Back to the list": {
     "Back to the list": "Revenir à la liste"
   },
+  "Base64": {
+    "Base64": "Base64"
+  },
   "before it is erased": {
     "before it is erased": "avant effacement"
+  },
+  "Case": {
+    "Case": "Casse"
   },
   "characters": {
     "characters": "caractères"
@@ -46,6 +64,9 @@
   },
   "Color": {
     "Color": "Couleur"
+  },
+  "Command": {
+    "Command": "Commande"
   },
   "Compressed to ZIP": {
     "Compressed to ZIP": "Compressé en ZIP"
@@ -74,6 +95,9 @@
   "Converting to PDF": {
     "Converting to PDF": "Conversion en PDF"
   },
+  "Copied": {
+    "Copied": "Copié"
+  },
   "Could not copy the entry": {
     "Could not copy the entry": "Impossible de copier l'entrée"
   },
@@ -86,6 +110,15 @@
   "Could not unpin the entry": {
     "Could not unpin the entry": "Impossible de désépingler l'entrée"
   },
+  "Date": {
+    "Date": "Date"
+  },
+  "Decode": {
+    "Decode": "Décoder"
+  },
+  "Deletes files for good": {
+    "Deletes files for good": "Supprime des fichiers pour de bon"
+  },
   "DOCX": {
     "DOCX": "DOCX"
   },
@@ -94,6 +127,12 @@
   },
   "Dropped just now": {
     "Dropped just now": "Déposé à l'instant"
+  },
+  "Email": {
+    "Email": "E-mail"
+  },
+  "Encode": {
+    "Encode": "Encoder"
   },
   "Erased in %1": {
     "Erased in %1": "Effacé dans %1"
@@ -131,14 +170,26 @@
   "Format": {
     "Format": "Mettre en forme"
   },
+  "Formats a disk": {
+    "Formats a disk": "Formate un disque"
+  },
+  "Freezes the computer": {
+    "Freezes the computer": "Fige l'ordinateur"
+  },
   "GIF ready": {
     "GIF ready": "GIF prêt"
   },
   "GitHub token": {
     "GitHub token": "Jeton GitHub"
   },
+  "Hides characters": {
+    "Hides characters": "Cache des caractères"
+  },
   "HSL": {
     "HSL": "HSL"
+  },
+  "Image": {
+    "Image": "Image"
   },
   "Image mounted": {
     "Image mounted": "Image montée"
@@ -146,8 +197,14 @@
   "ISO": {
     "ISO": "ISO"
   },
-  "JSON formatted": {
-    "JSON formatted": "JSON mis en forme"
+  "items": {
+    "items": "éléments"
+  },
+  "JSON": {
+    "JSON": "JSON"
+  },
+  "just now": {
+    "just now": "à l'instant"
   },
   "keys": {
     "keys": "clés"
@@ -161,17 +218,23 @@
   "Let go here to drop it": {
     "Let go here to drop it": "Lâche ici pour déposer"
   },
+  "lines": {
+    "lines": "lignes"
+  },
+  "Link": {
+    "Link": "Lien"
+  },
   "Link · dropped just now": {
     "Link · dropped just now": "Lien · déposé à l'instant"
   },
-  "Lowercase": {
-    "Lowercase": "Minuscules"
-  },
-  "Lowercased": {
-    "Lowercased": "Passé en minuscules"
+  "local time": {
+    "local time": "heure locale"
   },
   "Maximum pinned entries reached (%1)": {
     "Maximum pinned entries reached (%1)": "Nombre maximal d'entrées épinglées atteint (%1)"
+  },
+  "Minify": {
+    "Minify": "Compacter"
   },
   "More actions": {
     "More actions": "Plus d'actions"
@@ -191,6 +254,9 @@
   "next": {
     "next": "suivant"
   },
+  "No trackers": {
+    "No trackers": "Aucun traqueur"
+  },
   "Not sensitive": {
     "Not sensitive": "Pas sensible"
   },
@@ -199,6 +265,9 @@
   },
   "Opened": {
     "Opened": "Ouvert"
+  },
+  "Opens files to everyone": {
+    "Opens files to everyone": "Ouvre des fichiers à tous"
   },
   "pages": {
     "pages": "pages"
@@ -209,14 +278,23 @@
   "Pasted": {
     "Pasted": "Collé"
   },
-  "Pasted without formatting": {
-    "Pasted without formatting": "Collé sans mise en forme"
+  "Path": {
+    "Path": "Chemin"
   },
   "PDF": {
     "PDF": "PDF"
   },
   "PDF ready": {
     "PDF ready": "PDF prêt"
+  },
+  "Phone": {
+    "Phone": "Téléphone"
+  },
+  "Pin": {
+    "Pin": "Épingler"
+  },
+  "Pinned": {
+    "Pinned": "Épinglé"
   },
   "pixels": {
     "pixels": "pixels"
@@ -230,9 +308,6 @@
   "QR code": {
     "QR code": "QR code"
   },
-  "QR code shown": {
-    "QR code shown": "QR code affiché"
-  },
   "Reading the text": {
     "Reading the text": "Lecture du texte"
   },
@@ -242,11 +317,14 @@
   "RGB": {
     "RGB": "RGB"
   },
-  "rgb(253, 185, 117) copied": {
-    "rgb(253, 185, 117) copied": "rgb(253, 185, 117) copié"
-  },
   "Run": {
     "Run": "Lancer"
+  },
+  "Runs a downloaded script": {
+    "Runs a downloaded script": "Lance un script téléchargé"
+  },
+  "Runs as administrator": {
+    "Runs as administrator": "S'exécute en administrateur"
   },
   "Search (or just type)": {
     "Search (or just type)": "Chercher (ou tape directement)"
@@ -296,11 +374,11 @@
   "size": {
     "size": "taille"
   },
+  "Sort lines": {
+    "Sort lines": "Trier les lignes"
+  },
   "Space": {
     "Space": "Espace"
-  },
-  "Started in a terminal": {
-    "Started in a terminal": "Lancée dans un terminal"
   },
   "tab": {
     "tab": "onglet"
@@ -320,6 +398,18 @@
   "The shelf could not open: the clipboard is back to normal": {
     "The shelf could not open: the clipboard is back to normal": "L'étagère n'a pas pu s'ouvrir : le presse-papiers est revenu à la normale"
   },
+  "This command may be dangerous. Run it? [y/N]": {
+    "This command may be dangerous. Run it? [y/N]": "Cette commande peut être dangereuse. L'exécuter ? [o/N]"
+  },
+  "This DMS has no QR code window": {
+    "This DMS has no QR code window": "Ce DMS n'a pas de fenêtre de QR code"
+  },
+  "This text cannot be converted": {
+    "This text cannot be converted": "Ce texte ne peut pas être converti"
+  },
+  "To date": {
+    "To date": "En date"
+  },
   "To GIF": {
     "To GIF": "En GIF"
   },
@@ -329,11 +419,14 @@
   "To PDF": {
     "To PDF": "En PDF"
   },
-  "To RGB": {
-    "To RGB": "En RGB"
+  "trackers": {
+    "trackers": "traqueurs"
   },
-  "Trackers removed": {
-    "Trackers removed": "Traqueurs retirés"
+  "Trim": {
+    "Trim": "Rogner les espaces"
+  },
+  "Unpin": {
+    "Unpin": "Désépingler"
   },
   "Uploaded, link copied": {
     "Uploaded, link copied": "Envoyé, lien copié"
@@ -346,6 +439,9 @@
   },
   "words": {
     "words": "mots"
+  },
+  "Writes raw to a disk": {
+    "Writes raw to a disk": "Écrit directement sur un disque"
   },
   "ZIP": {
     "ZIP": "ZIP"
