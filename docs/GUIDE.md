@@ -51,7 +51,7 @@ The shelf holds what you put aside for a moment: files, folders, links, text and
 
 ### How long items stay
 
-By default an item stays 24 hours and the shelf empties when the session ends. A pinned item stays until you remove it, also across reboots. Settings: the lifetime, *empty an item once it is dropped elsewhere* (off), *keep everything across reboots* (off); on `dev` they keep these defaults until the settings page. Private copies in the cache go with their items.
+By default an item stays 24 hours and the shelf empties when the session ends. A pinned item stays until you remove it, also across reboots. Settings: the lifetime, *empty an item once it is dropped elsewhere* (off), *keep everything across reboots* (off). Private copies in the cache go with their items.
 
 ## The Clipboard tab
 
@@ -199,13 +199,13 @@ Without an Island nothing at the top of the screen takes a drag, so Shelf puts a
 
 ## Settings
 
-**Status:** the page is built on `dev` and saves every setting; Shelf does not read them yet, so for now they change nothing.
+Every setting applies as soon as it is saved, except *share by default* in Cloud, which Shelf does not read yet.
 
 Open DMS's Settings, then Plugins, then Shelf. A rail on the left lists six categories; the search field above it (<kbd>Ctrl</kbd>+<kbd>F</kbd> or <kbd>/</kbd>, <kbd>Esc</kbd> clears) filters every page at once and the rail counts the matches.
 
 - **General**: how long an unpinned item stays (1 hour to 1 week, 1 day by default), removing an item once it is dropped elsewhere (off), keeping the shelf across reboots (off), and what a click on a clipboard row does (paste, or copy only; <kbd>Shift</kbd> does the other).
 - **Secrets**: one switch per kind of secret (API keys and tokens, private keys, web tokens, payment cards, IBANs, 2FA codes, password-manager copies; all on), how long a 2FA code (1 min) and the other secrets (5 min) stay, and *never on disk* (on).
-- **Actions**: what a quick drop does before you pick a choice: the picture format (WebP), the audio format (MP3), the hash (SHA-256), the quality (balanced), and where results go (on the shelf, or next to the original file, never over it).
+- **Actions**: what a quick drop does before you pick a choice: the picture format (WebP), the audio format (MP3), the hash (SHA-256), the quality (balanced; *smaller* or *better* changes the WebP, JPG, AVIF, MP3 and Ogg settings, the video and PDF shrink), and where results go (on the shelf, or next to the original file: `photo.webp`, else `photo-2.webp`, never over another file; a private copy's result and a PDF's pages stay on the shelf).
 - **Cloud**: share by default (off), and where your accounts come from: Shelf uses your rclone remotes.
 - **Tools**: the programs behind the actions and the Fedora package of each. The page only lists them; a missing one is installed from its action's tile.
 - **Advanced**: where Shelf opens (automatic, the Island or a window) and a **Reset** button that puts every setting back to its default.

@@ -67,6 +67,11 @@ function ff(id, label, ext, args, tag, timed) {
                   timed ? "ffmpeg" : null, timed);
 }
 
+// The "Quality" setting (opts.quality): smaller, balanced or better, balanced when unset
+function q(o, smaller, balanced, better) {
+    return ({ "smaller": smaller, "better": better })[o && o.quality] ?? balanced;
+}
+
 // The helper prints all three hashes in one read: the choice only says which one to show
 const checksum = action("checksum", "fingerprint", "Checksum", [["sha256", "SHA-256"], ["sha1", "SHA-1"], ["md5", "MD5"]].map(([id, label]) =>
     choice(id, label, "python3", stdout, (i, out, o) => [o.script, safe(i)], "hash")));
@@ -84,22 +89,27 @@ function reveal(path) {
     return "['file://" + path.split("/").map(encodeURIComponent).join("/").replace(/'/g, "%27") + "']";
 }
 
-const audioCodecs = { "mp3": ["-c:a", "libmp3lame", "-q:a", "2"], "flac": ["-c:a", "flac"], "ogg": ["-c:a", "libvorbis", "-q:a", "5"], "wav": [] };
+const audioCodecs = {
+    "mp3": o => ["-c:a", "libmp3lame", "-q:a", q(o, "5", "2", "0")],
+    "flac": () => ["-c:a", "flac"],
+    "ogg": o => ["-c:a", "libvorbis", "-q:a", q(o, "3", "5", "7")],
+    "wav": () => []
+};
 
 // The three tile actions of each kind, in the mockup's order; tiles() adds Cloud
 const quick = {
     image: [action("convert", "transform", "Convert", [
-                ff("webp", "WebP", "webp", ["-c:v", "libwebp", "-quality", "80"]),
+                ff("webp", "WebP", "webp", o => ["-c:v", "libwebp", "-quality", q(o, "60", "80", "92")]),
                 ff("png", "PNG", "png", []),
-                ff("jpg", "JPG", "jpg", ["-q:v", "3"]),
-                ff("avif", "AVIF", "avif", ["-c:v", "libaom-av1", "-still-picture", "1", "-crf", "30"])]),
+                ff("jpg", "JPG", "jpg", o => ["-q:v", q(o, "6", "3", "2")]),
+                ff("avif", "AVIF", "avif", o => ["-c:v", "libaom-av1", "-still-picture", "1", "-crf", q(o, "40", "30", "22")])]),
             ocr,
             // Never upscales: a picture narrower than 1920 px keeps its width
-            action("shrink", "compress", "Shrink", [ff("shrink", "Shrink", "jpg", ["-vf", "scale='min(1920,iw)':-2", "-q:v", "3"], "small")])],
+            action("shrink", "compress", "Shrink", [ff("shrink", "Shrink", "jpg", o => ["-vf", "scale='min(1920,iw)':-2", "-q:v", q(o, "6", "3", "2")], "small")])],
     // gs reads "%d" in -sOutputFile as a page number, hence the "%%"
     pdf: [action("shrink", "compress", "Shrink", [
               choice("shrink", "Shrink", "gs", (i, d) => named(i, d, "pdf", "small"),
-                     (i, out) => ["-sDEVICE=pdfwrite", "-dPDFSETTINGS=/ebook", "-dNOPAUSE", "-dBATCH", "-sOutputFile=" + out.replace(/%/g, "%%"), safe(i)], "gs")]),
+                     (i, out, o) => ["-sDEVICE=pdfwrite", "-dPDFSETTINGS=" + q(o, "/screen", "/ebook", "/printer"), "-dNOPAUSE", "-dBATCH", "-sOutputFile=" + out.replace(/%/g, "%%"), safe(i)], "gs")]),
           // pdftoppm writes <prefix>-1.png, <prefix>-2.png...: out is the prefix
           action("pages", "image", "To images", [["png", "PNG", "-png"], ["jpg", "JPG", "-jpeg"]].map(([id, label, flag]) =>
               choice(id, label, "pdftoppm", (i, d) => named(i, d, "", "page"), (i, out) => [flag, "-r", "150", "-progress", safe(i), safe(out)], "pdftoppm"))),
@@ -123,10 +133,10 @@ const quick = {
     video: [action("gif", "gif_box", "To GIF", [
                 ff("gif", "To GIF", "gif", ["-vf", "fps=12,scale=480:-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse"], "", true)]),
             action("shrink", "compress", "Shrink", [
-                ff("shrink", "Shrink", "mp4", ["-c:v", "libx264", "-crf", "28", "-preset", "medium", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"], "small", true)]),
-            action("audio", "music_note", "Audio", [ff("audio", "Audio", "mp3", ["-vn"].concat(audioCodecs.mp3), "", true)])],
+                ff("shrink", "Shrink", "mp4", o => ["-c:v", "libx264", "-crf", q(o, "32", "28", "23"), "-preset", "medium", "-c:a", "aac", "-b:a", q(o, "96k", "128k", "192k"), "-movflags", "+faststart"], "small", true)]),
+            action("audio", "music_note", "Audio", [ff("audio", "Audio", "mp3", o => ["-vn"].concat(audioCodecs.mp3(o)), "", true)])],
     audio: [action("convert", "transform", "Convert", ["mp3", "flac", "ogg", "wav"].map(ext =>
-                ff(ext, ext.toUpperCase(), ext, ["-vn"].concat(audioCodecs[ext]), "", true))),
+                ff(ext, ext.toUpperCase(), ext, o => ["-vn"].concat(audioCodecs[ext](o)), "", true))),
             zip, checksum],
     file: [checksum, zip, open]
 };

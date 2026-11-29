@@ -137,4 +137,12 @@ eq("so do the probe and the upload", [Cat.probe("-x.mkv").pop(), Cat.upload("-x"
 eq("an absolute path stays as it is, other relative ones get ./ too", [argv("file", "open", "", "/h/-a"), argv("file", "open", "", "pipe:1")],
    [["xdg-open", "/h/-a"], ["xdg-open", "./pipe:1"]]);
 
+// --- the Quality setting --------------------------------------------------------------
+const at = (kind, id, choice, input, quality) => argv(kind, id, choice, input, Object.assign({}, opts, { quality }));
+eq("WebP quality follows the setting, balanced when unset",
+   ["smaller", "balanced", "better", undefined].map(l => at("image", "convert", "webp", "/h/p.png", l)[at("image", "convert", "webp", "/h/p.png", l).indexOf("-quality") + 1]), ["60", "80", "92", "80"]);
+eq("PDF shrink picks gs's preset", ["smaller", "better"].map(l => at("pdf", "shrink", "", "/h/a.pdf", l).find(a => a.startsWith("-dPDFSETTINGS="))), ["-dPDFSETTINGS=/screen", "-dPDFSETTINGS=/printer"]);
+eq("video shrink: crf and audio bitrate", ((a) => [a[a.indexOf("-crf") + 1], a[a.indexOf("-b:a") + 1]])(at("video", "shrink", "", "/h/v.mov", "smaller")), ["32", "96k"]);
+eq("MP3 quality and FLAC untouched", [at("audio", "convert", "mp3", "/h/s.wav", "better").slice(-3, -1), at("audio", "convert", "flac", "/h/s.wav", "smaller").slice(-3)], [["-q:a", "0"], ["-c:a", "flac", "/c/job/s.flac"]]);
+
 done();

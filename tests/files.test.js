@@ -55,4 +55,9 @@ const capped = Files.listing(many);
 eq("capped at 500, the total still told", [capped.entries.length, capped.total, capped.entries[499].name], [500, 1204, "f0499"]);
 eq("the entries given are left as they were", many[0].name, "f0000");
 
+// --- placeName ----------------------------------------------------------------------
+eq("a result keeps its name first, then a number before the extension",
+   [1, 2, 3].map(k => Files.placeName("photo.webp", k)), ["photo.webp", "photo-2.webp", "photo-3.webp"]);
+eq("a double extension and a name without one", [Files.placeName("a.tar.gz", 2), Files.placeName("page", 2), Files.placeName(".env", 2)], ["a-2.tar.gz", "page-2", ".env-2"]);
+
 done();

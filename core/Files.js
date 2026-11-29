@@ -41,6 +41,15 @@ function renameTarget(path, name) {
     return { "ok": true, "path": path.slice(0, cut + 1) + name, "error": "" };
 }
 
+// The k-th name tried for a result placed next to its original: the name itself, then
+// "photo-2.webp", "photo-3.webp"... (a .tar.* keeps its double extension)
+function placeName(name, k) {
+    if (k <= 1)
+        return name;
+    const cut = stem(name, false);
+    return name.slice(0, cut) + "-" + k + name.slice(cut);
+}
+
 // How much of a name the rename field selects first: all but its extension, as file managers do
 function stem(name, folder) {
     if (folder)

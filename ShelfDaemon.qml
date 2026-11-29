@@ -382,7 +382,8 @@ Item {
             "kind": row.kind,
             "action": found.id,
             label,
-            "against": clipText()
+            "against": clipText(),
+            "quality": settings.quality
         });
         if (typeof pluginService?.savePluginState === "function")
             pluginService.savePluginState(pluginId, "lastChoices", jobs.remembered());
@@ -410,7 +411,14 @@ Item {
         delete rest[id];
         jobOf = rest;
         let said = error;
-        if (ok && out !== "") {
+        // "Where results go": next to the original when it is the user's own file (not a
+        // private copy of Shelf's, not a folder of pages), never over another file
+        const src = String(job.input ?? "");
+        const home = src.startsWith("/") && !src.startsWith(store.cacheRoot + "/") ? src.slice(0, src.lastIndexOf("/")) : "";
+        if (ok && out !== "" && settings.results === "beside" && home !== "" && out !== job.dir) {
+            files.place(out, home, path => store.addFile(path));
+            said = I18n.trFor("shelf", "Result next to the original");
+        } else if (ok && out !== "") {
             store.addFile(out);
             said = I18n.trFor("shelf", "Result on the shelf");
         } else if (ok && j.verdict !== "") {

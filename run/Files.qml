@@ -81,6 +81,19 @@ QtObject {
         })));
     }
 
+    // A job's result next to its original ("Where results go"): its own name in dir, else
+    // "name-2.ext" and on. mv -n never writes over a file; the paths tell whether it moved.
+    // done(path): where it is now; src again when it could not move (it stays on the shelf)
+    function place(src, dir, done, k) {
+        const n = k || 1;
+        const to = dir + "/" + Rules.placeName(src.slice(src.lastIndexOf("/") + 1), n);
+        run(["mv", "-n", "-T", "--", src, to], () => run(["test", "-e", src], left => {
+            if (left !== 0)
+                return done(to);
+            run(["test", "-e", to], there => there === 0 && n < 50 ? place(src, dir, done, n + 1) : done(src));
+        }));
+    }
+
     // One level of a folder, or every entry of an archive, into listings[path]. Read again only
     // when the path's mtime changed.
     // shortcut: a folder's mtime moves when an entry comes or goes, not when one grows; its sizes
