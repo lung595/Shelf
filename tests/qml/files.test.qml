@@ -5,10 +5,11 @@ import "run"
 import "ui"
 
 // Lot 3b's file keys without running a program: a fake runner answers for mv, gio,
-// xdg-open, stat, find and 7z over a made-up disk. The argv each one gets, a rename that
-// never writes over a file, gio's fallback, the listing kept per path and mtime, the row
-// that follows its renamed file, and the shelf's click model on the face (a click pins the
-// pane, F2 opens the field, Esc ends it and leaves the Island open). Every name is made up.
+// xdg-open, stat, find, 7z, test and cp over a made-up disk. The argv each one gets, a rename
+// and a saved copy (lot 6) that never write over a file, gio's fallback, the listing kept per
+// path and mtime, the row that follows its renamed file, and the shelf's click model on the
+// face (a click pins the pane, F2 opens the field, Esc ends it and leaves the Island open).
+// Every name is made up.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -42,6 +43,15 @@ Item {
             return disk[argv[4]] ? done(0, "2049:" + disk[argv[4]] + "\n") : done(1, "");
         if (p === "stat")
             return done(0, stamp + "\n");
+        // test -e: is it on the disk; cp -n: never over a file that is there
+        if (p === "test")
+            return done(disk[argv[2]] ? 0 : 1, "");
+        if (p === "cp") {
+            const [src, dst] = argv.slice(-2);
+            if (!codes.cp && disk[src] && !disk[dst])
+                disk[dst] = true;
+            return done(codes.cp ?? 0, "");
+        }
         if (p === "find")
             return done(codes.find ?? 0, found);
         if (p === "7z")
@@ -136,6 +146,23 @@ Item {
             tally.check("two names of one file: not a move", result("/d/x.txt", "y.txt").error, "A file with that name already exists");
             ran = [];
             tally.check("the same name or a slash: mv never runs", [result("/d/x.txt", "x.txt").error, result("/d/x.txt", "a/b").error, ran.length], ["", "A name cannot contain a slash", 0]);
+
+            // --- save a copy ---
+            disk = {
+                "/d/-p.tar.gz": true,
+                "/t/-p.tar.gz": true
+            };
+            ran = [];
+            let saved = null;
+            files.save("/d/-p.tar.gz", "/t", path => saved = path);
+            tally.check("save: the name taken, the next one, cp -n -T --", [saved, ran.slice(1)], ["/t/-p-2.tar.gz", [["test", "-e", "/t/-p-2.tar.gz"], ["cp", "-n", "-T", "--", "/d/-p.tar.gz", "/t/-p-2.tar.gz"]]]);
+            tally.check("the original and the copy under the taken name stay", [disk["/d/-p.tar.gz"], disk["/t/-p.tar.gz"]], [true, true]);
+            codes = {
+                "cp": 1
+            };
+            files.save("/d/-p.tar.gz", "/u", path => saved = path);
+            tally.check("cp fails: no path", saved, "");
+            codes = {};
 
             // --- open ---
             ran = [];

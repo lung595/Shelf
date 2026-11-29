@@ -10,20 +10,25 @@ const GLib = imports.gi.GLib;
 const read = path => new TextDecoder().decode(GLib.file_get_contents(root + "/" + path)[1]);
 const Actions = load("Actions.js");
 const Cloud = load("Cloud.js");
+const Catalogue = load("Catalogue.js");
 const Index = load("settings/SettingsIndex.js");
 
 const shown = new Set();
 for (const file of ["ShelfDaemon.qml", "ShelfSettings.qml", ...listDir("ui"), ...listDir("store"), ...listDir("run"), ...listDir("settings"), ...listDir("window")])
     for (const m of read(file).matchAll(/I18n\.trFor\("shelf", "((?:[^"\\]|\\.)*)"\)/g))
         shown.add(JSON.parse('"' + m[1] + '"'));
-// Marked with tr(): Actions.js's pill texts, kind names and captions; the stack's actions; the queue's counter
-for (const file of ["core/Actions.js", "core/Stack.js", "core/Queue.js"])
+// Marked with tr(): Actions.js's pill texts, kind names and captions; the stack's actions; the queue's counter; the row menu
+for (const file of ["core/Actions.js", "core/Stack.js", "core/Queue.js", "core/Menu.js"])
     for (const m of read(file).matchAll(/\btr\("((?:[^"\\]|\\.)*)"\)/g))
         shown.add(JSON.parse('"' + m[1] + '"'));
 // Read through a variable by the face and the daemon: labels, running labels, results, captions, badges
 for (const kind in Actions.quick)
     for (const action of Actions.actions(kind))
         [action.label, action.run, action.done].filter(s => s !== "").forEach(s => shown.add(s));
+// The menu-only actions (Catalogue.js), shown by the row menu and on the running row; Merge is
+// left to the stack ("Merge PDFs")
+for (const kind in Catalogue.extra)
+    Catalogue.menu(kind).filter(action => action.id !== "merge").forEach(action => shown.add(action.label));
 for (const kind in Actions.stats)
     Actions.stats[kind].forEach(figure => shown.add(figure[1]));
 for (const kind in Actions.badge)

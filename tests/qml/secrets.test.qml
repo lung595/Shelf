@@ -5,7 +5,7 @@ import "core/Actions.js" as Actions
 
 // store/Secrets.qml against a fake DMSService: a detected secret leaves DMS's history only when it is
 // new and unpinned, lives in memory with its mask, expires on its deadline, goes back with "not
-// sensitive", and its plain text reaches no request, row, property or toast on the way. The timer
+// sensitive", is held again with "mark sensitive", and its plain text reaches no request, row, property or toast on the way. The timer
 // runs only while a secret is held. Made-up secrets only. Run with tests/qml/run.sh.
 Item {
     id: h
@@ -143,6 +143,21 @@ Item {
             secrets.add(token, "github", 9);
             secrets.clear();
             tally.check("clear forgets everything and stops the timer", [secrets.items.count, secrets.armed, leaks(token, [])], [0, false, false]);
+
+            // The row menu's "Mark sensitive" (lot 6), on a text marked not sensitive before
+            let answer = null;
+            fake.calls = [];
+            fake.fail = true;
+            secrets.markSensitive(21, token, ok => answer = ok);
+            tally.check("mark sensitive: a failed delete keeps no copy", [answer, secrets.items.count], [false, 0]);
+            fake.fail = false;
+            fake.calls = [];
+            tally.check("mark sensitive is sent", secrets.markSensitive(21, token, ok => answer = ok), true);
+            tally.check("its entry leaves DMS's history by id only", fake.calls, [{ method: "clipboard.deleteEntry", params: { id: 21 } }]);
+            tally.check("held like a caught one, with its source", [answer, secrets.items.count, secrets.items.get(0).type, secrets.items.get(0).source], [true, 1, "github", "21"]);
+            secrets.clear();
+            tally.check("no longer trusted: a new copy is caught again", secrets.catchEntry({ id: 22, pinned: false }, token, 13), true);
+            secrets.clear();
 
             fake.calls = [];
             const held = secrets.hold(h.password);

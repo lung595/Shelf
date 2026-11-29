@@ -1,2 +1,3 @@
 module qs.Widgets
 MorphShape 1.0 MorphShape.qml
+DContextMenu 1.0 DContextMenu.qml

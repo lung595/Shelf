@@ -15,8 +15,9 @@ import "../../core/Queue.js" as Queue
 // tile's second row open, the pointer on its second choice), running (the first
 // tile's action pinned at 50 %), cloud (the Cloud tile's made-up accounts open, the pointer on
 // the third), listing (a made-up folder row and its entries in the pane),
-// listing-wide (the same after Space), rename (F2 on the second row). "light" and "still"
-// are read by the stub Theme.
+// listing-wide (the same after Space), rename (F2 on the second row), menu (the Menu key on
+// the first shelf row, a made-up phone reachable), qr (the made-up link's QR code in the pane).
+// "light" and "still" are read by the stub Theme.
 Window {
     id: win
 
@@ -105,6 +106,16 @@ Window {
             "queue": [() => daemon.tab = "clipboard", () => daemon.queue = Queue.next(Queue.start([3, 5, 6].map(i => daemon.clipItems.get(i)))).queue],
             "listing": [() => folder()],
             "listing-wide": [() => folder(), () => face.previewing = true],
+            "menu": [() => daemon.tab = "shelf", () => face.key({
+                        "key": Qt.Key_Menu,
+                        "modifiers": Qt.NoModifier
+                    }), () => daemon.devices = [{
+                            "id": "a1",
+                            "name": "Pixel 8"
+                        }]],
+            "qr": [() => daemon.tab = "clipboard", () => face.show(3), () => face.picked(daemon.clipItems, daemon.clipItems.get(3).id, {
+                        "id": "qr"
+                    })],
             "rename": [() => face.key({
                         "key": Qt.Key_Down,
                         "modifiers": Qt.NoModifier

@@ -200,6 +200,21 @@ Item {
         return true;
     }
 
+    // The row menu's "Mark sensitive" on a history entry: held like a caught one, once DMS dropped
+    // it, and no longer trusted if it was marked not sensitive before. then(ok) after DMS answered
+    function markSensitive(entryId, text, then) {
+        if (!service || text === "")
+            return false;
+        delete vault.trusted[text];
+        service.sendRequest("clipboard.deleteEntry", { id: entryId }, response => {
+            const hit = Detect.secret(text);
+            if (!response?.error)
+                root.add(text, hit ? hit.type : "password", entryId);
+            then?.(!response?.error);
+        });
+        return true;
+    }
+
     function forget(id) {
         const i = indexOf(id);
         if (i >= 0)

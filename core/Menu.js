@@ -1,0 +1,87 @@
+// The overflow menu of a row (its three dots, a right click, Menu or Shift+F10): what it offers
+// for a kind and a tab, and the kdeconnect-cli lines that send to a device (lot 6).
+// Pure, so tests/menu.test.js covers it; ui/RowMenu.qml draws it and the daemon does each entry.
+.pragma library
+
+.import "Actions.js" as Actions
+.import "Catalogue.js" as Catalogue
+
+// Marks a string the face translates later (I18n.trFor), so tests/i18n.test.js finds it
+function tr(s) {
+    return s;
+}
+
+function item(id, icon, label, more) {
+    return Object.assign({
+        id,
+        icon,
+        label
+    }, more);
+}
+
+// row: a plain copy (kind, pinned, held). on: { shelf, real (a real clipboard row), clouds, devices }.
+// An entry is { id, icon, label }, plus what it acts with: action and choice, or device; id "" is a line.
+// The pane's QR code stands in for the devices when none is reachable; a secret gets it only here.
+function entries(row, on) {
+    const file = Actions.files.includes(row.kind);
+    const secret = row.kind === "secret" || row.kind === "otp";
+    const devices = on.devices ?? [];
+    const out = [];
+    if (!row.held)
+        out.push(row.pinned ? item("pin", "keep_off", tr("Unpin")) : item("pin", "push_pin", tr("Pin")));
+    if (on.shelf && file && row.kind !== "folder")
+        out.push(item("save", "save_as", tr("Save a copy…")));
+    if (on.shelf)
+        out.push(item("rename", "edit", tr("Rename")));
+    if (on.shelf && file)
+        out.push(item("reveal", "folder_open", tr("Show in folder")));
+    if (!file && !secret && !row.held)
+        out.push(item("sensitive", "lock", tr("Mark sensitive")));
+
+    const acts = Actions.tiles(row.kind, on.real, on.clouds).filter(a => devices.length > 0 || a.key !== "qr").map(a => item("act", a.icon, a.label, {
+        "action": a,
+        "choice": a.choices[0] ?? ""
+    }));
+    // Merge needs the other PDFs: the stack's "Merge PDFs" does it
+    if (on.shelf && file)
+        Catalogue.menu(row.kind).filter(a => a.id !== "merge").forEach(a => a.choices.forEach(c => acts.push(item("act", a.icon, a.label, {
+            "action": a,
+            "choice": a.choices.length > 1 ? c.label : ""
+        }))));
+    const sends = devices.map(d => item("send", "phonelink", tr("Send to %1"), {
+        "device": d
+    }));
+    if (devices.length === 0 && !file)
+        sends.push(item("qr", "qr_code_2", tr("QR code")));
+
+    for (const group of [acts, sends])
+        if (group.length > 0)
+            out.push(item("", "", ""), ...group);
+    out.push(item("", "", ""), item("delete", "delete", on.shelf ? tr("Remove from the shelf") : tr("Delete"), {
+        "danger": true
+    }));
+    return out.filter((e, i) => e.id !== "" || i > 0);
+}
+
+// "kdeconnect-cli -a --id-name-only" prints "id name" for each reachable device
+function devices(stdout) {
+    return stdout.split("\n").map(l => l.trim()).filter(l => l !== "").map(l => {
+        const at = l.indexOf(" ");
+        return at < 0 ? {
+            "id": l,
+            "name": l
+        } : {
+            "id": l.slice(0, at),
+            "name": l.slice(at + 1)
+        };
+    });
+}
+
+// The "=" form keeps a path or a text starting with "-" from reading as an option
+function share(id, path) {
+    return ["kdeconnect-cli", "--device=" + id, "--share=" + path];
+}
+
+function shareText(id, text) {
+    return ["kdeconnect-cli", "--device=" + id, "--share-text=" + text];
+}

@@ -13,6 +13,7 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 - [Ticking several rows](#ticking-several-rows)
 - [Dropping onto the Island](#dropping-onto-the-island) · [Actions by kind](#actions-by-kind) · [Missing tools](#missing-tools)
 - [Dragging out](#dragging-out)
+- [The row menu](#the-row-menu) · [Send to a device](#send-to-a-device)
 - [Secrets](#secrets)
 - [Cloud](#cloud)
 - [Keys and command line](#keys-and-command-line)
@@ -145,9 +146,25 @@ Any row can be dragged to another app: files, links, text, secrets too. The same
 - Flatpak apps receive the file through the document portal, so they can open it despite their sandbox.
 - A clipboard picture leaves as a temporary PNG.
 
+## The row menu
+
+**Status:** works on `dev`; sending to a device is not yet tried with a real phone.
+
+Every row has a menu. Open it with the three dots at the top right of the pane, a right click on the row, or <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd> on the current row. From the keyboard the first entry comes selected: <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks, <kbd>Esc</kbd> closes. While it is open it takes every key, so nothing reaches the search.
+
+- **Shelf tab**: *Pin* or *Unpin*; *Save a copy…* for a file (pick a folder; the copy keeps its name, or gets `-2`, `-3`..., and never replaces a file); *Rename* (as <kbd>F2</kbd>); *Show in folder* (as <kbd>Ctrl</kbd>+<kbd>Enter</kbd>); every action of the kind, including the ones that have no tile, one line per choice (*Pandoc · MD*); the devices; *Remove from the shelf*.
+- **Clipboard tab**: *Pin* or *Unpin*; *Mark sensitive*; the text actions; the devices, or the QR code; *Delete*.
+- **Mark sensitive** (a text, on either tab): the entry leaves DMS's history, or the shelf, and is held in memory as a [secret](#secrets), masked, with its countdown.
+
+### Send to a device
+
+With KDE Connect installed (`kdeconnect-cli`) and a paired device reachable, the menu lists *Send to* and the device's name. A file goes as a file; a text or a link goes as its text. The list is read again each time the menu opens.
+
+Without a reachable device, a text or a link gets *QR code*: the code is drawn in the pane, on this machine, with nothing sent over the network. <kbd>Esc</kbd> or the cross closes it. A secret's QR code shows only when you pick it from that secret's own menu. A text too long for a QR code says *This text does not fit in a QR code*.
+
 ## Secrets
 
-**Status:** works on `dev`, with the settings at their defaults; *Mark as sensitive* is not built yet.
+**Status:** works on `dev`, with the settings at their defaults.
 
 Shelf spots these, in the clipboard and on the shelf:
 
@@ -162,7 +179,7 @@ There is no guess from how random a text looks: too many false alarms.
 - **Deleted by itself**: a countdown ring runs down, 60 s for a 2FA code and 5 minutes for the rest (both settings), then the secret is gone.
 - **Memory only**: never in the state file, the settings, a toast, the search or a log; gone when the session ends.
 - **Never on disk** (on by default): DMS saves its clipboard history to its database. When a new entry turns out to be a secret, Shelf deletes it from DMS's history and keeps it in memory instead. It sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never one that was already there and never a pinned one.
-- **Not sensitive** puts a false alarm back into DMS's history; **Mark as sensitive** does the opposite.
+- **Not sensitive** puts a false alarm back into DMS's history; **Mark sensitive**, in a text row's [menu](#the-row-menu), does the opposite.
 - A secret pastes and drags like any text. Pasting it does not leave it in DMS's history: the new entry is moved out again.
 - Held secrets sit on top of the Clipboard tab, newest first, each with its countdown ring.
 - A secret text dropped on the shelf is held the same way, never kept as a file.
@@ -196,9 +213,10 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>F2</kbd> | Shelf tab: rename the file; <kbd>Enter</kbd> renames, <kbd>Esc</kbd> cancels |
 | <kbd>Space</kbd> | Widen or narrow the preview |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
+| <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> or right click | Open the [row menu](#the-row-menu); <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks |
 | <kbd>Tab</kbd> | Switch tabs |
 | <kbd>Delete</kbd> | Remove the row |
-| <kbd>Esc</kbd> | Close the preview, then the search, then untick the rows, then close the Island |
+| <kbd>Esc</kbd> | Close the row menu, then the QR code, then the preview, then the search, then untick the rows, then close the Island |
 
 ```sh
 dms ipc call shelf toggle shelf       # open the Shelf tab, or close it if it is shown
@@ -250,9 +268,10 @@ Open a [bug report](https://github.com/lung595/Shelf/issues/new?template=bug.yml
 
 This is the 1.0 design. On `dev` today, all of it is in place except the *Install* button of a missing tool's tile (rclone's, on the Cloud tile, works); the full list of programs Shelf starts is in the [README](../README.md#privacy).
 
-- **No network access, no telemetry.** The network is used only by rclone, and only when you send to the cloud or ask for its remotes. Links open in your browser only when you click them.
+- **No network access, no telemetry.** The network is used only by rclone, when you send to the cloud or ask for its remotes, and by KDE Connect, when you send to a device. Links open in your browser only when you click them. The QR code is made by Shelf itself.
 - **Programs Shelf starts**, each with a fixed list of arguments (never a shell string):
   - when you press a file row, in case you drag it: `python3 -I` with a short built-in script that hands the file to the document portal, so a Flatpak app can open it; it ends after 60 s;
+  - from a row's menu, when `kdeconnect-cli` is installed: `kdeconnect-cli -a --id-name-only` each time the menu opens, to list the reachable devices; `kdeconnect-cli --device=… --share=FILE` or `--share-text=TEXT` when you pick *Send to*. The text sent is in that program's arguments while it runs, where other programs of your session can read it. *Save a copy…* runs `test -e`, then `cp -n -T`, never over a file;
   - when you run an action: that action's tool (`ffmpeg`, `ffprobe`, `7z`, `python3` with `scripts/hash.py`, `tesseract`, `gs`, `pdftoppm`, `pdftotext`, `qpdf`, `exiftool`, `soffice`, `pandoc`, `udisksctl`, `gdbus`, `xdg-open`, `kdeconnect-cli`);
   - when you run a copied command: your terminal, only after you press *Run*;
   - for the cloud: `rclone listremotes` and `rclone backend features` when you first open the Cloud tile, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
@@ -260,7 +279,7 @@ This is the 1.0 design. On `dev` today, all of it is in place except the *Instal
   - at load and after an install: a check of which tools exist;
   - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview.
 - **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Each new entry is also read once when it arrives, to catch a secret; a picture, a pinned entry or one over 64 KiB is never read. Shelf keeps no copy of it.
-- **Secrets**: kept in memory only, never in the state file, the settings, a toast or a log, and gone when the session ends. An entry of DMS's history that is detected as a secret is deleted from that history a moment after it arrives (a setting, on by default): it sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never an older one and never a pinned one.
+- **Secrets**: kept in memory only, never in the state file, the settings, a toast or a log, and gone when the session ends. An entry of DMS's history that is detected as a secret is deleted from that history a moment after it arrives (a setting, on by default): it sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never an older one and never a pinned one. An entry you mark sensitive from its menu is deleted from that history the same way.
 - **Files**: Shelf points at your original file and copies it only when there is no stable one, into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder. Shelf deletes or overwrites files only inside it. The one change to an original is your own <kbd>F2</kbd> rename: same folder, never over another file.
 - **Written to disk** by DMS, on this machine only: your settings, the names and places of the shelf's items, and the choice each action used last, in `~/.local/state/dms/plugins/shelf_state.json`. Never the content of a row.
 - **Toasts and logs** never hold the content of a row.
