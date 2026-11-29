@@ -1,0 +1,252 @@
+import QtQuick
+import qs.Common
+import qs.DCommon.Widgets
+import "../core/Actions.js" as Actions
+
+// The pane beside the list: the current row's title, its badge and the actions of
+// its kind on top, its preview in the middle, its figures and any running action
+// at the bottom. Drawn over the shared surface the face paints in the row's colour.
+Item {
+    id: pane
+
+    required property var face
+    // The current row's index in the face's list
+    required property int current
+
+    // A new current row: the preview pops in, the figures swell
+    function freshen() {
+        pop.restart();
+        swell.restart();
+    }
+
+    visible: pane.face.it !== null
+    clip: true
+
+    Component {
+        id: spatial
+
+        Motion.Spatial {}
+    }
+
+    // Keeps clicks away from the list while the pane covers it
+    MouseArea {
+        anchors.fill: parent
+    }
+
+    Row {
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.leftMargin: pane.face.previewing ? Theme.spacingS : Theme.spacingM
+        height: pane.face.rowHeight
+        spacing: Theme.spacingS
+
+        DActionButton {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: pane.face.previewing
+            buttonSize: Theme.buttonHeightS
+            iconSize: Theme.iconSize
+            iconName: "arrow_back"
+            iconColor: Theme.surfaceText
+            tooltipText: "Revenir à la liste"
+            onClicked: pane.face.previewing = false
+        }
+
+        StyledText {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: pane.face.previewing
+            width: Math.min(implicitWidth, pane.width - actions.width - mark.width - Theme.buttonHeightS * 2)
+            text: !pane.face.it ? "" : pane.face.it.title || pane.face.it.sub
+            elide: Text.ElideMiddle
+            font.pixelSize: Theme.fontSizeLarge
+            font.weight: Font.Medium
+            color: Theme.surfaceText
+        }
+
+        // The one word about this item: its format, or what to watch out for
+        Rectangle {
+            id: mark
+
+            readonly property var said: Actions.badge[pane.face.kind] ?? ["", ""]
+            readonly property color tone: said[1] === "error" ? Theme.error : said[1] === "warning" ? Theme.warning : said[1] === "success" ? Theme.success : pane.face.accent
+
+            anchors.verticalCenter: parent.verticalCenter
+            visible: said[0] !== ""
+            width: word.implicitWidth + Theme.spacingM * 2
+            height: word.implicitHeight + Theme.spacingXS * 2
+            radius: Math.min(height / 2, Theme.cornerRadiusFull)
+            color: Theme.withAlpha(tone, 0.18)
+
+            StyledText {
+                id: word
+
+                anchors.centerIn: parent
+                text: mark.said[0]
+                font.pixelSize: Theme.fontSizeSmall
+                font.weight: Font.Medium
+                color: mark.tone
+            }
+        }
+    }
+
+    // The actions of this kind of item, always at the same place
+    Row {
+        id: actions
+
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.spacingS
+        height: pane.face.rowHeight
+
+        Repeater {
+            model: Actions.actions(pane.face.kind)
+
+            DActionButton {
+                required property var modelData
+
+                anchors.verticalCenter: parent.verticalCenter
+                buttonSize: Theme.buttonHeightS - Theme.spacingXS
+                iconSize: Theme.iconSize - 4
+                iconName: modelData.icon
+                iconColor: Theme.surfaceText
+                tooltipText: modelData.label
+                enabled: !pane.face.busy
+                onClicked: pane.face.daemon.run(pane.face.items, pane.current, modelData, modelData.choices[0] ?? "")
+                onPressedChanged: {
+                    if (modelData.icon === "visibility")
+                        pane.face.items.setProperty(pane.current, "revealed", pressed);
+                }
+            }
+        }
+
+        DActionButton {
+            anchors.verticalCenter: parent.verticalCenter
+            buttonSize: Theme.buttonHeightS - Theme.spacingXS
+            iconSize: Theme.iconSize - 4
+            iconName: "more_vert"
+            iconColor: Theme.surfaceVariantText
+            tooltipText: "Plus d'actions"
+        }
+    }
+
+    Preview {
+        id: hero
+
+        anchors.top: actions.bottom
+        anchors.bottom: foot.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: Theme.spacingM
+        anchors.topMargin: 0
+        it: pane.face.it
+        accent: pane.face.accent
+        spatial: spatial
+
+        Motion.Spatial {
+            id: pop
+
+            target: hero
+            property: "scale"
+            from: 0.94
+            to: 1
+        }
+        Motion.Spatial {
+            id: swell
+
+            target: pane.face
+            property: "heft"
+            from: 300
+            to: 700
+        }
+    }
+
+    // Figures first, the Depot way: a large value, a small word under it
+    Column {
+        id: foot
+
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: Theme.spacingM
+        spacing: Theme.spacingS
+        // The landing label takes this place while something is dragged
+        opacity: pane.face.dropHot ? 0 : 1
+
+        Row {
+            spacing: Theme.spacingL
+
+            component Figure: Column {
+                property string value
+                property string caption
+                property color ink: Theme.surfaceText
+
+                StyledText {
+                    text: parent.value
+                    font.pixelSize: Theme.fontSizeXLarge
+                    font.variableAxes: ({
+                            "wght": pane.face.heft
+                        })
+                    font.weight: Font.Bold
+                    color: parent.ink
+                }
+
+                StyledText {
+                    text: parent.caption
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                }
+            }
+
+            Figure {
+                visible: (pane.face.it?.ttl ?? 0) > 0
+                value: Actions.countdown(pane.face.it?.left ?? 0)
+                caption: "avant effacement"
+                ink: (pane.face.it?.left ?? 1) / Math.max(1, pane.face.it?.ttl ?? 1) < 0.2 ? Theme.error : pane.face.accent
+            }
+
+            Repeater {
+                model: Actions.stats[pane.face.kind] ?? []
+
+                Figure {
+                    required property var modelData
+                    required property int index
+
+                    value: modelData[0]
+                    caption: modelData[1]
+                    ink: index === 0 ? pane.face.accent : Theme.surfaceText
+                }
+            }
+        }
+
+        // A running action: what it does, how far, and a thin wavy bar
+        Column {
+            width: parent.width
+            visible: pane.face.busy
+            spacing: Theme.spacingXS
+
+            StyledText {
+                text: (pane.face.it?.op ?? "") + "  ·  " + Math.round((pane.face.it?.progress ?? 0) * 100) + " %"
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.surfaceVariantText
+            }
+
+            M3WaveProgress {
+                width: parent.width
+                height: Theme.spacingM
+                value: pane.face.it?.progress ?? 0
+                isPlaying: pane.face.busy
+                fillColor: pane.face.accent
+                playheadColor: pane.face.accent
+            }
+        }
+
+        StyledText {
+            width: parent.width
+            visible: !pane.face.busy && text !== ""
+            elide: Text.ElideRight
+            font.pixelSize: Theme.fontSizeSmall
+            font.weight: Font.Medium
+            text: pane.face.it?.done ?? ""
+            color: pane.face.it?.ok ?? true ? Theme.success : Theme.error
+        }
+    }
+}

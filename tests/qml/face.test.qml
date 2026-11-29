@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Common
+import "ui"
 
 // The face loads with the daemon's made-up rows and no QML warning, takes its
 // place on the daemon, switches tabs, and answers a faked drag: no target at

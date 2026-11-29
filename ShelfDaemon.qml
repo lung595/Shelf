@@ -4,7 +4,8 @@ import Quickshell.Io
 import qs.Common
 import qs.Services
 import qs.Modals.FileBrowser
-import "Actions.js" as Actions
+import "core/Actions.js" as Actions
+import "ui"
 
 // Mockup of the shelf: every item is made up and no action touches a file.
 //

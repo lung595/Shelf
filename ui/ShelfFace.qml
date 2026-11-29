@@ -1,0 +1,472 @@
+import QtQuick
+import QtQuick.Shapes
+import Quickshell.Widgets
+import qs.Common
+import qs.DCommon.Widgets
+import "../core/Actions.js" as Actions
+// ui/Row.qml is shadowed by QtQuick's Row positioner: reach it by this name
+import "." as Ui
+
+// What the Island shows in its clipboard slot: two tabs, a list on the left and
+// the preview of the current row on the right. The current row and the preview
+// are drawn as one surface, in the item's own colour: the row flows into the pane.
+// While something is dragged over the Island, a row of tiles offers that kind's
+// actions; anywhere else is a plain drop on the shelf.
+// It follows the contract of the face it replaces (ClipboardExpanded.qml).
+FocusScope {
+    id: root
+
+    required property var daemon
+    readonly property var controller: {
+        for (let p = parent; p; p = p.parent)
+            if (p.clipboardExpandedComponent !== undefined)
+                return p.controller;
+        return null;
+    }
+    readonly property bool onShelf: daemon.tab === "shelf"
+    readonly property var items: onShelf ? daemon.shelfItems : daemon.clipItems
+    readonly property bool dropHot: daemon.dragging
+    // A shelf row is being dragged, not something from outside
+    readonly property bool leaving: daemon.grabbed !== null
+    readonly property int rowHeight: Theme.listItemHeight
+    // Space widens the pane over the list
+    property bool previewing: false
+    // The search field stays folded into its icon until it is asked for or typed in
+    property bool wantSearch: false
+    readonly property bool searching: wantSearch || search.text !== ""
+    // The search field, kept in the header
+    readonly property alias search: head.search
+    // Where the drag is, in this item's coordinates
+    property point dragPos: Qt.point(-1, -1)
+
+    // The row the pane describes, read through its delegate so every change shows
+    readonly property var it: list.currentItem?.entry ?? null
+    readonly property string kind: it?.kind ?? ""
+    readonly property bool busy: (it?.op ?? "") !== ""
+    readonly property color accent: accentOf(it)
+    readonly property real bend: Math.min(rowHeight / 2, Theme.cornerRadiusL)
+    // Weight of the pane's figures: they swell in when another row is shown
+    property real heft: 700
+
+    clip: true
+
+    function focusFace() {
+        search.forceActiveFocus();
+        return true;
+    }
+
+    // An item's own colour: the copied colour, a dropped picture's dominant colour, or
+    // its kind's hue, brought to one lightness so text and icons read on the surface.
+    // Kinds without a hue take the theme's.
+    function accentOf(entry) {
+        if (!entry)
+            return Theme.primary;
+        if (entry.tint)
+            return entry.tint;
+        const raw = entry.hue || Actions.hue[entry.kind] || "";
+        const own = raw === "" ? null : Qt.tint(raw, "transparent");
+        if (!own || own.hslSaturation < 0.08)
+            return entry.kind === "secret" || entry.kind === "otp" ? Theme.tertiary : onShelf ? Theme.primary : Theme.secondary;
+        return Qt.hsla(own.hslHue, Math.max(0.35, Math.min(0.8, own.hslSaturation)), Theme.isLightMode ? 0.38 : 0.8, 1);
+    }
+
+    // Mockup only: makes that row the current one, as resting the pointer on it does
+    function show(index) {
+        list.currentIndex = index;
+    }
+
+    // A row the pointer rests on becomes the current one, unless it moves on first
+    function rest(at) {
+        dwell.at = at;
+        dwell.restart();
+    }
+
+    // Called by the daemon's DropArea, the only drop target of the Island
+    function dragAt(x, y) {
+        dragPos = Qt.point(x, y);
+    }
+
+    // What a drop would do now: null for a plain drop, else the tile or the choice under the pointer
+    function target() {
+        const open = tiles.base[tiles.spread];
+        if (open && tiles.hotChoice >= 0)
+            return {
+                "action": open,
+                "choice": open.choices[tiles.hotChoice]
+            };
+        const tile = tiles.base[tiles.hot];
+        return tile ? {
+            "action": tile,
+            "choice": tile.choices[0] ?? ""
+        } : null;
+    }
+
+    // A dropped thing flies from the pointer to the top of the list, where its row appears
+    function land() {
+        const to = body.mapToItem(root, Theme.spacingS, (rowHeight - flyer.height) / 2);
+        flyX.from = dragPos.x - flyer.width / 2;
+        flyX.to = to.x;
+        flyY.from = dragPos.y - flyer.height / 2;
+        flyY.to = to.y;
+        fly.restart();
+    }
+
+    // The search field keeps the keyboard; it hands every key here first
+    function key(event) {
+        const k = event.key;
+        event.accepted = true;
+        if (k === Qt.Key_Down)
+            list.incrementCurrentIndex();
+        else if (k === Qt.Key_Up)
+            list.decrementCurrentIndex();
+        else if (k === Qt.Key_Return || k === Qt.Key_Enter)
+            list.count > 0 && root.daemon.paste(root.items, list.currentIndex);
+        else if (k === Qt.Key_Tab || k === Qt.Key_Backtab)
+            root.daemon.tab = root.onShelf ? "clipboard" : "shelf";
+        else if (k === Qt.Key_Escape && root.previewing)
+            root.previewing = false;
+        else if (k === Qt.Key_Escape && root.wantSearch && search.text === "")
+            root.wantSearch = false;
+        else if (k === Qt.Key_Escape)
+            root.controller?.requestCollapse();
+        else if (k === Qt.Key_Space && (root.previewing || search.text === ""))
+            root.previewing = !root.previewing && list.count > 0;
+        else
+            event.accepted = false;
+    }
+
+    onOnShelfChanged: previewing = false
+    onDropHotChanged: {
+        if (dropHot)
+            return;
+        dragPos = Qt.point(-1, -1);
+        tiles.spread = -1;
+    }
+    onControllerChanged: controller?.markVisualsReady("clipboard")
+    Component.onCompleted: daemon.face = root
+    Component.onDestruction: {
+        if (daemon.face === root)
+            daemon.face = null;
+        controller?.setVisualsReady("clipboard", false);
+    }
+
+    Keys.onPressed: event => root.key(event)
+
+    Item {
+        id: keys
+
+        Keys.onPressed: event => root.key(event)
+    }
+
+    Connections {
+        target: root.controller
+
+        function onSessionStarted(activityId) {
+            if (activityId !== "clipboard")
+                return;
+            root.previewing = false;
+            root.wantSearch = false;
+            search.text = "";
+            list.currentIndex = 0;
+            Qt.callLater(root.focusFace);
+        }
+    }
+
+    // A row becomes the current one when the pointer rests on it, not when it passes over
+    Timer {
+        id: dwell
+
+        property int at: -1
+
+        interval: 120
+        onTriggered: list.currentIndex = at
+    }
+
+    Head {
+        id: head
+
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: Theme.spacingM
+        face: root
+        forward: keys
+    }
+
+    Tiles {
+        id: tiles
+
+        anchors.top: head.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: Theme.spacingM
+        anchors.topMargin: height > 0 ? Theme.spacingS : 0
+        face: root
+    }
+
+    Item {
+        id: body
+
+        // Where the list ends and the pane starts; the pane takes it all while previewing
+        readonly property real split: Math.round(width * 0.44)
+        property real edge: root.previewing ? 0 : split
+        // Top of the current row, as far as it shows
+        property real tab: list.currentItem ? Math.max(0, Math.min(height - root.rowHeight, list.currentItem.y - list.contentY)) : 0
+
+        anchors.top: tiles.bottom
+        anchors.bottom: hint.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: Theme.spacingM
+        anchors.topMargin: Theme.spacingS
+        anchors.bottomMargin: Theme.spacingS
+
+        Behavior on edge {
+            Motion.Spatial {}
+        }
+        Behavior on tab {
+            Motion.Spatial {}
+        }
+
+        // The shared surface, in the colour of what it shows
+        Shape {
+            anchors.fill: parent
+            visible: root.it !== null
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                fillColor: Theme.withAlpha(root.accent, 0.1)
+                strokeColor: "transparent"
+
+                Behavior on fillColor {
+                    Motion.Tint {}
+                }
+
+                PathSvg {
+                    path: Actions.outline(body.width, body.height, body.edge, body.tab, body.tab + root.rowHeight, root.bend)
+                }
+            }
+        }
+
+        DListView {
+            id: list
+
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            width: body.split
+            opacity: root.previewing ? 0 : 1
+            enabled: !root.previewing
+            clip: true
+            model: root.items
+            delegate: row
+
+            Behavior on opacity {
+                Motion.Effect {}
+            }
+            add: Transition {
+                Motion.Effect {
+                    property: "opacity"
+                    from: 0
+                    to: 1
+                }
+                Motion.Spatial {
+                    property: "scale"
+                    from: 0.8
+                    to: 1
+                }
+            }
+            remove: Transition {
+                Motion.Effect {
+                    properties: "opacity,scale"
+                    to: 0
+                }
+            }
+            displaced: Transition {
+                Motion.Spatial {
+                    properties: "y"
+                }
+            }
+            onCurrentIndexChanged: {
+                pane.freshen();
+            }
+        }
+
+        Pane {
+            id: pane
+
+            anchors.fill: parent
+            anchors.leftMargin: body.edge
+            face: root
+            current: list.currentIndex
+        }
+
+
+        // Says where a drag lands when it is not on a tile. Light on purpose.
+        Item {
+            id: land
+
+            // Over a tile the drop goes to that tile: the plain landing steps back
+            readonly property bool here: !tiles.aimed
+
+            anchors.fill: parent
+            opacity: root.dropHot ? 1 : 0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                Motion.Effect {}
+            }
+
+            Shape {
+                anchors.fill: parent
+                visible: !root.leaving
+                opacity: land.here ? 1 : 0.3
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    strokeColor: Theme.withAlpha(Theme.primary, 0.7)
+                    strokeWidth: 1.5
+                    strokeStyle: ShapePath.DashLine
+                    dashPattern: [4, 3]
+                    fillColor: Theme.withAlpha(Theme.primary, 0.05)
+
+                    PathRectangle {
+                        x: 1
+                        y: 1
+                        width: body.width - 2
+                        height: body.height - 2
+                        radius: root.bend
+                    }
+                }
+            }
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: Theme.spacingM
+                width: landing.width + Theme.spacingM * 2
+                height: Theme.buttonHeightS - Theme.spacingS
+                radius: Math.min(height / 2, Theme.cornerRadiusFull)
+                color: Theme.primary
+                opacity: land.here ? 1 : 0
+
+                Behavior on opacity {
+                    Motion.Effect {}
+                }
+
+                Row {
+                    id: landing
+
+                    anchors.centerIn: parent
+                    spacing: Theme.spacingXS
+
+                    DIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: root.leaving ? "north_east" : "south"
+                        size: Theme.fontSizeLarge
+                        color: Theme.primaryText
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.leaving ? "Sors de l'Island pour déposer ailleurs" : "Lâche ici pour déposer"
+                        font.pixelSize: Theme.fontSizeSmall
+                        font.weight: Font.Medium
+                        color: Theme.primaryText
+                    }
+                }
+            }
+        }
+    }
+
+    // The keys that matter, shown as keys
+    Row {
+        id: hint
+
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.margins: Theme.spacingM
+        anchors.bottomMargin: Theme.spacingS
+        spacing: Theme.spacingM
+
+        Repeater {
+            model: root.previewing ? [["Espace", "revenir"], ["↑↓", "suivant"], ["↵", "coller"]] : [["Espace", "agrandir"], ["↵", "coller"], ["Tab", "onglet"]]
+
+            Row {
+                required property var modelData
+
+                spacing: Theme.spacingXS
+
+                DKeycap {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: parent.modelData[0]
+                }
+
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: parent.modelData[1]
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                }
+            }
+        }
+    }
+
+    // What flies from the pointer to the list when something is dropped
+    Rectangle {
+        id: flyer
+
+        width: Theme.buttonHeightS
+        height: width
+        radius: Theme.cornerRadiusM
+        color: Theme.primary
+        opacity: 0
+
+        DIcon {
+            anchors.centerIn: parent
+            name: Actions.glyph[root.daemon.dragKind] ?? "draft"
+            size: Theme.iconSize - 4
+            color: Theme.primaryText
+        }
+
+        ParallelAnimation {
+            id: fly
+
+            Motion.Spatial {
+                id: flyX
+
+                target: flyer
+                property: "x"
+            }
+            Motion.Spatial {
+                id: flyY
+
+                target: flyer
+                property: "y"
+            }
+            SequentialAnimation {
+                PropertyAction {
+                    target: flyer
+                    property: "opacity"
+                    value: 1
+                }
+                PauseAnimation {
+                    duration: Theme.expressiveDurations.expressiveDefaultSpatial * 0.6
+                }
+                Motion.Effect {
+                    target: flyer
+                    property: "opacity"
+                    to: 0
+                }
+            }
+        }
+    }
+
+    Component {
+        id: row
+
+        Ui.Row {
+            face: root
+        }
+    }
+}

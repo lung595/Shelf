@@ -1,0 +1,90 @@
+import QtQuick
+import qs.Common
+import qs.DCommon.Widgets
+
+// The face's header, one line: the two tabs as a button group, then search and
+// "add a file". The search field stays folded into its icon until it is asked
+// for or typed in; it keeps the keyboard and hands every key to the face first.
+Item {
+    id: head
+
+    required property var face
+    // Where the search field sends its keys before it reads them
+    required property Item forward
+    readonly property alias search: field
+
+    height: Theme.buttonHeightS
+
+    DButtonGroup {
+        id: pill
+
+        anchors.verticalCenter: parent.verticalCenter
+        checkEnabled: false
+        arrowKeysSelect: false
+        model: [
+            {
+                "text": "Shelf",
+                "icon": "inventory_2"
+            },
+            {
+                "text": "Clipboard",
+                "icon": "content_paste"
+            }
+        ]
+        onSelectionChanged: (index, selected) => {
+            if (selected)
+                head.face.daemon.tab = index === 0 ? "shelf" : "clipboard";
+        }
+
+        Binding on currentIndex {
+            value: head.face.onShelf ? 0 : 1
+        }
+    }
+
+    Row {
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: Theme.spacingXS
+
+        DSearchField {
+            id: field
+
+            anchors.verticalCenter: parent.verticalCenter
+            width: head.face.searching ? head.width - pill.width - Theme.buttonHeightS * 2 - Theme.spacingL : 0
+            fieldHeight: head.height
+            opacity: head.face.searching ? 1 : 0
+            clip: true
+            focus: true
+            keyForwardTargets: [head.forward]
+            placeholderText: head.face.onShelf ? "Chercher sur le shelf" : "Chercher dans le clipboard"
+
+            Behavior on width {
+                Motion.Spatial {}
+            }
+        }
+
+        DActionButton {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: !head.face.searching
+            buttonSize: Theme.buttonHeightS
+            iconSize: Theme.iconSize
+            iconName: "search"
+            iconColor: Theme.surfaceVariantText
+            tooltipText: "Chercher (ou tape directement)"
+            onClicked: {
+                head.face.wantSearch = true;
+                head.face.focusFace();
+            }
+        }
+
+        DActionButton {
+            anchors.verticalCenter: parent.verticalCenter
+            buttonSize: Theme.buttonHeightS
+            iconSize: Theme.iconSize
+            iconName: "add"
+            iconColor: Theme.surfaceVariantText
+            tooltipText: "Ajouter un fichier au shelf"
+            onClicked: head.face.daemon.browse()
+        }
+    }
+}

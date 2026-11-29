@@ -1,0 +1,386 @@
+import QtQuick
+import QtQuick.Shapes
+import Quickshell.Widgets
+import qs.Common
+import qs.DCommon.Widgets
+import "../core/Actions.js" as Actions
+
+// Only while something is dragged: the three handiest actions of its kind, then the
+// cloud. Resting on a tile that has choices opens them as a second row under it.
+// After a drop on a tile, that action runs here, in one wide tile.
+Item {
+    id: tiles
+
+    required property var face
+
+    readonly property var base: Actions.tiles(tiles.face.daemon.dragKind)
+    // The tile whose choices are open, or -1
+    property int spread: -1
+    readonly property var choices: base[spread]?.choices ?? []
+    readonly property point at: mapFromItem(tiles.face, tiles.face.dragPos.x, tiles.face.dragPos.y)
+    // The tile, then the choice, under the dragged pointer; -1 for none
+    property int hot: -1
+    property int hotChoice: -1
+    readonly property bool aimed: hot >= 0 || hotChoice >= 0
+    readonly property bool offering: tiles.face.dropHot && base.length > 0
+    readonly property bool running: tiles.face.daemon.acted !== null && !offering
+
+    // Judged together on each move: going down from a tile into its choices
+    // leaves the tile and enters a choice in the same step.
+    function aim() {
+        const tile = cell(strip, base.length);
+        const choice = cell(more, choices.length);
+        if (tile !== hot) {
+            hold.stop();
+            if (tile >= 0)
+                hold.start();
+        }
+        // Another tile, or neither row: the open choices close
+        if (tile >= 0 ? tile !== spread : choice < 0)
+            spread = -1;
+        hot = tile;
+        hotChoice = spread >= 0 ? choice : -1;
+    }
+
+    function cell(band, count) {
+        return offering ? Actions.cell(at.x, at.y, width, band.y, band.height, count) : -1;
+    }
+
+    height: running ? live.height : offering ? strip.height + more.height : 0
+    visible: height > 0
+    clip: true
+
+    onBaseChanged: spread = -1
+    onAtChanged: aim()
+
+    Behavior on height {
+        Motion.Spatial {}
+    }
+
+    Timer {
+        id: hold
+
+        interval: 550
+        onTriggered: {
+            if (tiles.hot >= 0 && tiles.base[tiles.hot].choices.length > 1)
+                tiles.spread = tiles.hot;
+        }
+    }
+
+    Row {
+        id: strip
+
+        width: parent.width
+        height: Theme.buttonHeightM
+        spacing: Theme.spacingXS
+        visible: tiles.offering
+
+        Repeater {
+            model: tiles.base
+
+            Rectangle {
+                id: tile
+
+                required property var modelData
+                required property int index
+                readonly property bool lit: index === tiles.hot || index === tiles.spread
+                readonly property color ink: lit ? Theme.primaryText : Theme.surfaceText
+                // The lit tile takes a little room from the others, as M3 button groups do
+                readonly property real share: (tiles.width - strip.spacing * (tiles.base.length - 1)) / tiles.base.length
+                readonly property bool anyLit: tiles.hot >= 0 || tiles.spread >= 0
+
+                width: !anyLit ? share : lit ? share + Theme.spacingL : share - Theme.spacingL / Math.max(1, tiles.base.length - 1)
+                height: strip.height
+                radius: lit ? Math.min(height / 2, Theme.cornerRadiusFull) : Theme.cornerRadiusM
+                color: lit ? Theme.primary : Theme.surfaceContainerHighest
+
+                Behavior on width {
+                    Motion.Spatial {}
+                }
+                Behavior on radius {
+                    Motion.Spatial {}
+                }
+                Behavior on color {
+                    Motion.Tint {}
+                }
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: Theme.spacingS
+
+                    // The aimed tile's icon comes alive: it grows and sways
+                    DIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: tile.modelData.icon
+                        size: Theme.iconSize
+                        filled: tile.lit
+                        color: tile.lit ? Theme.primaryText : Theme.primary
+                        scale: tile.lit ? 1.2 : 1
+
+                        Behavior on scale {
+                            Motion.Spatial {}
+                        }
+                        SequentialAnimation on rotation {
+                            running: tile.lit && Theme.currentAnimationBaseDuration > 0
+                            alwaysRunToEnd: true
+                            loops: Animation.Infinite
+
+                            NumberAnimation {
+                                to: -10
+                                duration: 220
+                                easing.type: Easing.InOutSine
+                            }
+                            NumberAnimation {
+                                to: 10
+                                duration: 440
+                                easing.type: Easing.InOutSine
+                            }
+                            NumberAnimation {
+                                to: 0
+                                duration: 220
+                                easing.type: Easing.InOutSine
+                            }
+                        }
+                    }
+
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        StyledText {
+                            text: tile.modelData.label
+                            font.pixelSize: Theme.fontSizeMedium
+                            font.weight: Font.Medium
+                            color: tile.ink
+                        }
+
+                        // What a drop here does right away; a chevron says there are other choices
+                        Row {
+                            visible: tile.modelData.choices.length > 0
+                            spacing: 2
+
+                            StyledText {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: tile.modelData.choices[0] ?? ""
+                                font.pixelSize: Theme.fontSizeSmall
+                                color: tile.ink
+                                opacity: 0.8
+                            }
+
+                            DIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: "keyboard_arrow_down"
+                                size: Theme.fontSizeMedium
+                                color: tile.ink
+                                opacity: 0.8
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // The open tile's choices, added under the tiles: one more row to aim at
+    Row {
+        id: more
+
+        anchors.top: strip.bottom
+        width: parent.width
+        height: tiles.choices.length > 0 ? Theme.buttonHeightS + Theme.spacingXS : 0
+        topPadding: Theme.spacingXS
+        spacing: Theme.spacingXS
+        visible: tiles.offering
+
+        Repeater {
+            model: tiles.choices
+
+            Rectangle {
+                id: choice
+
+                required property string modelData
+                required property int index
+                readonly property bool lit: index === tiles.hotChoice
+                readonly property color ink: lit ? Theme.primaryText : Theme.surfaceText
+
+                width: (tiles.width - more.spacing * (tiles.choices.length - 1)) / tiles.choices.length
+                height: Theme.buttonHeightS
+                radius: lit ? Math.min(height / 2, Theme.cornerRadiusFull) : Theme.cornerRadiusS
+                color: lit ? Theme.primary : Theme.withAlpha(Theme.primary, 0.14)
+
+                Behavior on radius {
+                    Motion.Spatial {}
+                }
+                Behavior on color {
+                    Motion.Tint {}
+                }
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: Theme.spacingXS
+
+                    // The choice a quick drop on the tile applies
+                    DIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: choice.index === 0
+                        name: "check"
+                        size: Theme.fontSizeLarge
+                        color: choice.ink
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: choice.modelData
+                        font.pixelSize: Theme.fontSizeMedium
+                        font.weight: choice.lit ? Font.Medium : Font.Normal
+                        color: choice.ink
+                    }
+                }
+            }
+        }
+    }
+
+    // The action a tile started: it fills up, then turns into its result
+    ClippingRectangle {
+        id: live
+
+        readonly property bool over: tiles.face.daemon.actedDone !== ""
+        readonly property color tone: !over ? Theme.primary : tiles.face.daemon.actedOk ? Theme.success : Theme.error
+        // Progress arrives in steps; this glides between them
+        property real shown: over ? 1 : tiles.face.daemon.actedProgress
+        // The front of the fill is liquid while the work runs, and settles flat when it ends
+        property real slosh: over ? 0 : 1
+        property real phase: 0
+
+        // The filled part, its right edge a wave that travels down
+        function liquid(w, h, to, amp, turn) {
+            const x = w * to;
+            let path = "M 0 0 ";
+            for (let i = 0; i <= 12; i++)
+                path += `L ${Math.max(0, x + Math.min(amp, x) * Math.sin(turn + i / 12 * 7))} ${h * i / 12} `;
+            return path + `L 0 ${h} Z`;
+        }
+
+        onOverChanged: {
+            if (over)
+                settled.restart();
+        }
+
+        Behavior on shown {
+            NumberAnimation {
+                duration: 160
+            }
+        }
+        Behavior on slosh {
+            Motion.Effect {}
+        }
+
+        FrameAnimation {
+            running: live.visible && live.slosh > 0 && Theme.currentAnimationBaseDuration > 0
+            onTriggered: live.phase = (live.phase + frameTime * 6) % (Math.PI * 2)
+        }
+
+        // A small breath when the result lands
+        Motion.Spatial {
+            id: settled
+
+            target: live
+            property: "scale"
+            from: 0.96
+            to: 1
+        }
+
+        width: parent.width
+        // Half a tile: a bar to read at a glance, not a button
+        height: strip.height / 2
+        visible: tiles.running
+        radius: Math.min(height / 2, Theme.cornerRadiusFull)
+        color: Theme.surfaceContainerHighest
+
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                fillColor: Theme.withAlpha(live.tone, 0.3)
+                strokeColor: "transparent"
+
+                Behavior on fillColor {
+                    Motion.Tint {}
+                }
+
+                PathSvg {
+                    path: live.liquid(live.width, live.height, live.shown, 5 * live.slosh, live.phase)
+                }
+            }
+        }
+
+        // A light that keeps crossing the filled part while the work runs
+        Item {
+            width: live.width * live.shown
+            height: live.height
+            clip: true
+            opacity: live.slosh
+
+            Rectangle {
+                id: sheen
+
+                property real sweep: 0
+
+                x: sweep * (parent.width + width) - width
+                width: live.height * 4
+                height: parent.height
+
+                NumberAnimation on sweep {
+                    from: 0
+                    to: 1
+                    duration: 1800
+                    loops: Animation.Infinite
+                    running: live.visible && live.slosh > 0 && Theme.currentAnimationBaseDuration > 0
+                }
+
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+
+                    GradientStop {
+                        position: 0
+                        color: Theme.withAlpha(live.tone, 0)
+                    }
+                    GradientStop {
+                        position: 0.5
+                        color: Theme.withAlpha(live.tone, 0.3)
+                    }
+                    GradientStop {
+                        position: 1
+                        color: Theme.withAlpha(live.tone, 0)
+                    }
+                }
+            }
+        }
+
+        Row {
+            anchors.centerIn: parent
+            spacing: Theme.spacingS
+
+            DIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                name: !live.over ? tiles.face.daemon.acted?.icon ?? "" : tiles.face.daemon.actedOk ? "check_circle" : "error"
+                filled: live.over
+                size: Theme.fontSizeLarge
+                color: live.tone
+                scale: live.over ? 1.25 : 1
+
+                Behavior on scale {
+                    Motion.Spatial {}
+                }
+            }
+
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: live.over ? tiles.face.daemon.actedDone : (tiles.face.daemon.acted?.label ?? "") + "  " + Math.round(live.shown * 100) + " %"
+                font.pixelSize: Theme.fontSizeSmall
+                font.weight: Font.Medium
+                color: Theme.surfaceText
+            }
+        }
+    }
+}

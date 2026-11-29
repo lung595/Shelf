@@ -4,7 +4,7 @@ import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
 import qs.Widgets as Shell
-import "Actions.js" as Actions
+import "../core/Actions.js" as Actions
 
 // The item itself, not its symbol: a picture, a page, a terminal line, a link
 // card, a swatch. A file with nothing to show keeps a Material shape that

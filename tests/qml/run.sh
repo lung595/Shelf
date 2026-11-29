@@ -11,7 +11,7 @@ root=$(dirname "$(dirname "$here")")
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 # The work folder mirrors the plugin root, the tests beside its files
-cp "$root"/*.qml "$root"/*.js "$work"/
+cp -r "$root"/*.qml "$root"/core "$root"/ui "$work"/
 cp "$here"/*.qml "$work"/
 export QT_QPA_PLATFORM=offscreen
 # Print to the terminal, not to journald, including print() lines

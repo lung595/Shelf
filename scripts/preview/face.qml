@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Window
 import qs.Common
 import "../.."
-import "../../Actions.js" as Actions
+import "../../ui"
+import "../../core/Actions.js" as Actions
 
 // Offscreen picture of the face with the daemon's made-up rows, no shell involved.
 // The real ShelfDaemon runs on the stand-ins of imports/ (no Island, no IPC) and
