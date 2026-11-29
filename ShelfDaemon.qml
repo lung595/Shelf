@@ -5,9 +5,12 @@ import qs.Common
 import qs.Services
 import qs.Modals.FileBrowser
 import "core/Actions.js" as Actions
+import "core/Drag.js" as Outgoing
 import "ui"
 
-// Mockup of the shelf: every item is made up and no action touches a file.
+// The shelf: what the user dropped in this session, kept in memory only, and the
+// clipboard tab (empty until the real feed lands). `dms ipc call shelf mock on`
+// adds made-up rows for previews and checks; no action touches a file yet.
 //
 // The Island has no plugin entry, so the daemon swaps the Island's clipboard
 // face for its own (clipboardExpandedComponent, an undocumented internal of
@@ -34,8 +37,22 @@ Item {
     property real actedProgress: 0
     property string actedDone: ""
     property bool actedOk: true
-    // One entry per Island: { content, original, drop, controller }
+    // One entry per Island: { host, content, original, drop, controller }
     property var taken: []
+    // Islands left alone because an internal the shelf needs is missing (a DMS update)
+    property int incompatible: 0
+    // The face failed to open once: the Islands keep DMS's own until the plugin reloads
+    property bool gaveUp: false
+    // Made-up rows; on only in the offscreen preview and tests, whose stand-ins have no Island.
+    // shortcut: the harness is told apart by its platform; upgrade when its files set mock themselves.
+    property bool mock: Qt.platform.pluginName === "offscreen"
+    // The document portal's key for the row that was last pressed (portalFor), "" until it answers
+    property string portalKey: ""
+    property string portalFor: ""
+    property var portal: null
+    // Prints the transfer key, then stays alive: the portal drops the key when its sender
+    // leaves. Silent on failure, so no path reaches the journal.
+    readonly property string portalScript: ["try:", "    import os, sys, gi", "    gi.require_version('Gio', '2.0')", "    from gi.repository import Gio, GLib", "    N, P, I = 'org.freedesktop.portal.Documents', '/org/freedesktop/portal/documents', 'org.freedesktop.portal.FileTransfer'", "    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)", "    opts = {'writable': GLib.Variant('b', False), 'autostop': GLib.Variant('b', False)}", "    key = bus.call_sync(N, P, I, 'StartTransfer', GLib.Variant('(a{sv})', (opts,)), GLib.VariantType('(s)'), 0, 2000, None).unpack()[0]", "    fds = Gio.UnixFDList()", "    for path in sys.argv[1:]:", "        fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC)", "        fds.append(fd)", "        os.close(fd)", "    bus.call_with_unix_fd_list_sync(N, P, I, 'AddFiles', GLib.Variant('(saha{sv})', (key, list(range(len(sys.argv) - 1)), {})), None, 0, 2000, fds, None)", "    print(key, flush=True)", "    loop = GLib.MainLoop()", "    GLib.timeout_add_seconds(60, loop.quit)", "    loop.run()", "except Exception:", "    pass"].join("\n")
     readonly property alias shelfItems: shelfItems
     readonly property alias clipItems: clipItems
 
@@ -64,64 +81,73 @@ Item {
             "nextOk": true,
             "done": "",
             "ok": true,
-            "revealed": false
+            "revealed": false,
+            "mock": false
         }, fields);
     }
 
+    // Made-up rows go on top of both tabs, tagged, so turning mock off removes only them
     function seed() {
-        shelfItems.clear();
-        clipItems.clear();
-        [["image", "capture-island.png", "PNG · 2,1 Mo"], ["pdf", "devis-2026.pdf", "PDF · 340 Ko"], ["iso", "Fedora-Workstation-45.iso", "ISO · 2,4 Go"], ["doc", "rapport.docx", "DOCX · 88 Ko"], ["archive", "sources.zip", "ZIP · 12 Mo"], ["video", "demo.mp4", "MP4 · 48 Mo"]].forEach(f => shelfItems.append(item({
+        unseed();
+        const shelf = [["image", "capture-island.png", "PNG · 2,1 Mo"], ["pdf", "devis-2026.pdf", "PDF · 340 Ko"], ["iso", "Fedora-Workstation-45.iso", "ISO · 2,4 Go"], ["doc", "rapport.docx", "DOCX · 88 Ko"], ["archive", "sources.zip", "ZIP · 12 Mo"], ["video", "demo.mp4", "MP4 · 48 Mo"]].map(f => ({
                     "kind": f[0],
                     "title": f[1],
                     "sub": f[2]
-                })));
+                }));
         // The one real file of the mockup: the wallpaper, to show a true picture and drag a true file out
         if (Theme.wallpaperPath)
-            shelfItems.set(0, {
-                "src": "file://" + Theme.wallpaperPath,
-                "url": "file://" + Theme.wallpaperPath
+            Object.assign(shelf[0], {
+                "src": Outgoing.uri(Theme.wallpaperPath),
+                "url": Outgoing.uri(Theme.wallpaperPath)
             });
-        clipItems.append(item({
+        const clip = [{
             "kind": "otp",
             "plain": "482916",
             "sub": "Code à usage unique",
             "ttl": 60,
             "left": 60
-        }));
-        clipItems.append(item({
+        }, {
             "kind": "secret",
             "plain": "ghp_a1b2c3d4e5f6g7h83f",
             "sub": "Jeton GitHub",
             "ttl": 300,
             "left": 252
-        }));
-        clipItems.append(item({
+        }, {
             "kind": "command",
             "title": "git push --force-with-lease origin main",
             "sub": "Commande · il y a 2 min"
-        }));
-        clipItems.append(item({
+        }, {
             "kind": "link",
             "title": "github.com/AvengeMedia/DankMaterialShell",
             "sub": "Lien · 2 traqueurs"
-        }));
-        clipItems.append(item({
+        }, {
             "kind": "color",
             "title": "#FDB975",
             "sub": "Couleur",
             "tint": "#FDB975"
-        }));
-        clipItems.append(item({
+        }, {
             "kind": "json",
             "title": "{\"id\": 42, \"name\": \"shelf\", \"tags\": [\"dms\"]}",
             "sub": "JSON · 3 clés"
-        }));
-        clipItems.append(item({
+        }, {
             "kind": "text",
             "title": "Rendez-vous jeudi 14 h devant la gare",
             "sub": "Texte · il y a 1 h"
-        }));
+        }];
+        shelf.forEach((f, i) => shelfItems.insert(i, item(Object.assign(f, {
+                "mock": true
+            }))));
+        clip.forEach((f, i) => clipItems.insert(i, item(Object.assign(f, {
+                "mock": true
+            }))));
+    }
+
+    function unseed() {
+        acted = null; // its index may point past the rows that leave
+        for (const model of [shelfItems, clipItems])
+            for (let i = model.count - 1; i >= 0; i--)
+                if (model.get(i).mock)
+                    model.remove(i);
     }
 
     function run(model, index, action, choice, fromTile) {
@@ -184,7 +210,8 @@ Item {
             "model": model,
             "index": index
         };
-        carrier.Drag.mimeData = mime;
+        const url = mime["text/uri-list"] ?? "";
+        carrier.Drag.mimeData = url === "" ? mime : Outgoing.mime([Outgoing.uri(url)], url === portalFor ? portalKey : "");
         carrier.Drag.imageSource = picture;
         carrier.Drag.active = true;
     }
@@ -194,6 +221,7 @@ Item {
         const from = grabbed;
         grabbed = null;
         dragging = false;
+        portalStop.restart();
         if (!from || action === Qt.IgnoreAction || from.index >= from.model.count || from.model.get(from.index).op !== "")
             return;
         from.model.set(from.index, {
@@ -201,6 +229,29 @@ Item {
             "ok": true
         });
         flash.restart();
+    }
+
+    // A row was pressed and may be dragged next: its file goes to the document portal
+    // now, since the drag's data is fixed when it starts and the portal takes a moment.
+    // Copied in short from quickCapture's portal_transfer.py (same author).
+    function prepare(model, index) {
+        const url = model.get(index)?.url ?? "";
+        const path = Outgoing.pathOf(url);
+        portal?.destroy();
+        portal = null;
+        portalKey = "";
+        portalFor = url;
+        if (path === "")
+            return;
+        // Built here, not declared: the offscreen harness has no Process stand-in
+        const job = Qt.createQmlObject("import Quickshell.Io\nProcess { stdout: SplitParser {} }", root, "portal");
+        job.stdout.read.connect(line => {
+            if (portal === job)
+                portalKey = line.trim();
+        });
+        job.command = ["python3", "-I", "-c", portalScript, path];
+        job.running = true;
+        portal = job;
     }
 
     function kindOfDrag(drag) {
@@ -221,7 +272,8 @@ Item {
     function accept(drop) {
         const urls = (drop.urls ?? []).map(url => url.toString());
         for (const url of urls) {
-            if (!url.startsWith("file://") && !url.startsWith("/")) {
+            const path = Outgoing.pathOf(url);
+            if (path === "") {
                 shelfItems.insert(0, item({
                     "kind": "link",
                     "title": url,
@@ -229,17 +281,18 @@ Item {
                 }));
                 continue;
             }
-            const name = decodeURIComponent(url.slice(url.lastIndexOf("/") + 1));
+            const name = path.slice(path.lastIndexOf("/") + 1);
             const kind = Actions.kindOf(name);
+            const file = Outgoing.uri(path);
             shelfItems.insert(0, item({
                 "kind": kind,
                 "title": name,
                 "sub": I18n.trFor("shelf", "Dropped just now"),
-                "url": url.startsWith("/") ? "file://" + url : url,
-                "src": kind !== "image" ? "" : url.startsWith("/") ? "file://" + url : url
+                "url": file,
+                "src": kind === "image" ? file : ""
             }));
             if (kind === "image")
-                tintFrom(url.startsWith("/") ? "file://" + url : url);
+                tintFrom(file);
         }
         const text = urls.length === 0 && drop.hasText ? drop.text.trim() : "";
         if (text !== "")
@@ -277,30 +330,65 @@ Item {
         return null;
     }
 
+    // Every internal the shelf leans on, checked on each Island before it touches one:
+    // after a DMS update that renames one, that Island keeps its own clipboard
+    function fits(host, content) {
+        const c = host?.islandController;
+        return !!host?.surface?.inputMaskItem && ["requestActivity", "requestCollapse", "markVisualsReady", "setVisualsReady"].every(f => typeof c?.[f] === "function") && typeof c.sessionStarted?.connect === "function" && typeof c.expanded === "boolean" && typeof c.activeActivity === "string" && !!c.destinationState?.clipboard && !!content?.controller && typeof PopoutService.routeToIsland === "function" && typeof PopoutService.closeClipboardHistory === "function";
+    }
+
+    // A shelf face, ours or the one of the shelf this one replaces (plugin reload)
+    function ours(component) {
+        return String(component?.url ?? "").endsWith("/ShelfDaemon.qml");
+    }
+
     function take() {
-        for (const key in IslandHostRegistry.hosts) {
-            const host = IslandHostRegistry.hosts[key];
-            const content = contentOf(host?.surface);
-            if (!content || taken.some(t => t.content === content))
+        const hosts = Object.values(IslandHostRegistry.hosts ?? {});
+        // An Island that left (screen unplugged) takes its entry along
+        taken = taken.filter(t => {
+            if (hosts.includes(t.host))
+                return true;
+            try {
+                t.drop.destroy();
+            } catch (e) {}
+            return false;
+        });
+        let misses = 0;
+        for (const host of hosts) {
+            if (gaveUp || taken.some(t => t.host === host))
                 continue;
+            const content = contentOf(host?.surface);
+            if (!fits(host, content)) {
+                misses++;
+                continue;
+            }
+            // On a plugin reload the old shelf may still own the face: its drop zone holds DMS's own
+            const handed = Array.from(host.surface.inputMaskItem.children).find(c => c.shelfOriginal !== undefined)?.shelfOriginal;
+            const current = content.clipboardExpandedComponent;
+            const original = handed ?? (ours(current) ? null : current);
             taken.push({
+                "host": host,
                 "content": content,
-                "original": content.clipboardExpandedComponent,
+                "original": original,
                 "controller": host.islandController,
                 "drop": dropZone.createObject(host.surface.inputMaskItem, {
-                    "controller": host.islandController
+                    "controller": host.islandController,
+                    "shelfOriginal": original
                 })
             });
             content.clipboardExpandedComponent = faceComponent;
             host.islandController.sessionStarted.connect(root.arrive);
         }
+        incompatible = misses;
     }
 
     function giveBack() {
         for (const t of taken) {
             try {
                 t.controller.sessionStarted.disconnect(root.arrive);
-                t.content.clipboardExpandedComponent = t.original;
+                // A newer shelf that took the face already keeps it
+                if (t.original && t.content.clipboardExpandedComponent === faceComponent)
+                    t.content.clipboardExpandedComponent = t.original;
                 t.drop.destroy();
             } catch (e) {} // the Island left first (screen unplugged)
         }
@@ -309,24 +397,30 @@ Item {
 
     // Asks an Island for its clipboard sheet and keeps the tab the shelf chose.
     // The Island answers at once, or later when the sheet still has to load
-    // (pending), or never when that sheet is already open.
+    // (pending), or never when that sheet is already open. Gives the request's answer.
     function ask(request) {
         asked = true;
-        request();
-        asked = asked && taken.some(t => t.controller.destinationState.clipboard.pending);
+        const ok = request();
+        const pending = taken.some(t => t.controller.destinationState.clipboard.pending);
+        asked = asked && pending;
+        if (pending)
+            watchdog.restart();
+        return ok;
     }
 
     // DMS picks the Island of the focused screen, as it does for Mod+V
     function open(wanted, toggle) {
-        if (taken.length === 0)
-            return "SHELF_NO_ISLAND";
         const shown = taken.some(t => t.controller.expanded && t.controller.activeActivity === "clipboard");
         const same = shown && tab === wanted;
         tab = wanted === "clipboard" ? "clipboard" : "shelf";
-        if (same && toggle)
+        if (same && toggle) {
             PopoutService.closeClipboardHistory();
-        else
-            ask(() => PopoutService.openClipboardHistory());
+            return "SHELF_OK";
+        }
+        // Never a toggle: on the other tab it would close the sheet instead of switching
+        if (!ask(() => PopoutService.routeToIsland("clipboard", null, false)))
+            // shortcut: no Island to route to gives DMS's stock modal; lot 8 brings the shelf's own window
+            toggle ? PopoutService.toggleClipboardHistory() : PopoutService.openClipboardHistory();
         return "SHELF_OK";
     }
 
@@ -367,6 +461,8 @@ Item {
 
         DropArea {
             required property var controller
+            // DMS's own clipboard face, for the shelf that replaces this one on a plugin reload
+            property var shelfOriginal: null
 
             function track(drag) {
                 if (!root.face)
@@ -417,6 +513,34 @@ Item {
         ColorQuantizer {
             depth: 2
             rescaleSize: 64
+        }
+    }
+
+    // A face that failed to build leaves the request pending and the clipboard dead:
+    // DMS gets its own face back and the sheet is asked for once more
+    Timer {
+        id: watchdog
+
+        interval: 1500
+        onTriggered: {
+            if (root.face || !root.taken.some(t => t.controller.destinationState.clipboard.pending))
+                return;
+            root.gaveUp = true;
+            root.giveBack();
+            ToastService.showError(I18n.trFor("shelf", "The shelf could not open: the clipboard is back to normal"));
+            PopoutService.openClipboardHistory();
+        }
+    }
+
+    // The other app has read the drag by then; the portal job can go
+    Timer {
+        id: portalStop
+
+        interval: 5000
+        onTriggered: {
+            root.portal?.destroy();
+            root.portal = null;
+            root.portalKey = "";
         }
     }
 
@@ -501,13 +625,25 @@ Item {
             return root.open(tab, true);
         }
 
+        // Made-up rows on both tabs for previews and checks; off leaves only real rows
+        function mock(state: string): string {
+            if (state !== "on" && state !== "off")
+                return "SHELF_USAGE: mock on|off";
+            root.mock = state === "on";
+            return "SHELF_OK";
+        }
+
         function reset(): string {
+            if (!root.mock)
+                return "SHELF_MOCK_ONLY";
             root.seed();
             return "SHELF_OK";
         }
 
         // Starts one made-up action on three shelf rows, to watch progress and both results
         function demo(): string {
+            if (!root.mock)
+                return "SHELF_MOCK_ONLY";
             root.seed();
             root.open("shelf", false);
             [1, 2, 4].forEach(i => root.run(shelfItems, i, Actions.quick[shelfItems.get(i).kind][i === 4 ? 2 : 0], ""));
@@ -530,6 +666,8 @@ Item {
 
         // Mockup only: pretends the first shelf row was dropped on its first tile
         function act(): string {
+            if (!root.mock)
+                return "SHELF_MOCK_ONLY";
             root.open("shelf", false);
             const action = Actions.tiles(shelfItems.get(0).kind)[0];
             root.run(shelfItems, 0, action, action.choices[0] ?? "", true);
@@ -554,6 +692,9 @@ Item {
             const drop = root.taken[0]?.drop;
             return JSON.stringify({
                 "islands": root.taken.length,
+                "incompatible": root.incompatible,
+                "gaveUp": root.gaveUp,
+                "mock": root.mock,
                 "open": root.taken.some(t => t.controller.expanded && t.controller.activeActivity === "clipboard"),
                 "tab": root.tab,
                 "faceLive": root.face !== null,
@@ -562,8 +703,10 @@ Item {
             });
         }
 
-        // Saves a picture of the shelf's own face, never of the screen
+        // Saves a picture of the shelf's own face, never of the screen, and only of made-up rows
         function grab(path: string): string {
+            if (!root.mock)
+                return "SHELF_MOCK_ONLY";
             if (!root.face)
                 return "SHELF_CLOSED";
             root.face.grabToImage(result => result.saveToFile(path));
@@ -571,8 +714,10 @@ Item {
         }
     }
 
+    onMockChanged: mock ? seed() : unseed()
     Component.onCompleted: {
-        seed();
+        if (mock)
+            seed();
         take();
     }
     Component.onDestruction: giveBack()
