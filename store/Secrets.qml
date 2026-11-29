@@ -14,6 +14,8 @@ Item {
     property real otpSeconds: 60
     property real otherSeconds: 300
     property bool neverOnDisk: true
+    // Whether a Detect.secret() type is still caught (the Secrets settings); all of them by default
+    property var detects: type => true
     property var loadRevision: null     // clipboard revision when the daemon loaded; null deletes nothing
     // Rows: id, type, label, masked, deadline (ms since the epoch), revealed, source
     readonly property ListModel items: ListModel {}
@@ -76,6 +78,12 @@ Item {
         return add(text, hit ? hit.type : "password");
     }
 
+    // Detect.secret()'s hit on text, or null when its detector is switched off
+    function detected(text) {
+        const hit = Detect.secret(text);
+        return hit && detects(hit.type) ? hit : null;
+    }
+
     function plainOf(id) {
         return vault.plain[id] ?? "";
     }
@@ -89,7 +97,7 @@ Item {
     // A new clipboard entry: entry is a clipboard.search row, text its full text, revision the
     // clipboardStateUpdate revision it arrived with. Moves a detected secret out of DMS's history.
     function catchEntry(entry, text, revision) {
-        const hit = vault.trusted[text] ? null : Detect.secret(text) ?? heldAs(text);
+        const hit = vault.trusted[text] ? null : detected(text) ?? heldAs(text);
         if (!service || !hit || !Vault.shouldDelete(entry, loadRevision, revision, neverOnDisk))
             return false;
         // Kept only once DMS dropped it, so a failed delete leaves no second copy here

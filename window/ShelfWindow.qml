@@ -54,20 +54,13 @@ DModal {
             id: face
 
             daemon: root.daemon
+            host: root
             focus: true
-            // shortcut: set by hand while ui/ShelfFace.qml has no `host` property (other branch);
-            // becomes `host: root` once it does
-            Component.onCompleted: {
-                if ("host" in face)
-                    face.host = root;
-                // As the Island's sessionStarted does: the search field takes the keyboard
-                Qt.callLater(face.focusFace);
-            }
+            // As the Island's sessionStarted does: the search field takes the keyboard
+            Component.onCompleted: Qt.callLater(face.focusFace)
 
-            // The window's drop target, as the daemon's DropArea is the Island's: the same
-            // handling without asking an Island to open, and a row dragged out closes the window.
-            // shortcut: copied from ShelfDaemon.qml's dropZone; fold the two into one when the
-            // daemon can be edited (dropZone would then skip requestActivity without a controller)
+            // The window's drop target, as the daemon's DropArea is the Island's: the daemon's
+            // handlers, without asking an Island to open; a row dragged out closes the window
             DropArea {
                 function track(drag) {
                     const at = mapToItem(face, drag.x, drag.y);
@@ -76,40 +69,12 @@ DModal {
 
                 anchors.fill: parent
                 onEntered: drag => {
-                    const d = root.daemon;
-                    const at = d.grabbed ? d.indexOf(d.grabbed.model, d.grabbed.id) : -1;
-                    d.dragKind = at >= 0 ? d.grabbed.model.get(at).kind : d.grabbed ? "" : d.kindOfDrag(drag);
-                    if (!d.grabbed)
-                        d.tab = "shelf";
-                    d.dragging = true;
+                    root.daemon.dragEnter(drag);
                     track(drag);
                 }
                 onPositionChanged: drag => track(drag)
-                onExited: {
-                    root.daemon.dragging = false;
-                    // A row on its way to another app: the window gets out of the way
-                    if (root.daemon.grabbed)
-                        root.close();
-                }
-                onDropped: drop => {
-                    const d = root.daemon;
-                    const target = face.target();
-                    if (d.grabbed) {
-                        d.dragging = false;
-                        const at = d.indexOf(d.grabbed.model, d.grabbed.id);
-                        // Back on the shelf: only a tile does something, on a row still there
-                        if (!target || at < 0)
-                            return;
-                        drop.accept(Qt.CopyAction);
-                        d.run(d.grabbed.model, at, target.action, target.choice, true);
-                        return;
-                    }
-                    drop.accept(Qt.CopyAction);
-                    face.land();
-                    d.dragging = false;
-                    if (d.accept(drop) && target)
-                        d.run(d.dropped, 0, target.action, target.choice, true);
-                }
+                onExited: root.daemon.dragLeave(() => root.close())
+                onDropped: drop => root.daemon.dragDrop(drop)
             }
         }
     }

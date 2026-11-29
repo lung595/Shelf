@@ -9,9 +9,12 @@ import "core/Catalogue.js" as Catalogue
 import "core/Detect.js" as Detect
 import "core/Drag.js" as Outgoing
 import "core/Feed.js" as Feed
+import "core/Host.js" as Host
+import "settings/Keys.js" as Keys
 import "run"
 import "store"
 import "ui"
+import "window"
 
 // The shelf: what the user dropped, kept by store/ShelfStore.qml, whose file actions run
 // through run/Jobs.qml; and the clipboard tab: DMS's clipboard history through
@@ -55,6 +58,14 @@ Item {
     property int incompatible: 0
     // The face failed to open once: the Islands keep DMS's own until the plugin reloads
     property bool gaveUp: false
+    // Every setting, typed (settings/Keys.js), read again whenever the settings page saves one
+    property var settings: Keys.read(null)
+    // The Advanced setting: the shelf's own window even where an Island could host the face
+    readonly property bool windowForced: settings.host === "window"
+    // Islands hosting the face now; with none, every open goes to the shelf's window
+    property int hosted: 0
+    // The General setting: a click or Enter on a clipboard row copies, Shift pastes
+    readonly property bool copyFirst: settings.clipboardClick === "copy"
     // Made-up rows; on only in the offscreen preview and tests, whose stand-ins have no Island.
     // shortcut: the harness is told apart by its platform; upgrade when its files set mock themselves.
     property bool mock: Qt.platform.pluginName === "offscreen"
@@ -102,15 +113,15 @@ Item {
         onFailed: reason => ToastService.showError(reason)
     }
 
-    // shortcut: lifetime and the two switches are fixed until the settings page; read them from pluginService then
     ShelfStore {
         id: store
 
         pluginService: root.pluginService
         pluginId: root.pluginId
-        lifetime: 24
-        emptyAfterDrop: false
-        keepAcrossReboots: false
+        lifetime: root.settings.lifetime
+        emptyAfterDrop: root.settings.emptyAfterDrop
+        keepAcrossReboots: root.settings.keepAcrossReboots
+        isSecret: text => secrets.detected(text) !== null
         onSecret: text => secrets.hold(text)
         onFailed: ToastService.showError(I18n.trFor("shelf", "Could not add to the shelf"))
     }
@@ -119,11 +130,15 @@ Item {
         id: secrets
 
         service: root.dms
+        otpSeconds: root.settings.otpSeconds
+        otherSeconds: root.settings.otherSeconds
+        neverOnDisk: root.settings.neverOnDisk
+        detects: type => Keys.detects(root.settings, type)
     }
 
     // A password manager's copy never reaches DMS's history: it is held as a secret straight away
     Watch {
-        enabled: !root.mock
+        enabled: !root.mock && root.settings.detectPasswordManagers
         onSensitive: text => secrets.hold(text)
     }
 
@@ -351,7 +366,7 @@ Item {
         const row = store.items.get(index);
         const found = Catalogue.tiles(row.kind).find(a => a.icon === action.icon && a.label === action.label);
         const choices = found?.choices ?? [];
-        const picked = choices.find(c => c.label === choice) ?? choices.find(c => c.id === jobs.lastChoice(row.kind, found.id)) ?? choices[0];
+        const picked = choices.find(c => c.label === choice) ?? choices.find(c => c.id === jobs.lastChoice(row.kind, found.id)) ?? choices.find(c => c.id === Keys.firstChoice(root.settings, row.kind, found.id)) ?? choices[0];
         if (!picked)
             return ToastService.showInfo(I18n.trFor("shelf", "Not available yet"));
         const label = choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.run || action.label);
@@ -547,7 +562,48 @@ Item {
     }
 
     function close() {
-        PopoutService.closeClipboardHistory();
+        fallback.shouldBeVisible ? fallback.close() : PopoutService.closeClipboardHistory();
+    }
+
+    // A drag over the Island's sheet or over the shelf's window: the same handling in both.
+    // away() makes the host get out of the way of a row leaving for another app.
+    function dragEnter(drag) {
+        const at = grabbed ? indexOf(grabbed.model, grabbed.id) : -1;
+        dragKind = at >= 0 ? grabbed.model.get(at).kind : grabbed ? "" : kindOfDrag(drag);
+        if (!grabbed)
+            tab = "shelf";
+        dragging = true;
+    }
+
+    function dragLeave(away) {
+        dragging = false;
+        if (grabbed)
+            away();
+    }
+
+    function dragDrop(drop) {
+        const target = face?.target() ?? null;
+        if (grabbed) {
+            dragging = false;
+            grabbed.home = true;
+            const at = indexOf(grabbed.model, grabbed.id);
+            // Back on the shelf: only a tile does something, on a row still there
+            if (!target || at < 0)
+                return;
+            drop.accept(Qt.CopyAction);
+            run(grabbed.model, at, target.action, target.choice, true);
+            return;
+        }
+        drop.accept(Qt.CopyAction);
+        face?.land();
+        dragging = false;
+        const ids = accept(drop);
+        if (ids.length > 0 && target)
+            waiting = {
+                "id": ids[0],
+                "action": target.action,
+                "choice": target.choice
+            };
     }
 
     // Click or Enter pastes into the app below, Shift only copies. A clipboard row goes through
@@ -805,7 +861,7 @@ Item {
         });
         let misses = 0;
         for (const host of hosts) {
-            if (gaveUp || taken.some(t => t.host === host))
+            if (gaveUp || windowForced || taken.some(t => t.host === host))
                 continue;
             const content = contentOf(host?.surface);
             if (!fits(host, content)) {
@@ -833,6 +889,7 @@ Item {
             host.islandController.destinationRevisionChanged?.connect(root.watch);
         }
         incompatible = misses;
+        hosted = taken.length;
     }
 
     function giveBack() {
@@ -847,6 +904,7 @@ Item {
             } catch (e) {} // the Island left first (screen unplugged)
         }
         taken = [];
+        hosted = 0;
     }
 
     // Asks an Island for its clipboard sheet and keeps the tab the shelf chose.
@@ -871,18 +929,34 @@ Item {
 
     // DMS picks the Island of the focused screen, as it does for Mod+V
     function open(wanted, toggle) {
-        const shown = taken.some(t => t.controller.expanded && t.controller.activeActivity === "clipboard");
+        const shown = fallback.shouldBeVisible || taken.some(t => t.controller.expanded && t.controller.activeActivity === "clipboard");
         const same = shown && tab === wanted;
         tab = wanted === "clipboard" ? "clipboard" : "shelf";
         if (same && toggle) {
-            PopoutService.closeClipboardHistory();
+            close();
             return "SHELF_OK";
         }
-        // Never a toggle: on the other tab it would close the sheet instead of switching
-        if (!ask(() => PopoutService.routeToIsland("clipboard", null, false)))
-            // shortcut: no Island to route to gives DMS's stock modal; lot 8 brings the shelf's own window
-            toggle ? PopoutService.toggleClipboardHistory() : PopoutService.openClipboardHistory();
+        // Never a toggle: on the other tab it would close the sheet instead of switching.
+        // The window when it already shows, so a tab switch stays in it.
+        const route = () => ask(() => PopoutService.routeToIsland("clipboard", null, false));
+        if (settings.host === "island") {
+            // Never the window: no Island to route to gives DMS's own clipboard
+            if (!route())
+                toggle ? PopoutService.toggleClipboardHistory() : PopoutService.openClipboardHistory();
+        } else if (Host.useWindow(windowForced || fallback.shouldBeVisible, hosted, route))
+            fallback.openOn(null);
         return "SHELF_OK";
+    }
+
+    ShelfWindow {
+        id: fallback
+
+        daemon: root
+    }
+
+    DropStrip {
+        window: fallback
+        active: root.hosted === 0 && root.settings.host !== "island"
     }
 
     FileBrowserModal {
@@ -934,45 +1008,14 @@ Item {
 
             anchors.fill: parent
             onEntered: drag => {
-                const at = root.grabbed ? root.indexOf(root.grabbed.model, root.grabbed.id) : -1;
-                root.dragKind = at >= 0 ? root.grabbed.model.get(at).kind : root.grabbed ? "" : root.kindOfDrag(drag);
-                if (!root.grabbed)
-                    root.tab = "shelf";
-                root.dragging = true;
+                root.dragEnter(drag);
                 root.ask(() => controller.requestActivity("clipboard", true, false));
                 track(drag);
             }
             onPositionChanged: drag => track(drag)
-            onExited: {
-                root.dragging = false;
-                // A row on its way to another app: the Island gets out of the way
-                if (root.grabbed)
-                    PopoutService.closeClipboardHistory();
-            }
-            onDropped: drop => {
-                const target = root.face?.target() ?? null;
-                if (root.grabbed) {
-                    root.dragging = false;
-                    root.grabbed.home = true;
-                    const at = root.indexOf(root.grabbed.model, root.grabbed.id);
-                    // Back on the shelf: only a tile does something, on a row still there
-                    if (!target || at < 0)
-                        return;
-                    drop.accept(Qt.CopyAction);
-                    root.run(root.grabbed.model, at, target.action, target.choice, true);
-                    return;
-                }
-                drop.accept(Qt.CopyAction);
-                root.face?.land();
-                root.dragging = false;
-                const ids = root.accept(drop);
-                if (ids.length > 0 && target)
-                    root.waiting = {
-                        "id": ids[0],
-                        "action": target.action,
-                        "choice": target.choice
-                    };
-            }
+            // A row on its way to another app: the Island gets out of the way
+            onExited: root.dragLeave(() => PopoutService.closeClipboardHistory())
+            onDropped: drop => root.dragDrop(drop)
         }
     }
 
@@ -1223,7 +1266,8 @@ Item {
                 "incompatible": root.incompatible,
                 "gaveUp": root.gaveUp,
                 "mock": root.mock,
-                "open": root.taken.some(t => t.controller.expanded && t.controller.activeActivity === "clipboard"),
+                "open": fallback.shouldBeVisible || root.taken.some(t => t.controller.expanded && t.controller.activeActivity === "clipboard"),
+                "window": fallback.shouldBeVisible,
                 "tab": root.tab,
                 "faceLive": root.face !== null,
                 "faceSize": root.face ? [root.face.width, root.face.height] : null,
@@ -1249,7 +1293,27 @@ Item {
             jobs.restore(pluginService.loadPluginState(pluginId, "lastChoices", {}));
     }
 
-    onPluginServiceChanged: recall()
+    function readSettings() {
+        settings = Keys.read(typeof pluginService?.loadPluginData === "function" ? (key, def) => pluginService.loadPluginData(pluginId, key, def) : null);
+    }
+
+    onPluginServiceChanged: {
+        readSettings();
+        recall();
+    }
+    onWindowForcedChanged: {
+        giveBack();
+        take();
+    }
+    Connections {
+        target: root.pluginService
+        ignoreUnknownSignals: true
+
+        function onPluginDataChanged(id) {
+            if (id === root.pluginId)
+                root.readSettings();
+        }
+    }
     onMockChanged: {
         if (mock)
             return seed();
@@ -1276,6 +1340,7 @@ Item {
             seed();
         else
             secrets.follow();
+        readSettings();
         recall();
         take();
     }

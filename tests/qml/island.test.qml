@@ -120,12 +120,14 @@ Item {
             ctl.destinationState.clipboard.pending = true;
             h.opened = PopoutService.opened;
             h.toasts = ToastService.shown;
-            tally.check("no Island route: DMS's stock opener, still SHELF_OK", [h.first.open("shelf", false), PopoutService.opened - h.opened], ["SHELF_OK", 1]);
+            tally.check("no Island route: the shelf's window, still SHELF_OK", [h.first.open("shelf", false), PopoutService.opened - h.opened, h.first.face !== null], ["SHELF_OK", 0, true]);
+            // Closed again at once: the Island's face is still the one that never builds
+            h.first.close();
         }, () => {}, () => {}, () => {
             tally.check("the watchdog waits once more for a slow first build", h.first.gaveUp, false);
         }, () => {}, () => {}, () => {
             tally.check("the watchdog gave up and gave the face back", [h.first.gaveUp, h.first.taken.length, content.clipboardExpandedComponent === stock], [true, 0, true]);
-            tally.check("one toast, one more request", [ToastService.shown - h.toasts, PopoutService.opened - h.opened], [1, 2]);
+            tally.check("one toast, one more request", [ToastService.shown - h.toasts, PopoutService.opened - h.opened], [1, 1]);
             IslandHostRegistry.hosts = {
                 "a": h.island
             };

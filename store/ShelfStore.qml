@@ -29,6 +29,8 @@ QtObject {
     property real lifetime: 24          // hours
     property bool emptyAfterDrop: false
     property bool keepAcrossReboots: false
+    // Whether a dropped text goes to the held secrets instead (the daemon applies the Secrets settings)
+    property var isSecret: text => Detect.secret(text) !== null
 
     // Rows: id, kind, name, path (the original, or the cached copy), size, added, pinned, hue, missing,
     // plus the face's row shape (look()), so the face shows these rows as they are
@@ -80,7 +82,7 @@ QtObject {
         const t = String(text ?? "");
         if (t.trim() === "")
             return "";
-        if (Detect.secret(t)) {
+        if (isSecret(t)) {
             secret(t);
             return "";
         }

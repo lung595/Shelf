@@ -90,7 +90,7 @@ Item {
             if (line.face.onShelf)
                 line.face.select(line.at);
             else
-                line.face.daemon.paste(line.face.items, line.at, (mouse.modifiers & Qt.ShiftModifier) !== 0);
+                line.face.daemon.paste(line.face.items, line.at, ((mouse.modifiers & Qt.ShiftModifier) !== 0) !== line.face.daemon.copyFirst);
         }
         // Comes on the second press, which also starts its own drag if the pointer moves on
         onDoubleClicked: {

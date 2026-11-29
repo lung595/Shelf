@@ -18,6 +18,8 @@ FocusScope {
     id: root
 
     required property var daemon
+    // What hosts the face outside an Island (window/ShelfWindow.qml): anything with close()
+    property var host: null
     readonly property var controller: {
         for (let p = parent; p; p = p.parent)
             if (p.clipboardExpandedComponent !== undefined)
@@ -184,7 +186,7 @@ FocusScope {
         else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && root.onShelf)
             list.count > 0 && (ctrl ? root.daemon.locate(root.items, list.currentIndex) : root.daemon.launch(root.items, list.currentIndex));
         else if (k === Qt.Key_Return || k === Qt.Key_Enter)
-            list.count > 0 && root.daemon.paste(root.items, list.currentIndex, (event.modifiers & Qt.ShiftModifier) !== 0);
+            list.count > 0 && root.daemon.paste(root.items, list.currentIndex, ((event.modifiers & Qt.ShiftModifier) !== 0) !== root.daemon.copyFirst);
         else if (k === Qt.Key_F2 && root.onShelf && root.it) {
             root.previewing = false;
             root.renaming = root.it.id;
@@ -201,7 +203,7 @@ FocusScope {
         else if (k === Qt.Key_Escape && root.wantSearch && search.text === "")
             root.wantSearch = false;
         else if (k === Qt.Key_Escape)
-            root.controller?.requestCollapse();
+            root.host ? root.host.close() : root.controller?.requestCollapse();
         else if (k === Qt.Key_Space && (root.previewing || search.text === ""))
             root.previewing = !root.previewing && list.count > 0;
         else
