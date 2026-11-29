@@ -13,7 +13,7 @@ function kind(text) {
         return "json";
     if (/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(t)
         || /^(?:rgb|hsl)a?\(\s*[\d.]+(?:deg|%)?(?:\s*,\s*|\s+)[\d.]+%?(?:\s*,\s*|\s+)[\d.]+%?(?:\s*[,\/]\s*[\d.]+%?)?\s*\)$/i.test(t))
-        return "colour";
+        return "color";
     if (isTimestamp(t))
         return "timestamp";
     if (/^(?:https?|ftp):\/\/[^\s\/?#.][^\s]*$/i.test(t) || /^www\.[^\s.]+\.\S+$/i.test(t))

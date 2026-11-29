@@ -20,7 +20,7 @@ function fields(entry) {
         "sub": image ? [image.format.toUpperCase(), image.size, image.w + "×" + image.h].join(" · ") : "",
         "plain": text,
         // shortcut: only #hex is a QML colour; rgb() and hsl() get their tint when lot 1's colour actions convert them
-        "tint": kind === "colour" && text.trim()[0] === "#" ? text.trim() : "",
+        "tint": kind === "color" && text.trim()[0] === "#" ? text.trim() : "",
         "size": image ? image.size : Parse.size(entry.size),
         "pixels": image ? image.w + "×" + image.h : "",
         "mime": entry.mimeType || "",

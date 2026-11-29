@@ -74,6 +74,18 @@
   "Converting to PDF": {
     "Converting to PDF": "Conversion en PDF"
   },
+  "Could not copy the entry": {
+    "Could not copy the entry": "Impossible de copier l'entrée"
+  },
+  "Could not delete the entry": {
+    "Could not delete the entry": "Impossible de supprimer l'entrée"
+  },
+  "Could not pin the entry": {
+    "Could not pin the entry": "Impossible d'épingler l'entrée"
+  },
+  "Could not unpin the entry": {
+    "Could not unpin the entry": "Impossible de désépingler l'entrée"
+  },
   "DOCX": {
     "DOCX": "DOCX"
   },
@@ -157,6 +169,9 @@
   },
   "Lowercased": {
     "Lowercased": "Passé en minuscules"
+  },
+  "Maximum pinned entries reached (%1)": {
+    "Maximum pinned entries reached (%1)": "Nombre maximal d'entrées épinglées atteint (%1)"
   },
   "More actions": {
     "More actions": "Plus d'actions"
@@ -301,6 +316,9 @@
   },
   "Text · marked not sensitive": {
     "Text · marked not sensitive": "Texte · marqué non sensible"
+  },
+  "The shelf could not open: the clipboard is back to normal": {
+    "The shelf could not open: the clipboard is back to normal": "L'étagère n'a pas pu s'ouvrir : le presse-papiers est revenu à la normale"
   },
   "To GIF": {
     "To GIF": "En GIF"

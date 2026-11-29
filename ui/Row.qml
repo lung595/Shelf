@@ -54,7 +54,11 @@ Item {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         drag.target: ghost
-        onPressed: line.grabToImage(result => line.shot = result)
+        onPressed: {
+            line.grabToImage(result => line.shot = result);
+            // The portal key must exist before the drag leaves the shell
+            line.face.daemon.prepare(line.face.items, line.at);
+        }
         onClicked: line.face.daemon.paste(line.face.items, line.at)
         drag.onActiveChanged: {
             // The ghost went where the pointer did: back to the row, so the next drag starts from it

@@ -569,7 +569,7 @@ Item {
     Timer {
         interval: 50
         repeat: true
-        running: root.face !== null
+        running: root.face !== null && root.face.moving
         onTriggered: {
             for (const model of [shelfItems, clipItems]) {
                 for (let i = model.count - 1; i >= 0; i--) {

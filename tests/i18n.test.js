@@ -11,7 +11,7 @@ const read = path => new TextDecoder().decode(GLib.file_get_contents(root + "/" 
 const Actions = load("Actions.js");
 
 const shown = new Set();
-for (const file of ["ShelfDaemon.qml", ...listUi()])
+for (const file of ["ShelfDaemon.qml", ...listDir("ui"), ...listDir("store")])
     for (const m of read(file).matchAll(/I18n\.trFor\("shelf", "((?:[^"\\]|\\.)*)"\)/g))
         shown.add(JSON.parse('"' + m[1] + '"'));
 // Read through a variable by the face and the daemon: labels, running labels, results, captions, badges
@@ -23,12 +23,12 @@ for (const kind in Actions.stats)
 for (const kind in Actions.badge)
     shown.add(Actions.badge[kind][0]);
 
-function listUi() {
-    const dir = GLib.Dir.open(root + "/ui", 0);
+function listDir(sub) {
+    const dir = GLib.Dir.open(root + "/" + sub, 0);
     const names = [];
     for (let name; (name = dir.read_name()) !== null;)
         if (name.endsWith(".qml"))
-            names.push("ui/" + name);
+            names.push(sub + "/" + name);
     return names;
 }
 

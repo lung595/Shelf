@@ -13,7 +13,7 @@ const kinds = {
               ["find a way out", "github.com", "hello world", "/usr/bin/git", "make it so", "./build.sh"]],
     link: [["https://example.org", "http://example.org/a?b=1#c", "ftp://files.example.net/pub", "www.example.com", "HTTPS://EXAMPLE.ORG/PATH", "https://example.org/path_(x)"],
            ["example.org", "https:// broken", "see https://example.org", "http://", "mailto:a@b.co", "www.example"]],
-    colour: [["#fff", "#ffff", "#a1b2c3", "#a1b2c3d4", "rgb(10, 20, 30)", "hsla(210deg 50% 40% / 0.5)"],
+    color: [["#fff", "#ffff", "#a1b2c3", "#a1b2c3d4", "rgb(10, 20, 30)", "hsla(210deg 50% 40% / 0.5)"],
              ["#ff", "#fffff", "#hello", "rgb(10, 20)", "colour: red", "hsl()"]],
     json: [["{}", "[]", "{\"a\": 1}", "[1, 2, 3]", "{\"a\": {\"b\": [true, null]}}", " [\"x\"] "],
            ["{a: 1}", "[1, 2", "\"text\"", "42", "{\"a\": 1,}", "null"]],
