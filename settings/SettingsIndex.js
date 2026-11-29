@@ -1,0 +1,63 @@
+.pragma library
+
+// The data SettingsSearch.js searches: one entry per setting or row of Shelf's settings page,
+// with the words a user may type for it that its label does not say (synonyms go in
+// `keywords`, the help text is searched too). The pages show `label` and `help` from here
+// (translated by SettingsView.qml), so a search never matches a line the page does not show.
+// `id` is the settings key (settings/Keys.js) or, for a row without one, a stable name;
+// `category` the page it sits in. tests/settings.test.js keeps this file, Keys.js and the
+// pages in step. Pattern of orbitBluetooth/components/settings/SettingsIndex.js (same author).
+
+function _entry(id, category, label, help, keywords) {
+    return { "id": id, "category": category, "label": label, "help": help, "keywords": keywords };
+}
+
+// The categories, in the order of the rail: the id entries name in `category`, the Material
+// icon, and the one-line help beside the page title
+var CATEGORIES = [
+    { "id": "general", "icon": "inventory_2", "name": "General", "help": "How long items stay, what a click does" },
+    { "id": "secrets", "icon": "key", "name": "Secrets", "help": "What counts as a secret, how long it stays" },
+    { "id": "actions", "icon": "bolt", "name": "Actions", "help": "What a quick drop on a tile does" },
+    { "id": "cloud", "icon": "cloud", "name": "Cloud", "help": "Sending files with rclone" },
+    { "id": "tools", "icon": "build", "name": "Tools", "help": "The programs behind the actions" },
+    { "id": "advanced", "icon": "tune", "name": "Advanced", "help": "Where Shelf opens, a fresh start" }
+];
+
+var ENTRIES = [
+    // --- general -------------------------------------------------------------------
+    _entry("lifetime", "general", "Keep shelf items for", "An unpinned item leaves the shelf after this long; pinned items stay", ["expire", "expiry", "duration", "time", "hours", "days", "delete", "how long", "ttl"]),
+    _entry("emptyAfterDrop", "general", "Remove an item once it is dropped elsewhere", "Dragging an item into another app takes it off the shelf", ["drag", "move", "clean", "empty", "out", "drop"]),
+    _entry("keepAcrossReboots", "general", "Keep the shelf across reboots", "Otherwise only pinned items stay when the session ends", ["restart", "reboot", "session", "logout", "persist", "remember", "boot"]),
+    _entry("clipboardClick", "general", "Click on a clipboard row", "Paste into the app you were in, or only copy; Shift does the other", ["paste", "copy", "enter", "mouse", "shift", "behaviour", "behavior"]),
+    _entry("panelSize", "general", "Panel size", "Set by DMS's Clipboard size, in Settings, Clipboard, Appearance", ["size", "big", "small", "width", "height", "micro", "compact", "medium", "large", "sheet"]),
+
+    // --- secrets -------------------------------------------------------------------
+    _entry("detectTokens", "secrets", "API keys and tokens", "GitHub, GitLab, Slack, Stripe, AWS, Google and OpenAI-style keys", ["token", "api", "key", "github", "gitlab", "slack", "stripe", "aws", "google", "openai", "detect"]),
+    _entry("detectPrivateKeys", "secrets", "Private keys", "PEM blocks, such as SSH and TLS private keys", ["pem", "ssh", "tls", "certificate", "rsa", "detect"]),
+    _entry("detectJwt", "secrets", "Web tokens (JWT)", "Signed tokens that keep you logged in to a website", ["jwt", "bearer", "session", "login", "auth", "detect"]),
+    _entry("detectCards", "secrets", "Payment cards", "Card numbers that pass the Luhn check", ["credit", "debit", "visa", "mastercard", "luhn", "bank", "detect"]),
+    _entry("detectIban", "secrets", "IBANs", "Bank account numbers that pass the mod 97 check", ["bank", "account", "iban", "transfer", "detect"]),
+    _entry("detectOtp", "secrets", "2FA codes", "6 to 8 digits alone, such as a one-time code", ["otp", "totp", "code", "two factor", "authenticator", "digits", "detect"]),
+    _entry("detectPasswordManagers", "secrets", "Password manager copies", "Copies that a password manager marks as sensitive", ["password", "keepass", "bitwarden", "1password", "hint", "manager", "detect"]),
+    _entry("otpSeconds", "secrets", "Forget 2FA codes after", "A 2FA code leaves Shelf after this long", ["delete", "countdown", "timer", "expire", "otp", "seconds", "delay"]),
+    _entry("otherSeconds", "secrets", "Forget other secrets after", "Keys, cards and the rest leave Shelf after this long", ["delete", "countdown", "timer", "expire", "minutes", "delay"]),
+    _entry("neverOnDisk", "secrets", "Never on disk", "A new secret is removed from DMS's saved history and kept in memory only", ["history", "database", "disk", "delete", "privacy", "memory", "save"]),
+
+    // --- actions -------------------------------------------------------------------
+    _entry("imageFormat", "actions", "Convert pictures to", "What a quick drop on Convert makes of a picture, until you pick another", ["image", "picture", "photo", "webp", "png", "jpg", "jpeg", "avif", "format", "default"]),
+    _entry("audioFormat", "actions", "Convert audio to", "What a quick drop on Convert makes of a sound file", ["sound", "music", "mp3", "flac", "ogg", "wav", "format", "default"]),
+    _entry("checksum", "actions", "Checksum", "The hash a quick drop on Checksum shows", ["hash", "sha256", "sha1", "md5", "verify", "integrity", "default"]),
+    _entry("quality", "actions", "Quality", "Smaller files, or better pictures and sound, when converting and shrinking", ["compress", "size", "shrink", "bitrate", "crf", "smaller", "better"]),
+    _entry("results", "actions", "Where results go", "On the shelf, in Shelf's private folder, or next to the original file", ["output", "save", "folder", "cache", "location", "file", "destination"]),
+
+    // --- cloud ---------------------------------------------------------------------
+    _entry("cloudShare", "cloud", "Share by default", "A quick drop on Cloud also copies a public link, where the remote can make one", ["link", "public", "share", "send", "upload", "rclone"]),
+    _entry("remotes", "cloud", "Accounts", "Shelf uses your rclone remotes; add one with rclone config in a terminal", ["rclone", "remote", "account", "drive", "dropbox", "onedrive", "proton", "nextcloud", "setup"]),
+
+    // --- tools ---------------------------------------------------------------------
+    _entry("tools", "tools", "Programs", "A missing one greys its action's tile, which offers to install it", ["install", "missing", "package", "dnf", "ffmpeg", "7z", "tesseract", "ghostscript", "poppler", "qpdf", "exiftool", "libreoffice", "pandoc", "rclone"]),
+
+    // --- advanced ------------------------------------------------------------------
+    _entry("host", "advanced", "Open Shelf in", "The Island when it can host Shelf, otherwise a window under the bar", ["island", "window", "fallback", "popup", "panel", "where"]),
+    _entry("reset", "advanced", "Reset settings", "Puts every setting back to its default", ["default", "restore", "reset", "clear", "factory"])
+];
