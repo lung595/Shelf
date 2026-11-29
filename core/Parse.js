@@ -9,11 +9,15 @@ function percent(part, total) {
     return total > 0 ? Math.min(100, Math.max(0, part / total * 100)) : null;
 }
 
-// ffmpeg -progress pipe:1 prints key=value lines; out_time_us is "N/A" before the first frame
+// ffmpeg -progress pipe:1 prints key=value lines; out_time_us is "N/A" before the first frame.
+// exec loops, not matchAll, here and below: QML's engine (Qt 6.11) lacks String.matchAll.
 function ffmpegProgress(chunk, durationSec) {
     const done = /^progress=end$/m.test(chunk);
-    const times = [...chunk.matchAll(/^out_time_us=(\d+)$/gm)];
-    const pct = done ? 100 : times.length ? percent(Number(times[times.length - 1][1]), durationSec * 1e6) : null;
+    const re = /^out_time_us=(\d+)$/gm;
+    let m, last = null;
+    while ((m = re.exec(chunk)))
+        last = Number(m[1]);
+    const pct = done ? 100 : last !== null ? percent(last, durationSec * 1e6) : null;
     return { "pct": pct, "done": done };
 }
 
@@ -72,8 +76,9 @@ function rcloneStats(line) {
 // 7z l -slt -ba: one "Key = value" block per entry, blocks split by an empty line
 function sevenZipList(stdout) {
     return stdout.split(/\n\s*\n/).map(block => {
-        const f = {};
-        for (const m of block.matchAll(/^(\w[\w ]*?) = (.*)$/gm))
+        const f = {}, re = /^(\w[\w ]*?) = (.*)$/gm;
+        let m;
+        while ((m = re.exec(block)))
             f[m[1]] = m[2];
         return f;
     }).filter(f => "Path" in f).map(f => ({
