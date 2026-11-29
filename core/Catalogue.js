@@ -74,10 +74,10 @@ const checksum = action("checksum", "fingerprint", "Checksum", [["sha256", "SHA-
 const zip = action("zip", "folder_zip", "ZIP", [
     choice("zip", "ZIP", "7z", (i, d) => named(i, d, "zip"), (i, out) => ["a", "-bsp1", "-bso0", "-tzip", "-spd", safe(out), safe(i)], "7z")]);
 
-const ocr = action("ocr", "document_scanner", "Texte", [
-    choice("ocr", "Texte", "tesseract", stdout, i => [safe(i), "stdout", "-l", "fra+eng"])]);
+const ocr = action("ocr", "document_scanner", "Text", [
+    choice("ocr", "Text", "tesseract", stdout, i => [safe(i), "stdout", "-l", "fra+eng"])]);
 
-const open = action("open", "open_in_new", "Ouvrir", [choice("open", "Ouvrir", "xdg-open", stdout, i => [safe(i)])]);
+const open = action("open", "open_in_new", "Open", [choice("open", "Open", "xdg-open", stdout, i => [safe(i)])]);
 
 // The file manager selects the file; the URI is quoted for the GVariant string array
 function reveal(path) {
@@ -88,44 +88,44 @@ const audioCodecs = { "mp3": ["-c:a", "libmp3lame", "-q:a", "2"], "flac": ["-c:a
 
 // The three tile actions of each kind, in the mockup's order; tiles() adds Cloud
 const quick = {
-    image: [action("convert", "transform", "Convertir", [
+    image: [action("convert", "transform", "Convert", [
                 ff("webp", "WebP", "webp", ["-c:v", "libwebp", "-quality", "80"]),
                 ff("png", "PNG", "png", []),
                 ff("jpg", "JPG", "jpg", ["-q:v", "3"]),
                 ff("avif", "AVIF", "avif", ["-c:v", "libaom-av1", "-still-picture", "1", "-crf", "30"])]),
             ocr,
             // Never upscales: a picture narrower than 1920 px keeps its width
-            action("shrink", "compress", "Réduire", [ff("shrink", "Réduire", "jpg", ["-vf", "scale='min(1920,iw)':-2", "-q:v", "3"], "small")])],
+            action("shrink", "compress", "Shrink", [ff("shrink", "Shrink", "jpg", ["-vf", "scale='min(1920,iw)':-2", "-q:v", "3"], "small")])],
     // gs reads "%d" in -sOutputFile as a page number, hence the "%%"
-    pdf: [action("shrink", "compress", "Réduire", [
-              choice("shrink", "Réduire", "gs", (i, d) => named(i, d, "pdf", "small"),
+    pdf: [action("shrink", "compress", "Shrink", [
+              choice("shrink", "Shrink", "gs", (i, d) => named(i, d, "pdf", "small"),
                      (i, out) => ["-sDEVICE=pdfwrite", "-dPDFSETTINGS=/ebook", "-dNOPAUSE", "-dBATCH", "-sOutputFile=" + out.replace(/%/g, "%%"), safe(i)], "gs")]),
           // pdftoppm writes <prefix>-1.png, <prefix>-2.png...: out is the prefix
-          action("pages", "image", "En images", [["png", "PNG", "-png"], ["jpg", "JPG", "-jpeg"]].map(([id, label, flag]) =>
+          action("pages", "image", "To images", [["png", "PNG", "-png"], ["jpg", "JPG", "-jpeg"]].map(([id, label, flag]) =>
               choice(id, label, "pdftoppm", (i, d) => named(i, d, "", "page"), (i, out) => [flag, "-r", "150", "-progress", safe(i), safe(out)], "pdftoppm"))),
-          action("text", "document_scanner", "Texte", [choice("text", "Texte", "pdftotext", stdout, i => ["-layout", safe(i), "-"])])],
+          action("text", "document_scanner", "Text", [choice("text", "Text", "pdftotext", stdout, i => ["-layout", safe(i), "-"])])],
     // soffice picks the name itself: <stem>.pdf in --outdir
-    doc: [action("pdf", "picture_as_pdf", "En PDF", [
-              choice("pdf", "En PDF", "soffice", (i, d) => d + "/" + stem(i) + ".pdf", (i, out) => ["--headless", "--convert-to", "pdf", "--outdir", safe(out.slice(0, out.lastIndexOf("/"))), safe(i)])]),
+    doc: [action("pdf", "picture_as_pdf", "To PDF", [
+              choice("pdf", "To PDF", "soffice", (i, d) => d + "/" + stem(i) + ".pdf", (i, out) => ["--headless", "--convert-to", "pdf", "--outdir", safe(out.slice(0, out.lastIndexOf("/"))), safe(i)])]),
           zip, checksum],
     iso: [checksum,
           // Read-only loop device; next() turns loop-setup's "Mapped file X as /dev/loopN." into the mount
-          action("mount", "hard_drive", "Monter", [Object.assign(
-              choice("mount", "Monter", "udisksctl", stdout, i => ["loop-setup", "-r", "-f", safe(i), "--no-user-interaction"]),
+          action("mount", "hard_drive", "Mount", [Object.assign(
+              choice("mount", "Mount", "udisksctl", stdout, i => ["loop-setup", "-r", "-f", safe(i), "--no-user-interaction"]),
               { "next": out => { const m = out.match(/\/dev\/loop\d+/); return m ? ["udisksctl", "mount", "-b", m[0], "--no-user-interaction"] : null; } })]),
-          action("reveal", "folder_open", "Dossier", [
-              choice("reveal", "Dossier", "gdbus", stdout, i => ["call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path",
+          action("reveal", "folder_open", "Folder", [
+              choice("reveal", "Folder", "gdbus", stdout, i => ["call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path",
                      "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems", reveal(i), ""])])],
-    archive: [action("extract", "unarchive", "Extraire", [
-                  choice("extract", "Extraire", "7z", (i, d) => named(i, d, ""), (i, out) => ["x", "-bsp1", "-bso0", "-y", "-o" + out, safe(i)], "7z")]),
-              action("list", "list", "Contenu", [choice("list", "Contenu", "7z", stdout, i => ["l", "-slt", "-ba", safe(i)])]),
+    archive: [action("extract", "unarchive", "Extract", [
+                  choice("extract", "Extract", "7z", (i, d) => named(i, d, ""), (i, out) => ["x", "-bsp1", "-bso0", "-y", "-o" + out, safe(i)], "7z")]),
+              action("list", "list", "Contents", [choice("list", "Contents", "7z", stdout, i => ["l", "-slt", "-ba", safe(i)])]),
               checksum],
-    video: [action("gif", "gif_box", "En GIF", [
-                ff("gif", "En GIF", "gif", ["-vf", "fps=12,scale=480:-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse"], "", true)]),
-            action("shrink", "compress", "Réduire", [
-                ff("shrink", "Réduire", "mp4", ["-c:v", "libx264", "-crf", "28", "-preset", "medium", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"], "small", true)]),
+    video: [action("gif", "gif_box", "To GIF", [
+                ff("gif", "To GIF", "gif", ["-vf", "fps=12,scale=480:-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse"], "", true)]),
+            action("shrink", "compress", "Shrink", [
+                ff("shrink", "Shrink", "mp4", ["-c:v", "libx264", "-crf", "28", "-preset", "medium", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"], "small", true)]),
             action("audio", "music_note", "Audio", [ff("audio", "Audio", "mp3", ["-vn"].concat(audioCodecs.mp3), "", true)])],
-    audio: [action("convert", "transform", "Convertir", ["mp3", "flac", "ogg", "wav"].map(ext =>
+    audio: [action("convert", "transform", "Convert", ["mp3", "flac", "ogg", "wav"].map(ext =>
                 ff(ext, ext.toUpperCase(), ext, ["-vn"].concat(audioCodecs[ext]), "", true))),
             zip, checksum],
     file: [checksum, zip, open]
@@ -134,15 +134,15 @@ const quick = {
 // Actions only the overflow menu offers
 const extra = {
     // -o writes a cleaned copy: exiftool never rewrites the original
-    image: [action("clean", "cleaning_services", "Nettoyer", [
-                choice("clean", "Nettoyer", "exiftool", (i, d) => named(i, d, extOf(i), "clean"), (i, out) => ["-all=", "-o", safe(out), safe(i)])]),
-            action("resize", "photo_size_select_large", "Redimensionner", [
-                ff("resize", "Redimensionner", "png", o => ["-vf", "scale=" + (o.width || 1280) + ":-2"], "resized")])],
-    pdf: [action("clean", "cleaning_services", "Nettoyer", [
-              choice("clean", "Nettoyer", "exiftool", (i, d) => named(i, d, "pdf", "clean"), (i, out) => ["-all=", "-o", safe(out), safe(i)])]),
+    image: [action("clean", "cleaning_services", "Clean metadata", [
+                choice("clean", "Clean metadata", "exiftool", (i, d) => named(i, d, extOf(i), "clean"), (i, out) => ["-all=", "-o", safe(out), safe(i)])]),
+            action("resize", "photo_size_select_large", "Resize", [
+                ff("resize", "Resize", "png", o => ["-vf", "scale=" + (o.width || 1280) + ":-2"], "resized")])],
+    pdf: [action("clean", "cleaning_services", "Clean metadata", [
+              choice("clean", "Clean metadata", "exiftool", (i, d) => named(i, d, "pdf", "clean"), (i, out) => ["-all=", "-o", safe(out), safe(i)])]),
           // The dropped PDF first, then opts.with in order
-          action("merge", "merge", "Fusionner", [
-              choice("merge", "Fusionner", "qpdf", (i, d) => named(i, d, "pdf", "merged"), (i, out, o) => ["--empty", "--pages", safe(i)].concat((o.with || []).map(safe), ["--", safe(out)]))])],
+          action("merge", "merge", "Merge", [
+              choice("merge", "Merge", "qpdf", (i, d) => named(i, d, "pdf", "merged"), (i, out, o) => ["--empty", "--pages", safe(i)].concat((o.with || []).map(safe), ["--", safe(out)]))])],
     doc: [action("pandoc", "description", "Pandoc", ["md", "html", "docx"].map(ext =>
               choice(ext, ext.toUpperCase(), "pandoc", (i, d) => named(i, d, ext), (i, out) => [safe(i), "-o", safe(out)])))]
 };
