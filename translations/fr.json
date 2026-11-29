@@ -590,6 +590,27 @@
   "%1 of %2": {
     "%1 of %2": "%1 sur %2"
   },
+  "%1 selected": {
+    "%1 selected": "Sélection : %1"
+  },
+  "Untick all (Esc)": {
+    "Untick all (Esc)": "Tout décocher (Échap)"
+  },
+  "Drag the ticked items into another app": {
+    "Drag the ticked items into another app": "Glissez les éléments cochés dans une autre application"
+  },
+  "Wait for the running action to end": {
+    "Wait for the running action to end": "Attendez la fin de l'action en cours"
+  },
+  "Paste queue: copy several things, then each paste gives the next one": {
+    "Paste queue: copy several things, then each paste gives the next one": "File de collage : copiez plusieurs choses, chaque collage donne la suivante"
+  },
+  "Queue on": {
+    "Queue on": "File active"
+  },
+  "Stop the paste queue": {
+    "Stop the paste queue": "Arrêter la file de collage"
+  },
   "Send to %1": {
     "Send to %1": "Envoyer vers %1"
   },

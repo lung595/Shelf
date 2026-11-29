@@ -166,7 +166,9 @@ FocusScope {
     }
 
     // The search field keeps the keyboard; it hands every key here first. On the shelf, Enter
-    // opens the file, Ctrl+Enter shows it in its folder, Ctrl+C copies it, F2 renames it.
+    // opens the file, Ctrl+Enter shows it in its folder, Ctrl+C copies it, F2 renames it. On the
+    // clipboard, Enter gives the paste queue's next entry while one waits. Ctrl+Space ticks the
+    // current row into the stack (as in GNOME's Files), Esc lets the stack go before the Island.
     function key(event) {
         const k = event.key;
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
@@ -185,6 +187,8 @@ FocusScope {
             list.decrementCurrentIndex();
         else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && root.onShelf)
             list.count > 0 && (ctrl ? root.daemon.locate(root.items, list.currentIndex) : root.daemon.launch(root.items, list.currentIndex));
+        else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && root.daemon.queued)
+            root.daemon.queueNext();
         else if (k === Qt.Key_Return || k === Qt.Key_Enter)
             list.count > 0 && root.daemon.paste(root.items, list.currentIndex, ((event.modifiers & Qt.ShiftModifier) !== 0) !== root.daemon.copyFirst);
         else if (k === Qt.Key_F2 && root.onShelf && root.it) {
@@ -202,8 +206,12 @@ FocusScope {
             root.previewing = false;
         else if (k === Qt.Key_Escape && root.wantSearch && search.text === "")
             root.wantSearch = false;
+        else if (k === Qt.Key_Escape && root.daemon.ticks.length > 0)
+            root.daemon.ticks = [];
         else if (k === Qt.Key_Escape)
             root.host ? root.host.close() : root.controller?.requestCollapse();
+        else if (k === Qt.Key_Space && ctrl && root.it)
+            root.daemon.tick(root.it.id);
         else if (k === Qt.Key_Space && (root.previewing || search.text === ""))
             root.previewing = !root.previewing && list.count > 0;
         else
@@ -326,7 +334,7 @@ FocusScope {
         property real tab: list.currentItem ? Math.max(0, Math.min(height - root.rowHeight, list.currentItem.y - list.contentY)) : 0
 
         anchors.top: tiles.bottom
-        anchors.bottom: hint.top
+        anchors.bottom: foot.top
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
@@ -504,15 +512,43 @@ FocusScope {
         }
     }
 
+    // The foot of the face: the keys that matter, or the stack's bar once a row is ticked. Its
+    // height follows the one shown, so the list gives the bar room smoothly.
+    Item {
+        id: foot
+
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: Theme.spacingM
+        anchors.bottomMargin: Theme.spacingS
+        height: bar.shown ? bar.implicitHeight : hint.implicitHeight
+
+        Behavior on height {
+            Motion.Spatial {}
+        }
+    }
+
+    Bar {
+        id: bar
+
+        anchors.fill: foot
+        face: root
+    }
+
     // The keys that matter, shown as keys
     Row {
         id: hint
 
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.margins: Theme.spacingM
-        anchors.bottomMargin: Theme.spacingS
+        anchors.bottom: foot.bottom
+        anchors.left: foot.left
         spacing: Theme.spacingM
+        opacity: bar.shown ? 0 : 1
+        visible: opacity > 0
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
 
         Repeater {
             model: {

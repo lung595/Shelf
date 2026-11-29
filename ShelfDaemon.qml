@@ -11,6 +11,8 @@ import "core/Detect.js" as Detect
 import "core/Drag.js" as Outgoing
 import "core/Feed.js" as Feed
 import "core/Host.js" as Host
+import "core/Queue.js" as Queue
+import "core/Stack.js" as Stack
 import "settings/Keys.js" as Keys
 import "run"
 import "store"
@@ -113,6 +115,26 @@ Item {
         })
     // Picture rows whose colour is being read, so each is read once
     property var tinting: []
+    // The selection stack (core/Stack.js): ids of the open tab's ticked rows, in tick order. A stack
+    // is one tab's rows: a tab switch clears it.
+    property var ticks: []
+    readonly property var tabItems: tab === "shelf" ? shelfItems : clipItems
+    // The ticked rows that are still there, and what they can do together. Join only on the
+    // clipboard tab. shortcut: a text dropped on the shelf is a cached file there, never joined;
+    // offer it once the shelf reads its texts back
+    readonly property var picked: ticks.length ? Stack.picked(ticks, rowsOf(tabItems)) : []
+    readonly property var stackActions: Stack.actions(picked).filter(a => a.id !== "join" || tab === "clipboard")
+    // Full texts of the ticked clipboard rows, read when "Drag all" is pressed: id -> text
+    property var stackTexts: ({})
+    // The paste queue (core/Queue.js): while it is on, each new clipboard entry joins it and each
+    // paste gives the next one. queueSince is when it started (ms, whole seconds as the history
+    // stamps them); gave is the last paste's mark, to know its copy coming back; fresh, the ids of
+    // rows that just arrived, read once the feed settles.
+    property var queue: Queue.off()
+    readonly property bool queued: Queue.peek(queue) !== null
+    property real queueSince: 0
+    property var gave: null
+    property var fresh: []
 
     ListModel {
         id: mockShelf
@@ -125,7 +147,8 @@ Item {
         id: feed
 
         service: root.dms
-        active: root.face !== null && !root.mock
+        // The queue hears new copies with the face closed too
+        active: (root.face !== null || root.queue.on) && !root.mock
         onFailed: reason => ToastService.showError(reason)
     }
 
@@ -669,13 +692,35 @@ Item {
         lift.restart();
     }
 
+    // "Drag all": the ticked rows leave together, their files as one list and their texts joined
+    // in tick order; a text not read whole yet leaves as its preview
+    function grabStack(picture) {
+        const rows = picked;
+        const key = rows.filter(Stack.onDisk).map(r => r.path).join("\n");
+        const texts = tab === "clipboard" ? rows.filter(Stack.isText).map(r => stackTexts[r.id] ?? r.plain ?? r.title) : [];
+        grabbed = {
+            "model": tabItems,
+            "id": null,
+            "stack": rows.map(r => r.id)
+        };
+        carrier.Drag.mimeData = Stack.mime(rows, texts, key !== "" && key === portalFor ? portalKey : "");
+        carrier.Drag.imageSource = picture;
+        lift.restart();
+    }
+
     // The drag that left the shelf ended; a brief check when another app took it (home: it came
-    // back to a tile instead), and the item leaves when the shelf empties after a drop
+    // back to a tile instead), and the item leaves when the shelf empties after a drop. A stack
+    // another app took is done with: its ticks go, and its items too when the shelf empties.
     function release(action) {
         const from = grabbed;
         grabbed = null;
         dragging = false;
         portalStop.restart();
+        if (from?.stack && action !== Qt.IgnoreAction && !from.home) {
+            ticks = [];
+            if (from.model === store.items)
+                from.stack.forEach(id => store.droppedOut(id));
+        }
         const at = from ? indexOf(from.model, from.id) : -1;
         if (action === Qt.IgnoreAction || at < 0 || from.home || from.model.get(at).op !== "")
             return;
@@ -696,12 +741,32 @@ Item {
     // Copied in short from quickCapture's portal_transfer.py (same author).
     function prepare(model, index) {
         const url = model.get(index)?.url ?? "";
-        if (grabbed || (portal?.running && url === portalFor))
+        const path = Outgoing.pathOf(url);
+        hand(url, path === "" ? [] : [path]);
+    }
+
+    // "Drag all" is pressed: the ticked files go to the portal as one transfer, and the ticked
+    // texts are read whole, both before the drag starts
+    function prepareStack() {
+        const rows = picked;
+        const paths = rows.filter(Stack.onDisk).map(r => r.path);
+        hand(paths.join("\n"), paths);
+        stackTexts = {};
+        const texts = tab === "clipboard" ? rows.filter(Stack.isText) : [];
+        textsOf(texts, got => {
+            const map = {};
+            texts.forEach((r, i) => map[r.id] = got[i]);
+            stackTexts = map;
+        });
+    }
+
+    // One portal transfer for these paths, known by key (a row's url, or a stack's paths)
+    function hand(key, paths) {
+        if (grabbed || (portal?.running && key === portalFor))
             return;
         unprepare();
-        const path = Outgoing.pathOf(url);
-        portalFor = url;
-        if (path === "")
+        portalFor = key;
+        if (paths.length === 0)
             return;
         // Built here, not declared: tests that never press a file row never build one
         const job = Qt.createQmlObject("import Quickshell.Io\nProcess { stdout: SplitParser {} }", root, "portal");
@@ -714,7 +779,7 @@ Item {
             if (portal === job)
                 portalKey = "";
         });
-        job.command = ["python3", "-I", "-c", portalScript, path];
+        job.command = ["python3", "-I", "-c", portalScript].concat(paths);
         job.running = true;
         portal = job;
     }
@@ -784,6 +849,9 @@ Item {
     // DMS's own paste: copy, close, then the paste key (Shift+Insert in a terminal).
     function paste(model, index, copyOnly) {
         const row = model.get(index);
+        // Its copy comes back as a new entry: the queue must not take it for a new copy
+        if (queue.on && model === feed.rows)
+            gave = Queue.mark(Queue.item(row), Date.now());
         if (model !== feed.rows || !clipboard) {
             // No row field in a toast: it may be a secret, and toasts can reach the journal
             ToastService.showInfo(copyOnly ? I18n.trFor("shelf", "Copied") : I18n.trFor("shelf", "Pasted"));
@@ -850,6 +918,143 @@ Item {
             store.pin(row.id, !row.pinned);
         else if (model === feed.rows && !held(model, row))
             row.pinned ? feed.unpin(row.id) : feed.pin(row.id);
+    }
+
+    // A model's rows as plain copies, for core/Stack.js: in a binding, reading a role a row lacks
+    // (a clipboard row's path) straight from model.get() loops the binding
+    function rowsOf(model) {
+        return Array.from({
+            "length": model.count
+        }, (_, i) => Object.assign({}, model.get(i)));
+    }
+
+    function tick(id) {
+        ticks = Stack.toggle(ticks, id);
+    }
+
+    // A stack action on the ticked rows. ZIP and merge are one job shown on the first ticked row
+    // free of one: its progress there, its result on the shelf as any job's (finish()). Join puts
+    // the full texts together on the clipboard. "Drag all" starts from its button (grabStack).
+    function stack(id) {
+        const rows = picked;
+        const action = Stack.all.find(a => a.id === id);
+        if (id === "join") {
+            const real = tabItems === feed.rows;
+            textsOf(rows, texts => real ? feed.put(Stack.join(texts), () => ToastService.showInfo(I18n.trFor("shelf", "Text copied"))) : ToastService.showInfo(I18n.trFor("shelf", "Text copied")));
+            ticks = [];
+            return;
+        }
+        const j = Stack.job(id, rows);
+        if (!j)
+            return;
+        const anchor = rows.find(r => !jobOf[r.id]);
+        if (!anchor)
+            return ToastService.showInfo(I18n.trFor("shelf", "Wait for the running action to end"));
+        const label = I18n.trFor("shelf", action.label);
+        const at = store.indexOf(anchor.id);
+        store.items.set(at, {
+            "op": label,
+            "progress": 0,
+            "done": ""
+        });
+        working = true;
+        ticks = [];
+        // No action: a stack's choice is not remembered for the kind of its first row
+        const job = jobs.start(j.choice, j.input, Object.assign({
+            "kind": "stack",
+            label
+        }, j.opts));
+        const ran = jobs.items.get(jobs.indexOf(job));
+        jobOf = Object.assign({}, jobOf, {
+            [anchor.id]: {
+                job,
+                "quiet": ""
+            }
+        });
+        if (ran.done)
+            finish(job, ran.ok, ran.out, ran.error);
+    }
+
+    // The full texts of these rows in their order, read one at a time (feed.fullText answers only
+    // the last row asked); a made-up row's text is its own
+    function textsOf(rows, done) {
+        const real = tabItems === feed.rows;
+        const wanted = rows.map(r => ({
+                    "id": r.id,
+                    "text": r.plain || r.title
+                }));
+        const texts = [];
+        const step = () => {
+            if (texts.length === wanted.length)
+                return done(texts);
+            const w = wanted[texts.length];
+            if (!real) {
+                texts.push(w.text);
+                return step();
+            }
+            feed.fullText(w.id, text => {
+                texts.push(text);
+                step();
+            });
+        };
+        step();
+    }
+
+    // The queue starts with the clipboard rows ticked, in tick order, if any; new copies follow
+    function startQueue() {
+        queue = Queue.start(tab === "clipboard" ? picked : []);
+        queueSince = Math.floor(Date.now() / 1000) * 1000;
+        gave = null;
+        fresh = [];
+        if (tab === "clipboard")
+            ticks = [];
+    }
+
+    function stopQueue() {
+        queue = Queue.cancel();
+        gave = null;
+    }
+
+    // A paste from the queue: its next entry goes to the app below, as a click on its row would.
+    // False when nothing waits. A row a search hides is pasted by its id.
+    function queueNext() {
+        const r = Queue.next(queue);
+        if (!r.item)
+            return false;
+        queue = r.queue;
+        const at = indexOf(clipItems, r.item.id);
+        if (at >= 0) {
+            paste(clipItems, at, false);
+            return true;
+        }
+        if (queue.on)
+            gave = Queue.mark(r.item, Date.now());
+        if (clipboard && !mock && r.item.id >= 0)
+            clipboard.pasteEntry({
+                "id": r.item.id,
+                "isImage": r.item.kind === "image"
+            }, close);
+        return true;
+    }
+
+    // The rows that just arrived join the queue in the order they were copied. Not a row older
+    // than the queue (a search cleared, a page loaded), the copy the queue's own paste made, or a
+    // held secret pasted back (Secrets takes that entry away again).
+    function enqueue() {
+        const now = Date.now();
+        const rows = fresh.map(id => feed.indexOf(id)).filter(i => i >= 0).map(i => feed.rows.get(i)).filter(r => r.id < 0 || Actions.msOf(r.time) >= queueSince);
+        fresh = [];
+        // Held rows have no time: they came last
+        rows.sort((a, b) => (a.id < 0) - (b.id < 0) || Actions.msOf(a.time) - Actions.msOf(b.time) || a.id - b.id);
+        for (const row of rows) {
+            if (Queue.echo(gave, row, now)) {
+                gave = null;
+                continue;
+            }
+            if (row.id >= 0 && secrets.heldAs(row.plain))
+                continue;
+            queue = Queue.add(queue, row);
+        }
     }
 
     // A real action on a clipboard row (Actions.tool). It works on the whole text, fetched
@@ -1378,6 +1583,41 @@ Item {
         }
     }
 
+    // A ticked row that left (removed, expired, cleared) leaves the stack. A clipboard search
+    // takes rows out of the model too: their ticks wait for it to clear.
+    Connections {
+        target: root.tabItems
+        enabled: root.ticks.length > 0
+
+        function onRowsRemoved() {
+            if (root.tabItems !== feed.rows || feed.query === "")
+                root.ticks = Stack.prune(root.ticks, root.rowsOf(root.tabItems));
+        }
+    }
+
+    // While the queue is on: a new entry joins it, one that leaves before its paste goes. A held
+    // secret leaves when its time is up; a history row leaves the model on a search too, so it
+    // is let go only when no search is on.
+    Connections {
+        target: feed.rows
+        enabled: root.queue.on
+
+        function onRowsInserted(parent, first, last) {
+            const ids = [];
+            for (let i = first; i <= last; i++)
+                ids.push(feed.rows.get(i).id);
+            root.fresh = root.fresh.concat(ids);
+            Qt.callLater(root.enqueue);
+        }
+        function onRowsAboutToBeRemoved(parent, first, last) {
+            for (let i = first; i <= last; i++) {
+                const id = feed.rows.get(i).id;
+                if (id < 0 || feed.query === "")
+                    root.queue = Queue.drop(root.queue, id);
+            }
+        }
+    }
+
     Connections {
         target: IslandHostRegistry
 
@@ -1486,6 +1726,29 @@ Item {
             root.face.grabToImage(result => result.saveToFile(path));
             return "SHELF_OK";
         }
+
+        // The paste queue: start it (kept as it is when on), stop it, paste its next entry into
+        // the focused app, or its counts as JSON (never an entry's text)
+        function queue(action: string): string {
+            if (action === "start") {
+                if (!root.queue.on)
+                    root.startQueue();
+                return "SHELF_OK";
+            }
+            if (action === "stop") {
+                root.stopQueue();
+                return "SHELF_OK";
+            }
+            if (action === "next")
+                return root.queueNext() ? "SHELF_OK" : "SHELF_QUEUE_EMPTY";
+            if (action === "status")
+                return JSON.stringify({
+                    "on": root.queue.on,
+                    "next": root.queued ? root.queue.at + 1 : 0,
+                    "total": root.queue.items.length
+                });
+            return "SHELF_USAGE: queue start|stop|next|status";
+        }
     }
 
     // The choice each action used last, as the user left it
@@ -1515,6 +1778,8 @@ Item {
                 root.readSettings();
         }
     }
+    // A stack is one tab's rows: a tab switch (or the made-up rows coming or going) clears it
+    onTabItemsChanged: ticks = []
     onMockChanged: {
         if (mock)
             return seed();

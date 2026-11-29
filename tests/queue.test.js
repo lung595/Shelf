@@ -63,4 +63,13 @@ eq("no item holds a secret's text", JSON.stringify(q).includes(token) || JSON.st
 eq("a 6-digit 2FA code copied as text is hidden", Queue.item(clip(9, "193746")).text, "******");
 eq("a shelf item shows its name", Queue.item({ "id": "i1", "kind": "pdf", "name": "devis.pdf", "path": "/x/devis.pdf" }).text, "devis.pdf");
 
+// --- the queue's own paste coming back as a new entry
+const given = Queue.mark(Queue.item(clip(7, "b")), 1000);
+eq("echo: the copy of the item just given, under a new id", Queue.echo(given, clip(12, "b"), 3000), true);
+eq("echo: another text is a new copy", Queue.echo(given, clip(12, "c"), 3000), false);
+eq("echo: the same text 5 s later is a new copy", Queue.echo(given, clip(12, "b"), 6000), false);
+eq("echo: nothing given, nothing echoed", Queue.echo(null, clip(12, "b"), 3000), false);
+eq("echo: a secret's copy is known by its mask", Queue.echo(Queue.mark(Queue.item(clip(1, token)), 0), clip(2, token), 10), true);
+eq("echo: the mark holds no secret", JSON.stringify(Queue.mark(Queue.item(clip(1, token)), 0)).includes(token), false);
+
 done();

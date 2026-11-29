@@ -1,10 +1,12 @@
 import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
+import "../core/Queue.js" as Queue
 
-// The face's header, one line: the two tabs as a button group, then search and
-// "add a file". The search field stays folded into its icon until it is asked
-// for or typed in; it keeps the keyboard and hands every key to the face first.
+// The face's header, one line: the two tabs as a button group, then search, the
+// paste queue, "clear all" and "add a file". The search field stays folded into its
+// icon until it is asked for or typed in; it keeps the keyboard and hands every key
+// to the face first.
 Item {
     id: head
 
@@ -50,7 +52,7 @@ Item {
             id: field
 
             anchors.verticalCenter: parent.verticalCenter
-            width: head.face.searching ? head.width - pill.width - Theme.buttonHeightS * 2 - Theme.spacingL : 0
+            width: head.face.searching ? head.width - pill.width - Theme.buttonHeightS * 2 - Theme.spacingL - (line.visible ? line.width + Theme.spacingXS : 0) : 0
             fieldHeight: head.height
             opacity: head.face.searching ? 1 : 0
             clip: true
@@ -74,6 +76,60 @@ Item {
             onClicked: {
                 head.face.wantSearch = true;
                 head.face.focusFace();
+            }
+        }
+
+        // The paste queue: an icon on the clipboard tab; once on, a pill with its counter, "2 of 5"
+        // for the next paste, on both tabs until a press stops it
+        Item {
+            id: line
+
+            readonly property var daemon: head.face.daemon
+            readonly property var counter: Queue.counter(daemon.queue)
+
+            objectName: "queue"
+
+            anchors.verticalCenter: parent.verticalCenter
+            visible: daemon.queue.on || !head.face.onShelf
+            width: daemon.queue.on ? running.implicitWidth : Theme.buttonHeightS
+            height: Theme.buttonHeightS
+            clip: true
+
+            Behavior on width {
+                Motion.Spatial {}
+            }
+
+            DActionButton {
+                anchors.verticalCenter: parent.verticalCenter
+                buttonSize: Theme.buttonHeightS
+                iconSize: Theme.iconSize
+                iconName: "playlist_add"
+                iconColor: Theme.surfaceVariantText
+                tooltipText: I18n.trFor("shelf", "Paste queue: copy several things, then each paste gives the next one")
+                enabled: !line.daemon.queue.on
+                opacity: line.daemon.queue.on ? 0 : 1
+                onClicked: line.daemon.startQueue()
+
+                Behavior on opacity {
+                    Motion.Effect {}
+                }
+            }
+
+            DButton {
+                id: running
+
+                anchors.verticalCenter: parent.verticalCenter
+                variant: "tonal"
+                iconName: "playlist_play"
+                text: line.counter ? I18n.trFor("shelf", line.counter[0]).arg(line.counter[1]).arg(line.counter[2]) : I18n.trFor("shelf", "Queue on")
+                tooltipText: I18n.trFor("shelf", "Stop the paste queue")
+                enabled: line.daemon.queue.on
+                opacity: line.daemon.queue.on ? 1 : 0
+                onClicked: line.daemon.stopQueue()
+
+                Behavior on opacity {
+                    Motion.Effect {}
+                }
             }
         }
 

@@ -4,6 +4,7 @@ import qs.Common
 import "../.."
 import "../../ui"
 import "../../core/Actions.js" as Actions
+import "../../core/Queue.js" as Queue
 
 // Offscreen picture of the face with the daemon's made-up rows, no shell involved.
 // The real ShelfDaemon runs on the stand-ins of imports/ (no Island, no IPC) and
@@ -98,6 +99,10 @@ Window {
                     daemon.shelfItems.setProperty(0, "progress", 0.5);
                     daemon.actedProgress = 0.5;
                 }, () => {}],
+            // Also: stack (three clipboard rows ticked, the stack's bar at the foot), queue (the
+            // paste queue on, its second of three entries next)
+            "stack": [() => daemon.tab = "clipboard", () => [2, 3, 6].forEach(i => daemon.tick(daemon.clipItems.get(i).id))],
+            "queue": [() => daemon.tab = "clipboard", () => daemon.queue = Queue.next(Queue.start([3, 5, 6].map(i => daemon.clipItems.get(i)))).queue],
             "listing": [() => folder()],
             "listing-wide": [() => folder(), () => face.previewing = true],
             "rename": [() => face.key({

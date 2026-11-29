@@ -10,6 +10,7 @@ import "../core/Files.js" as Files
 // a click pastes; on the shelf tab a click selects and a double-click opens the file.
 // A drag hands the row to the daemon, which carries it (never Drag.* here: the row
 // can be unloaded before the drag ends). F2 turns the title into a rename field.
+// A check on the leading visual ticks the row into the selection stack; Ctrl+click too.
 Item {
     id: line
 
@@ -27,6 +28,8 @@ Item {
     readonly property color accent: line.face.accentOf(model)
     // F2 was pressed on this row: its title is a field
     readonly property bool editing: line.face.renaming !== null && line.face.renaming === model.id
+    // In the selection stack (core/Stack.js)
+    readonly property bool ticked: line.face.daemon.ticks.includes(model.id)
     // The row's picture, grabbed on press; kept so its url still loads when the drag starts
     property var shot: null
     // The clipboard image whose thumbnail this row asked for, to cancel it when the row leaves
@@ -48,7 +51,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: line.face.bend
-        color: Theme.withAlpha(Theme.surfaceText, hover.hovered && !line.ListView.isCurrentItem ? 0.04 : 0)
+        color: line.ticked && !line.ListView.isCurrentItem ? Theme.withAlpha(line.accent, 0.1) : Theme.withAlpha(Theme.surfaceText, hover.hovered && !line.ListView.isCurrentItem ? 0.04 : 0)
     }
 
     HoverHandler {
@@ -87,14 +90,16 @@ Item {
         onClicked: mouse => {
             if (dragged)
                 return;
-            if (line.face.onShelf)
+            if (mouse.modifiers & Qt.ControlModifier)
+                line.face.daemon.tick(model.id);
+            else if (line.face.onShelf)
                 line.face.select(line.at);
             else
                 line.face.daemon.paste(line.face.items, line.at, ((mouse.modifiers & Qt.ShiftModifier) !== 0) !== line.face.daemon.copyFirst);
         }
         // Comes on the second press, which also starts its own drag if the pointer moves on
-        onDoubleClicked: {
-            if (!dragged && line.face.onShelf)
+        onDoubleClicked: mouse => {
+            if (!dragged && line.face.onShelf && !(mouse.modifiers & Qt.ControlModifier))
                 line.face.daemon.launch(line.face.items, line.at);
         }
         drag.onActiveChanged: {
@@ -186,6 +191,57 @@ Item {
         visible: line.busy
         progress: model.progress
         color: line.accent
+    }
+
+    // The stack's check, on the corner of the leading visual: shown on hover, on every row once
+    // one is ticked, filled on a ticked row. Its own press area sits above the row's, so a click
+    // on it ticks and never pastes or selects.
+    Item {
+        id: pick
+
+        readonly property bool wanted: line.ticked || hover.hovered || line.face.daemon.ticks.length > 0
+
+        x: lead.x + lead.width - width / 2 - Theme.spacingXS / 2
+        y: lead.y + lead.height - height / 2 - Theme.spacingXS / 2
+        width: Theme.buttonHeightS * 0.75
+        height: width
+        visible: dot.scale > 0
+        enabled: wanted
+
+        Rectangle {
+            id: dot
+
+            anchors.centerIn: parent
+            width: Math.round(Theme.iconSize * 0.75)
+            height: width
+            radius: width / 2
+            color: line.ticked ? Theme.primary : Theme.surfaceContainerHighest
+            border.width: line.ticked ? 0 : 1.5
+            border.color: Theme.outline
+            scale: pick.wanted ? 1 : 0
+
+            Behavior on scale {
+                Motion.Spatial {}
+            }
+            Behavior on color {
+                Motion.Tint {}
+            }
+
+            DIcon {
+                anchors.centerIn: parent
+                name: "check"
+                size: parent.width - 4
+                weight: 700
+                color: Theme.primaryText
+                visible: line.ticked
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: line.face.daemon.tick(model.id)
+        }
     }
 
     Column {
