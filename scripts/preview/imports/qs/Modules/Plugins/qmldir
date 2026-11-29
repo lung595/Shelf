@@ -1,0 +1,5 @@
+module qs.Modules.Plugins
+PluginSettings 1.0 PluginSettings.qml
+SettingRow 1.0 SettingRow.qml
+ToggleSetting 1.0 ToggleSetting.qml
+SelectionSetting 1.0 SelectionSetting.qml

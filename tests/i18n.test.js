@@ -10,9 +10,10 @@ const GLib = imports.gi.GLib;
 const read = path => new TextDecoder().decode(GLib.file_get_contents(root + "/" + path)[1]);
 const Actions = load("Actions.js");
 const Cloud = load("Cloud.js");
+const Index = load("settings/SettingsIndex.js");
 
 const shown = new Set();
-for (const file of ["ShelfDaemon.qml", ...listDir("ui"), ...listDir("store"), ...listDir("run")])
+for (const file of ["ShelfDaemon.qml", "ShelfSettings.qml", ...listDir("ui"), ...listDir("store"), ...listDir("run"), ...listDir("settings")])
     for (const m of read(file).matchAll(/I18n\.trFor\("shelf", "((?:[^"\\]|\\.)*)"\)/g))
         shown.add(JSON.parse('"' + m[1] + '"'));
 // Marked with tr(): Actions.js's pill texts, kind names and captions; the stack's actions; the queue's counter
@@ -34,6 +35,10 @@ for (const m of read("store/Secrets.qml").matchAll(/hit\.label : "([^"]+)"/g))
     shown.add(m[1]);
 // run/Cloud.qml translates the cloud's choice labels and failure sentences through a variable
 Object.values(Cloud.labels).concat(Object.values(Cloud.errors)).forEach(s => shown.add(s));
+// The settings page reads its words from its index through a variable: names, labels, help lines, tool uses
+Index.CATEGORIES.forEach(c => [c.name, c.help].forEach(s => shown.add(s)));
+Index.ENTRIES.forEach(e => [e.label, e.help].forEach(s => shown.add(s)));
+Object.values(Index.TOOL_USES).forEach(s => shown.add(s));
 
 function listDir(sub) {
     const dir = GLib.Dir.open(root + "/" + sub, 0);

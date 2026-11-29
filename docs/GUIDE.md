@@ -16,6 +16,7 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 - [Cloud](#cloud)
 - [Keys and command line](#keys-and-command-line)
 - [When the Island cannot host Shelf](#when-the-island-cannot-host-shelf)
+- [Settings](#settings)
 - [Report a problem](#report-a-problem)
 - [Privacy](#privacy)
 
@@ -187,6 +188,21 @@ DMS's own `dms ipc call clipboard toggle`, the bar's clipboard button, a bar pop
 Shelf uses DMS internals that are not a plugin interface. It checks every one of them before taking an Island's clipboard view, and an Island that lacks one keeps DMS's own view (`"incompatible"` in `dms ipc call shelf status`). If Shelf's panel fails to appear, DMS's view comes back within 1.5 s with a toast.
 
 In 1.0, Shelf then opens its own window just under the bar, with the same panel, and a thin strip still opens it when a drag reaches it. A setting in *Advanced* chooses the window on purpose.
+
+## Settings
+
+**Status:** the page is built on `dev` and saves every setting; Shelf does not read them yet, so for now they change nothing.
+
+Open DMS's Settings, then Plugins, then Shelf. A rail on the left lists six categories; the search field above it (<kbd>Ctrl</kbd>+<kbd>F</kbd> or <kbd>/</kbd>, <kbd>Esc</kbd> clears) filters every page at once and the rail counts the matches.
+
+- **General**: how long an unpinned item stays (1 hour to 1 week, 1 day by default), removing an item once it is dropped elsewhere (off), keeping the shelf across reboots (off), and what a click on a clipboard row does (paste, or copy only; <kbd>Shift</kbd> does the other).
+- **Secrets**: one switch per kind of secret (API keys and tokens, private keys, web tokens, payment cards, IBANs, 2FA codes, password-manager copies; all on), how long a 2FA code (1 min) and the other secrets (5 min) stay, and *never on disk* (on).
+- **Actions**: what a quick drop does before you pick a choice: the picture format (WebP), the audio format (MP3), the hash (SHA-256), the quality (balanced), and where results go (on the shelf, or next to the original file, never over it).
+- **Cloud**: share by default (off), and where your accounts come from: Shelf uses your rclone remotes.
+- **Tools**: the programs behind the actions and the Fedora package of each. The page only lists them; a missing one is installed from its action's tile.
+- **Advanced**: where Shelf opens (automatic, the Island or a window) and a **Reset** button that puts every setting back to its default.
+
+The panel's size is not a Shelf setting: it is DMS's *clipboard size*, in Settings, Clipboard, Appearance.
 
 ## Report a problem
 

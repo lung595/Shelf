@@ -1,0 +1,94 @@
+.pragma library
+
+// Every setting of Shelf in one place: its key in DMS's plugin settings, its default and, for a
+// choice, the values it may take. The settings page builds its widgets from here and the daemon
+// reads the same table (read()), so a key or a default is never spelled twice. Pure, so
+// tests/settings.test.js checks it.
+//
+// DMS's selection widget saves its value as a string ("24"); read() gives it back in the type of
+// the default, and anything else (a hand-edited file, an old value) falls back to the default.
+
+var SETTINGS = {
+    // General
+    "lifetime": { "def": 24, "choices": [1, 8, 24, 72, 168] },  // hours an unpinned shelf item stays
+    "emptyAfterDrop": { "def": false },
+    "keepAcrossReboots": { "def": false },
+    "clipboardClick": { "def": "paste", "choices": ["paste", "copy"] },
+    // Secrets: one switch per detector (see DETECTORS), the delays in seconds, and "never on disk"
+    "detectTokens": { "def": true },
+    "detectPrivateKeys": { "def": true },
+    "detectJwt": { "def": true },
+    "detectCards": { "def": true },
+    "detectIban": { "def": true },
+    "detectOtp": { "def": true },
+    "detectPasswordManagers": { "def": true },
+    "otpSeconds": { "def": 60, "choices": [30, 60, 120, 300] },
+    "otherSeconds": { "def": 300, "choices": [60, 300, 900, 1800] },
+    "neverOnDisk": { "def": true },
+    // Actions: the first choice of a quick drop (Catalogue choice ids), quality, where results go
+    "imageFormat": { "def": "webp", "choices": ["webp", "png", "jpg", "avif"] },
+    "audioFormat": { "def": "mp3", "choices": ["mp3", "flac", "ogg", "wav"] },
+    "checksum": { "def": "sha256", "choices": ["sha256", "sha1", "md5"] },
+    "quality": { "def": "balanced", "choices": ["smaller", "balanced", "better"] },
+    "results": { "def": "shelf", "choices": ["shelf", "beside"] },
+    // Cloud
+    "cloudShare": { "def": false },
+    // Advanced: "auto" is the Island when it can host Shelf, else the window
+    "host": { "def": "auto", "choices": ["auto", "island", "window"] }
+};
+
+var DEFAULTS = {};
+for (const key in SETTINGS)
+    DEFAULTS[key] = SETTINGS[key].def;
+
+// Detect.secret() types each detector switch covers. A type no switch names stays detected.
+var DETECTORS = {
+    "detectTokens": ["github", "gitlab", "slack", "stripe", "aws", "google", "openai"],
+    "detectPrivateKeys": ["pem"],
+    "detectJwt": ["jwt"],
+    "detectCards": ["card"],
+    "detectIban": ["iban"],
+    "detectOtp": ["otp"]
+};
+
+// The saved value `raw` of `key` in the type of its default, or the default when it does not fit
+function value(key, raw) {
+    const s = SETTINGS[key];
+    if (!s)
+        return undefined;
+    let v = raw;
+    if (typeof s.def === "boolean")
+        v = raw === true || raw === "true" ? true : raw === false || raw === "false" ? false : null;
+    else if (typeof s.def === "number")
+        v = typeof raw === "number" || (typeof raw === "string" && raw.trim() !== "") ? Number(raw) : null;
+    else if (typeof raw !== "string")
+        v = null;
+    if (v === null || (typeof v === "number" && !isFinite(v)) || (s.choices && s.choices.indexOf(v) < 0))
+        return s.def;
+    return v;
+}
+
+// Every setting, typed. load(key, default) is PluginService.loadPluginData bound to "shelf".
+function read(load) {
+    const out = {};
+    for (const key in SETTINGS)
+        out[key] = value(key, typeof load === "function" ? load(key, SETTINGS[key].def) : undefined);
+    return out;
+}
+
+// Whether a secret of Detect type `type` is still caught with the settings `values` (from read())
+function detects(values, type) {
+    for (const key in DETECTORS)
+        if (DETECTORS[key].indexOf(type) >= 0)
+            return values[key] !== false;
+    return true;
+}
+
+// The choice a quick drop applies before the user picked one, for a Catalogue kind and action; "" for none
+function firstChoice(values, kind, action) {
+    if (action === "checksum")
+        return values.checksum;
+    if (action === "convert")
+        return kind === "image" ? values.imageFormat : kind === "audio" ? values.audioFormat : "";
+    return "";
+}

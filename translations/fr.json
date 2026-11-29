@@ -616,5 +616,308 @@
   },
   "The file was sent, but no link could be made.": {
     "The file was sent, but no link could be made.": "Le fichier est envoyé, mais aucun lien n'a pu être créé."
+  },
+  "%1, no match": {
+    "%1, no match": "%1, aucun résultat"
+  },
+  "1 day": {
+    "1 day": "1 jour"
+  },
+  "1 hour": {
+    "1 hour": "1 heure"
+  },
+  "1 min": {
+    "1 min": "1 min"
+  },
+  "1 week": {
+    "1 week": "1 semaine"
+  },
+  "15 min": {
+    "15 min": "15 min"
+  },
+  "2 min": {
+    "2 min": "2 min"
+  },
+  "2FA codes": {
+    "2FA codes": "Codes 2FA"
+  },
+  "3 days": {
+    "3 days": "3 jours"
+  },
+  "30 min": {
+    "30 min": "30 min"
+  },
+  "30 s": {
+    "30 s": "30 s"
+  },
+  "5 min": {
+    "5 min": "5 min"
+  },
+  "6 to 8 digits alone, such as a one-time code": {
+    "6 to 8 digits alone, such as a one-time code": "6 à 8 chiffres seuls, comme un code à usage unique"
+  },
+  "8 hours": {
+    "8 hours": "8 heures"
+  },
+  "A 2FA code leaves Shelf after this long": {
+    "A 2FA code leaves Shelf after this long": "Un code 2FA quitte Shelf après ce délai"
+  },
+  "A missing one greys its action's tile, which offers to install it": {
+    "A missing one greys its action's tile, which offers to install it": "S'il manque, la tuile de son action est grisée et propose de l'installer"
+  },
+  "A new secret is removed from DMS's saved history and kept in memory only": {
+    "A new secret is removed from DMS's saved history and kept in memory only": "Un nouveau secret est retiré de l'historique enregistré de DMS et gardé en mémoire seulement"
+  },
+  "A quick drop on Cloud also copies a public link, where the remote can make one": {
+    "A quick drop on Cloud also copies a public link, where the remote can make one": "Un dépôt rapide sur Cloud copie aussi un lien public, si le remote sait en créer"
+  },
+  "API keys and tokens": {
+    "API keys and tokens": "Clés d'API et jetons"
+  },
+  "Accounts": {
+    "Accounts": "Comptes"
+  },
+  "Actions": {
+    "Actions": "Actions"
+  },
+  "Advanced": {
+    "Advanced": "Avancé"
+  },
+  "An unpinned item leaves the shelf after this long; pinned items stay": {
+    "An unpinned item leaves the shelf after this long; pinned items stay": "Un élément non épinglé quitte le shelf après ce délai ; les éléments épinglés restent"
+  },
+  "Automatic": {
+    "Automatic": "Automatique"
+  },
+  "Balanced": {
+    "Balanced": "Équilibrée"
+  },
+  "Bank account numbers that pass the mod 97 check": {
+    "Bank account numbers that pass the mod 97 check": "Numéros de compte bancaire qui passent le contrôle modulo 97"
+  },
+  "Better quality": {
+    "Better quality": "Meilleure qualité"
+  },
+  "Card numbers that pass the Luhn check": {
+    "Card numbers that pass the Luhn check": "Numéros de carte qui passent le contrôle de Luhn"
+  },
+  "Checksums": {
+    "Checksums": "Sommes de contrôle"
+  },
+  "Cleaning metadata": {
+    "Cleaning metadata": "Nettoyage des métadonnées"
+  },
+  "Click on a clipboard row": {
+    "Click on a clipboard row": "Clic sur une ligne du presse-papiers"
+  },
+  "Convert audio to": {
+    "Convert audio to": "Convertir le son en"
+  },
+  "Convert pictures to": {
+    "Convert pictures to": "Convertir les images en"
+  },
+  "Copies that a password manager marks as sensitive": {
+    "Copies that a password manager marks as sensitive": "Copies qu'un gestionnaire de mots de passe marque comme sensibles"
+  },
+  "Copy only": {
+    "Copy only": "Copier seulement"
+  },
+  "Ctrl+F or /": {
+    "Ctrl+F or /": "Ctrl+F ou /"
+  },
+  "Document formats": {
+    "Document formats": "Formats de document"
+  },
+  "Documents to PDF": {
+    "Documents to PDF": "Documents en PDF"
+  },
+  "Dragging an item into another app takes it off the shelf": {
+    "Dragging an item into another app takes it off the shelf": "Glisser un élément dans une autre app le retire du shelf"
+  },
+  "Esc clears": {
+    "Esc clears": "Échap efface"
+  },
+  "Forget 2FA codes after": {
+    "Forget 2FA codes after": "Oublier les codes 2FA après"
+  },
+  "Forget other secrets after": {
+    "Forget other secrets after": "Oublier les autres secrets après"
+  },
+  "General": {
+    "General": "Général"
+  },
+  "GitHub, GitLab, Slack, Stripe, AWS, Google and OpenAI-style keys": {
+    "GitHub, GitLab, Slack, Stripe, AWS, Google and OpenAI-style keys": "Clés GitHub, GitLab, Slack, Stripe, AWS, Google et de type OpenAI"
+  },
+  "How long items stay, what a click does": {
+    "How long items stay, what a click does": "Combien de temps restent les éléments, ce que fait un clic"
+  },
+  "IBANs": {
+    "IBANs": "IBAN"
+  },
+  "Island": {
+    "Island": "Island"
+  },
+  "Keep shelf items for": {
+    "Keep shelf items for": "Garder les éléments du shelf"
+  },
+  "Keep the shelf across reboots": {
+    "Keep the shelf across reboots": "Garder le shelf après un redémarrage"
+  },
+  "Keys, cards and the rest leave Shelf after this long": {
+    "Keys, cards and the rest leave Shelf after this long": "Clés, cartes et le reste quittent Shelf après ce délai"
+  },
+  "Merging PDFs": {
+    "Merging PDFs": "Fusion de PDF"
+  },
+  "Mounting a disk image": {
+    "Mounting a disk image": "Montage d'une image disque"
+  },
+  "Never on disk": {
+    "Never on disk": "Jamais sur le disque"
+  },
+  "Next to the original": {
+    "Next to the original": "À côté de l'original"
+  },
+  "Nothing matches “%1”": {
+    "Nothing matches “%1”": "Rien ne correspond à « %1 »"
+  },
+  "On the shelf": {
+    "On the shelf": "Sur le shelf"
+  },
+  "On the shelf, kept in Shelf's private folder, or next to the original, never over it": {
+    "On the shelf, kept in Shelf's private folder, or next to the original, never over it": "Sur le shelf, gardé dans le dossier privé de Shelf, ou à côté de l'original, jamais par-dessus"
+  },
+  "Open Shelf in": {
+    "Open Shelf in": "Ouvrir Shelf dans"
+  },
+  "Opening with the default app": {
+    "Opening with the default app": "Ouverture avec l'app par défaut"
+  },
+  "Otherwise only pinned items stay when the session ends": {
+    "Otherwise only pinned items stay when the session ends": "Sinon, seuls les éléments épinglés restent à la fin de la session"
+  },
+  "PDF pages and text": {
+    "PDF pages and text": "Pages et texte des PDF"
+  },
+  "PEM blocks, such as SSH and TLS private keys": {
+    "PEM blocks, such as SSH and TLS private keys": "Blocs PEM, comme les clés privées SSH et TLS"
+  },
+  "Panel size": {
+    "Panel size": "Taille du panneau"
+  },
+  "Password manager copies": {
+    "Password manager copies": "Copies d'un gestionnaire de mots de passe"
+  },
+  "Paste": {
+    "Paste": "Coller"
+  },
+  "Paste into the app you were in, or only copy; Shift does the other": {
+    "Paste into the app you were in, or only copy; Shift does the other": "Coller dans l'app où tu étais, ou seulement copier ; Maj fait l'autre"
+  },
+  "Payment cards": {
+    "Payment cards": "Cartes de paiement"
+  },
+  "Pictures, sound and video": {
+    "Pictures, sound and video": "Images, son et vidéo"
+  },
+  "Private keys": {
+    "Private keys": "Clés privées"
+  },
+  "Programs": {
+    "Programs": "Programmes"
+  },
+  "Puts every setting back to its default": {
+    "Puts every setting back to its default": "Remet chaque réglage à sa valeur par défaut"
+  },
+  "Quality": {
+    "Quality": "Qualité"
+  },
+  "Remove an item once it is dropped elsewhere": {
+    "Remove an item once it is dropped elsewhere": "Retirer un élément une fois déposé ailleurs"
+  },
+  "Reset": {
+    "Reset": "Réinitialiser"
+  },
+  "Reset settings": {
+    "Reset settings": "Réinitialiser les réglages"
+  },
+  "Search settings": {
+    "Search settings": "Chercher un réglage"
+  },
+  "Secrets": {
+    "Secrets": "Secrets"
+  },
+  "Sending files with rclone": {
+    "Sending files with rclone": "Envoyer des fichiers avec rclone"
+  },
+  "Set by DMS's Clipboard size, in Settings, Clipboard, Appearance": {
+    "Set by DMS's Clipboard size, in Settings, Clipboard, Appearance": "Fixée par la taille du presse-papiers de DMS, dans Paramètres, Presse-papiers, Apparence"
+  },
+  "Share by default": {
+    "Share by default": "Partager par défaut"
+  },
+  "Shelf uses your rclone remotes; add one with rclone config in a terminal": {
+    "Shelf uses your rclone remotes; add one with rclone config in a terminal": "Shelf utilise tes remotes rclone ; ajoutes-en un avec rclone config dans un terminal"
+  },
+  "Showing a file in its folder": {
+    "Showing a file in its folder": "Afficher un fichier dans son dossier"
+  },
+  "Shrinking a PDF": {
+    "Shrinking a PDF": "Alléger un PDF"
+  },
+  "Signed tokens that keep you logged in to a website": {
+    "Signed tokens that keep you logged in to a website": "Jetons signés qui te gardent connecté à un site"
+  },
+  "Smaller files": {
+    "Smaller files": "Fichiers plus légers"
+  },
+  "Smaller files, or better pictures and sound, when converting and shrinking": {
+    "Smaller files, or better pictures and sound, when converting and shrinking": "Fichiers plus légers, ou images et son de meilleure qualité, en conversion et en compression"
+  },
+  "Text from a picture": {
+    "Text from a picture": "Texte d'une image"
+  },
+  "The Island when it can host Shelf, otherwise a window under the bar": {
+    "The Island when it can host Shelf, otherwise a window under the bar": "L'Island quand elle peut accueillir Shelf, sinon une fenêtre sous la barre"
+  },
+  "The hash a quick drop on Checksum shows": {
+    "The hash a quick drop on Checksum shows": "L'empreinte qu'affiche un dépôt rapide sur Checksum"
+  },
+  "The programs behind the actions": {
+    "The programs behind the actions": "Les programmes derrière les actions"
+  },
+  "Tools": {
+    "Tools": "Outils"
+  },
+  "Try one word: secret, size, cloud, install": {
+    "Try one word: secret, size, cloud, install": "Essaie un seul mot : secret, taille, cloud, installer"
+  },
+  "Web tokens (JWT)": {
+    "Web tokens (JWT)": "Jetons web (JWT)"
+  },
+  "What a quick drop on Convert makes of a picture, until you pick another": {
+    "What a quick drop on Convert makes of a picture, until you pick another": "Ce qu'un dépôt rapide sur Convertir fait d'une image, jusqu'à ce que tu en choisisses un autre"
+  },
+  "What a quick drop on Convert makes of a sound file": {
+    "What a quick drop on Convert makes of a sound file": "Ce qu'un dépôt rapide sur Convertir fait d'un fichier son"
+  },
+  "What a quick drop on a tile does": {
+    "What a quick drop on a tile does": "Ce que fait un dépôt rapide sur une tuile"
+  },
+  "What counts as a secret, how long it stays": {
+    "What counts as a secret, how long it stays": "Ce qui compte comme secret, combien de temps il reste"
+  },
+  "Where Shelf opens, a fresh start": {
+    "Where Shelf opens, a fresh start": "Où Shelf s'ouvre, un nouveau départ"
+  },
+  "Where results go": {
+    "Where results go": "Où vont les résultats"
+  },
+  "Window": {
+    "Window": "Fenêtre"
+  },
+  "ZIP and other archives": {
+    "ZIP and other archives": "ZIP et autres archives"
   }
 }
