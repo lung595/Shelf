@@ -132,19 +132,19 @@ Item {
             model.set(index, {
                 "kind": "text",
                 "title": row.plain,
-                "sub": "Texte · marqué non sensible",
+                "sub": I18n.trFor("shelf", "Text · marked not sensitive"),
                 "ttl": 0
             });
             return;
         }
         if (action.run === "") {
-            ToastService.showInfo(action.done);
+            ToastService.showInfo(I18n.trFor("shelf", action.done));
             return;
         }
         model.set(index, {
-            "op": choice ? action.label + " · " + choice : action.run,
+            "op": choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.run),
             "progress": 0,
-            "next": action.done,
+            "next": I18n.trFor("shelf", action.done),
             "nextOk": action.ok,
             "done": ""
         });
@@ -157,7 +157,7 @@ Item {
             "model": model,
             "index": index,
             "icon": action.icon,
-            "label": choice ? action.label + " · " + choice : action.run
+            "label": choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.run)
         };
     }
 
@@ -197,7 +197,7 @@ Item {
         if (!from || action === Qt.IgnoreAction || from.index >= from.model.count || from.model.get(from.index).op !== "")
             return;
         from.model.set(from.index, {
-            "done": "Déposé",
+            "done": I18n.trFor("shelf", "Dropped"),
             "ok": true
         });
         flash.restart();
@@ -211,8 +211,8 @@ Item {
     }
 
     function paste(model, index) {
-        const row = model.get(index);
-        ToastService.showInfo("Collé : " + (row.title || "élément masqué"));
+        // No row field in a toast: it may be a secret, and toasts can reach the journal
+        ToastService.showInfo(I18n.trFor("shelf", "Pasted"));
         PopoutService.closeClipboardHistory();
     }
 
@@ -225,7 +225,7 @@ Item {
                 shelfItems.insert(0, item({
                     "kind": "link",
                     "title": url,
-                    "sub": "Lien · déposé à l'instant"
+                    "sub": I18n.trFor("shelf", "Link · dropped just now")
                 }));
                 continue;
             }
@@ -234,7 +234,7 @@ Item {
             shelfItems.insert(0, item({
                 "kind": kind,
                 "title": name,
-                "sub": "Déposé à l'instant",
+                "sub": I18n.trFor("shelf", "Dropped just now"),
                 "url": url.startsWith("/") ? "file://" + url : url,
                 "src": kind !== "image" ? "" : url.startsWith("/") ? "file://" + url : url
             }));
@@ -245,7 +245,7 @@ Item {
         if (text !== "")
             shelfItems.insert(0, item({
                 "title": text.split("\n")[0],
-                "sub": "Texte · déposé à l'instant"
+                "sub": I18n.trFor("shelf", "Text · dropped just now")
             }));
         return urls.length > 0 || text !== "";
     }
@@ -333,7 +333,7 @@ Item {
     FileBrowserModal {
         id: picker
 
-        browserTitle: "Ajouter au shelf"
+        browserTitle: I18n.trFor("shelf", "Add to the shelf")
         bucket: "shelf"
         multiple: true
         onAccepted: paths => {
@@ -436,7 +436,7 @@ Item {
         onTriggered: {
             for (const model of [shelfItems, clipItems])
                 for (let i = 0; i < model.count; i++)
-                    if (model.get(i).done === "Déposé")
+                    if (model.get(i).done === I18n.trFor("shelf", "Dropped"))
                         model.setProperty(i, "done", "");
         }
     }

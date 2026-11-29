@@ -369,7 +369,7 @@ FocusScope {
 
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.leaving ? "Sors de l'Island pour déposer ailleurs" : "Lâche ici pour déposer"
+                        text: root.leaving ? I18n.trFor("shelf", "Leave the Island to drop it elsewhere") : I18n.trFor("shelf", "Let go here to drop it")
                         font.pixelSize: Theme.fontSizeSmall
                         font.weight: Font.Medium
                         color: Theme.primaryText
@@ -390,7 +390,7 @@ FocusScope {
         spacing: Theme.spacingM
 
         Repeater {
-            model: root.previewing ? [["Espace", "revenir"], ["↑↓", "suivant"], ["↵", "coller"]] : [["Espace", "agrandir"], ["↵", "coller"], ["Tab", "onglet"]]
+            model: root.previewing ? [[I18n.trFor("shelf", "Space"), I18n.trFor("shelf", "back")], ["↑↓", I18n.trFor("shelf", "next")], ["↵", I18n.trFor("shelf", "paste")]] : [[I18n.trFor("shelf", "Space"), I18n.trFor("shelf", "expand")], ["↵", I18n.trFor("shelf", "paste")], ["Tab", I18n.trFor("shelf", "tab")]]
 
             Row {
                 required property var modelData

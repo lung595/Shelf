@@ -1,0 +1,335 @@
+{
+  "14 files listed": {
+    "14 files listed": "14 fichiers listés"
+  },
+  "2 trackers": {
+    "2 trackers": "2 traqueurs"
+  },
+  "2FA code": {
+    "2FA code": "Code 2FA"
+  },
+  "3 images on the shelf": {
+    "3 images on the shelf": "3 images sur le shelf"
+  },
+  "Add a file to the shelf": {
+    "Add a file to the shelf": "Ajouter un fichier au shelf"
+  },
+  "Add to the shelf": {
+    "Add to the shelf": "Ajouter au shelf"
+  },
+  "Audio": {
+    "Audio": "Audio"
+  },
+  "back": {
+    "back": "revenir"
+  },
+  "Back to the list": {
+    "Back to the list": "Revenir à la liste"
+  },
+  "before it is erased": {
+    "before it is erased": "avant effacement"
+  },
+  "characters": {
+    "characters": "caractères"
+  },
+  "Checksum": {
+    "Checksum": "Checksum"
+  },
+  "Clean": {
+    "Clean": "Nettoyer"
+  },
+  "Clipboard": {
+    "Clipboard": "Clipboard"
+  },
+  "Cloud": {
+    "Cloud": "Cloud"
+  },
+  "Color": {
+    "Color": "Couleur"
+  },
+  "Compressed to ZIP": {
+    "Compressed to ZIP": "Compressé en ZIP"
+  },
+  "Compressing": {
+    "Compressing": "Compression"
+  },
+  "Contents": {
+    "Contents": "Contenu"
+  },
+  "Convert": {
+    "Convert": "Convertir"
+  },
+  "Converted": {
+    "Converted": "Converti"
+  },
+  "Converted, 412 KB": {
+    "Converted, 412 KB": "Converti, 412 Ko"
+  },
+  "Converting": {
+    "Converting": "Conversion"
+  },
+  "Converting to GIF": {
+    "Converting to GIF": "Conversion en GIF"
+  },
+  "Converting to PDF": {
+    "Converting to PDF": "Conversion en PDF"
+  },
+  "DOCX": {
+    "DOCX": "DOCX"
+  },
+  "Dropped": {
+    "Dropped": "Déposé"
+  },
+  "Dropped just now": {
+    "Dropped just now": "Déposé à l'instant"
+  },
+  "Erased in %1": {
+    "Erased in %1": "Effacé dans %1"
+  },
+  "expand": {
+    "expand": "agrandir"
+  },
+  "Exporting the pages": {
+    "Exporting the pages": "Export des pages"
+  },
+  "Extract": {
+    "Extract": "Extraire"
+  },
+  "Extracted, 14 files": {
+    "Extracted, 14 files": "Extrait, 14 fichiers"
+  },
+  "Extracting": {
+    "Extracting": "Extraction"
+  },
+  "Extracting the audio": {
+    "Extracting the audio": "Extraction de l'audio"
+  },
+  "File": {
+    "File": "Fichier"
+  },
+  "files": {
+    "files": "fichiers"
+  },
+  "Folder": {
+    "Folder": "Dossier"
+  },
+  "Folder opened": {
+    "Folder opened": "Dossier ouvert"
+  },
+  "Format": {
+    "Format": "Mettre en forme"
+  },
+  "GIF ready": {
+    "GIF ready": "GIF prêt"
+  },
+  "GitHub token": {
+    "GitHub token": "Jeton GitHub"
+  },
+  "HSL": {
+    "HSL": "HSL"
+  },
+  "Image mounted": {
+    "Image mounted": "Image montée"
+  },
+  "ISO": {
+    "ISO": "ISO"
+  },
+  "JSON formatted": {
+    "JSON formatted": "JSON mis en forme"
+  },
+  "keys": {
+    "keys": "clés"
+  },
+  "Leave the Island to drop it elsewhere": {
+    "Leave the Island to drop it elsewhere": "Sors de l'Island pour déposer ailleurs"
+  },
+  "length": {
+    "length": "durée"
+  },
+  "Let go here to drop it": {
+    "Let go here to drop it": "Lâche ici pour déposer"
+  },
+  "Link · dropped just now": {
+    "Link · dropped just now": "Lien · déposé à l'instant"
+  },
+  "Lowercase": {
+    "Lowercase": "Minuscules"
+  },
+  "Lowercased": {
+    "Lowercased": "Passé en minuscules"
+  },
+  "More actions": {
+    "More actions": "Plus d'actions"
+  },
+  "Mount": {
+    "Mount": "Monter"
+  },
+  "MP3": {
+    "MP3": "MP3"
+  },
+  "MP3 ready": {
+    "MP3 ready": "MP3 prêt"
+  },
+  "MP4": {
+    "MP4": "MP4"
+  },
+  "next": {
+    "next": "suivant"
+  },
+  "Not sensitive": {
+    "Not sensitive": "Pas sensible"
+  },
+  "Open": {
+    "Open": "Ouvrir"
+  },
+  "Opened": {
+    "Opened": "Ouvert"
+  },
+  "pages": {
+    "pages": "pages"
+  },
+  "paste": {
+    "paste": "coller"
+  },
+  "Pasted": {
+    "Pasted": "Collé"
+  },
+  "Pasted without formatting": {
+    "Pasted without formatting": "Collé sans mise en forme"
+  },
+  "PDF": {
+    "PDF": "PDF"
+  },
+  "PDF ready": {
+    "PDF ready": "PDF prêt"
+  },
+  "pixels": {
+    "pixels": "pixels"
+  },
+  "Plain text": {
+    "Plain text": "Sans format"
+  },
+  "PNG": {
+    "PNG": "PNG"
+  },
+  "QR code": {
+    "QR code": "QR code"
+  },
+  "QR code shown": {
+    "QR code shown": "QR code affiché"
+  },
+  "Reading the text": {
+    "Reading the text": "Lecture du texte"
+  },
+  "Rewrites the remote history": {
+    "Rewrites the remote history": "Réécrit l'historique distant"
+  },
+  "RGB": {
+    "RGB": "RGB"
+  },
+  "rgb(253, 185, 117) copied": {
+    "rgb(253, 185, 117) copied": "rgb(253, 185, 117) copié"
+  },
+  "Run": {
+    "Run": "Lancer"
+  },
+  "Search (or just type)": {
+    "Search (or just type)": "Chercher (ou tape directement)"
+  },
+  "Search the clipboard": {
+    "Search the clipboard": "Chercher dans le clipboard"
+  },
+  "Search the shelf": {
+    "Search the shelf": "Chercher sur le shelf"
+  },
+  "SHA-256": {
+    "SHA-256": "SHA-256"
+  },
+  "SHA-256 copied": {
+    "SHA-256 copied": "SHA-256 copié"
+  },
+  "SHA-256 differs from the copied hash": {
+    "SHA-256 differs from the copied hash": "SHA-256 différent du hash copié"
+  },
+  "SHA-256 matches the copied hash": {
+    "SHA-256 matches the copied hash": "SHA-256 identique au hash copié"
+  },
+  "Shelf": {
+    "Shelf": "Shelf"
+  },
+  "shell": {
+    "shell": "shell"
+  },
+  "Show": {
+    "Show": "Voir"
+  },
+  "Shrink": {
+    "Shrink": "Réduire"
+  },
+  "Shrunk, 118 KB": {
+    "Shrunk, 118 KB": "Réduit, 118 Ko"
+  },
+  "Shrunk, 640 KB": {
+    "Shrunk, 640 KB": "Réduit, 640 Ko"
+  },
+  "Shrunk, 8.2 MB": {
+    "Shrunk, 8.2 MB": "Réduit, 8,2 Mo"
+  },
+  "site": {
+    "site": "site"
+  },
+  "size": {
+    "size": "taille"
+  },
+  "Space": {
+    "Space": "Espace"
+  },
+  "Started in a terminal": {
+    "Started in a terminal": "Lancée dans un terminal"
+  },
+  "tab": {
+    "tab": "onglet"
+  },
+  "Text": {
+    "Text": "Texte"
+  },
+  "Text copied": {
+    "Text copied": "Texte copié"
+  },
+  "Text · dropped just now": {
+    "Text · dropped just now": "Texte · déposé à l'instant"
+  },
+  "Text · marked not sensitive": {
+    "Text · marked not sensitive": "Texte · marqué non sensible"
+  },
+  "To GIF": {
+    "To GIF": "En GIF"
+  },
+  "To images": {
+    "To images": "En images"
+  },
+  "To PDF": {
+    "To PDF": "En PDF"
+  },
+  "To RGB": {
+    "To RGB": "En RGB"
+  },
+  "Trackers removed": {
+    "Trackers removed": "Traqueurs retirés"
+  },
+  "Uploaded, link copied": {
+    "Uploaded, link copied": "Envoyé, lien copié"
+  },
+  "Uploading": {
+    "Uploading": "Envoi"
+  },
+  "Valid JSON": {
+    "Valid JSON": "JSON valide"
+  },
+  "words": {
+    "words": "mots"
+  },
+  "ZIP": {
+    "ZIP": "ZIP"
+  }
+}

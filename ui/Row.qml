@@ -146,7 +146,7 @@ Item {
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
             font.pixelSize: Theme.fontSizeSmall
-            text: line.busy ? model.op + "  ·  " + Math.round(model.progress * 100) + " %" : model.done !== "" ? model.done : model.ttl > 0 ? "Effacé dans " + Actions.countdown(model.left) : model.sub
+            text: line.busy ? model.op + "  ·  " + Math.round(model.progress * 100) + " %" : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : model.sub
             color: line.busy ? line.accent : model.done === "" ? Theme.surfaceVariantText : model.ok ? Theme.success : Theme.error
         }
     }

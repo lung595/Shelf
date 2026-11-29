@@ -47,7 +47,7 @@ Item {
             iconSize: Theme.iconSize
             iconName: "arrow_back"
             iconColor: Theme.surfaceText
-            tooltipText: "Revenir à la liste"
+            tooltipText: I18n.trFor("shelf", "Back to the list")
             onClicked: pane.face.previewing = false
         }
 
@@ -80,7 +80,7 @@ Item {
                 id: word
 
                 anchors.centerIn: parent
-                text: mark.said[0]
+                text: I18n.trFor("shelf", mark.said[0])
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.Medium
                 color: mark.tone
@@ -108,7 +108,7 @@ Item {
                 iconSize: Theme.iconSize - 4
                 iconName: modelData.icon
                 iconColor: Theme.surfaceText
-                tooltipText: modelData.label
+                tooltipText: I18n.trFor("shelf", modelData.label)
                 enabled: !pane.face.busy
                 onClicked: pane.face.daemon.run(pane.face.items, pane.current, modelData, modelData.choices[0] ?? "")
                 onPressedChanged: {
@@ -124,7 +124,7 @@ Item {
             iconSize: Theme.iconSize - 4
             iconName: "more_vert"
             iconColor: Theme.surfaceVariantText
-            tooltipText: "Plus d'actions"
+            tooltipText: I18n.trFor("shelf", "More actions")
         }
     }
 
@@ -199,7 +199,7 @@ Item {
             Figure {
                 visible: (pane.face.it?.ttl ?? 0) > 0
                 value: Actions.countdown(pane.face.it?.left ?? 0)
-                caption: "avant effacement"
+                caption: I18n.trFor("shelf", "before it is erased")
                 ink: (pane.face.it?.left ?? 1) / Math.max(1, pane.face.it?.ttl ?? 1) < 0.2 ? Theme.error : pane.face.accent
             }
 
@@ -211,7 +211,7 @@ Item {
                     required property int index
 
                     value: modelData[0]
-                    caption: modelData[1]
+                    caption: I18n.trFor("shelf", modelData[1])
                     ink: index === 0 ? pane.face.accent : Theme.surfaceText
                 }
             }

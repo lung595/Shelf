@@ -147,7 +147,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
 
                         StyledText {
-                            text: tile.modelData.label
+                            text: I18n.trFor("shelf", tile.modelData.label)
                             font.pixelSize: Theme.fontSizeMedium
                             font.weight: Font.Medium
                             color: tile.ink

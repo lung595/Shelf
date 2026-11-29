@@ -23,11 +23,11 @@ Item {
         arrowKeysSelect: false
         model: [
             {
-                "text": "Shelf",
+                "text": I18n.trFor("shelf", "Shelf"),
                 "icon": "inventory_2"
             },
             {
-                "text": "Clipboard",
+                "text": I18n.trFor("shelf", "Clipboard"),
                 "icon": "content_paste"
             }
         ]
@@ -56,7 +56,7 @@ Item {
             clip: true
             focus: true
             keyForwardTargets: [head.forward]
-            placeholderText: head.face.onShelf ? "Chercher sur le shelf" : "Chercher dans le clipboard"
+            placeholderText: head.face.onShelf ? I18n.trFor("shelf", "Search the shelf") : I18n.trFor("shelf", "Search the clipboard")
 
             Behavior on width {
                 Motion.Spatial {}
@@ -70,7 +70,7 @@ Item {
             iconSize: Theme.iconSize
             iconName: "search"
             iconColor: Theme.surfaceVariantText
-            tooltipText: "Chercher (ou tape directement)"
+            tooltipText: I18n.trFor("shelf", "Search (or just type)")
             onClicked: {
                 head.face.wantSearch = true;
                 head.face.focusFace();
@@ -83,7 +83,7 @@ Item {
             iconSize: Theme.iconSize
             iconName: "add"
             iconColor: Theme.surfaceVariantText
-            tooltipText: "Ajouter un fichier au shelf"
+            tooltipText: I18n.trFor("shelf", "Add a file to the shelf")
             onClicked: head.face.daemon.browse()
         }
     }
