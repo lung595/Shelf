@@ -595,6 +595,21 @@ Item {
             model.remove(index);
     }
 
+    // Every unpinned row of the open tab. The clipboard asks DMS (one request, it keeps
+    // the pinned entries) and lets the held secrets go; the shelf drops its rows through
+    // remove(), which deletes only Shelf's own cache copies, never a file of the user's
+    function clearTab() {
+        if (tab === "clipboard" && !mock) {
+            for (let i = secrets.items.count - 1; i >= 0; i--)
+                secrets.forget(secrets.items.get(i).id);
+            return feed.clear();
+        }
+        const model = tab === "shelf" ? shelfItems : mockClips;
+        for (let i = model.count - 1; i >= 0; i--)
+            if (!model.get(i).pinned)
+                remove(model, i);
+    }
+
     // A held secret has no pin: it leaves on its deadline
     function togglePin(model, index) {
         const row = model.get(index);

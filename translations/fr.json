@@ -26,6 +26,18 @@
   "Add a file to the shelf": {
     "Add a file to the shelf": "Ajouter un fichier au shelf"
   },
+  "Clear all?": {
+    "Clear all?": "Tout effacer ?"
+  },
+  "Clear the shelf (pinned items and the files on disk stay)": {
+    "Clear the shelf (pinned items and the files on disk stay)": "Vider le shelf (les épinglés et les fichiers sur le disque restent)"
+  },
+  "Clear the history (pinned entries stay)": {
+    "Clear the history (pinned entries stay)": "Effacer l'historique (les épinglés restent)"
+  },
+  "Could not clear the history": {
+    "Could not clear the history": "Impossible d'effacer l'historique"
+  },
   "Add to the shelf": {
     "Add to the shelf": "Ajouter au shelf"
   },

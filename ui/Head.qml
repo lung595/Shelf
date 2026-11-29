@@ -77,6 +77,71 @@ Item {
             }
         }
 
+        // Clear the open tab in two presses: the icon unfolds into a red "Clear all?" pill
+        // that a second press confirms; left alone, or on a tab switch, it folds back
+        Item {
+            id: sweep
+
+            property bool armed: false
+            readonly property bool onShelf: head.face.onShelf
+
+            objectName: "sweep"
+
+            anchors.verticalCenter: parent.verticalCenter
+            visible: !head.face.searching && head.face.items.count > 0
+            width: armed ? confirm.implicitWidth : Theme.buttonHeightS
+            height: Theme.buttonHeightS
+            clip: true
+            onVisibleChanged: armed = false
+            onOnShelfChanged: armed = false
+
+            Behavior on width {
+                Motion.Spatial {}
+            }
+
+            Timer {
+                running: sweep.armed
+                interval: 4000
+                onTriggered: sweep.armed = false
+            }
+
+            DActionButton {
+                anchors.verticalCenter: parent.verticalCenter
+                buttonSize: Theme.buttonHeightS
+                iconSize: Theme.iconSize
+                iconName: "delete_sweep"
+                iconColor: Theme.surfaceVariantText
+                tooltipText: sweep.onShelf ? I18n.trFor("shelf", "Clear the shelf (pinned items and the files on disk stay)") : I18n.trFor("shelf", "Clear the history (pinned entries stay)")
+                enabled: !sweep.armed
+                opacity: sweep.armed ? 0 : 1
+                onClicked: sweep.armed = true
+
+                Behavior on opacity {
+                    Motion.Effect {}
+                }
+            }
+
+            DButton {
+                id: confirm
+
+                anchors.verticalCenter: parent.verticalCenter
+                variant: "tonal"
+                danger: true
+                iconName: "delete_sweep"
+                text: I18n.trFor("shelf", "Clear all?")
+                enabled: sweep.armed
+                opacity: sweep.armed ? 1 : 0
+                onClicked: {
+                    sweep.armed = false;
+                    head.face.daemon.clearTab();
+                }
+
+                Behavior on opacity {
+                    Motion.Effect {}
+                }
+            }
+        }
+
         DActionButton {
             anchors.verticalCenter: parent.verticalCenter
             buttonSize: Theme.buttonHeightS
