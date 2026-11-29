@@ -24,6 +24,8 @@ Item {
     // Texts the store wrote into its cache, by path: they read back with cat
     property var written: ({})
     property var opens: []
+    // Every row the clipboard tab was handed, as it was painted first
+    property var painted: []
 
     function entry(id, text, more) {
         return Object.assign({
@@ -174,6 +176,13 @@ Item {
             qr = [id, text];
         }
     }
+    Connections {
+        target: daemon.feed.rows
+        function onRowsInserted(parent, first, last) {
+            for (let i = first; i <= last; i++)
+                h.painted.push(daemon.feed.rows.get(i).title);
+        }
+    }
     Tally {
         id: tally
     }
@@ -294,6 +303,7 @@ Item {
             h.copied(h.entry(11, h.token));
         }, () => {
             tally.check("pasted back, it leaves the history again and is held once", [h.sent("clipboard.deleteEntry").pop(), daemon.secrets.items.count, daemon.feed.top], ['clipboard.deleteEntry {"id":11}', 1, 1]);
+            tally.check("with the face open, it was never painted in the clear", h.painted.some(t => t.includes(h.token)), false);
             daemon.run(daemon.feed.rows, 0, {
                 "icon": "lock_open",
                 "label": "Not sensitive"

@@ -158,6 +158,7 @@ Item {
         service: root.dms
         // The queue hears new copies with the face closed too
         active: (root.face !== null || root.queue.on) && !root.mock
+        hides: entry => secrets.claims(entry)
         onFailed: reason => ToastService.showError(reason)
     }
 
@@ -182,6 +183,7 @@ Item {
         otherSeconds: root.settings.otherSeconds
         neverOnDisk: root.settings.neverOnDisk
         detects: type => Keys.detects(root.settings, type)
+        onReleased: feed.refetch()
     }
 
     // A password manager's copy never reaches DMS's history: it is held as a secret straight away

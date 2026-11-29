@@ -68,6 +68,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - The pane's QR code button draws the code in the pane, made on this machine, instead of opening DMS's QR window, which wrote picture files and closed the Island.
 - The row menu has a line for each choice of an action (*Case · ABC*, *Convert · HSL*, *Convert · AVIF*...), not only the first.
 - <kbd>Esc</kbd> with words typed in the search closes the search instead of the Island.
+- A new secret no longer shows in the clear on the Clipboard tab for the moment before Shelf holds it: its history row stays out of the list, and the secret shows masked on top once held. A secret DMS refuses to delete shows again as a plain row.
 
 ### Changed
 

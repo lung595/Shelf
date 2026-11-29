@@ -30,6 +30,11 @@ Item {
     // Set by follow(): the newest history entry seen; nothing at or below it is ever deleted
     property var _floor: null
     property bool _following: false
+    // New history entries check() is reading or deleting, by id
+    property var _pending: ({})
+
+    // An entry claims() hid stays in the history after all: the feed shows it again
+    signal released()
 
     // Private: an id is not reachable from outside this file
     QtObject {
@@ -131,8 +136,28 @@ Item {
         service.sendRequest("clipboard.deleteEntry", { id: entry.id }, response => {
             if (!response?.error)
                 root.add(text, hit.type, entry.id);
+            root.settle(entry, !response?.error);
         });
         return true;
+    }
+
+    // Whether this history entry is on its way out, judged on its preview: one check() has not read
+    // yet, or is still reading or deleting. The feed leaves it out, so a new secret is never painted
+    // in the clear before it is held and masked
+    function claims(entry) {
+        if (!_following || !entry || !(_pending[entry.id] === true || entry.id > _floor))
+            return false;
+        const text = entry.preview ?? "";
+        return !entry.isImage && entry.pinned === false && !(entry.size > maxBytes) && !vault.trusted[text]
+            && (heldAs(text) !== null || neverOnDisk && detected(text) !== null);
+    }
+
+    // check() is done with an entry; one claims() hid and that stays in the history is shown again
+    function settle(entry, gone) {
+        const hidden = claims(entry);
+        delete _pending[entry.id];
+        if (hidden && !gone)
+            released();
     }
 
     // A held secret pasted back is a new entry that no pattern may know (a password): it leaves too
@@ -178,9 +203,10 @@ Item {
                 root._floor = Math.max(root._floor, e.id);
                 if (e.isImage || e.pinned !== false || e.size > root.maxBytes)
                     continue;
+                root._pending[e.id] = true;
                 root.service.sendRequest("clipboard.getEntry", { "id": e.id }, full => {
-                    if (typeof full?.result?.data === "string")
-                        root.catchEntry(e, Feed.decodeText(full.result.data), revision);
+                    if (typeof full?.result?.data !== "string" || !root.catchEntry(e, Feed.decodeText(full.result.data), revision))
+                        root.settle(e, false);
                 });
             }
         });

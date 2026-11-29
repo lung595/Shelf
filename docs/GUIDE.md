@@ -189,7 +189,7 @@ There is no guess from how random a text looks: too many false alarms.
 - **Masked**: a row shows `gh********3f`; a 2FA code is fully masked. Hold the eye to reveal it; it hides again when you let go.
 - **Deleted by itself**: a countdown ring runs down, 60 s for a 2FA code and 5 minutes for the rest (both settings), then the secret is gone.
 - **Memory only**: never in the state file, the settings, a toast, the search or a log; gone when the session ends.
-- **Never on disk** (on by default): DMS saves its clipboard history to its database. When a new entry turns out to be a secret, Shelf deletes it from DMS's history and keeps it in memory instead. It sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never one that was already there and never a pinned one.
+- **Never on disk** (on by default): DMS saves its clipboard history to its database. When a new entry turns out to be a secret, Shelf deletes it from DMS's history and keeps it in memory instead. It sat in DMS's database for that moment, but the Clipboard tab never lists it unmasked: it shows once held. Only entries that arrive while Shelf runs are deleted, never one that was already there and never a pinned one.
 - **Not sensitive** puts a false alarm back into DMS's history; **Mark sensitive**, in a text row's [menu](#the-row-menu), does the opposite.
 - A secret pastes and drags like any text. Pasting it does not leave it in DMS's history: the new entry is moved out again.
 - Held secrets sit on top of the Clipboard tab, newest first, each with its countdown ring.
