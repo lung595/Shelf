@@ -1,0 +1,33 @@
+pragma Singleton
+import QtQuick
+
+// Preview stand-in for DMS's settings: only what shelf reads, at DMS's defaults, with one
+// bar at the top. A "size=<clipboardSize>" argument (micro, compact, medium, large) picks
+// the sheet size, as the user's own setting would. Never the user's settings.
+QtObject {
+    enum Position {
+        Top,
+        Bottom,
+        Left,
+        Right
+    }
+
+    property string clipboardSize: (Qt.application.arguments.find(a => a.startsWith("size=")) ?? "size=compact").slice(5)
+    property bool clipboardUseOverlayLayer: false
+    property bool reduceMotion: false
+    readonly property real barInnerPaddingDefault: 4
+
+    function getPrimaryBarConfig() {
+        return {
+            "position": 0,
+            "innerPadding": 4,
+            "spacing": 4,
+            "bottomGap": 0
+        };
+    }
+
+    // No Island in the previews
+    function dankIslandEdgeOffset(screen, edge) {
+        return 0;
+    }
+}

@@ -60,4 +60,9 @@ QtObject {
     function withAlpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a);
     }
+
+    // The bar's height for its inner padding, at DMS's default bar size
+    function barThickness(innerPadding, dpr) {
+        return 32 + innerPadding;
+    }
 }

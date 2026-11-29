@@ -1,2 +1,6 @@
 module Quickshell
 ColorQuantizer 1.0 ColorQuantizer.qml
+singleton Quickshell 1.0 Quickshell.qml
+Variants 1.0 Variants.qml
+PanelWindow 1.0 PanelWindow.qml
+PanelAnchors 1.0 PanelAnchors.qml
