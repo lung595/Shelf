@@ -146,11 +146,19 @@ FocusScope {
         dragPos = Qt.point(-1, -1);
         tiles.spread = -1;
     }
+    // Ready as soon as the controller is known: at creation when the Loader parents the
+    // face first, else when it is parented. A second call is harmless (nothing pending).
     onControllerChanged: controller?.markVisualsReady("clipboard")
-    Component.onCompleted: daemon.face = root
+    Component.onCompleted: {
+        daemon.face = root;
+        controller?.markVisualsReady("clipboard");
+    }
+    // As the stock face does: give the keyboard back and say the visuals are gone
     Component.onDestruction: {
         if (daemon.face === root)
             daemon.face = null;
+        if (controller)
+            controller.keyboardYielded = false;
         controller?.setVisualsReady("clipboard", false);
     }
 
