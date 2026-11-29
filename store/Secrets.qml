@@ -17,7 +17,7 @@ Item {
     // Whether a Detect.secret() type is still caught (the Secrets settings); all of them by default
     property var detects: type => true
     property var loadRevision: null     // clipboard revision when the daemon loaded; null deletes nothing
-    // Rows: id, type, label, masked, deadline (ms since the epoch), revealed, source
+    // Rows: id, type, label, masked, deadline and added (ms since the epoch), revealed, source
     readonly property ListModel items: ListModel {}
     readonly property alias armed: reaper.running
 
@@ -83,6 +83,7 @@ Item {
             label: hit ? hit.label : "Password",
             masked: Detect.mask(text, type),
             deadline: Date.now() + (type === "otp" ? otpSeconds : otherSeconds) * 1000,
+            added: Date.now(),
             revealed: false,
             source
         });
@@ -104,6 +105,12 @@ Item {
 
     function plainOf(id) {
         return vault.plain[id] ?? "";
+    }
+
+    // Whether a held secret's text holds a search's words, case aside; only the answer leaves here
+    function matches(id, query) {
+        const words = query.trim().toLowerCase();
+        return words === "" || plainOf(id).toLowerCase().includes(words);
     }
 
     // The plain text for a paste, which comes back as a new history entry. A password has no

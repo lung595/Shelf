@@ -347,24 +347,32 @@ Item {
         return -1 - Number(secretId.slice(1));
     }
 
-    // The held secrets sit above the history (feed.top rows), masked, each with its countdown
+    // The held secrets sit above the history (feed.top rows), masked, each with its countdown.
+    // A search keeps only those whose text holds its words, as it does for the history
     function mirror() {
         const rows = feed.rows;
-        for (let i = feed.top - 1; i >= 0; i--)
-            if (secrets.indexOf(heldId(rows.get(i).id)) < 0) {
+        for (let i = feed.top - 1; i >= 0; i--) {
+            const sid = heldId(rows.get(i).id);
+            if (secrets.indexOf(sid) < 0 || !secrets.matches(sid, feed.query)) {
                 feed.top--;
                 rows.remove(i);
             }
+        }
         for (let i = 0; i < secrets.items.count; i++) {
             const s = secrets.items.get(i);
             const id = rowIdOf(s.id);
-            if (feed.indexOf(id) >= 0)
+            if (feed.indexOf(id) >= 0 || !secrets.matches(s.id, feed.query))
                 continue;
+            // Newest first: a newer secret has a lower id
+            let at = 0;
+            while (at < feed.top && rows.get(at).id < id)
+                at++;
             const ttl = s.type === "otp" ? secrets.otpSeconds : secrets.otherSeconds;
-            rows.insert(0, Object.assign(Feed.row({
+            rows.insert(at, Object.assign(Feed.row({
                 "id": id,
                 "preview": s.masked,
-                "size": 0
+                "size": 0,
+                "timestamp": s.added
             }), {
                 "kind": s.type === "otp" ? "otp" : "secret",
                 "title": s.masked,
@@ -1078,9 +1086,9 @@ Item {
     // held secret pasted back (Secrets takes that entry away again).
     function enqueue() {
         const now = Date.now();
-        const rows = fresh.map(id => feed.indexOf(id)).filter(i => i >= 0).map(i => feed.rows.get(i)).filter(r => r.id < 0 || Actions.msOf(r.time) >= queueSince);
+        const rows = fresh.map(id => feed.indexOf(id)).filter(i => i >= 0).map(i => feed.rows.get(i)).filter(r => Actions.msOf(r.time) >= queueSince);
         fresh = [];
-        // Held rows have no time: they came last
+        // A held row came after its copy: last
         rows.sort((a, b) => (a.id < 0) - (b.id < 0) || Actions.msOf(a.time) - Actions.msOf(b.time) || a.id - b.id);
         for (const row of rows) {
             if (Queue.echo(gave, row, now)) {
@@ -1719,6 +1727,14 @@ Item {
     }
 
     Connections {
+        target: feed
+
+        function onQueryChanged() {
+            root.mirror();
+        }
+    }
+
+    Connections {
         target: feed.rows
 
         function onDataChanged() {
@@ -1747,8 +1763,8 @@ Item {
     }
 
     // While the queue is on: a new entry joins it, one that leaves before its paste goes. A held
-    // secret leaves when its time is up; a history row leaves the model on a search too, so it
-    // is let go only when no search is on.
+    // secret leaves when its time is up; any row leaves the model on a search too, so it is let
+    // go only when no search is on or its secret is gone.
     Connections {
         target: feed.rows
         enabled: root.queue.on
@@ -1763,7 +1779,7 @@ Item {
         function onRowsAboutToBeRemoved(parent, first, last) {
             for (let i = first; i <= last; i++) {
                 const id = feed.rows.get(i).id;
-                if (id < 0 || feed.query === "")
+                if (feed.query === "" || id < 0 && secrets.indexOf(root.heldId(id)) < 0)
                     root.queue = Queue.drop(root.queue, id);
             }
         }

@@ -69,6 +69,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - The row menu has a line for each choice of an action (*Case · ABC*, *Convert · HSL*, *Convert · AVIF*...), not only the first.
 - <kbd>Esc</kbd> with words typed in the search closes the search instead of the Island.
 - A new secret no longer shows in the clear on the Clipboard tab for the moment before Shelf holds it: its history row stays out of the list, and the secret shows masked on top once held. A secret DMS refuses to delete shows again as a plain row.
+- A search on the Clipboard tab filters the held secrets like the other rows: one whose text does not hold the words leaves the top, and comes back in its place when the search clears.
 
 ### Changed
 

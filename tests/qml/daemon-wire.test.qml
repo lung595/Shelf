@@ -26,6 +26,7 @@ Item {
     property var opens: []
     // Every row the clipboard tab was handed, as it was painted first
     property var painted: []
+    property var queued: []
 
     function entry(id, text, more) {
         return Object.assign({
@@ -334,6 +335,21 @@ Item {
             tally.check("closing the face masks it again", [daemon.feed.rows.get(0).revealed, daemon.feed.rows.get(0).plain === h.password], [false, false]);
             const leaked = plugins.saved.filter(s => [h.token, h.oldToken, h.token2, h.password, "made up words"].some(t => s.includes(t)));
             tally.check("the plugin's state got no secret and no dropped text", [plugins.saved.length > 0, leaked.length], [true, 0]);
+            // A search filters the held secrets as it filters the history; the queue keeps what it hides
+            daemon.secrets.items.setProperty(0, "added", Date.now() - 60000);
+            daemon.startQueue();
+            daemon.secrets.hold(h.token2);
+        }, () => {
+            h.queued = daemon.queue.items.map(it => it.id);
+            tally.check("a secret held after the queue started joins it", h.queued, [daemon.feed.rows.get(0).id]);
+            daemon.feed.query = "PASS phrase";
+            tally.check("a search keeps only the held secret it matches, case aside", [daemon.feed.top, daemon.feed.rows.get(0).sub], [1, "Password"]);
+            tally.check("the queue keeps the one it hides", daemon.queue.items.map(it => it.id), h.queued);
+            daemon.feed.query = "";
+        }, () => {
+            tally.check("cleared, both are back, newest first", [daemon.feed.top, daemon.feed.rows.get(0).sub, daemon.feed.rows.get(1).sub], [2, "GitHub token", "Password"]);
+            tally.check("the secret held before the queue does not join it", daemon.queue.items.map(it => it.id), h.queued);
+            daemon.stopQueue();
         }]
 
     Timer {
