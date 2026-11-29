@@ -25,6 +25,8 @@ FocusScope {
     }
     readonly property bool onShelf: daemon.tab === "shelf"
     readonly property var items: onShelf ? daemon.shelfItems : daemon.clipItems
+    // The real clipboard history: the backend searches it and gives it page by page
+    readonly property bool remote: items === daemon.feed.rows
     readonly property bool dropHot: daemon.dragging
     // A shelf row is being dragged, not something from outside
     readonly property bool leaving: daemon.grabbed !== null
@@ -44,6 +46,8 @@ FocusScope {
     readonly property string kind: it?.kind ?? ""
     readonly property bool busy: (it?.op ?? "") !== ""
     readonly property color accent: accentOf(it)
+    // The current clipboard row's whole text, once the backend gives it; "" until then
+    property string full: ""
     readonly property real bend: Math.min(rowHeight / 2, Theme.cornerRadiusL)
     // Weight of the pane's figures: they swell in when another row is shown
     property real heft: 700
@@ -72,6 +76,17 @@ FocusScope {
         if (!own || own.hslSaturation < 0.08)
             return entry.kind === "secret" || entry.kind === "otp" ? Theme.tertiary : onShelf ? Theme.primary : Theme.secondary;
         return Qt.hsla(own.hslHue, Math.max(0.35, Math.min(0.8, own.hslSaturation)), Theme.isLightMode ? 0.38 : 0.8, 1);
+    }
+
+    function fetchFull() {
+        full = "";
+        if (!remote || !it || it.kind === "image")
+            return;
+        const id = it.id;
+        daemon.feed.fullText(id, text => {
+            if (root.it?.id === id)
+                root.full = text;
+        });
     }
 
     // Mockup only: makes that row the current one, as resting the pointer on it does
@@ -124,7 +139,11 @@ FocusScope {
         else if (k === Qt.Key_Up)
             list.decrementCurrentIndex();
         else if (k === Qt.Key_Return || k === Qt.Key_Enter)
-            list.count > 0 && root.daemon.paste(root.items, list.currentIndex);
+            list.count > 0 && root.daemon.paste(root.items, list.currentIndex, (event.modifiers & Qt.ShiftModifier) !== 0);
+        else if (k === Qt.Key_Delete && search.text === "" && list.count > 0)
+            root.daemon.remove(root.items, list.currentIndex);
+        else if (k === Qt.Key_S && (event.modifiers & Qt.ControlModifier) && list.count > 0)
+            root.daemon.togglePin(root.items, list.currentIndex);
         else if (k === Qt.Key_Tab || k === Qt.Key_Backtab)
             root.daemon.tab = root.onShelf ? "clipboard" : "shelf";
         else if (k === Qt.Key_Escape && root.previewing)
@@ -140,6 +159,7 @@ FocusScope {
     }
 
     onOnShelfChanged: previewing = false
+    onItChanged: fetchFull()
     onDropHotChanged: {
         if (dropHot)
             return;
@@ -163,6 +183,13 @@ FocusScope {
     }
 
     Keys.onPressed: event => root.key(event)
+
+    // The search goes to the backend, which looks through the whole history
+    Binding {
+        target: root.daemon.feed
+        property: "query"
+        value: root.remote ? root.search.text : ""
+    }
 
     Item {
         id: keys
@@ -301,6 +328,11 @@ FocusScope {
             }
             onCurrentIndexChanged: {
                 pane.freshen();
+            }
+            // The next page comes while three screens of rows are still ahead
+            onContentYChanged: {
+                if (root.remote && contentY + height * 3 >= originY + contentHeight)
+                    root.daemon.feed.loadMore();
             }
         }
 

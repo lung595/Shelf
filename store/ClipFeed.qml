@@ -107,18 +107,18 @@ QtObject {
     }
 
     // The whole text of one row (a preview holds about 100 characters). Only the last asked row
-    // is kept and answered, so moving through the list drops the text left behind.
+    // is kept and answered, so moving through the list drops the text left behind; every caller
+    // asking for that row gets it (the pane and an action can wait at once).
     function fullText(id, callback) {
         if (_text.id === id && _text.value !== undefined)
             return callback(_text.value);
-        const asked = _text.id === id;
+        if (_text.id === id)
+            return _text.callbacks.push(callback);
         _text = {
             "id": id,
             "value": undefined,
-            "callback": callback
+            "callbacks": [callback]
         };
-        if (asked)
-            return;
         send("clipboard.getEntry", {
             "id": id
         }, r => {
@@ -126,7 +126,7 @@ QtObject {
                 return;
             const entry = r.result;
             _text.value = !entry || entry.isImage ? "" : Feed.decodeText(entry.data);
-            _text.callback(_text.value);
+            _text.callbacks.splice(0).forEach(f => f(_text.value));
         });
     }
 
@@ -157,10 +157,18 @@ QtObject {
             }));
     }
 
-    // Puts the entry on the clipboard; `then` runs once it is there (the daemon closes and pastes)
-    function copy(id, then) {
+    // Puts the entry on the clipboard (only its text with textOnly); `then` runs once it is there
+    function copy(id, then, textOnly) {
         send("clipboard.copyEntry", {
-            "id": id
+            "id": id,
+            "textOnly": textOnly === true
+        }, r => r.error ? failed(I18n.trFor("shelf", "Could not copy the entry")) : then?.());
+    }
+
+    // Puts a new text on the clipboard: what an action made, never written over the entry
+    function put(text, then) {
+        send("clipboard.copy", {
+            "text": text
         }, r => r.error ? failed(I18n.trFor("shelf", "Could not copy the entry")) : then?.());
     }
 

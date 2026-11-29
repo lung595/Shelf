@@ -5,12 +5,15 @@ import qs.Common
 import qs.Services
 import qs.Modals.FileBrowser
 import "core/Actions.js" as Actions
+import "core/Detect.js" as Detect
 import "core/Drag.js" as Outgoing
+import "store"
 import "ui"
 
 // The shelf: what the user dropped in this session, kept in memory only, and the
-// clipboard tab (empty until the real feed lands). `dms ipc call shelf mock on`
-// adds made-up rows for previews and checks; no action touches a file yet.
+// clipboard tab: DMS's clipboard history through store/ClipFeed.qml, whose text actions
+// are real. `dms ipc call shelf mock on` swaps in made-up rows for previews and checks;
+// no shelf action touches a file yet.
 //
 // The Island has no plugin entry, so the daemon swaps the Island's clipboard
 // face for its own (clipboardExpandedComponent, an undocumented internal of
@@ -53,14 +56,29 @@ Item {
     // Prints the transfer key, then stays alive: the portal drops the key when its sender
     // leaves. Silent on failure, so no path reaches the journal.
     readonly property string portalScript: ["try:", "    import os, sys, gi", "    gi.require_version('Gio', '2.0')", "    from gi.repository import Gio, GLib", "    N, P, I = 'org.freedesktop.portal.Documents', '/org/freedesktop/portal/documents', 'org.freedesktop.portal.FileTransfer'", "    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)", "    opts = {'writable': GLib.Variant('b', False), 'autostop': GLib.Variant('b', False)}", "    key = bus.call_sync(N, P, I, 'StartTransfer', GLib.Variant('(a{sv})', (opts,)), GLib.VariantType('(s)'), 0, 2000, None).unpack()[0]", "    fds = Gio.UnixFDList()", "    for path in sys.argv[1:]:", "        fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC)", "        fds.append(fd)", "        os.close(fd)", "    bus.call_with_unix_fd_list_sync(N, P, I, 'AddFiles', GLib.Variant('(saha{sv})', (key, list(range(len(sys.argv) - 1)), {})), None, 0, 2000, fds, None)", "    print(key, flush=True)", "    loop = GLib.MainLoop()", "    GLib.timeout_add_seconds(60, loop.quit)", "    loop.run()", "except Exception:", "    pass"].join("\n")
+    // DMS's services, or the fakes a test hands; the preview stand-ins have none, hence typeof
+    property var dms: typeof DMSService !== "undefined" ? DMSService : null
+    property var clipboard: typeof ClipboardService !== "undefined" ? ClipboardService : null
+    // Asks for confirmation in the terminal when the command looks risky ($2), then runs it ($1)
+    // and leaves a shell open on its output
+    readonly property string runScript: 'printf "$ %s\\n" "$1"; if [ -n "$2" ]; then printf "%s " "$2"; read -r a; case "$a" in [yYoO]*) ;; *) exec "${SHELL:-sh}" ;; esac; fi; eval "$1"; exec "${SHELL:-sh}"'
     readonly property alias shelfItems: shelfItems
-    readonly property alias clipItems: clipItems
+    readonly property alias feed: feed
+    readonly property var clipItems: mock ? mockClips : feed.rows
 
     ListModel {
         id: shelfItems
     }
     ListModel {
-        id: clipItems
+        id: mockClips
+    }
+
+    ClipFeed {
+        id: feed
+
+        service: root.dms
+        active: root.face !== null && !root.mock
+        onFailed: reason => ToastService.showError(reason)
     }
 
     function item(fields) {
@@ -137,14 +155,14 @@ Item {
         shelf.forEach((f, i) => shelfItems.insert(i, item(Object.assign(f, {
                 "mock": true
             }))));
-        clip.forEach((f, i) => clipItems.insert(i, item(Object.assign(f, {
+        clip.forEach((f, i) => mockClips.insert(i, item(Object.assign(f, {
                 "mock": true
             }))));
     }
 
     function unseed() {
         acted = null; // its index may point past the rows that leave
-        for (const model of [shelfItems, clipItems])
+        for (const model of [shelfItems, mockClips])
             for (let i = model.count - 1; i >= 0; i--)
                 if (model.get(i).mock)
                     model.remove(i);
@@ -152,6 +170,8 @@ Item {
 
     function run(model, index, action, choice, fromTile) {
         const row = model.get(index);
+        if (action.key)
+            return use(model, index, action, choice);
         if (action.icon === "visibility")
             return; // held, not clicked: the face reveals while the button is down
         if (action.icon === "lock_open") {
@@ -261,10 +281,112 @@ Item {
         return url !== "" ? "link" : "text";
     }
 
-    function paste(model, index) {
-        // No row field in a toast: it may be a secret, and toasts can reach the journal
-        ToastService.showInfo(I18n.trFor("shelf", "Pasted"));
+    function close() {
         PopoutService.closeClipboardHistory();
+    }
+
+    // Click or Enter pastes into the app below, Shift only copies. A clipboard row goes through
+    // DMS's own paste: copy, close, then the paste key (Shift+Insert in a terminal).
+    function paste(model, index, copyOnly) {
+        const row = model.get(index);
+        if (model !== feed.rows || !clipboard) {
+            // No row field in a toast: it may be a secret, and toasts can reach the journal
+            ToastService.showInfo(copyOnly ? I18n.trFor("shelf", "Copied") : I18n.trFor("shelf", "Pasted"));
+            return close();
+        }
+        if (copyOnly)
+            return feed.copy(row.id, () => {
+                ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+                close();
+            });
+        clipboard.pasteEntry({
+            "id": row.id,
+            "isImage": row.kind === "image"
+        }, close);
+    }
+
+    // What an action put on the clipboard goes to the app below
+    function deliver() {
+        clipboard ? clipboard.pasteClipboard(close) : close();
+    }
+
+    function remove(model, index) {
+        if (model === feed.rows)
+            feed.remove(model.get(index).id);
+        else
+            model.remove(index);
+    }
+
+    function togglePin(model, index) {
+        const row = model.get(index);
+        if (model === feed.rows)
+            row.pinned ? feed.unpin(row.id) : feed.pin(row.id);
+    }
+
+    // A real action on a clipboard row (Actions.tool). It works on the whole text, fetched
+    // first; a transform's result is pasted as a new clipboard text, the entry stays as it was.
+    // A made-up row's outward actions only say their name: its text is made up.
+    function use(model, index, action, choice) {
+        const row = model.get(index);
+        const real = model === feed.rows;
+        const key = action.key;
+        const id = row.id;
+        const kind = row.kind;
+        if (key === "plain")
+            return real ? feed.copy(id, deliver, true) : paste(model, index);
+        if (!real && Actions.outward.includes(key))
+            return ToastService.showInfo(I18n.trFor("shelf", action.label));
+        const work = text => {
+            if (key === "open" && kind === "path")
+                return opened(Outgoing.uri(pathFrom(text)));
+            if (key === "open")
+                return opened(Actions.target(kind, text));
+            if (key === "reveal")
+                return reveal(pathFrom(text));
+            if (key === "qr")
+                return qrCode(text);
+            if (key === "run")
+                return runCommand(text);
+            const out = Actions.transform(key, choice, text);
+            if (out === null)
+                return ToastService.showError(I18n.trFor("shelf", "This text cannot be converted"));
+            real ? feed.put(out, deliver) : paste(model, index);
+        };
+        real ? feed.fullText(id, work) : work(row.title || row.plain);
+    }
+
+    function opened(url) {
+        close();
+        Qt.openUrlExternally(url);
+    }
+
+    // A copied path as an absolute one: file:// and ~ undone
+    function pathFrom(text) {
+        const t = text.trim();
+        if (t.startsWith("file://"))
+            return Outgoing.pathOf(t);
+        return t === "~" || t.startsWith("~/") ? (Quickshell.env("HOME") ?? "") + t.slice(1) : t;
+    }
+
+    // shortcut: needs a file manager that speaks FileManager1 (Nautilus, Dolphin, Thunar...); add an xdg-open of the folder if one is missed
+    function reveal(path) {
+        close();
+        Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path", "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems", "['" + Outgoing.uri(path).replace(/'/g, "%27") + "']", ""]);
+    }
+
+    function qrCode(text) {
+        if (typeof PopoutService.showQRGeneratorModal !== "function")
+            return ToastService.showError(I18n.trFor("shelf", "This DMS has no QR code window"));
+        close();
+        PopoutService.showQRGeneratorModal(text);
+    }
+
+    // In the user's terminal, as DMS starts its own commands; a risky one asks there first
+    function runCommand(text) {
+        const command = text.trim().replace(/^\$\s+/, "");
+        const ask = Detect.risk(command).length > 0 ? I18n.trFor("shelf", "This command may be dangerous. Run it? [y/N]") : "";
+        close();
+        Quickshell.execDetached([SessionData.resolveTerminal() || "xterm", "-e", "sh", "-c", runScript, "sh", command, ask]);
     }
 
     // Takes a drop, or the file picker's choice: files, web links, then plain text.
@@ -558,7 +680,7 @@ Item {
 
         interval: 1400
         onTriggered: {
-            for (const model of [shelfItems, clipItems])
+            for (const model of [shelfItems, mockClips])
                 for (let i = 0; i < model.count; i++)
                     if (model.get(i).done === I18n.trFor("shelf", "Dropped"))
                         model.setProperty(i, "done", "");
@@ -571,7 +693,7 @@ Item {
         repeat: true
         running: root.face !== null && root.face.moving
         onTriggered: {
-            for (const model of [shelfItems, clipItems]) {
+            for (const model of [shelfItems, mockClips]) {
                 for (let i = model.count - 1; i >= 0; i--) {
                     const row = model.get(i);
                     if (row.op !== "") {
@@ -699,7 +821,8 @@ Item {
                 "tab": root.tab,
                 "faceLive": root.face !== null,
                 "faceSize": root.face ? [root.face.width, root.face.height] : null,
-                "dropSize": drop ? [drop.width, drop.height] : null
+                "dropSize": drop ? [drop.width, drop.height] : null,
+                "entries": root.feed.total
             });
         }
 

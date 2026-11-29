@@ -1,11 +1,19 @@
 .pragma library
 
+.import "Detect.js" as Detect
+
+// Marks a string the face translates later (I18n.trFor), so tests/i18n.test.js finds it
+function tr(s) {
+    return s;
+}
+
 // Leading icon of each kind of item
 const glyph = {
     image: "image", pdf: "picture_as_pdf", doc: "description", iso: "album",
     archive: "folder_zip", video: "movie", audio: "music_note", file: "draft",
     command: "terminal", link: "link", color: "palette", secret: "key",
-    otp: "pin", json: "data_object", text: "notes"
+    otp: "pin", json: "data_object", text: "notes", timestamp: "schedule",
+    email: "mail", phone: "call", path: "folder", base64: "code"
 };
 
 // One action. An empty running label means it is instant. The first choice is
@@ -20,6 +28,17 @@ function act(icon, label, run, done, ok, choices) {
         "choices": choices || []
     };
 }
+
+// A real clipboard action: `key` tells the daemon what to do (see transform and outward)
+function tool(key, icon, label, choices) {
+    return Object.assign(act(icon, label, "", "", true, choices), { "key": key });
+}
+
+// What the clipboard tab really does with a text, never the history entry itself:
+// a transform's result is pasted, the outward ones hand the text to another app
+const open = tool("open", "open_in_new", "Open");
+const qr = tool("qr", "qr_code_2", "QR code");
+const outward = ["plain", "open", "qr", "reveal", "run"];
 
 function sum(done, ok) {
     return act("fingerprint", "Checksum", "Checksum", done, ok, ["SHA-256", "SHA-1", "MD5"]);
@@ -49,29 +68,33 @@ const quick = {
             act("music_note", "Audio", "Extracting the audio", "MP3 ready")],
     audio: [act("transform", "Convert", "Converting", "Converted", true, ["MP3", "FLAC", "OGG", "WAV"]), zip, sum("SHA-256 copied")],
     file: [sum("SHA-256 copied"), zip, act("open_in_new", "Open", "", "Opened")],
-    command: [act("play_arrow", "Run", "", "Started in a terminal")],
-    link: [act("open_in_new", "Open", "", "Opened"),
-           act("cleaning_services", "Clean", "", "Trackers removed"),
-           act("qr_code_2", "QR code", "", "QR code shown")],
-    color: [act("swap_horiz", "To RGB", "", "rgb(253, 185, 117) copied")],
+    command: [tool("run", "play_arrow", "Run")],
+    link: [open, tool("clean", "cleaning_services", "Clean"), qr],
+    color: [tool("color", "swap_horiz", "Convert", ["RGB", "HSL", "HEX"])],
     secret: [act("visibility", "Show"), act("lock_open", "Not sensitive")],
     otp: [act("visibility", "Show")],
-    json: [act("data_object", "Format", "", "JSON formatted")],
-    text: [act("format_clear", "Plain text", "", "Pasted without formatting"),
-           act("match_case", "Lowercase", "", "Lowercased"),
-           act("qr_code_2", "QR code", "", "QR code shown")]
+    json: [tool("format", "data_object", "Format"), tool("minify", "compress", "Minify")],
+    text: [tool("plain", "format_clear", "Plain text"), tool("case", "match_case", "Case", ["abc", "ABC", "Abc"]),
+           tool("trim", "format_align_left", "Trim"), tool("sort", "sort", "Sort lines"),
+           tool("encode", "lock", "Encode", ["URL", "Base64"]), qr],
+    timestamp: [tool("date", "event", "To date")],
+    email: [open, qr],
+    phone: [qr],
+    path: [open, tool("reveal", "folder_open", "Folder")],
+    base64: [tool("decode", "lock_open_right", "Decode", ["Base64", "URL"])]
 };
 
 const files = ["image", "pdf", "doc", "iso", "archive", "video", "audio", "file"];
 
-function actions(kind) {
+// A real clipboard row gets only the actions that really work; made-up rows get them all
+function actions(kind, real) {
     const list = quick[kind] ?? [];
-    return files.includes(kind) ? list.concat([cloud]) : list;
+    return (files.includes(kind) ? list.concat([cloud]) : list).filter(action => !real || action.key);
 }
 
 // What a drag can be dropped on: "see" is a button to hold, not a place to drop
-function tiles(kind) {
-    return actions(kind).filter(action => action.icon !== "visibility");
+function tiles(kind, real) {
+    return actions(kind, real).filter(action => action.icon !== "visibility");
 }
 
 // What the pane says about an item, the Depot way: one or two figures with a small
@@ -112,7 +135,8 @@ const hue = {
 // How each kind shows itself in the preview; the others get a Material shape
 const form = {
     pdf: "page", doc: "page", text: "page", command: "terminal", link: "link",
-    json: "code", color: "swatch", secret: "hidden", otp: "hidden", video: "poster"
+    json: "code", color: "swatch", secret: "hidden", otp: "hidden", video: "poster",
+    timestamp: "code", email: "code", phone: "code", path: "code", base64: "code"
 };
 
 // The shape behind the icon of a file that has no picture to show
@@ -121,7 +145,7 @@ const shape = {
     archive: "gem", video: "cookie6", audio: "flower", file: "cookie9"
 };
 
-const mono = ["command", "secret", "otp", "json", "color"];
+const mono = ["command", "secret", "otp", "json", "color", "base64", "path", "timestamp"];
 
 function pretty(kind, text) {
     if (kind !== "json")
@@ -176,4 +200,224 @@ function cell(x, y, w, top, h, count) {
     if (count === 0 || h < 20 || x < 0 || x >= w || y < top || y >= top + h)
         return -1;
     return Math.min(count - 1, Math.floor(x / (w / count)));
+}
+
+// --- real clipboard text: transforms, figures, the row's status line --------------------------
+
+// A copied colour as [r, g, b, a] (0-255, alpha 0-1), or null: #rgb(a), #rrggbb(aa), rgb(a)(), hsl(a)()
+function rgbOf(text) {
+    const t = text.trim().toLowerCase();
+    let m = /^#([0-9a-f]{3,8})$/.exec(t);
+    if (m && [3, 4, 6, 8].includes(m[1].length)) {
+        const h = m[1].length < 6 ? m[1].replace(/./g, "$&$&") : m[1];
+        const n = [0, 2, 4, 6].map(i => parseInt(h.slice(i, i + 2), 16));
+        return [n[0], n[1], n[2], h.length === 8 ? Math.round(n[3] / 255 * 100) / 100 : 1];
+    }
+    m = /^(rgb|hsl)a?\(\s*([\d.]+)(?:deg)?%?(?:\s*,\s*|\s+)([\d.]+)%?(?:\s*,\s*|\s+)([\d.]+)%?(?:\s*[,\/]\s*([\d.]+)(%?))?\s*\)$/.exec(t);
+    if (!m)
+        return null;
+    const a = m[5] === undefined ? 1 : Math.min(1, +m[5] / (m[6] ? 100 : 1));
+    if (m[1] === "rgb")
+        return [+m[2], +m[3], +m[4]].map(v => Math.min(255, Math.round(v))).concat([a]);
+    const hh = (+m[2] % 360) / 360, s = Math.min(1, m[3] / 100), l = Math.min(1, m[4] / 100);
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    const f = t => {
+        t = (t + 1) % 1;
+        return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p;
+    };
+    return [f(hh + 1 / 3), f(hh), f(hh - 1 / 3)].map(v => Math.round(v * 255)).concat([a]);
+}
+
+function hslOf(c) {
+    const [r, g, b] = c.slice(0, 3).map(v => v / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    const h = d === 0 ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [Math.round(h * 60) % 360, Math.round(s * 100), Math.round(l * 100)];
+}
+
+// "RGB", "HSL" or "HEX", keeping the alpha when there is one
+function convert(text, to) {
+    const c = rgbOf(text);
+    if (!c)
+        return null;
+    const alpha = c[3] < 1;
+    if (to === "HEX")
+        return "#" + c.slice(0, 3).concat(alpha ? [Math.round(c[3] * 255)] : []).map(v => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+    if (to === "HSL") {
+        const h = hslOf(c);
+        return (alpha ? "hsla(" : "hsl(") + h[0] + ", " + h[1] + "%, " + h[2] + "%" + (alpha ? ", " + c[3] : "") + ")";
+    }
+    return (alpha ? "rgba(" : "rgb(") + c.slice(0, 3).join(", ") + (alpha ? ", " + c[3] : "") + ")";
+}
+
+// Base64 of the text's UTF-8 bytes, and back. Hand-made: Qt.btoa/atob warn on Qt 6.11.
+const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+function toBase64(text) {
+    const bytes = unescape(encodeURIComponent(text));
+    let out = "";
+    for (let i = 0; i < bytes.length; i += 3) {
+        const n = (bytes.charCodeAt(i) << 16) | ((bytes.charCodeAt(i + 1) || 0) << 8) | (bytes.charCodeAt(i + 2) || 0);
+        out += alphabet[n >> 18 & 63] + alphabet[n >> 12 & 63] + (i + 1 < bytes.length ? alphabet[n >> 6 & 63] : "=") + (i + 2 < bytes.length ? alphabet[n & 63] : "=");
+    }
+    return out;
+}
+
+// null when it is not base64; bytes that are not UTF-8 come back as Latin-1
+function fromBase64(data) {
+    const s = String(data || "").replace(/[\s=]/g, "");
+    const bytes = [];
+    let bits = 0, value = 0;
+    for (const c of s) {
+        const v = alphabet.indexOf(c);
+        if (v < 0)
+            return null;
+        value = (value << 6) | v;
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            bytes.push((value >> bits) & 0xff);
+        }
+    }
+    const chunks = [];
+    for (let i = 0; i < bytes.length; i += 8192)
+        chunks.push(String.fromCharCode.apply(null, bytes.slice(i, i + 8192)));
+    const binary = chunks.join("");
+    try {
+        return decodeURIComponent(escape(binary));
+    } catch (e) {
+        return binary;
+    }
+}
+
+// A copied date or Unix time as "2026-11-29 14:05:09", local time unless utc; null when it is none
+function dateOf(text, utc) {
+    const t = text.trim();
+    const ms = /^\d{10}$/.test(t) ? +t * 1000 : /^\d{13}$/.test(t) ? +t : Date.parse(t);
+    if (!Detect.isTimestamp(t) || isNaN(ms))
+        return null;
+    const d = new Date(ms);
+    const get = part => utc ? d["getUTC" + part]() : d["get" + part]();
+    const two = v => String(v).padStart(2, "0");
+    return get("FullYear") + "-" + two(get("Month") + 1) + "-" + two(get("Date")) + " " + two(get("Hours")) + ":" + two(get("Minutes")) + ":" + two(get("Seconds"));
+}
+
+function json(text, indent) {
+    try {
+        return JSON.stringify(JSON.parse(text), null, indent);
+    } catch (e) {
+        return null;
+    }
+}
+
+function decodeUrl(text) {
+    try {
+        return decodeURIComponent(text);
+    } catch (e) {
+        return null;
+    }
+}
+
+// The text a transform pastes, or null when this text cannot take it
+function transform(key, choice, text) {
+    switch (key) {
+    case "case":
+        return choice === "ABC" ? text.toUpperCase() : choice === "Abc" ? text.toLowerCase().replace(/(^|\s)(\S)/g, (m, gap, c) => gap + c.toUpperCase()) : text.toLowerCase();
+    case "trim":
+        return text.trim();
+    case "sort":
+        return text.split("\n").sort((a, b) => a.localeCompare(b)).join("\n");
+    case "encode":
+        return choice === "Base64" ? toBase64(text) : encodeURIComponent(text);
+    case "decode":
+        return choice === "URL" ? decodeUrl(text.trim()) : fromBase64(text.trim());
+    case "format":
+        return json(text, 2);
+    case "minify":
+        return json(text);
+    case "color":
+        return convert(text, choice || "RGB");
+    case "clean":
+        return Detect.cleanLink(text.trim()).url;
+    case "date":
+        return dateOf(text, false);
+    }
+    return null;
+}
+
+// Where "open" sends a copied link, address or path ("" for none). A path comes back as is
+// (~ left for the daemon, which knows the home folder).
+function target(kind, text) {
+    const t = text.trim();
+    if (kind === "link")
+        return /^www\./i.test(t) ? "https://" + t : t;
+    if (kind === "email")
+        return /^mailto:/i.test(t) ? t : "mailto:" + t;
+    return kind === "path" ? t : "";
+}
+
+// What a risky command may do, in words, for the pane's red pill; the first risk found wins
+const danger = {
+    "rm -rf": tr("Deletes files for good"), "chmod -R 777": tr("Opens files to everyone"),
+    "force push": tr("Rewrites the remote history"), "sudo": tr("Runs as administrator"),
+    "pipe into a shell": tr("Runs a downloaded script"), "dd": tr("Writes raw to a disk"),
+    "mkfs": tr("Formats a disk"), "fork bomb": tr("Freezes the computer"),
+    "hidden characters": tr("Hides characters")
+};
+
+const named = {
+    text: tr("Text"), link: tr("Link"), color: tr("Color"), json: tr("JSON"), command: tr("Command"),
+    timestamp: tr("Date"), email: tr("Email"), phone: tr("Phone"), path: tr("Path"), base64: tr("Base64"),
+    image: tr("Image")
+};
+
+// The pane's figures and pill for a real row: { stats: [[value, caption]], badge: [text, tone, arg] }.
+// Values are the item's own (shown as is); captions and pill texts go through I18n; a pill with
+// an arg shows its %1 filled in. Made-up rows keep the tables above.
+function facts(row, full) {
+    const text = full !== "" ? full : row.title || "";
+    const kind = row.kind;
+    const words = text.trim() === "" ? 0 : text.trim().split(/\s+/).length;
+    const own = [named[kind] || tr("Text"), ""];
+    if (kind === "image")
+        return { stats: [[row.size, tr("size")], [row.pixels, tr("pixels")]].filter(f => f[0] !== ""), badge: ["%1", "", (row.mime.split("/")[1] || "image").toUpperCase()] };
+    if (kind === "json") {
+        const value = (() => { try { return JSON.parse(text); } catch (e) { return null; } })();
+        if (value === null)
+            return { stats: [], badge: own };
+        return { stats: [[String(Object.keys(value).length), Array.isArray(value) ? tr("items") : tr("keys")]], badge: [tr("Valid JSON"), "success"] };
+    }
+    if (kind === "link") {
+        const host = text.trim().replace(/^[a-z]+:\/\//i, "").split(/[\/?#]/)[0];
+        const removed = Detect.cleanLink(text.trim()).removed;
+        return { stats: [[host, tr("site")], [String(removed), tr("trackers")]], badge: removed > 0 ? [tr("%1 trackers"), "warning", removed] : [tr("No trackers"), "success"] };
+    }
+    if (kind === "color") {
+        const c = rgbOf(text);
+        return { stats: c ? [[c.slice(0, 3).join(", "), "RGB"], [hslOf(c)[0] + "°, " + hslOf(c)[1] + " %", "HSL"]] : [], badge: own };
+    }
+    if (kind === "command") {
+        const risk = Detect.risk(text)[0];
+        return { stats: [[String(text.split("\n").length), tr("lines")], [String(words), tr("words")]], badge: risk ? [danger[risk], "error"] : own };
+    }
+    if (kind === "timestamp")
+        return { stats: [[dateOf(text, false) || "", tr("local time")]], badge: own };
+    return { stats: [[String(words), tr("words")], [String([...text].length), tr("characters")]], badge: own };
+}
+
+// A backend time as milliseconds: Unix seconds, milliseconds or an ISO string; 0 when unknown
+function msOf(time) {
+    if (typeof time === "number")
+        return time > 0 && time < 1e12 ? time * 1000 : time;
+    const n = Date.parse(time || "");
+    return isNaN(n) ? 0 : n;
+}
+
+// The row's status line, as [template, arg]: "Link · %1 min ago" is ["Link", "%1 min ago", 5]
+function ago(time, now) {
+    const ms = msOf(time);
+    if (ms === 0)
+        return ["", 0];
+    const min = Math.floor(Math.max(0, now - ms) / 60000);
+    return min < 1 ? [tr("just now"), 0] : min < 60 ? [tr("%1 min ago"), min] : min < 1440 ? [tr("%1 h ago"), Math.floor(min / 60)] : [tr("%1 d ago"), Math.floor(min / 1440)];
 }

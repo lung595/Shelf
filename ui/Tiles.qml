@@ -13,7 +13,8 @@ Item {
 
     required property var face
 
-    readonly property var base: Actions.tiles(tiles.face.daemon.dragKind)
+    // A real clipboard row being dragged gets only its real actions
+    readonly property var base: Actions.tiles(tiles.face.daemon.dragKind, tiles.face.daemon.grabbed?.model === tiles.face.daemon.feed.rows)
     // The tile whose choices are open, or -1
     property int spread: -1
     readonly property var choices: base[spread]?.choices ?? []

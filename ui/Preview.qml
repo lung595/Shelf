@@ -15,6 +15,9 @@ Item {
 
     // The list row to show; null when the list is empty
     required property var it
+    // The whole text when the feed gave it, else the row's own short one
+    property string full: ""
+    readonly property string body: full !== "" ? full : it?.title ?? ""
     required property color accent
     // False while the face is hidden or DMS's motion is off: the glow holds still
     required property bool moving
@@ -145,7 +148,8 @@ Item {
                     anchors.fill: parent
                     anchors.margins: Theme.spacingM
                     visible: view.kind === "text"
-                    text: view.it?.title ?? ""
+                    text: view.body
+                    textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                     font.pixelSize: Theme.fontSizeLarge
                     color: view.type
@@ -225,7 +229,7 @@ Item {
                     wrapMode: Text.Wrap
                     font.pixelSize: Theme.fontSizeMedium
                     color: Theme.surfaceText
-                    text: `<font color="${view.accent}">❯</font> ` + (view.it?.title ?? "").split(" ").map((word, i) => i === 0 ? `<b>${word}</b>` : word.startsWith("-") ? `<font color="${view.accent}">${word}</font>` : word).join(" ")
+                    text: `<font color="${view.accent}">❯</font> ` + view.body.replace(/&/g, "&amp;").replace(/</g, "&lt;").split(" ").map((word, i) => i === 0 ? `<b>${word}</b>` : word.startsWith("-") ? `<font color="${view.accent}">${word}</font>` : word).join(" ")
                 }
             }
         }
@@ -237,7 +241,7 @@ Item {
         Item {
             id: card
 
-            readonly property string address: view.it?.title ?? ""
+            readonly property string address: view.body
             readonly property string host: address.replace(/^[a-z]+:\/\//, "").split("/")[0]
 
             Column {
@@ -297,7 +301,7 @@ Item {
                 verticalAlignment: Text.AlignVCenter
                 font.pixelSize: Theme.fontSizeMedium
                 color: Theme.surfaceText
-                text: "<pre>" + Actions.pretty(view.kind, view.it?.title ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"([^"]+)":/g, `<font color="${view.accent}">"$1"</font>:`) + "</pre>"
+                text: "<pre>" + Actions.pretty(view.kind, view.body).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"([^"]+)":/g, `<font color="${view.accent}">"$1"</font>:`) + "</pre>"
             }
         }
     }
@@ -315,7 +319,7 @@ Item {
 
                 StyledText {
                     anchors.centerIn: parent
-                    text: view.it?.title ?? ""
+                    text: view.body
                     isMonospace: true
                     font.pixelSize: Theme.fontSizeXLarge * 1.6
                     // Whichever ink reads on that colour

@@ -18,12 +18,23 @@ Item {
     // Named here: nested views have a "model" and an "index" of their own
     readonly property var entry: model
     readonly property int at: index
-    readonly property bool shown: line.face.search.text === "" || model.title.toLowerCase().includes(line.face.search.text.toLowerCase())
+    // The clipboard's backend already searched its rows
+    readonly property bool shown: line.face.remote || line.face.search.text === "" || model.title.toLowerCase().includes(line.face.search.text.toLowerCase())
     readonly property bool secret: model.kind === "secret" || model.kind === "otp"
     readonly property bool busy: model.op !== ""
     readonly property color accent: line.face.accentOf(model)
     // The row's picture, grabbed on press; kept so its url still loads when the drag starts
     property var shot: null
+    // The clipboard image whose thumbnail this row asked for, to cancel it when the row leaves
+    property var thumb: null
+
+    // "Link · 5 min ago", or "Image · PNG · 2,1 Mo · 2560×1440" from the feed; read on each
+    // build, no timer keeps it fresh
+    function status() {
+        const when = model.pinned ? [I18n.trFor("shelf", "Pinned"), 0] : Actions.ago(model.time, Date.now());
+        const said = when[0] === "" ? "" : when[1] > 0 ? I18n.trFor("shelf", when[0]).arg(when[1]) : I18n.trFor("shelf", when[0]);
+        return [I18n.trFor("shelf", Actions.named[model.kind] ?? "Text"), model.sub, said].filter(s => s !== "").join(" · ");
+    }
 
     width: ListView.view.width
     height: shown ? line.face.rowHeight : 0
@@ -59,7 +70,7 @@ Item {
             // The portal key must exist before the drag leaves the shell
             line.face.daemon.prepare(line.face.items, line.at);
         }
-        onClicked: line.face.daemon.paste(line.face.items, line.at)
+        onClicked: mouse => line.face.daemon.paste(line.face.items, line.at, (mouse.modifiers & Qt.ShiftModifier) !== 0)
         drag.onActiveChanged: {
             // The ghost went where the pointer did: back to the row, so the next drag starts from it
             if (!press.drag.active) {
@@ -74,6 +85,17 @@ Item {
                 "text/plain": line.secret ? model.plain : model.title
             }, line.shot?.url ?? "");
         }
+    }
+
+    Component.onCompleted: {
+        if (line.face.remote && model.kind === "image" && model.src === "") {
+            thumb = model.id;
+            line.face.daemon.feed.request(thumb);
+        }
+    }
+    Component.onDestruction: {
+        if (thumb !== null)
+            line.face.daemon.feed.cancel(thumb);
     }
 
     // Moved by the MouseArea only, so the MouseArea sees the drag start
@@ -154,7 +176,7 @@ Item {
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
             font.pixelSize: Theme.fontSizeSmall
-            text: line.busy ? model.op + "  ·  " + Math.round(model.progress * 100) + " %" : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : model.sub
+            text: line.busy ? model.op + "  ·  " + Math.round(model.progress * 100) + " %" : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.face.remote ? line.status() : model.sub
             color: line.busy ? line.accent : model.done === "" ? Theme.surfaceVariantText : model.ok ? Theme.success : Theme.error
         }
     }
