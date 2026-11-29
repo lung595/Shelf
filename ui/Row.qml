@@ -62,13 +62,22 @@ Item {
     MouseArea {
         id: press
 
+        // This press became a drag: its release must leave the portal job alone
+        property bool dragged: false
+
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         drag.target: ghost
         onPressed: {
+            dragged = false;
             line.grabToImage(result => line.shot = result);
-            // The portal key must exist before the drag leaves the shell
+            // The portal key must exist before the drag leaves the shell; the dwell that made
+            // this row current usually started it already
             line.face.daemon.prepare(line.face.items, line.at);
+        }
+        onReleased: {
+            if (!dragged)
+                line.face.daemon.unprepare();
         }
         onClicked: mouse => line.face.daemon.paste(line.face.items, line.at, (mouse.modifiers & Qt.ShiftModifier) !== 0)
         drag.onActiveChanged: {
@@ -78,6 +87,7 @@ Item {
                 ghost.y = 0;
                 return;
             }
+            press.dragged = true;
             // shortcut: a made-up row has no file, so it leaves as its name; real rows carry their file
             line.face.daemon.grab(line.face.items, line.at, model.url !== "" ? {
                 "text/uri-list": model.url

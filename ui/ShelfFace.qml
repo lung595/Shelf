@@ -23,6 +23,8 @@ FocusScope {
                 return p.controller;
         return null;
     }
+    // The controller as last known: the Loader unparents the face before destroying it
+    property var held: null
     readonly property bool onShelf: daemon.tab === "shelf"
     readonly property var items: onShelf ? daemon.shelfItems : daemon.clipItems
     // The real clipboard history: the backend searches it and gives it page by page
@@ -168,18 +170,25 @@ FocusScope {
     }
     // Ready as soon as the controller is known: at creation when the Loader parents the
     // face first, else when it is parented. A second call is harmless (nothing pending).
-    onControllerChanged: controller?.markVisualsReady("clipboard")
+    onControllerChanged: {
+        if (!controller)
+            return;
+        held = controller;
+        controller.markVisualsReady("clipboard");
+    }
     Component.onCompleted: {
         daemon.face = root;
+        if (controller)
+            held = controller;
         controller?.markVisualsReady("clipboard");
     }
     // As the stock face does: give the keyboard back and say the visuals are gone
     Component.onDestruction: {
         if (daemon.face === root)
             daemon.face = null;
-        if (controller)
-            controller.keyboardYielded = false;
-        controller?.setVisualsReady("clipboard", false);
+        if (held)
+            held.keyboardYielded = false;
+        held?.setVisualsReady("clipboard", false);
     }
 
     Keys.onPressed: event => root.key(event)
@@ -218,7 +227,11 @@ FocusScope {
         property int at: -1
 
         interval: 120
-        onTriggered: list.currentIndex = at
+        onTriggered: {
+            list.currentIndex = at;
+            // A row the pointer rests on may be dragged next: its portal key starts now
+            root.daemon.prepare(root.items, at);
+        }
     }
 
     Head {

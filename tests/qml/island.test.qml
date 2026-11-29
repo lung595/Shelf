@@ -22,8 +22,16 @@ Item {
     Component {
         id: daemonC
 
+        // DMS's clipboard services, as far as the daemon checks them
         ShelfDaemon {
             mock: false
+            dms: QtObject {
+                signal clipboardStateUpdate(var data)
+                function sendRequest(method, params, callback) {}
+            }
+            clipboard: QtObject {
+                function pasteEntry(entry, done) {}
+            }
         }
     }
 
@@ -44,6 +52,7 @@ Item {
 
         property bool expanded: false
         property string activeActivity: "home"
+        property int destinationRevision: 0
         property var destinationState: ({
                 "clipboard": {
                     "pending": false
@@ -111,6 +120,8 @@ Item {
             h.toasts = ToastService.shown;
             tally.check("no Island route: DMS's stock opener, still SHELF_OK", [h.first.open("shelf", false), PopoutService.opened - h.opened], ["SHELF_OK", 1]);
         }, () => {}, () => {}, () => {
+            tally.check("the watchdog waits once more for a slow first build", h.first.gaveUp, false);
+        }, () => {}, () => {}, () => {
             tally.check("the watchdog gave up and gave the face back", [h.first.gaveUp, h.first.taken.length, content.clipboardExpandedComponent === stock], [true, 0, true]);
             tally.check("one toast, one more request", [ToastService.shown - h.toasts, PopoutService.opened - h.opened], [1, 2]);
             IslandHostRegistry.hosts = {
@@ -126,9 +137,9 @@ Item {
             });
             tally.check("a dropped path becomes an encoded file URL", [shelf.get(0).title, shelf.get(0).url], ["notes 1#.txt", "file:///tmp/notes%201%23.txt"]);
             h.first.mock = true;
-            tally.check("mock on puts made-up rows on top", [shelf.count, h.first.clipItems.count, shelf.get(6).title], [7, 7, "notes 1#.txt"]);
+            tally.check("mock on shows only made-up rows, the real drop kept aside", [h.first.shelfItems === shelf, h.first.shelfItems.count, h.first.clipItems.count, shelf.count], [false, 6, 7, 1]);
             h.first.mock = false;
-            tally.check("mock off keeps only the real drop", [shelf.count, h.first.clipItems.count, shelf.get(0).title], [1, 0, "notes 1#.txt"]);
+            tally.check("mock off shows the real drop again", [h.first.shelfItems === shelf, shelf.count, h.first.clipItems.count, shelf.get(0).title], [true, 1, 0, "notes 1#.txt"]);
             h.first.destroy();
         }]
 

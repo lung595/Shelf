@@ -33,13 +33,19 @@ Item {
     property var face: null
     // Kind of what is being dragged over the Island, to offer that kind's actions
     property string dragKind: ""
-    // The shelf row being dragged out, { model, index }; null when the drag comes from outside
+    // The shelf row being dragged out, { model, id }; null when the drag comes from outside.
+    // By id, not index: a drop or a countdown can move the rows during the drag.
     property var grabbed: null
-    // The action a tile just started, { model, index, icon, label }: the tiles show it running
+    // The action a tile just started, { model, id, icon, label }: the tiles show it running
     property var acted: null
     property real actedProgress: 0
     property string actedDone: ""
     property bool actedOk: true
+    // A row has a running action or a countdown: the tick runs. Set by whatever starts one,
+    // cleared by the tick once a pass finds none.
+    property bool working: false
+    // The last row id given out; every row of the shelf's own models gets the next one
+    property int serial: 0
     // One entry per Island: { host, content, original, drop, controller }
     property var taken: []
     // Islands left alone because an internal the shelf needs is missing (a DMS update)
@@ -62,12 +68,18 @@ Item {
     // Asks for confirmation in the terminal when the command looks risky ($2), then runs it ($1)
     // and leaves a shell open on its output
     readonly property string runScript: 'printf "$ %s\\n" "$1"; if [ -n "$2" ]; then printf "%s " "$2"; read -r a; case "$a" in [yYoO]*) ;; *) exec "${SHELL:-sh}" ;; esac; fi; eval "$1"; exec "${SHELL:-sh}"'
-    readonly property alias shelfItems: shelfItems
+    readonly property alias dropped: dropped
     readonly property alias feed: feed
+    // What the face shows: with mock on, only made-up rows, so a grab never pictures real data
+    readonly property var shelfItems: mock ? mockShelf : dropped
     readonly property var clipItems: mock ? mockClips : feed.rows
 
+    // What the user dropped, kept while mock is on
     ListModel {
-        id: shelfItems
+        id: dropped
+    }
+    ListModel {
+        id: mockShelf
     }
     ListModel {
         id: mockClips
@@ -83,6 +95,7 @@ Item {
 
     function item(fields) {
         return Object.assign({
+            "id": ++serial,
             "kind": "text",
             "title": "",
             "sub": "",
@@ -99,12 +112,11 @@ Item {
             "nextOk": true,
             "done": "",
             "ok": true,
-            "revealed": false,
-            "mock": false
+            "revealed": false
         }, fields);
     }
 
-    // Made-up rows go on top of both tabs, tagged, so turning mock off removes only them
+    // Made-up rows in their own models, shown instead of the real ones while mock is on
     function seed() {
         unseed();
         const shelf = [["image", "capture-island.png", "PNG · 2,1 Mo"], ["pdf", "devis-2026.pdf", "PDF · 340 Ko"], ["iso", "Fedora-Workstation-45.iso", "ISO · 2,4 Go"], ["doc", "rapport.docx", "DOCX · 88 Ko"], ["archive", "sources.zip", "ZIP · 12 Mo"], ["video", "demo.mp4", "MP4 · 48 Mo"]].map(f => ({
@@ -152,20 +164,23 @@ Item {
             "title": "Rendez-vous jeudi 14 h devant la gare",
             "sub": "Texte · il y a 1 h"
         }];
-        shelf.forEach((f, i) => shelfItems.insert(i, item(Object.assign(f, {
-                "mock": true
-            }))));
-        clip.forEach((f, i) => mockClips.insert(i, item(Object.assign(f, {
-                "mock": true
-            }))));
+        shelf.forEach(f => mockShelf.append(item(f)));
+        clip.forEach(f => mockClips.append(item(f)));
+        working = true; // the made-up secrets count down
     }
 
     function unseed() {
-        acted = null; // its index may point past the rows that leave
-        for (const model of [shelfItems, mockClips])
-            for (let i = model.count - 1; i >= 0; i--)
-                if (model.get(i).mock)
-                    model.remove(i);
+        acted = null; // it may be a row that leaves
+        mockShelf.clear();
+        mockClips.clear();
+    }
+
+    // Index of the row with that id, -1 once it left
+    function indexOf(model, id) {
+        for (let i = 0; i < model.count; i++)
+            if (model.get(i).id === id)
+                return i;
+        return -1;
     }
 
     function run(model, index, action, choice, fromTile) {
@@ -194,6 +209,7 @@ Item {
             "nextOk": action.ok,
             "done": ""
         });
+        working = true;
         if (!fromTile)
             return;
         settle.stop();
@@ -201,7 +217,7 @@ Item {
         actedDone = "";
         acted = {
             "model": model,
-            "index": index,
+            "id": row.id,
             "icon": action.icon,
             "label": choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.run)
         };
@@ -215,9 +231,9 @@ Item {
         eye.colorsChanged.connect(() => {
             if (eye.colors.length === 0)
                 return;
-            for (let i = 0; i < shelfItems.count; i++)
-                if (shelfItems.get(i).url === url)
-                    shelfItems.setProperty(i, "hue", eye.colors[0].toString());
+            for (let i = 0; i < dropped.count; i++)
+                if (dropped.get(i).url === url)
+                    dropped.setProperty(i, "hue", eye.colors[0].toString());
             eye.destroy();
         });
     }
@@ -225,15 +241,17 @@ Item {
     // A row leaves the shelf by drag. The drag starts from carrier, not from the row:
     // Qt frees a drag with the item that started it, and the Island unloads its rows
     // when it closes mid-drag; the next drop or cancel then crashes the shell.
+    // It starts on the next turn of the event loop (lift): the system drag runs a nested
+    // loop, which may free the face, so the row's handler must have returned first.
     function grab(model, index, mime, picture) {
         grabbed = {
             "model": model,
-            "index": index
+            "id": model.get(index).id
         };
         const url = mime["text/uri-list"] ?? "";
         carrier.Drag.mimeData = url === "" ? mime : Outgoing.mime([Outgoing.uri(url)], url === portalFor ? portalKey : "");
         carrier.Drag.imageSource = picture;
-        carrier.Drag.active = true;
+        lift.restart();
     }
 
     // The drag that left the shelf ended; a brief check when another app took it
@@ -242,24 +260,26 @@ Item {
         grabbed = null;
         dragging = false;
         portalStop.restart();
-        if (!from || action === Qt.IgnoreAction || from.index >= from.model.count || from.model.get(from.index).op !== "")
+        const at = from ? indexOf(from.model, from.id) : -1;
+        if (action === Qt.IgnoreAction || at < 0 || from.model.get(at).op !== "")
             return;
-        from.model.set(from.index, {
+        from.model.set(at, {
             "done": I18n.trFor("shelf", "Dropped"),
             "ok": true
         });
         flash.restart();
     }
 
-    // A row was pressed and may be dragged next: its file goes to the document portal
-    // now, since the drag's data is fixed when it starts and the portal takes a moment.
+    // The pointer rests on a row, or presses it: it may be dragged next. Its file goes to the
+    // document portal now, since the drag's data is fixed when it starts and the portal takes
+    // a moment. Never during a drag, whose key must stay; once per row.
     // Copied in short from quickCapture's portal_transfer.py (same author).
     function prepare(model, index) {
         const url = model.get(index)?.url ?? "";
+        if (grabbed || (portal && url === portalFor))
+            return;
+        unprepare();
         const path = Outgoing.pathOf(url);
-        portal?.destroy();
-        portal = null;
-        portalKey = "";
         portalFor = url;
         if (path === "")
             return;
@@ -272,6 +292,15 @@ Item {
         job.command = ["python3", "-I", "-c", portalScript, path];
         job.running = true;
         portal = job;
+    }
+
+    // The portal job goes: a press that ended without a drag, the face gone, or a drag read
+    function unprepare() {
+        portalStop.stop();
+        portal?.destroy();
+        portal = null;
+        portalKey = "";
+        portalFor = "";
     }
 
     function kindOfDrag(drag) {
@@ -396,7 +425,7 @@ Item {
         for (const url of urls) {
             const path = Outgoing.pathOf(url);
             if (path === "") {
-                shelfItems.insert(0, item({
+                dropped.insert(0, item({
                     "kind": "link",
                     "title": url,
                     "sub": I18n.trFor("shelf", "Link · dropped just now")
@@ -406,7 +435,7 @@ Item {
             const name = path.slice(path.lastIndexOf("/") + 1);
             const kind = Actions.kindOf(name);
             const file = Outgoing.uri(path);
-            shelfItems.insert(0, item({
+            dropped.insert(0, item({
                 "kind": kind,
                 "title": name,
                 "sub": I18n.trFor("shelf", "Dropped just now"),
@@ -418,7 +447,7 @@ Item {
         }
         const text = urls.length === 0 && drop.hasText ? drop.text.trim() : "";
         if (text !== "")
-            shelfItems.insert(0, item({
+            dropped.insert(0, item({
                 "title": text.split("\n")[0],
                 "sub": I18n.trFor("shelf", "Text · dropped just now")
             }));
@@ -453,15 +482,18 @@ Item {
     }
 
     // Every internal the shelf leans on, checked on each Island before it touches one:
-    // after a DMS update that renames one, that Island keeps its own clipboard
+    // after a DMS update that renames one, that Island keeps its own clipboard. Without
+    // DMS's clipboard services the clipboard tab could neither list nor paste: same.
     function fits(host, content) {
         const c = host?.islandController;
-        return !!host?.surface?.inputMaskItem && ["requestActivity", "requestCollapse", "markVisualsReady", "setVisualsReady"].every(f => typeof c?.[f] === "function") && typeof c.sessionStarted?.connect === "function" && typeof c.expanded === "boolean" && typeof c.activeActivity === "string" && !!c.destinationState?.clipboard && !!content?.controller && typeof PopoutService.routeToIsland === "function" && typeof PopoutService.closeClipboardHistory === "function";
+        const services = mock || typeof dms?.sendRequest === "function" && typeof clipboard?.pasteEntry === "function";
+        return services && !!host?.surface?.inputMaskItem && ["requestActivity", "requestCollapse", "markVisualsReady", "setVisualsReady"].every(f => typeof c?.[f] === "function") && typeof c.sessionStarted?.connect === "function" && typeof c.expanded === "boolean" && typeof c.activeActivity === "string" && !!c.destinationState?.clipboard && !!content?.controller && typeof PopoutService.routeToIsland === "function" && typeof PopoutService.closeClipboardHistory === "function";
     }
 
     // A shelf face, ours or the one of the shelf this one replaces (plugin reload)
     function ours(component) {
-        return String(component?.url ?? "").endsWith("/ShelfDaemon.qml");
+        // After a plugin reload the url ends in "?revision=N"
+        return String(component?.url ?? "").split("?")[0].endsWith("/ShelfDaemon.qml");
     }
 
     function take() {
@@ -500,6 +532,9 @@ Item {
             });
             content.clipboardExpandedComponent = faceComponent;
             host.islandController.sessionStarted.connect(root.arrive);
+            // Mod+V asks the Island through DMS's own path, not through ask(): the watchdog
+            // learns of that request here
+            host.islandController.destinationRevisionChanged?.connect(root.watch);
         }
         incompatible = misses;
     }
@@ -508,6 +543,7 @@ Item {
         for (const t of taken) {
             try {
                 t.controller.sessionStarted.disconnect(root.arrive);
+                t.controller.destinationRevisionChanged?.disconnect(root.watch);
                 // A newer shelf that took the face already keeps it
                 if (t.original && t.content.clipboardExpandedComponent === faceComponent)
                     t.content.clipboardExpandedComponent = t.original;
@@ -525,9 +561,16 @@ Item {
         const ok = request();
         const pending = taken.some(t => t.controller.destinationState.clipboard.pending);
         asked = asked && pending;
-        if (pending)
-            watchdog.restart();
+        watch();
         return ok;
+    }
+
+    // A clipboard sheet is pending and no face has built yet: the watchdog keeps an eye on it
+    function watch() {
+        if (face || watchdog.running || !taken.some(t => t.controller.destinationState.clipboard.pending))
+            return;
+        watchdog.misses = 0;
+        watchdog.start();
     }
 
     // DMS picks the Island of the focused screen, as it does for Mod+V
@@ -595,7 +638,8 @@ Item {
 
             anchors.fill: parent
             onEntered: drag => {
-                root.dragKind = root.grabbed ? root.grabbed.model.get(root.grabbed.index).kind : root.kindOfDrag(drag);
+                const at = root.grabbed ? root.indexOf(root.grabbed.model, root.grabbed.id) : -1;
+                root.dragKind = at >= 0 ? root.grabbed.model.get(at).kind : root.grabbed ? "" : root.kindOfDrag(drag);
                 if (!root.grabbed)
                     root.tab = "shelf";
                 root.dragging = true;
@@ -613,18 +657,19 @@ Item {
                 const target = root.face?.target() ?? null;
                 if (root.grabbed) {
                     root.dragging = false;
-                    // Back on the shelf: only a tile does something
-                    if (!target)
+                    const at = root.indexOf(root.grabbed.model, root.grabbed.id);
+                    // Back on the shelf: only a tile does something, on a row still there
+                    if (!target || at < 0)
                         return;
                     drop.accept(Qt.CopyAction);
-                    root.run(root.grabbed.model, root.grabbed.index, target.action, target.choice, true);
+                    root.run(root.grabbed.model, at, target.action, target.choice, true);
                     return;
                 }
                 drop.accept(Qt.CopyAction);
                 root.face?.land();
                 root.dragging = false;
                 if (root.accept(drop) && target)
-                    root.run(shelfItems, 0, target.action, target.choice, true);
+                    root.run(dropped, 0, target.action, target.choice, true);
             }
         }
     }
@@ -639,14 +684,19 @@ Item {
     }
 
     // A face that failed to build leaves the request pending and the clipboard dead:
-    // DMS gets its own face back and the sheet is asked for once more
+    // DMS gets its own face back and the sheet is asked for once more. The Island loads
+    // the face asynchronously and a cold first build can pass 1.5 s: one more wait first.
     Timer {
         id: watchdog
+
+        property int misses: 0
 
         interval: 1500
         onTriggered: {
             if (root.face || !root.taken.some(t => t.controller.destinationState.clipboard.pending))
                 return;
+            if (++misses < 2)
+                return restart();
             root.gaveUp = true;
             root.giveBack();
             ToastService.showError(I18n.trFor("shelf", "The shelf could not open: the clipboard is back to normal"));
@@ -659,10 +709,17 @@ Item {
         id: portalStop
 
         interval: 5000
+        onTriggered: root.unprepare()
+    }
+
+    // Starts the drag grab() set up, once the row's handler has returned; not one that already ended
+    Timer {
+        id: lift
+
+        interval: 0
         onTriggered: {
-            root.portal?.destroy();
-            root.portal = null;
-            root.portalKey = "";
+            if (root.grabbed)
+                carrier.Drag.active = true;
         }
     }
 
@@ -680,25 +737,29 @@ Item {
 
         interval: 1400
         onTriggered: {
-            for (const model of [shelfItems, mockClips])
+            for (const model of [dropped, mockShelf, mockClips])
                 for (let i = 0; i < model.count; i++)
                     if (model.get(i).done === I18n.trFor("shelf", "Dropped"))
                         model.setProperty(i, "done", "");
         }
     }
 
-    // Moves the made-up work forward: running actions and the life of secrets
+    // Moves the made-up work forward: running actions and the life of secrets. Runs while
+    // there is such work, face open or not, motion on or off: it is state, not animation.
     Timer {
         interval: 50
         repeat: true
-        running: root.face !== null && root.face.moving
+        running: root.working
         onTriggered: {
-            for (const model of [shelfItems, mockClips]) {
+            let left = false;
+            for (const model of [dropped, mockShelf, mockClips]) {
                 for (let i = model.count - 1; i >= 0; i--) {
                     const row = model.get(i);
+                    if (row.op !== "" || row.ttl > 0)
+                        left = true;
                     if (row.op !== "") {
                         const progress = row.progress + interval / 3000;
-                        const mine = root.acted && root.acted.model === model && root.acted.index === i;
+                        const mine = root.acted && root.acted.model === model && root.acted.id === row.id;
                         if (mine)
                             root.actedProgress = Math.min(1, progress);
                         if (progress < 1) {
@@ -725,6 +786,7 @@ Item {
                     }
                 }
             }
+            root.working = left;
         }
     }
 
@@ -747,7 +809,7 @@ Item {
             return root.open(tab, true);
         }
 
-        // Made-up rows on both tabs for previews and checks; off leaves only real rows
+        // Made-up rows on both tabs for previews and checks, shown instead of the real ones
         function mock(state: string): string {
             if (state !== "on" && state !== "off")
                 return "SHELF_USAGE: mock on|off";
@@ -768,7 +830,7 @@ Item {
                 return "SHELF_MOCK_ONLY";
             root.seed();
             root.open("shelf", false);
-            [1, 2, 4].forEach(i => root.run(shelfItems, i, Actions.quick[shelfItems.get(i).kind][i === 4 ? 2 : 0], ""));
+            [1, 2, 4].forEach(i => root.run(root.shelfItems, i, Actions.quick[root.shelfItems.get(i).kind][i === 4 ? 2 : 0], ""));
             return "SHELF_OK";
         }
 
@@ -791,8 +853,8 @@ Item {
             if (!root.mock)
                 return "SHELF_MOCK_ONLY";
             root.open("shelf", false);
-            const action = Actions.tiles(shelfItems.get(0).kind)[0];
-            root.run(shelfItems, 0, action, action.choices[0] ?? "", true);
+            const action = Actions.tiles(root.shelfItems.get(0).kind)[0];
+            root.run(root.shelfItems, 0, action, action.choices[0] ?? "", true);
             return "SHELF_OK";
         }
 
@@ -838,6 +900,11 @@ Item {
     }
 
     onMockChanged: mock ? seed() : unseed()
+    // The face closed with no drag under way and none just handed over: the portal job goes
+    onFaceChanged: {
+        if (!face && !grabbed && !portalStop.running)
+            unprepare();
+    }
     Component.onCompleted: {
         if (mock)
             seed();
