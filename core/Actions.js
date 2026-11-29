@@ -214,7 +214,8 @@ function rgbOf(text) {
         return [n[0], n[1], n[2], h.length === 8 ? Math.round(n[3] / 255 * 100) / 100 : 1];
     }
     m = /^(rgb|hsl)a?\(\s*([\d.]+)(?:deg)?%?(?:\s*,\s*|\s+)([\d.]+)%?(?:\s*,\s*|\s+)([\d.]+)%?(?:\s*[,\/]\s*([\d.]+)(%?))?\s*\)$/.exec(t);
-    if (!m)
+    // [\d.]+ also takes "." or "1..2"
+    if (!m || [m[2], m[3], m[4], m[5] ?? "0"].some(v => !isFinite(+v)))
         return null;
     const a = m[5] === undefined ? 1 : Math.min(1, +m[5] / (m[6] ? 100 : 1));
     if (m[1] === "rgb")

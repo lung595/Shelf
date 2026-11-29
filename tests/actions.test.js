@@ -50,4 +50,6 @@ eq("equal cells from the left", [at(0, 60), at(99.9, 80), at(100, 80), at(399, 1
 eq("outside the band is no cell", [at(-1, 80), at(400, 80), at(10, 59), at(10, 116)], [-1, -1, -1, -1]);
 eq("a band still opening, or with nothing in it, holds nothing", [Actions.cell(10, 65, 400, 60, 19, 4), Actions.cell(10, 80, 400, 60, 56, 0)], [-1, -1]);
 
+eq("a colour with a broken number gives no colour", [Actions.rgbOf("rgb(., ., .)"), Actions.rgbOf("rgb(1..2, 3, 4)")], [null, null]);
+
 done();

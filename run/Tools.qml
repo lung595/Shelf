@@ -4,8 +4,8 @@ import "../core/Catalogue.js" as Catalogue
 
 // Which of the Catalogue's tools are installed, and the install button behind a greyed tile.
 // One probe at load and one after each install, so nothing polls. Also starts every
-// process the shelf runs (spawn), through an injectable runner, because the offscreen test
-// harness has no Process type: a test gives runner a fake, the shell uses Quickshell's Process.
+// process the shelf runs (spawn), through an injectable runner: a test gives runner a fake
+// that plays the program, the shell uses Quickshell's Process.
 QtObject {
     id: root
 

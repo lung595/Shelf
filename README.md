@@ -148,7 +148,7 @@ dms ipc call shelf status             # JSON: Islands found, open, tab... never 
   - when you run a copied command: your terminal, only after you press *Run*;
   - for the cloud: `rclone listremotes` and `rclone backend features` when you open the Cloud tile, `rclone copyto` and `rclone link` when you send;
   - when you press *Install*: `pkexec dnf install -y` with that tool's package;
-  - at load and after an install: a check of which tools exist.
+  - at load and after an install: a check of which tools exist;
   - while the password-manager watch is on: `wl-paste --watch wl-paste --list-types`, which prints only the MIME types of each new copy (the regular clipboard; the primary selection only for tests). When a copy carries `x-kde-passwordManagerHint`, one `wl-paste --no-newline --type text` reads its text, which is kept in memory as a secret. If `wl-paste` keeps dying at start, the watch retries after 2 s, 4 s and so on, and stops after 7 quick deaths in a row;
   - for the shelf's own files, all inside `~/.cache/dms-shelf/`: `install -d` makes that folder (0700) before a copy; `install -m 600` copies a dropped file there when it has no stable original; `sh` with `scripts/cache.sh` writes dropped or pasted text, or picture data, into a new file there; `find` lists that folder at load, so files no item uses are removed; `realpath` and `rm` delete such a file, or an action's failed result, only when it resolves inside that folder; `mkdir` makes an action's output folder there;
   - at load: `mkdir` of an empty `dms-shelf` folder in your session's runtime folder (`$XDG_RUNTIME_DIR`), which tells a new session from a plugin reload;

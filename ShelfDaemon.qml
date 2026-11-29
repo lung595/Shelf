@@ -276,18 +276,23 @@ Item {
     // Copied in short from quickCapture's portal_transfer.py (same author).
     function prepare(model, index) {
         const url = model.get(index)?.url ?? "";
-        if (grabbed || (portal && url === portalFor))
+        if (grabbed || (portal?.running && url === portalFor))
             return;
         unprepare();
         const path = Outgoing.pathOf(url);
         portalFor = url;
         if (path === "")
             return;
-        // Built here, not declared: the offscreen harness has no Process stand-in
+        // Built here, not declared: tests that never press a file row never build one
         const job = Qt.createQmlObject("import Quickshell.Io\nProcess { stdout: SplitParser {} }", root, "portal");
         job.stdout.read.connect(line => {
             if (portal === job)
                 portalKey = line.trim();
+        });
+        // The key dies with its sender (60 s): the next prepare() starts a fresh job
+        job.exited.connect(() => {
+            if (portal === job)
+                portalKey = "";
         });
         job.command = ["python3", "-I", "-c", portalScript, path];
         job.running = true;

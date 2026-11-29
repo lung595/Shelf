@@ -157,12 +157,16 @@ Item {
             h.d.release(Qt.CopyAction);
             tally.check("release marks the grabbed row, not the one at its old index", [rows.get(3).id, rows.get(3).done, rows.get(2).done], [id, "Dropped", ""]);
             // A press without a drag: the portal job is kept once per row, then goes
-            h.fake = Qt.createQmlObject("import QtQml\nQtObject {}", h);
+            h.fake = Qt.createQmlObject("import QtQml\nQtObject { property bool running: true }", h);
             h.d.portal = h.fake;
             h.d.portalFor = "file:///tmp/a";
             rows.setProperty(1, "url", "file:///tmp/a");
             h.d.prepare(rows, 1);
             tally.check("the same row again keeps its portal job", h.d.portal === h.fake, true);
+            // Its key died with it: a fresh job replaces it
+            h.fake.running = false;
+            h.d.prepare(rows, 1);
+            tally.check("a job that ended on its own is not reused", [h.d.portal !== null, h.d.portal !== h.fake, h.d.portalFor], [true, true, "file:///tmp/a"]);
             h.d.unprepare();
             tally.check("unprepare ends the job", [h.d.portal, h.d.portalFor, h.d.portalKey], [null, "", ""]);
         }, () => {
