@@ -110,35 +110,27 @@ Item {
 
                     // The aimed tile's icon comes alive: it grows and sways
                     DIcon {
+                        id: glyph
+
+                        // One sway every 880 ms, -10 then +10 degrees; unlit, it ends its sway at 0
+                        property real sway: 0
+
                         anchors.verticalCenter: parent.verticalCenter
                         name: tile.modelData.icon
                         size: Theme.iconSize
                         filled: tile.lit
                         color: tile.lit ? Theme.primaryText : Theme.primary
                         scale: tile.lit ? 1.2 : 1
+                        rotation: tiles.face.moving ? -10 * Math.sin(sway) : 0
 
                         Behavior on scale {
                             Motion.Spatial {}
                         }
-                        SequentialAnimation on rotation {
-                            running: tile.lit && Theme.currentAnimationBaseDuration > 0
-                            alwaysRunToEnd: true
-                            loops: Animation.Infinite
-
-                            NumberAnimation {
-                                to: -10
-                                duration: 220
-                                easing.type: Easing.InOutSine
-                            }
-                            NumberAnimation {
-                                to: 10
-                                duration: 440
-                                easing.type: Easing.InOutSine
-                            }
-                            NumberAnimation {
-                                to: 0
-                                duration: 220
-                                easing.type: Easing.InOutSine
+                        FrameAnimation {
+                            running: tiles.face.moving && (tile.lit || glyph.sway > 0)
+                            onTriggered: {
+                                const next = glyph.sway + frameTime * Math.PI * 2 / 0.88;
+                                glyph.sway = !tile.lit && next >= Math.PI * 2 ? 0 : next % (Math.PI * 2);
                             }
                         }
                     }
@@ -275,7 +267,7 @@ Item {
         }
 
         FrameAnimation {
-            running: live.visible && live.slosh > 0 && Theme.currentAnimationBaseDuration > 0
+            running: live.visible && live.slosh > 0 && tiles.face.moving
             onTriggered: live.phase = (live.phase + frameTime * 6) % (Math.PI * 2)
         }
 
@@ -330,12 +322,10 @@ Item {
                 width: live.height * 4
                 height: parent.height
 
-                NumberAnimation on sweep {
-                    from: 0
-                    to: 1
-                    duration: 1800
-                    loops: Animation.Infinite
-                    running: live.visible && live.slosh > 0 && Theme.currentAnimationBaseDuration > 0
+                // Crosses once every 1.8 s
+                FrameAnimation {
+                    running: live.visible && live.slosh > 0 && tiles.face.moving
+                    onTriggered: sheen.sweep = (sheen.sweep + frameTime / 1.8) % 1
                 }
 
                 gradient: Gradient {

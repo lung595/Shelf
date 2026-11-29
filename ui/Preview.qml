@@ -16,6 +16,8 @@ Item {
     // The list row to show; null when the list is empty
     required property var it
     required property color accent
+    // False while the face is hidden or DMS's motion is off: the glow holds still
+    required property bool moving
     // The two motions of the face, so this file animates the same way
     required property Component spatial
 
@@ -31,28 +33,19 @@ Item {
     Shape {
         id: glow
 
+        // One breath every 7.2 s, from 0.92 to 1.06 and back; held still it keeps scale 1
+        property real breath: 0
+
         anchors.centerIn: parent
         width: Math.min(parent.width, parent.height) * 1.25
         height: width
         opacity: 0.55
+        scale: view.moving ? 0.99 - 0.07 * Math.cos(breath) : 1
         preferredRendererType: Shape.CurveRenderer
 
-        SequentialAnimation on scale {
-            loops: Animation.Infinite
-            running: view.visible && Theme.currentAnimationBaseDuration > 0
-
-            NumberAnimation {
-                from: 0.92
-                to: 1.06
-                duration: 3600
-                easing.type: Easing.InOutSine
-            }
-            NumberAnimation {
-                from: 1.06
-                to: 0.92
-                duration: 3600
-                easing.type: Easing.InOutSine
-            }
+        FrameAnimation {
+            running: view.visible && view.moving
+            onTriggered: glow.breath = (glow.breath + frameTime * Math.PI * 2 / 7.2) % (Math.PI * 2)
         }
 
         ShapePath {

@@ -47,6 +47,10 @@ FocusScope {
     readonly property real bend: Math.min(rowHeight / 2, Theme.cornerRadiusL)
     // Weight of the pane's figures: they swell in when another row is shown
     property real heft: 700
+    // The ongoing motions (glow, sway, sheen, liquid) run only while the face shows and
+    // DMS lets things move: animation speed above 0 and Reduce motion off.
+    // SettingsData is DMS's; the preview stand-ins have none, hence typeof.
+    readonly property bool moving: visible && Window.visibility !== Window.Hidden && Theme.currentAnimationBaseDuration > 0 && !(typeof SettingsData !== "undefined" && SettingsData.reduceMotion)
 
     clip: true
 

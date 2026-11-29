@@ -139,6 +139,7 @@ Item {
         anchors.topMargin: 0
         it: pane.face.it
         accent: pane.face.accent
+        moving: pane.face.moving
         spatial: spatial
 
         Motion.Spatial {
