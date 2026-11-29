@@ -13,7 +13,9 @@ eq("a text row takes its kind from the preview", [Feed.fields(text).kind, Feed.f
 eq("an image row reads size and pixels from its preview", [Feed.fields(image).kind, Feed.fields(image).title, Feed.fields(image).size, Feed.fields(image).pixels, Feed.fields(image).sub],
    ["image", "", "2 MiB", "1920×1080", "PNG · 2 MiB · 1920×1080"]);
 eq("a hex colour tints its row", Feed.fields({ id: 3, preview: "#FDB975" }).tint, "#FDB975");
-eq("an rgb() colour does not (not a QML colour)", Feed.fields({ id: 3, preview: "rgb(1, 2, 3)" }).tint, "");
+eq("an rgb() colour tints as hex", Feed.fields({ id: 3, preview: "rgb(1, 2, 3)" }).tint, "#010203");
+eq("an hsl() colour tints as hex", Feed.fields({ id: 3, preview: "hsl(0, 100%, 50%)" }).tint, "#FF0000");
+eq("a CSS alpha is dropped (QML reads 8 digits as #AARRGGBB)", [Feed.fields({ id: 3, preview: "#11223380" }).tint, Feed.fields({ id: 3, preview: "rgba(1, 2, 3, 0.5)" }).tint], ["#112233", "#010203"]);
 eq("a full row carries every role and no lazy field", [Feed.row(text).src, Feed.row(text).hue, Feed.row(text).pinned, "missing" in Feed.row(text)], ["", "", false, true]);
 eq("a refetch leaves the lazy fields alone", ["src", "hue"].filter(k => k in Feed.fields(image)), []);
 const e = (id, pinned) => ({ id, pinned });

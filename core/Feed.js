@@ -20,8 +20,8 @@ function fields(entry) {
         "title": text,
         "sub": image ? [image.format.toUpperCase(), image.size, image.w + "×" + image.h].join(" · ") : "",
         "plain": text,
-        // shortcut: only #hex is a QML colour; Actions.convert(text, "HEX") would tint rgb() and hsl() once tests/clipfeed.test.js expects it
-        "tint": kind === "color" && text.trim()[0] === "#" ? text.trim() : "",
+        // #RRGGBB only: QML reads 8 hex digits as #AARRGGBB, so a CSS alpha would shift the hue
+        "tint": kind === "color" ? (Actions.convert(text, "HEX") || "").slice(0, 7) : "",
         "size": image ? image.size : Parse.size(entry.size),
         "pixels": image ? image.w + "×" + image.h : "",
         "mime": entry.mimeType || "",
