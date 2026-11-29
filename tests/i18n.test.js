@@ -9,6 +9,7 @@ const GLib = imports.gi.GLib;
 
 const read = path => new TextDecoder().decode(GLib.file_get_contents(root + "/" + path)[1]);
 const Actions = load("Actions.js");
+const Cloud = load("Cloud.js");
 
 const shown = new Set();
 for (const file of ["ShelfDaemon.qml", ...listDir("ui"), ...listDir("store"), ...listDir("run")])
@@ -25,6 +26,8 @@ for (const kind in Actions.stats)
     Actions.stats[kind].forEach(figure => shown.add(figure[1]));
 for (const kind in Actions.badge)
     shown.add(Actions.badge[kind][0]);
+// run/Cloud.qml translates the cloud's choice labels and failure sentences through a variable
+Object.values(Cloud.labels).concat(Object.values(Cloud.errors)).forEach(s => shown.add(s));
 
 function listDir(sub) {
     const dir = GLib.Dir.open(root + "/" + sub, 0);

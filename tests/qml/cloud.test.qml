@@ -1,0 +1,171 @@
+import QtQuick
+import "run"
+import "core/Cloud.js" as CloudRules
+
+// run/Cloud.qml against a fake runner (the harness has no Process, and rclone is never run):
+// nothing at load, the remotes and their features on the first load(), the tile's choices,
+// an upload with progress, "send and share" handing its link over, cancel, retry (the whole
+// send, or only the link), the failure sentences and the terminal setup. Every rclone output
+// below is written by hand; the URLs are made up. Run with tests/qml/run.sh.
+Item {
+    id: h
+
+    property var linkedTo: []
+    property var ended: []
+
+    // Records every process asked for; a test plays one call's output and its exit
+    QtObject {
+        id: fake
+        property var calls: []
+        function spawn(argv, on) {
+            const call = { argv, on, "killed": false };
+            calls.push(call);
+            return { "kill": () => call.killed = true };
+        }
+        function last(back) {
+            return calls[calls.length - 1 - (back || 0)];
+        }
+        // Plain calls, as in jobs.test.qml: on Qt 6.11 for...of over a method's array argument sees nothing
+        function play(call, lines, code, stream) {
+            const read = call.on[stream || "stdout"];
+            for (let i = 0; read && i < lines.length; i++)
+                read(lines[i]);
+            if (code !== undefined)
+                call.on.exit(code);
+        }
+    }
+    Tools {
+        id: tools
+        runner: fake
+    }
+    Cloud {
+        id: cloud
+        tools: tools
+        onLinked: (id, url) => h.linkedTo.push([id, url])
+        onFinished: (id, ok, error) => h.ended.push([id, ok, error])
+    }
+    Tally {
+        id: tally
+    }
+
+    function row(id) {
+        return cloud.items.get(cloud.indexOf(id));
+    }
+    function stats(bytes, total) {
+        return JSON.stringify({ "level": "notice", "msg": "Transferred", "stats": { "bytes": bytes, "totalBytes": total, "speed": 1024, "eta": 1 }, "time": "2026-11-29T20:00:00Z" });
+    }
+
+    Timer {
+        running: true
+        onTriggered: {
+            try {
+                h.steps();
+            } catch (e) {
+                tally.check("no exception", String(e), "");
+            }
+            tally.finish();
+        }
+    }
+
+    function steps() {
+        // --- Nothing at load: only Tools' own probe ran
+        tally.check("no rclone at load", [fake.calls.length, fake.last().argv[0]], [1, "sh"]);
+        fake.play(fake.last(), ["rclone"], 0);
+
+        // --- The first load: listremotes, then features of each remote
+        tally.check("load lists the remotes", [cloud.load(), fake.last().argv, cloud.loading], [true, ["rclone", "listremotes"], true]);
+        tally.check("one load at a time", cloud.load(), false);
+        fake.play(fake.last(), ["gdrive:", "proton:"], 0);
+        tally.check("then the features of each", [fake.last(1).argv, fake.last().argv], [["rclone", "backend", "features", "gdrive:"], ["rclone", "backend", "features", "proton:"]]);
+        const gdrive = fake.last(1), proton = fake.last();
+        fake.play(gdrive, ["{", "\t\"Name\": \"gdrive\",", "\t\"Features\": {", "\t\t\"About\": true,", "\t\t\"PublicLink\": true", "\t}", "}"], 0);
+        tally.check("still loading until every remote answered", [cloud.loading, cloud.remotes], [true, []]);
+        fake.play(proton, ["{\"Name\": \"proton\", \"Features\": {\"PublicLink\": false}}"], 0);
+        tally.check("remotes and links", [cloud.loading, cloud.loaded, cloud.remotes, cloud.links, cloud.error], [false, true, ["gdrive", "proton"], { "gdrive": true }, ""]);
+        tally.check("choices: send for each, send and share where a link works", cloud.choices.map(c => [c.id, c.label, c.share]),
+                    [["gdrive:send", "Send to gdrive", false], ["gdrive:share", "Send to gdrive and share", true], ["proton:send", "Send to proton", false]]);
+        const calls = fake.calls.length;
+        tally.check("loaded once: no second listing", [cloud.load(), fake.calls.length], [false, calls]);
+
+        // --- Send and share: upload with progress, then the link, handed over by signal
+        const a = cloud.send("/made/up/.cache/dms-shelf/jobs/1/photo.webp", cloud.choices[1], "");
+        tally.check("the upload command, named after the file", fake.last().argv, CloudRules.upload("/made/up/.cache/dms-shelf/jobs/1/photo.webp", "gdrive", "photo.webp"));
+        tally.check("the row starts at 0", [row(a).remote, row(a).name, row(a).share, row(a).progress, row(a).done], ["gdrive", "photo.webp", true, 0, false]);
+        const up = fake.last();
+        fake.play(up, ["{\"level\":\"info\",\"msg\":\"Copied (new)\"}", "not JSON", stats(0, 0)], undefined, "stderr");
+        tally.check("lines without a total leave the bar", row(a).progress, 0);
+        fake.play(up, [stats(512, 2048)], undefined, "stderr");
+        tally.check("stats move the bar", row(a).progress, 0.25);
+        fake.play(up, [stats(2048, 2048)], 0, "stderr");
+        tally.check("sent, then the link is asked", [row(a).sent, row(a).progress, row(a).done, fake.last().argv], [true, 1, false, ["rclone", "link", "gdrive:Shelf/photo.webp"]]);
+        fake.play(fake.last(), ["https://drive.example/file/d/made-up/view"], 0);
+        tally.check("the link goes out by signal, the row is done", [h.linkedTo, row(a).done, row(a).ok, row(a).error],
+                    [[[a, "https://drive.example/file/d/made-up/view"]], true, true, ""]);
+        tally.check("finished after linked", h.ended[h.ended.length - 1], [a, true, ""]);
+        const seen = JSON.stringify(cloud.items.get(cloud.indexOf(a)));
+        tally.check("the link reached no row", [seen.includes("photo.webp"), seen.includes("drive.example")], [true, false]);
+        tally.check("a done send is not retried", cloud.retry(a), false);
+
+        // --- A plain send that fails, then a retry of the whole send
+        const b = cloud.send("/made/up/notes.txt", cloud.choices[2], "../-notes.txt");
+        tally.check("the given name, made safe", fake.last().argv[3], "proton:Shelf/notes.txt");
+        fake.play(fake.last(), [], 1);
+        tally.check("an upload error is one sentence", [row(b).done, row(b).ok, row(b).sent, row(b).error], [true, false, false, CloudRules.errors.upload]);
+        tally.check("retry runs the upload again", [cloud.retry(b), fake.last().argv[1], row(b).done, row(b).error], [true, "copyto", false, ""]);
+        const n = fake.calls.length;
+        fake.play(fake.last(), [], 0);
+        tally.check("a plain send asks for no link", [row(b).ok, fake.calls.length, h.linkedTo.length], [true, n, 1]);
+
+        // --- Cancel
+        const c = cloud.send("/made/up/big.iso", cloud.choices[0], "");
+        tally.check("cancel terminates", [cloud.cancel(c), fake.last().killed], [true, true]);
+        fake.play(fake.last(), [], 143);
+        tally.check("a cancelled send says so", [row(c).done, row(c).ok, row(c).error], [true, false, "Cancelled."]);
+        tally.check("cancel twice does nothing", cloud.cancel(c), false);
+        tally.check("a cancelled send can be retried", [cloud.retry(c), fake.last().argv[0], fake.last().killed], [true, "rclone", false]);
+        fake.play(fake.last(), [], 0);
+        tally.check("and ends", row(c).ok, true);
+
+        // --- The link fails: retry asks only for the link
+        const d = cloud.send("/made/up/report.pdf", cloud.choices[1], "");
+        fake.play(fake.last(), [], 0);
+        fake.play(fake.last(), [], 2);
+        tally.check("sent, but no link", [row(d).sent, row(d).ok, row(d).error], [true, false, CloudRules.errors.link]);
+        tally.check("retry asks for the link only", [cloud.retry(d), fake.last().argv], [true, ["rclone", "link", "gdrive:Shelf/report.pdf"]]);
+        fake.play(fake.last(), ["Some notice, not a link"], 0);
+        tally.check("output that is not a URL is no link", [row(d).ok, row(d).error, h.linkedTo.length], [false, CloudRules.errors.link, 1]);
+        cloud.retry(d);
+        fake.play(fake.last(), ["https://drive.example/file/d/other/view"], 0);
+        tally.check("then it comes", [row(d).ok, h.linkedTo[1]], [true, [d, "https://drive.example/file/d/other/view"]]);
+
+        // --- forget
+        const count = cloud.items.count;
+        cloud.forget(d);
+        tally.check("forget drops a done row", [cloud.items.count, cloud.indexOf(d), cloud.retry(d)], [count - 1, -1, false]);
+
+        // --- Set up in a terminal: an argv only, nothing started; the next load lists again
+        const before = fake.calls.length;
+        tally.check("setup gives the terminal's argv and starts nothing", [cloud.setup("alacritty"), fake.calls.length, cloud.loaded],
+                    [["alacritty", "-e", "rclone", "config"], before, false]);
+        tally.check("no terminal set: xterm", cloud.setup("")[0], "xterm");
+
+        // --- No rclone, then no remote
+        cloud.load();
+        fake.play(fake.last(), [], -1);
+        tally.check("rclone missing", [cloud.loading, cloud.loaded, cloud.remotes, cloud.choices, cloud.error], [false, false, [], [], CloudRules.errors.rclone]);
+        tally.check("not loaded: the next open tries again", cloud.load(), true);
+        fake.play(fake.last(), [], 0);
+        tally.check("no remote yet", [cloud.loaded, cloud.error, fake.last().argv], [false, CloudRules.errors.remote, ["rclone", "listremotes"]]);
+        cloud.load();
+        fake.play(fake.last(), [], 1);
+        tally.check("a listing that fails reads as no account", cloud.error, CloudRules.errors.remote);
+        // A remote whose features fail is still offered, for send only
+        cloud.load();
+        fake.play(fake.last(), ["box:"], 0);
+        fake.play(fake.last(), [], 1);
+        tally.check("features that fail: send only", [cloud.loaded, cloud.choices.map(x => x.id)], [true, ["box:send"]]);
+        const a2 = cloud.send("/made/up/x.bin", { "remote": "box" }, "");
+        fake.play(fake.last(), [], 127);
+        tally.check("rclone gone mid-way", [row(a2).share, row(a2).error], [false, CloudRules.errors.rclone]);
+    }
+}
