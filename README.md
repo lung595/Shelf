@@ -14,7 +14,7 @@ Copy a token and it comes back masked, then goes away by itself.
 > [!IMPORTANT]
 > **Shelf is not released yet.** It is in development (version 0.0.1 on the `dev` branch). This README describes the 1.0 target; features land one step at a time, in the order of the [roadmap](ROADMAP.md). What works today is listed under `Unreleased` in the [changelog](CHANGELOG.md).
 
-**Status:** on `dev` today: the Island face and its two tabs, the clipboard history, held secrets, the shelf (private copies in `~/.cache/dms-shelf/` only when needed), opening, revealing and renaming files, folder and archive contents, file actions, cloud sending through rclone, ticking several rows, the paste queue, the settings page, and Shelf's own panel where no Island can host it.
+**Status:** on `dev` today: the Island face and its two tabs, the clipboard history, held secrets, the shelf (private copies in `~/.cache/dms-shelf/` only when needed), opening, revealing and renaming files, folder and archive contents, file actions, cloud sending through rclone, ticking several rows, the paste queue, the row menu (save a copy, QR code, send to a phone), greyed actions with an *Install* button when their tool is missing, the settings page, and Shelf's own panel where no Island can host it.
 
 ## What it does
 
