@@ -5,7 +5,7 @@ import "window"
 // holds no face; opened it builds one on the daemon, is the face's host, and sits just under
 // the stub's top bar at the size of DMS's default clipboard sheet; a drag onto the strip
 // opens it on the shelf tab, not for a shelf row on its way out; a click outside closes it
-// and the face goes. Run with tests/qml/run.sh.
+// and the face goes, as Escape does once the face has `host`. Run with tests/qml/run.sh.
 Item {
     id: h
 
@@ -62,7 +62,14 @@ Item {
             win.openOn(null);
         }, () => {
             tally.check("opened again, on the focused screen", [win.shouldBeVisible, win.targetScreen, daemon.face !== null], [true, null, true]);
-            win.close();
+            const face = win.contentLoader.item;
+            if (!("host" in face))
+                return win.close();
+            face.key({
+                "key": Qt.Key_Escape,
+                "modifiers": Qt.NoModifier
+            });
+            tally.check("Escape closes it through its host", win.shouldBeVisible, false);
         }]
 
     Timer {
