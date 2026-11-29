@@ -134,7 +134,18 @@ Every kind also gets **Cloud** as its fourth tile.
 
 ### Missing tools
 
-An action whose tool is not installed is greyed out, with an *Install* button that asks for your password (`pkexec dnf install`) and checks again afterwards. Refusing is fine: nothing changes. The tools and their packages are listed in the [README](../README.md#requirements).
+**Status:** works on `dev`.
+
+Shelf checks which programs are installed when it loads, and again after each install. Until that first check answers, nothing is greyed.
+
+- An action whose program is missing is greyed out, in DMS's disabled look: its tile and choices while you drag, its button in the pane, its entry in the row menu. The tile says *Install <package>* with the Fedora package it needs.
+- Dropping on that tile, or pressing its pane button, installs the package instead of running the action. The row menu adds one *Install <package>* entry per missing package, after the actions.
+- `pkexec dnf install` asks for your password, then Shelf checks again: the action comes back if the program is now there. Run it again yourself; the drop is not replayed.
+- While a package installs, its tile and its button say *Installing <package>…*, and no second install starts.
+- Refusing the password, or a failed install, gives one toast and changes nothing.
+- Settings, Tools greys a package with a missing program and offers *Install* next to it, the same way.
+
+The tools and their packages are listed in the [README](../README.md#requirements).
 
 ## Dragging out
 

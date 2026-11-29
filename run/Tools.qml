@@ -11,8 +11,9 @@ QtObject {
 
     // { spawn(argv, on) -> { kill() } }; on: { stdout(text), stderr(text), exit(code), chunks }. null = Process
     property var runner: null
-    // tool -> true for each one found; replaced whole by each probe, so bindings on has() follow it
-    property var present: ({})
+    // tool -> true for each one found; replaced whole by each probe, so bindings on has() follow it.
+    // null until the first probe answers: nothing is greyed before Shelf knows
+    property var present: null
     property bool probing: false
     // Package being installed, "" when idle; why the last install failed, "" when it did not
     property string installing: ""
@@ -22,7 +23,7 @@ QtObject {
     signal installed(string pkg, bool ok)
 
     function has(tool) {
-        return present[tool] === true;
+        return present?.[tool] === true;
     }
 
     // One sh for every tool: the script is fixed, the names travel as its arguments

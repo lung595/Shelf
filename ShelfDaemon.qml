@@ -107,8 +107,9 @@ Item {
     property var cloudOf: ({})
     // Sends waiting for the accounts to be listed, [{ id, fromTile }]
     property var cloudNext: []
-    // What mends cloud.error: rclone installed when it is missing, then an account set up
-    readonly property var cloudFixes: cloud.error === "" ? [] : (cloud.error === I18n.trFor("shelf", CloudRules.errors.rclone) ? ["Install rclone", "Set up in a terminal"] : ["Set up in a terminal"]).map(s => I18n.trFor("shelf", s))
+    // What mends cloud.error: rclone installed while the probe still misses it, then an account set up
+    readonly property string cloudInstall: I18n.trFor("shelf", "Install %1").arg(Catalogue.pkgs.rclone)
+    readonly property var cloudFixes: cloud.error === "" ? [] : (cloud.error === I18n.trFor("shelf", CloudRules.errors.rclone) && !tools.has("rclone") ? [cloudInstall] : []).concat([I18n.trFor("shelf", "Set up in a terminal")])
     // The Cloud tile as the face shows it (Actions.tiles): the accounts, else the fix and a note why
     readonly property var clouds: ({
             "choices": cloudFixes.length > 0 && !cloud.loading ? cloudFixes : cloud.choices.map(c => c.label),
@@ -190,10 +191,12 @@ Item {
     Tools {
         id: tools
 
-        // An install that failed says why (Install rclone, on the Cloud tile)
+        // An install that failed says why, in one toast; the probe that follows un-greys what it brought
         onInstalled: (pkg, ok) => {
             if (!ok)
                 ToastService.showError(installError);
+            else if (pkg === Catalogue.pkgs.rclone)
+                cloud.load(true); // the Cloud tile's note: now an account to set up, not rclone
         }
     }
 
@@ -397,6 +400,11 @@ Item {
             return; // held, not clicked: the face reveals while the button is down
         if (action.icon === "lock_open" && held(model, row))
             return secrets.notSensitive(heldId(row.id));
+        // A missing tool: the action installs its package instead (pkexec asks), one install at a
+        // time. A made-up row only shows it greyed: nothing is installed from a preview.
+        const need = lacking(model, row.kind, action, choice);
+        if (need)
+            return model === store.items && tools.install(need.pkg);
         if (model === store.items && action.icon === "cloud_upload")
             return toCloud(index, choice, fromTile);
         if (model === store.items)
@@ -425,6 +433,14 @@ Item {
         if (!fromTile)
             return;
         show(model, row.id, action.icon, choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.run));
+    }
+
+    // What an action lacks on a shelf row (Catalogue.lacks): { tools, pkg }, or null when nothing is
+    // missing, before the first probe answers, off the shelf, or for the Cloud tile's own fixes
+    function lacking(model, kind, action, choice) {
+        if (model !== shelfItems || tools.present === null || cloudFixes.includes(choice))
+            return null;
+        return Catalogue.lacks(kind, action, choice ?? "", tool => tools.has(tool));
     }
 
     // The tile an action started from shows it running
@@ -482,7 +498,7 @@ Item {
     // A shelf file to the cloud: choice is a label of clouds.choices, "" for the first account.
     // A fix's label does that fix; with the accounts not listed yet, the send waits for them.
     function toCloud(index, choice, fromTile) {
-        if (choice === I18n.trFor("shelf", "Install rclone"))
+        if (choice === cloudInstall)
             return tools.install(Catalogue.pkgs.rclone);
         if (choice === I18n.trFor("shelf", "Set up in a terminal"))
             return Quickshell.execDetached(cloud.setup(SessionData.resolveTerminal()));
@@ -1127,6 +1143,8 @@ Item {
             sendTo(model, at, entry.device);
         else if (entry.id === "delete")
             remove(model, at);
+        else if (entry.id === "install" && model === store.items)
+            tools.install(entry.pkg);
         else if (entry.id === "act" && entry.action.id && model !== store.items)
             ToastService.showInfo(I18n.trFor("shelf", "Not available yet")); // a Catalogue action on a made-up row
         else if (entry.id === "act")

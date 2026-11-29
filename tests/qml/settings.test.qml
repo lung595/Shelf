@@ -4,7 +4,8 @@ import "settings/Keys.js" as Keys
 // ShelfSettings.qml against a fake PluginService, handed over after the page is built as DMS
 // does: every key of settings/Keys.js has its widget and nothing else, the defaults and the
 // choices match the table, the nested widgets load what was saved, a search filters the pages,
-// a change saves, and the reset puts every setting back. Made-up values only.
+// a change saves, and the reset puts every setting back. With the daemon's probe, the Programs
+// page greys a package that misses a command and offers Install, one at a time. Made-up values only.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -20,6 +21,12 @@ Item {
                 "host": "window"
             })
         property var saves: []
+        // The daemon as DMS lists it, with a fake probe: only 7z found, nothing installed for real
+        property var pluginDaemonInstances: ({
+                "shelf": {
+                    "tools": fakeTools
+                }
+            })
         signal pluginDataChanged(string pluginId)
         function loadPluginData(pluginId, key, defaultValue) {
             return pluginId === "shelf" && key in data ? data[key] : defaultValue;
@@ -28,6 +35,21 @@ Item {
             data[key] = value;
             saves = saves.concat([[key, value]]);
             pluginDataChanged(pluginId);
+        }
+    }
+
+    QtObject {
+        id: fakeTools
+        property var present: null
+        property string installing: ""
+        property var asked: []
+        function has(tool) {
+            return present?.[tool] === true;
+        }
+        function install(pkg) {
+            asked = asked.concat([pkg]);
+            installing = pkg;
+            return true;
         }
     }
 
@@ -99,7 +121,34 @@ Item {
             h.width = 360;
         }, () => {
             tally.check("a narrow page keeps the rail's icons only", view.compact, true);
+            h.width = 560;
+            view.open("tools");
+        }, () => {
+            tally.check("before the probe answers, no Install button", installs().map(b => b.visible).filter(v => v).length, 0);
+            fakeTools.present = {
+                "7z": true
+            };
+        }, () => {
+            const shown = installs().filter(b => b.visible);
+            tally.check("each package with a missing command offers Install; 7zip does not", [shown.length, shown.map(b => b.text)[0], installs().length - shown.length], [14, "Install", 1]);
+            shown[0].clicked();
+        }, () => {
+            const shown = installs().filter(b => b.visible);
+            tally.check("its package installs; while it runs, it says so and no button starts another", [fakeTools.asked, shown[0].text, shown.every(b => !b.enabled)], [["ffmpeg-free"], "Installing…", true]);
+            fakeTools.installing = "";
+            fakeTools.present = {
+                "7z": true,
+                "ffmpeg": true,
+                "ffprobe": true
+            };
+        }, () => {
+            tally.check("the probe after it takes the button away", [installs().filter(b => b.visible).length, installs().every(b => b.enabled)], [13, true]);
         }]
+
+    // The Programs page's Install buttons, one per package row
+    function installs() {
+        return walk(pages[4], c => c.text !== undefined && c.clicked !== undefined && c.radius !== undefined && (c.text === "Install" || c.text === "Installing…"), []);
+    }
 
     Timer {
         property int step: 0

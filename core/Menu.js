@@ -19,8 +19,11 @@ function item(id, icon, label, more) {
     }, more);
 }
 
-// row: a plain copy (kind, pinned, held). on: { shelf, real (a real clipboard row), clouds, devices }.
-// An entry is { id, icon, label }, plus what it acts with: action and choice, or device; id "" is a line.
+// row: a plain copy (kind, pinned, held). on: { shelf, real (a real clipboard row), clouds, devices,
+// lacks(action, choice) (Catalogue.lacks for this row: { pkg } or null), installing (the package
+// being installed, "" when idle) }. An entry is { id, icon, label }, plus what it acts with: action
+// and choice, device, or pkg; id "" is a line. An action whose tool is missing is greyed
+// (enabled false), and one "Install %1" per missing package follows the actions.
 // The pane's QR code stands in for the devices when none is reachable; a secret gets it only here.
 function entries(row, on) {
     const file = Actions.files.includes(row.kind);
@@ -48,13 +51,29 @@ function entries(row, on) {
             "action": a,
             "choice": a.choices.length > 1 ? c.label : ""
         }))));
+    const pkgs = [];
+    for (const e of acts) {
+        const need = on.lacks ? on.lacks(e.action, e.choice) : null;
+        if (need) {
+            e.enabled = false;
+            if (!pkgs.includes(need.pkg))
+                pkgs.push(need.pkg);
+        }
+    }
+    const installs = pkgs.map(pkg => on.installing === pkg ? item("install", "downloading", tr("Installing %1…"), {
+        pkg,
+        "enabled": false
+    }) : item("install", "download", tr("Install %1"), {
+        pkg,
+        "enabled": !on.installing
+    }));
     const sends = devices.map(d => item("send", "phonelink", tr("Send to %1"), {
         "device": d
     }));
     if (devices.length === 0 && !file)
         sends.push(item("qr", "qr_code_2", tr("QR code")));
 
-    for (const group of [acts, sends])
+    for (const group of [acts, installs, sends])
         if (group.length > 0)
             out.push(item("", "", ""), ...group);
     out.push(item("", "", ""), item("delete", "delete", on.shelf ? tr("Remove from the shelf") : tr("Delete"), {

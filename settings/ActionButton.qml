@@ -3,7 +3,8 @@ import qs.Common
 import qs.DCommon.Widgets
 
 // A small flat button for one-shot actions on the settings page
-// Copied from orbitBluetooth/components/settings/ActionButton.qml (same author); only the widgets import differs.
+// Copied from orbitBluetooth/components/settings/ActionButton.qml (same author); only the widgets import differs,
+// and a disabled one greys its text as DMS greys a disabled control (its click goes nowhere then).
 Rectangle {
     id: action
     property string text: ""
@@ -18,7 +19,7 @@ Rectangle {
         id: actionText
         anchors.centerIn: parent
         text: action.text
-        color: Theme.surfaceText
+        color: action.enabled ? Theme.surfaceText : Theme.onSurface_38
         font.pixelSize: Theme.fontSizeSmall
     }
     MouseArea {

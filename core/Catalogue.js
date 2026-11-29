@@ -169,6 +169,23 @@ function menu(kind) {
     return extra[kind] || [];
 }
 
+// What an action (the face's from Actions.js, or one of these, found by icon and label) still
+// needs on a kind: { tools, pkg }, the tools has(tool) says are missing and the Fedora package to
+// install first; null when nothing is missing or the action runs no tool. choice is a choice's
+// label; "" or one it does not know (a cloud account) means any of the action's choices.
+function lacks(kind, action, choice, has) {
+    const found = tiles(kind).concat(menu(kind)).find(a => a.icon === action.icon && a.label === action.label);
+    if (!found)
+        return null;
+    const named = found.choices.filter(c => c.label === choice);
+    const steps = named.length > 0 ? named : found.choices.length > 0 ? found.choices : [found];
+    const tools = [];
+    for (const tool of steps.reduce((all, c) => all.concat(c.probe ? [c.tool, "ffprobe"] : [c.tool]), []))
+        if (!tools.includes(tool) && !has(tool))
+            tools.push(tool);
+    return tools.length > 0 ? { tools, "pkg": pkgs[tools[0]] } : null;
+}
+
 function probe(input) {
     return ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", safe(input)];
 }

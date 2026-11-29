@@ -110,7 +110,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             name: modelData.icon ?? ""
                             size: 18
-                            color: modelData.isDestructive ? Theme.error : Theme.surfaceVariantText
+                            color: modelData.enabled === false ? Theme.onSurface_38 : modelData.isDestructive ? Theme.error : Theme.surfaceVariantText
                         }
                         StyledText {
                             anchors.left: icon.right
@@ -120,7 +120,7 @@ Item {
                             text: modelData.text ?? ""
                             elide: Text.ElideRight
                             font.pixelSize: Theme.fontSizeSmall
-                            color: modelData.isDestructive ? Theme.error : Theme.surfaceText
+                            color: modelData.enabled === false ? Theme.onSurface_38 : modelData.isDestructive ? Theme.error : Theme.surfaceText
                         }
                     }
                 }

@@ -41,6 +41,20 @@ eq("no line first or twice in a row", [clip, shelf].every(on => ["text", "secret
     return list[0] !== "" && list.every((id, i) => id !== "" || list[i + 1] !== "");
 })), true);
 
+// --- a missing tool: the action greyed, one install entry per package ----------------------
+const Cat = load("Catalogue.js");
+const lacking = (kind, has, installing) => Object.assign({}, shelf, { "lacks": (a, c) => Cat.lacks(kind, a, c, has), "installing": installing ?? "" });
+const only7z = tool => tool === "7z" || tool === "rclone";
+const greyed = (kind, on) => Menu.entries({ "kind": kind }, on).filter(e => e.enabled === false).map(e => e.id === "act" ? e.label : e.label + " " + e.pkg);
+eq("an image without ffmpeg or tesseract: those greyed, then their packages", [ids({ "kind": "image" }, lacking("image", only7z)).slice(4), greyed("image", lacking("image", only7z))],
+   [["|", "Convert WebP", "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "|", "install", "install", "install", "|", "delete"], ["Convert", "Text", "Shrink", "Clean metadata", "Resize"]]);
+eq("the install entries name their packages, once each", Menu.entries({ "kind": "image" }, lacking("image", only7z)).filter(e => e.id === "install").map(e => [e.label, e.pkg, e.enabled]),
+   [["Install %1", "ffmpeg-free", true], ["Install %1", "tesseract", true], ["Install %1", "perl-Image-ExifTool", true]]);
+eq("while one installs: it says so, no other install starts", Menu.entries({ "kind": "image" }, lacking("image", only7z, "tesseract")).filter(e => e.id === "install").map(e => [e.label, e.pkg, e.enabled, e.icon]),
+   [["Install %1", "ffmpeg-free", false, "download"], ["Installing %1…", "tesseract", false, "downloading"], ["Install %1", "perl-Image-ExifTool", false, "download"]]);
+eq("everything there: nothing greyed, no install", [greyed("archive", lacking("archive", () => true)), ids({ "kind": "archive" }, lacking("archive", () => true)).includes("install")], [[], false]);
+eq("no lacks given (the clipboard tab): nothing greyed", greyed("text", clip), []);
+
 // --- kdeconnect-cli ------------------------------------------------------------------
 eq("devices: id, then the name with its spaces", Menu.devices("a1b2_c3 Pixel 8\n\n  d4 Tab S9  \n"), [phone, { "id": "d4", "name": "Tab S9" }]);
 eq("a device with no name keeps its id", Menu.devices("e5\n"), [{ "id": "e5", "name": "e5" }]);

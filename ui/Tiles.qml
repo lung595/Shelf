@@ -7,7 +7,9 @@ import "../core/Actions.js" as Actions
 
 // Only while something is dragged: the three handiest actions of its kind, then the
 // cloud. Resting on a tile that has choices opens them as a second row under it.
-// After a drop on a tile, that action runs here, in one wide tile.
+// After a drop on a tile, that action runs here, in one wide tile. A tile or a choice whose
+// tool is missing is greyed as DMS greys a disabled control, and says which package a drop
+// installs (daemon.lacking); while that package installs, it says so.
 Item {
     id: tiles
 
@@ -15,11 +17,15 @@ Item {
 
     // A real clipboard row being dragged gets only its real actions; Cloud gets the daemon's accounts
     readonly property var base: Actions.tiles(tiles.face.daemon.dragKind, tiles.face.daemon.grabbed?.model === tiles.face.daemon.feed.rows, tiles.face.daemon.clouds)
+    // Where the drop acts: the grabbed row's tab, else the shelf a new drop lands on
+    readonly property var model: tiles.face.daemon.grabbed?.model ?? tiles.face.daemon.shelfItems
     // The tile whose choices are open, or -1
     property int spread: -1
     readonly property var choices: base[spread]?.choices ?? []
+    // A greyed aimed tile: the package a drop installs, in full (the tile's own line elides it)
+    readonly property var aimedNeed: lack(base[hot >= 0 ? hot : spread], "")
     // Why the aimed tile offers no account yet: they are being listed, or what is missing
-    readonly property string note: base[hot >= 0 ? hot : spread]?.note ?? ""
+    readonly property string note: aimedNeed ? installText(aimedNeed) : base[hot >= 0 ? hot : spread]?.note ?? ""
     readonly property point at: mapFromItem(tiles.face, tiles.face.dragPos.x, tiles.face.dragPos.y)
     // The tile, then the choice, under the dragged pointer; -1 for none
     property int hot: -1
@@ -46,6 +52,17 @@ Item {
             spread = -1;
         hot = tile;
         hotChoice = spread >= 0 ? choice : -1;
+    }
+
+    // { tools, pkg } when that action, or choice, needs a package installed first; null otherwise
+    // (and for no action: a choice row closing outlives its tile for a moment)
+    function lack(action, choice) {
+        return action ? tiles.face.daemon.lacking(model, tiles.face.daemon.dragKind, action, choice) : null;
+    }
+
+    // What a greyed tile or choice says in place of its choice: "Install %1", or that it installs
+    function installText(need) {
+        return (tiles.face.daemon.tools.installing === need.pkg ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(need.pkg);
     }
 
     function cell(band, count) {
@@ -94,8 +111,9 @@ Item {
 
                 required property var modelData
                 required property int index
+                readonly property var need: tiles.lack(modelData, "")
                 readonly property bool lit: index === tiles.hot || index === tiles.spread
-                readonly property color ink: lit ? Theme.primaryText : Theme.surfaceText
+                readonly property color ink: need ? Theme.onSurface_38 : lit ? Theme.primaryText : Theme.surfaceText
                 // The lit tile takes a little room from the others, as M3 button groups do
                 readonly property real share: (tiles.width - strip.spacing * (tiles.base.length - 1)) / tiles.base.length
                 readonly property bool anyLit: tiles.hot >= 0 || tiles.spread >= 0
@@ -103,7 +121,7 @@ Item {
                 width: !anyLit ? share : lit ? share + Theme.spacingL : share - Theme.spacingL / Math.max(1, tiles.base.length - 1)
                 height: strip.height
                 radius: lit ? Math.min(height / 2, Theme.cornerRadiusFull) : Theme.cornerRadiusM
-                color: lit ? Theme.primary : Theme.surfaceContainerHighest
+                color: need ? Theme.onSurface_10 : lit ? Theme.primary : Theme.surfaceContainerHighest
 
                 Behavior on width {
                     Motion.Spatial {}
@@ -130,7 +148,7 @@ Item {
                         name: tile.modelData.icon
                         size: Theme.iconSize
                         filled: tile.lit
-                        color: tile.lit ? Theme.primaryText : Theme.primary
+                        color: tile.need ? Theme.onSurface_38 : tile.lit ? Theme.primaryText : Theme.primary
                         scale: tile.lit ? 1.2 : 1
                         rotation: tiles.face.moving ? -10 * Math.sin(sway) : 0
 
@@ -158,13 +176,13 @@ Item {
 
                         // What a drop here does right away; a chevron says there are other choices
                         Row {
-                            visible: tile.modelData.choices.length > 0
+                            visible: tile.modelData.choices.length > 0 || tile.need !== null
                             spacing: 2
 
                             StyledText {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.min(implicitWidth, tile.width - Theme.iconSize - Theme.fontSizeMedium - Theme.spacingS * 4)
-                                text: tile.modelData.choices[0] ?? ""
+                                text: tile.need ? tiles.installText(tile.need) : tile.modelData.choices[0] ?? ""
                                 wrapMode: Text.NoWrap
                                 elide: Text.ElideRight
                                 font.pixelSize: Theme.fontSizeSmall
@@ -174,6 +192,7 @@ Item {
 
                             DIcon {
                                 anchors.verticalCenter: parent.verticalCenter
+                                visible: tile.modelData.choices.length > 0
                                 name: "keyboard_arrow_down"
                                 size: Theme.fontSizeMedium
                                 color: tile.ink
@@ -191,14 +210,17 @@ Item {
 
         anchors.top: strip.bottom
         width: parent.width
-        height: text !== "" ? implicitHeight : 0
+        // contentHeight, not implicitHeight: reading the latter while a new note lays out re-enters this binding
+        height: text !== "" ? contentHeight + topPadding : 0
         visible: tiles.offering && text !== ""
         topPadding: Theme.spacingXS
         text: tiles.note
         wrapMode: Text.WordWrap
+        // Its height follows its text: an elide would make the text follow the height back
+        elide: Text.ElideNone
         horizontalAlignment: Text.AlignHCenter
         font.pixelSize: Theme.fontSizeSmall
-        color: tiles.face.daemon.cloud.loading ? Theme.surfaceVariantText : Theme.error
+        color: tiles.aimedNeed || tiles.face.daemon.cloud.loading ? Theme.surfaceVariantText : Theme.error
     }
 
     // The open tile's choices, added under the tiles: one more row to aim at
@@ -220,13 +242,14 @@ Item {
 
                 required property string modelData
                 required property int index
+                readonly property var need: tiles.lack(tiles.base[tiles.spread], modelData)
                 readonly property bool lit: index === tiles.hotChoice
-                readonly property color ink: lit ? Theme.primaryText : Theme.surfaceText
+                readonly property color ink: need ? Theme.onSurface_38 : lit ? Theme.primaryText : Theme.surfaceText
 
                 width: (tiles.width - more.spacing * (tiles.choices.length - 1)) / tiles.choices.length
                 height: Theme.buttonHeightS
                 radius: lit ? Math.min(height / 2, Theme.cornerRadiusFull) : Theme.cornerRadiusS
-                color: lit ? Theme.primary : Theme.withAlpha(Theme.primary, 0.14)
+                color: need ? Theme.onSurface_10 : lit ? Theme.primary : Theme.withAlpha(Theme.primary, 0.14)
 
                 Behavior on radius {
                     Motion.Spatial {}

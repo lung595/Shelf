@@ -137,6 +137,8 @@ PluginSettings {
                         }
                         ToolsPage {
                             view: view
+                            // The running daemon's probe and installer, so a missing package installs from here
+                            tools: root.pluginService?.pluginDaemonInstances?.[root.pluginId]?.tools ?? null
                         }
                         AdvancedPage {
                             view: view
