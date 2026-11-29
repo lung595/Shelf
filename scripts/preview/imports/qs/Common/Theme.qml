@@ -33,6 +33,10 @@ QtObject {
     property color outline: light ? "#79747E" : "#938F99"
     property color surfaceText: light ? "#1D1B20" : "#E6E0E9"
     property color surfaceVariantText: light ? "#49454F" : "#CAC4D0"
+    // DMS's disabled look: a control's ink at 38 %, its container at 10 %
+    property color onSurface: surfaceText
+    readonly property color onSurface_10: withAlpha(onSurface, 0.1)
+    readonly property color onSurface_38: withAlpha(onSurface, 0.38)
 
     property real fontSizeSmall: 12
     property real fontSizeMedium: 14

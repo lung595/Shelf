@@ -117,16 +117,19 @@ Item {
         Repeater {
             model: pane.deeds
 
+            // A missing tool greys the icon as DMS greys a disabled one; a click installs its package
             DActionButton {
                 required property var modelData
+                readonly property var need: pane.face.daemon.lacking(pane.face.items, pane.face.kind, modelData, "")
+                readonly property bool installing: need !== null && pane.face.daemon.tools.installing === need.pkg
 
                 anchors.verticalCenter: parent.verticalCenter
                 buttonSize: pane.button
                 iconSize: Theme.iconSize - 4
-                iconName: modelData.icon
-                iconColor: Theme.surfaceText
-                tooltipText: I18n.trFor("shelf", modelData.label)
-                enabled: !pane.face.busy
+                iconName: installing ? "downloading" : modelData.icon
+                iconColor: need ? Theme.onSurface_38 : Theme.surfaceText
+                tooltipText: need ? (installing ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(need.pkg) : I18n.trFor("shelf", modelData.label)
+                enabled: !pane.face.busy && !installing
                 onClicked: pane.face.daemon.run(pane.face.items, pane.current, modelData, modelData.choices[0] ?? "")
                 onPressedChanged: {
                     if (modelData.icon === "visibility")
@@ -385,7 +388,7 @@ Item {
                     required property string modelData
 
                     variant: "tonal"
-                    iconName: modelData === I18n.trFor("shelf", "Install rclone") ? "download" : "terminal"
+                    iconName: modelData === pane.face.daemon.cloudInstall ? "download" : "terminal"
                     text: modelData
                     onClicked: pane.face.daemon.toCloud(pane.current, modelData, false)
                 }

@@ -1,6 +1,7 @@
 import QtQuick
+import qs.Common
 
-// Stands in for DMS's DActionButton offscreen: a round hit area with its icon
+// Stands in for DMS's DActionButton offscreen: a round hit area with its icon, greyed when disabled
 Item {
     id: button
     property string iconName: ""
@@ -18,7 +19,7 @@ Item {
         anchors.centerIn: parent
         name: button.iconName
         size: button.iconSize
-        color: button.iconColor
+        color: button.enabled ? button.iconColor : Theme.onSurface_38
     }
     MouseArea {
         id: area

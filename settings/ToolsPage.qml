@@ -4,12 +4,16 @@ import qs.DCommon.Widgets
 import "../core/Catalogue.js" as Catalogue
 import "SettingsIndex.js" as Index
 
-// The programs behind the actions, as a static list: each Fedora package, the
-// commands Shelf runs from it and what for. Reads core/Catalogue.js, runs nothing:
-// a missing program is installed from its greyed tile.
+// The programs behind the actions: each Fedora package, the commands Shelf runs from it
+// and what for (core/Catalogue.js). With the daemon's probe (tools, run/Tools.qml), a
+// package with a missing command is greyed and offers Install, as its greyed tile does.
+// Without the daemon (Shelf off), the list stays static.
 CategoryPage {
     id: page
     category: "tools"
+
+    // The daemon's run/Tools.qml, null without the daemon
+    property var tools: null
 
     // One row per package, in the catalogue's order: {pkg, tools, use}
     readonly property var packages: {
@@ -53,7 +57,10 @@ CategoryPage {
             Repeater {
                 model: page.packages
                 Item {
+                    id: line
                     required property var modelData
+                    // Once the probe answered: a command of this package is not there
+                    readonly property bool missing: page.tools !== null && page.tools.present !== null && modelData.tools.some(tool => !page.tools.has(tool))
                     width: list.width
                     height: 44
                     Column {
@@ -67,7 +74,7 @@ CategoryPage {
                             wrapMode: Text.NoWrap
                             isMonospace: true
                             font.pixelSize: Theme.fontSizeMedium
-                            color: Theme.surfaceText
+                            color: line.missing ? Theme.onSurface_38 : Theme.surfaceText
                         }
                         StyledText {
                             width: parent.width
@@ -79,7 +86,8 @@ CategoryPage {
                     }
                     StyledText {
                         id: pkg
-                        anchors.right: parent.right
+                        anchors.right: install.visible ? install.left : parent.right
+                        anchors.rightMargin: install.visible ? Theme.spacingS : 0
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, parent.width * 0.45)
                         text: modelData.pkg
@@ -87,6 +95,16 @@ CategoryPage {
                         isMonospace: true
                         font.pixelSize: Theme.fontSizeSmall
                         color: Theme.surfaceVariantText
+                    }
+                    // One install at a time (pkexec asks); the probe after it takes the button away
+                    ActionButton {
+                        id: install
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: line.missing
+                        enabled: page.tools?.installing === ""
+                        text: page.tools?.installing === line.modelData.pkg ? I18n.trFor("shelf", "Installing…") : I18n.trFor("shelf", "Install")
+                        onClicked: page.tools.install(line.modelData.pkg)
                     }
                 }
             }

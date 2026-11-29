@@ -16,7 +16,10 @@ import "../../core/Queue.js" as Queue
 // tile's action pinned at 50 %), cloud (the Cloud tile's made-up accounts open, the pointer on
 // the third), listing (a made-up folder row and its entries in the pane),
 // listing-wide (the same after Space), rename (F2 on the second row), menu (the Menu key on
-// the first shelf row, a made-up phone reachable), qr (the made-up link's QR code in the pane).
+// the first shelf row, a made-up phone reachable), qr (the made-up link's QR code in the pane),
+// missing (only 7z, python3 and rclone found: the first row dragged over its first tile, its
+// choices open, the pointer on the second; the pane's buttons greyed under it), missing-menu
+// (the same probe, the Menu key on the first shelf row: greyed actions and their Install entries).
 // "light" and "still" are read by the stub Theme.
 Window {
     id: win
@@ -95,6 +98,23 @@ Window {
                     daemon.dragKind = daemon.shelfItems.get(0).kind;
                     daemon.dragging = true;
                 }, () => aim(3, 4, 0, Theme.buttonHeightM), () => aim(2, daemon.clouds.choices.length, Theme.buttonHeightM + Theme.spacingXS, Theme.buttonHeightS)],
+            "missing": [() => {
+                    daemon.tools.present = {
+                        "7z": true,
+                        "python3": true,
+                        "rclone": true
+                    };
+                    daemon.dragKind = daemon.shelfItems.get(0).kind;
+                    daemon.dragging = true;
+                }, () => aim(0, Actions.tiles(daemon.dragKind).length, 0, Theme.buttonHeightM), () => aim(1, tile().choices.length, Theme.buttonHeightM + Theme.spacingXS, Theme.buttonHeightS)],
+            "missing-menu": [() => daemon.tools.present = {
+                        "7z": true,
+                        "python3": true,
+                        "rclone": true
+                    }, () => face.key({
+                        "key": Qt.Key_Menu,
+                        "modifiers": Qt.NoModifier
+                    })],
             "running": [() => {
                     daemon.run(daemon.shelfItems, 0, tile(), tile().choices[0] ?? "", true);
                     daemon.shelfItems.setProperty(0, "progress", 0.5);

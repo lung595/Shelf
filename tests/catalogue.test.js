@@ -145,4 +145,23 @@ eq("PDF shrink picks gs's preset", ["smaller", "better"].map(l => at("pdf", "shr
 eq("video shrink: crf and audio bitrate", ((a) => [a[a.indexOf("-crf") + 1], a[a.indexOf("-b:a") + 1]])(at("video", "shrink", "", "/h/v.mov", "smaller")), ["32", "96k"]);
 eq("MP3 quality and FLAC untouched", [at("audio", "convert", "mp3", "/h/s.wav", "better").slice(-3, -1), at("audio", "convert", "flac", "/h/s.wav", "smaller").slice(-3)], [["-q:a", "0"], ["-c:a", "flac", "/c/job/s.flac"]]);
 
+// --- what a missing tool greys, and the package that mends it -------------------------
+const none = () => false, only = (...t) => tool => t.includes(tool);
+const conv = Actions.tiles("image")[0];
+eq("nothing missing: null", Cat.lacks("image", conv, "WebP", () => true), null);
+eq("a tile without a choice: its tool and package", Cat.lacks("image", conv, "", none), { tools: ["ffmpeg"], pkg: "ffmpeg-free" });
+eq("a choice by its label", Cat.lacks("pdf", Actions.tiles("pdf")[1], "JPG", none), { tools: ["pdftoppm"], pkg: "poppler-utils" });
+eq("a timed video choice needs ffprobe too", [Cat.lacks("video", Actions.tiles("video")[0], "", none), Cat.lacks("video", Actions.tiles("video")[0], "", only("ffmpeg"))],
+   [{ tools: ["ffmpeg", "ffprobe"], pkg: "ffmpeg-free" }, { tools: ["ffprobe"], pkg: "ffmpeg-free" }]);
+eq("each kind's tiles name their own package", kinds.map(k => Actions.tiles(k).slice(0, 3).map(a => Cat.lacks(k, a, "", none).pkg)),
+   [["ffmpeg-free", "tesseract", "ffmpeg-free"], ["ghostscript", "poppler-utils", "poppler-utils"], ["libreoffice-writer", "7zip", "python3"],
+    ["python3", "udisks2", "glib2"], ["7zip", "7zip", "python3"], ["ffmpeg-free", "ffmpeg-free", "ffmpeg-free"],
+    ["ffmpeg-free", "7zip", "python3"], ["python3", "7zip", "xdg-utils"]]);
+eq("the Cloud tile, whatever account is named, needs rclone", [Cat.lacks("pdf", Actions.tiles("pdf")[3], "gdrive", none), Cat.lacks("pdf", Actions.tiles("pdf")[3], "", only("rclone"))],
+   [{ tools: ["rclone"], pkg: "rclone" }, null]);
+eq("a menu-only action, found by itself", [Cat.lacks("doc", Cat.menu("doc")[0], "HTML", none).pkg, Cat.lacks("image", Cat.menu("image")[0], "", none).pkg, Cat.lacks("pdf", Cat.menu("pdf")[1], "", none).pkg],
+   ["pandoc-cli", "perl-Image-ExifTool", "qpdf"]);
+eq("a text action or an unknown kind runs no tool", [Cat.lacks("text", Actions.tiles("text")[0], "", none), Cat.lacks("folder", Actions.tiles("folder")[0], "", none), Cat.lacks("", conv, "", none)],
+   [null, null, null]);
+
 done();
