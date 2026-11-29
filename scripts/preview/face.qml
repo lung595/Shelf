@@ -12,7 +12,8 @@ import "../../core/Actions.js" as Actions
 // States: shelf-rest, clip-rest, clip-clear and shelf-clear (the sweep armed), drag (over the second tile, which has no choices
 // to open however long the pointer rests), choices (the first
 // tile's second row open, the pointer on its second choice), running (the first
-// tile's action pinned at 50 %), listing (a made-up folder row and its entries in the pane),
+// tile's action pinned at 50 %), cloud (the Cloud tile's made-up accounts open, the pointer on
+// the third), listing (a made-up folder row and its entries in the pane),
 // listing-wide (the same after Space), rename (F2 on the second row). "light" and "still"
 // are read by the stub Theme.
 Window {
@@ -88,6 +89,10 @@ Window {
                     daemon.dragKind = daemon.shelfItems.get(0).kind;
                     daemon.dragging = true;
                 }, () => aim(0, Actions.tiles(daemon.dragKind).length, 0, Theme.buttonHeightM), () => aim(1, tile().choices.length, Theme.buttonHeightM + Theme.spacingXS, Theme.buttonHeightS)],
+            "cloud": [() => {
+                    daemon.dragKind = daemon.shelfItems.get(0).kind;
+                    daemon.dragging = true;
+                }, () => aim(3, 4, 0, Theme.buttonHeightM), () => aim(2, daemon.clouds.choices.length, Theme.buttonHeightM + Theme.spacingXS, Theme.buttonHeightS)],
             "running": [() => {
                     daemon.run(daemon.shelfItems, 0, tile(), tile().choices[0] ?? "", true);
                     daemon.shelfItems.setProperty(0, "progress", 0.5);

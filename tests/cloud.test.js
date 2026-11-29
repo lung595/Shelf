@@ -32,7 +32,7 @@ eq("a hidden name and inner dashes stay", [Cloud.fileName(".bashrc"), Cloud.file
 
 // --- commands ---------------------------------------------------------------------
 eq("upload into Shelf/ with JSON stats", Cloud.upload("/c/job/photo.webp", "gdrive", "photo.webp"),
-   ["rclone", "copyto", "/c/job/photo.webp", "gdrive:Shelf/photo.webp", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"]);
+   ["rclone", "copyto", "/c/job/photo.webp", "gdrive:Shelf/photo.webp", "--ignore-existing", "--error-on-no-transfer", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"]);
 eq("the upload's names are made safe", [Cloud.upload("-x", "r", "../-x")[2], Cloud.upload("/h/a", "r", "a/..")[3]], ["./-x", "r:Shelf/file"]);
 eq("link", [Cloud.link("gdrive", "photo.webp"), Cloud.link("gdrive", "/c/job/../.."), Cloud.link("gdrive", "-o")],
    [["rclone", "link", "gdrive:Shelf/photo.webp"], ["rclone", "link", "gdrive:Shelf/file"], ["rclone", "link", "gdrive:Shelf/o"]]);
@@ -51,12 +51,14 @@ eq("send for every remote, send and share only with PublicLink", Cloud.choices([
     { "id": "gdrive:share", "remote": "gdrive", "share": true, "label": "Send to %1 and share" },
     { "id": "proton:send", "remote": "proton", "share": false, "label": "Send to %1" }]);
 eq("no remote, no choice", Cloud.choices([], {}), []);
+eq("share by default puts each remote's share first", Cloud.choices(["gdrive", "proton"], { "gdrive": true }, true).map(c => c.id), ["gdrive:share", "gdrive:send", "proton:send"]);
 
 // --- failures ---------------------------------------------------------------------
 eq("rclone that cannot start is no rclone, whatever the step", ["remote", "upload", "link"].map(s => [Cloud.failure(s, 127), Cloud.failure(s, -1)]),
    [[Cloud.errors.rclone, Cloud.errors.rclone], [Cloud.errors.rclone, Cloud.errors.rclone], [Cloud.errors.rclone, Cloud.errors.rclone]]);
 eq("other codes name the step", [Cloud.failure("remote", 0), Cloud.failure("upload", 1), Cloud.failure("link", 0)],
    [Cloud.errors.remote, Cloud.errors.upload, Cloud.errors.link]);
+eq("an upload that sent nothing found the name taken: never replaced", [Cloud.failure("upload", 9), Cloud.failure("link", 9)], [Cloud.errors.exists, Cloud.errors.link]);
 eq("each failure is one plain sentence", Object.values(Cloud.errors).filter(s => !/^[\w][^\n]*\.$/.test(s)), []);
 
 // --- setting up -------------------------------------------------------------------

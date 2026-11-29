@@ -16,6 +16,8 @@ Item {
     readonly property var facts: pane.face.remote && pane.face.it ? Actions.facts(pane.face.it, pane.face.full) : null
     // Each button has its place; those that do not fit wait for the overflow menu
     readonly property real button: Theme.buttonHeightS - Theme.spacingXS
+    // The cloud send on this shelf row, { id }: running or failed; id "" when no account was found
+    readonly property var sending: pane.face.onShelf && pane.face.it ? pane.face.daemon.cloudOf[pane.face.it.id] ?? null : null
     readonly property var deeds: {
         const all = Actions.actions(pane.face.kind, pane.face.remote);
         const room = Math.floor((pane.width - mark.width - Theme.spacingM * 2) / button) - (pin.visible ? 2 : 1);
@@ -263,13 +265,33 @@ Item {
                 color: Theme.surfaceVariantText
             }
 
-            M3WaveProgress {
+            Row {
                 width: parent.width
-                height: Theme.spacingM
-                value: pane.face.it?.progress ?? 0
-                isPlaying: pane.face.busy
-                fillColor: pane.face.accent
-                playheadColor: pane.face.accent
+                spacing: Theme.spacingS
+
+                M3WaveProgress {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - (stop.visible ? stop.width + parent.spacing : 0)
+                    height: Theme.spacingM
+                    value: pane.face.it?.progress ?? 0
+                    isPlaying: pane.face.busy
+                    fillColor: pane.face.accent
+                    playheadColor: pane.face.accent
+                }
+
+                // A cloud send can be stopped; it then waits to be tried again or dismissed
+                DActionButton {
+                    id: stop
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: (pane.sending?.id ?? "") !== ""
+                    buttonSize: pane.button
+                    iconSize: Theme.iconSize - 4
+                    iconName: "close"
+                    iconColor: Theme.surfaceText
+                    tooltipText: I18n.trFor("shelf", "Cancel")
+                    onClicked: pane.face.daemon.cloudCancel(pane.face.it.id)
+                }
             }
         }
 
@@ -281,6 +303,40 @@ Item {
             font.weight: Font.Medium
             text: pane.face.it?.done ?? ""
             color: pane.face.it?.ok ?? true ? Theme.success : Theme.error
+        }
+
+        // A failed cloud send: try again or let it go. No account found: what mends that.
+        Row {
+            visible: !pane.face.busy && pane.sending !== null
+            spacing: Theme.spacingS
+
+            DButton {
+                visible: (pane.sending?.id ?? "") !== ""
+                variant: "tonal"
+                iconName: "refresh"
+                text: I18n.trFor("shelf", "Retry")
+                onClicked: pane.face.daemon.cloudRetry(pane.face.it.id)
+            }
+
+            DButton {
+                variant: "tonal"
+                iconName: "close"
+                text: I18n.trFor("shelf", "Dismiss")
+                onClicked: pane.face.daemon.cloudForget(pane.face.it.id)
+            }
+
+            Repeater {
+                model: pane.sending?.id === "" ? pane.face.daemon.cloudFixes : []
+
+                DButton {
+                    required property string modelData
+
+                    variant: "tonal"
+                    iconName: modelData === I18n.trFor("shelf", "Install rclone") ? "download" : "terminal"
+                    text: modelData
+                    onClicked: pane.face.daemon.toCloud(pane.current, modelData, false)
+                }
+            }
         }
     }
 }

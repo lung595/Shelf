@@ -77,7 +77,7 @@ A command is marked risky when it holds `rm -rf`, `sudo`, `curl | sh`, `dd`, `mk
 
 ## Dropping onto the Island
 
-**Status:** works on `dev`, except Cloud and the *Install* button. Of several files dropped on a tile, only the first gets the action.
+**Status:** works on `dev`, except the *Install* button of a missing tool's tile. Of several files dropped on a tile, only the first gets the action.
 
 While something is dragged over the Island, the panel opens on the Shelf tab and a row of four flat tiles shows the three handiest actions for its kind, then **Cloud**. Each tile shows its icon, its name and its default choice.
 
@@ -142,15 +142,15 @@ There is no guess from how random a text looks: too many false alarms.
 
 ## Cloud
 
-**Status:** the sending is built and tested on `dev`; the Cloud tile does not use it yet.
+**Status:** works on `dev`, from the Cloud tile and from the Cloud button of a shelf file.
 
-Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, into a `Shelf` folder. The Cloud tile's choices are your remotes, each as **send** and, when the remote can make public links, **send and share**, which copies the link to the clipboard and says so. A wavy progress bar shows the upload; you can cancel it and retry.
+Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, into a `Shelf` folder. The Cloud tile's choices are your remotes, each as **send** and, when the remote can make public links, **send and share**, which copies the link to the clipboard and says so. A wavy progress bar shows the upload on the row and on the tile; the button beside the pane's bar cancels it. After a failure, the pane offers *Retry* and *Dismiss*.
 
-- Shelf asks rclone for your remotes the first time you open the Cloud tile, not before. A remote whose details cannot be read is still offered, for *send* only.
-- The file keeps its name in `Shelf/`. A file of the same name already there is replaced.
+- Shelf asks rclone for your remotes the first time you rest on the Cloud tile or send a file, not before; the tile says *Looking for your accounts…* meanwhile. A remote whose details cannot be read is still offered, for *send* only.
+- The file keeps its name in `Shelf/`. A file of the same name already there is never replaced: the send stops and says so.
 - *Retry* sends the file again. When the file arrived but the link could not be made, it asks only for the link.
-- The link goes to the clipboard and nowhere else: not on the row, not in a log.
-- With no rclone, or no remote yet, the tile says so and offers to install rclone or to run `rclone config` in a terminal. Shelf never sets up an account for you. After the setup, the next open of the tile lists your remotes again.
+- The link goes to the clipboard and nowhere else: not on the row, not in a log. The *Link copied* toast does not show it.
+- With no rclone, or no remote yet, the tile, the row and a toast say so, and the tile's choices and the pane offer *Install rclone* or *Set up in a terminal* (`rclone config`). Shelf never sets up an account for you. After the setup, the next open of the tile lists your remotes again.
 - Some remotes cannot make public links (Proton Drive, for example): they only offer *send*.
 - The network is used only for these gestures.
 
@@ -218,7 +218,7 @@ Open a [bug report](https://github.com/lung595/Shelf/issues/new?template=bug.yml
 
 ## Privacy
 
-This is the 1.0 design. On `dev` today, all of it is in place except the cloud and *Install*; the full list of programs Shelf starts is in the [README](../README.md#privacy).
+This is the 1.0 design. On `dev` today, all of it is in place except the *Install* button of a missing tool's tile (rclone's, on the Cloud tile, works); the full list of programs Shelf starts is in the [README](../README.md#privacy).
 
 - **No network access, no telemetry.** The network is used only by rclone, and only when you send to the cloud or ask for its remotes. Links open in your browser only when you click them.
 - **Programs Shelf starts**, each with a fixed list of arguments (never a shell string):

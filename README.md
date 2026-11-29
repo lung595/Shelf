@@ -14,7 +14,7 @@ Copy a token and it comes back masked, then goes away by itself.
 > [!IMPORTANT]
 > **Shelf is not released yet.** It is in development (version 0.0.1 on the `dev` branch). This README describes the 1.0 target; features land one step at a time, in the order of the [roadmap](ROADMAP.md). What works today is listed under `Unreleased` in the [changelog](CHANGELOG.md).
 
-**Status:** the Island face, the two tabs, the clipboard history, held secrets, the shelf's own store (private copies in `~/.cache/dms-shelf/`), file actions and dragging rows out work on `dev`. Cloud, tool installs, settings and the fallback window are not wired yet.
+**Status:** the Island face, the two tabs, the clipboard history, held secrets, the shelf's own store (private copies in `~/.cache/dms-shelf/`), file actions and dragging rows out work on `dev`. Tool installs (other than rclone's), settings and the fallback window are not wired yet.
 
 ## What it does
 

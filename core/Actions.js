@@ -45,7 +45,8 @@ function sum(done, ok) {
 }
 
 const zip = act("folder_zip", "ZIP", "Compressing", "Compressed to ZIP");
-const cloud = act("cloud_upload", "Cloud", "Uploading", "Uploaded, link copied", true, ["Proton Drive", "Google Drive", "Dropbox"]);
+// Its choices are the user's accounts, and its note why there are none: the daemon's (actions())
+const cloud = Object.assign(act("cloud_upload", "Cloud", "Uploading", "Uploaded, link copied"), { "note": "" });
 
 // The three handiest actions of each kind. Files also get the cloud: see actions().
 // The same list feeds the preview's buttons and the tiles shown during a drag.
@@ -89,14 +90,15 @@ const files = ["image", "pdf", "doc", "iso", "archive", "video", "audio", "file"
 
 // A real clipboard row gets only the actions that really work; made-up rows get them all.
 // A held secret's two have no key: the daemon does them itself (reveal, not sensitive).
-function actions(kind, real) {
+// clouds: the Cloud tile's { choices, note }, as the daemon has them
+function actions(kind, real, clouds) {
     const list = quick[kind] ?? [];
-    return (files.includes(kind) ? list.concat([cloud]) : list).filter(action => !real || action.key || kind === "secret" || kind === "otp");
+    return (files.includes(kind) ? list.concat([Object.assign({}, cloud, clouds)]) : list).filter(action => !real || action.key || kind === "secret" || kind === "otp");
 }
 
 // What a drag can be dropped on: "see" is a button to hold, not a place to drop
-function tiles(kind, real) {
-    return actions(kind, real).filter(action => action.icon !== "visibility");
+function tiles(kind, real, clouds) {
+    return actions(kind, real, clouds).filter(action => action.icon !== "visibility");
 }
 
 // What the pane says about an item, the Depot way: one or two figures with a small

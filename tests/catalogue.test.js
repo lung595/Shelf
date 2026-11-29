@@ -98,8 +98,8 @@ eq("file open", argv("file", "open", "", "/h/notes.xyz"), ["xdg-open", "/h/notes
 // --- cloud ------------------------------------------------------------------------
 eq("remotes from rclone listremotes", Cat.remotes("gdrive:\nproton:\n\n"), ["gdrive", "proton"]);
 eq("no remote", [Cat.remotes(""), Cat.remotes("2026/11/29 NOTICE: Config file not found")], [[], []]);
-eq("upload into Shelf/ with JSON stats", Cat.upload("/c/job/photo.webp", "gdrive", "photo.webp"),
-   ["rclone", "copyto", "/c/job/photo.webp", "gdrive:Shelf/photo.webp", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"]);
+eq("upload into Shelf/ with JSON stats, never over a file already there", Cat.upload("/c/job/photo.webp", "gdrive", "photo.webp"),
+   ["rclone", "copyto", "/c/job/photo.webp", "gdrive:Shelf/photo.webp", "--ignore-existing", "--error-on-no-transfer", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"]);
 eq("a slash in the name makes no sub-folder", Cat.upload("/h/a", "gdrive", "a/b.txt")[3], "gdrive:Shelf/a_b.txt");
 eq("link and features", [Cat.link("gdrive", "photo.webp"), Cat.features("gdrive")],
    [["rclone", "link", "gdrive:Shelf/photo.webp"], ["rclone", "backend", "features", "gdrive:"]]);
