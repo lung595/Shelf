@@ -74,7 +74,7 @@ Item {
             const id = face.it.id;
             face.key(h.ev(Qt.Key_Menu));
             tally.check("Menu opens the menu on the current row, first entry selected", [face.menu.renderActive, face.menu.row.id, face.menu.selectedMenuIndex], [true, id, 0]);
-            tally.check("a shelf picture: pin, save, rename, reveal, its actions, the menu-only ones, remove", h.texts(), ["Pin", "Save a copy…", "Rename", "Show in folder", "Convert", "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "Remove from the shelf"]);
+            tally.check("a shelf picture: pin, save, rename, reveal, its actions, the menu-only ones, remove", h.texts(), ["Pin", "Save a copy…", "Rename", "Show in folder", "Convert · WebP", "Convert · PNG", "Convert · JPG", "Convert · AVIF", "Text", "Shrink", "Cloud · Send to Proton Drive", "Cloud · Send to Google Drive", "Cloud · Send to Google Drive and share", "Cloud · Send to Dropbox", "Clean metadata", "Resize", "Remove from the shelf"]);
             const typed = h.ev(Qt.Key_A);
             face.key(typed);
             tally.check("an open menu takes every key, the search gets none", [typed.accepted, face.search.text], [true, ""]);
@@ -85,7 +85,7 @@ Item {
             face.finishRename(null);
             face.key(h.ev(Qt.Key_F10, Qt.ShiftModifier));
             face.key(h.ev(Qt.Key_Up));
-            tally.check("Shift+F10 opens it too; Up wraps to the last entry", [face.menu.renderActive, face.menu.selectedMenuIndex], [true, 10]);
+            tally.check("Shift+F10 opens it too; Up wraps to the last entry", [face.menu.renderActive, face.menu.selectedMenuIndex], [true, 16]);
             face.key(h.ev(Qt.Key_Escape));
             tally.check("Esc closes the menu only", [face.menu.renderActive, daemon.shelfItems.count], [false, 6]);
             face.menuAt(1, 40, 40, false);
@@ -155,13 +155,13 @@ Item {
             });
             tally.check("a history text goes as its whole text", [h.asked.some(a => a[0] === "clipboard.getEntry" && a[1].id === 21), h.spawned[2].slice(0, 2), h.spawned[2][2] === "--share-text=" + h.text], [true, ["kdeconnect-cli", "--device=abc123"], true]);
 
-            // Mark sensitive: the entry leaves the history and is held as a secret (its text is
-            // known already: the feed keeps the last one it read)
+            // Mark sensitive: the entry's whole text read on its own request (the send's was its
+            // own too, never the pane's), then the entry leaves the history and is held as a secret
             h.asked = [];
             d.menuDo(d.feed.rows, 21, {
                 "id": "sensitive"
             });
-            tally.check("the entry is deleted by id and held", [h.asked.map(a => a[0]), h.asked[0]?.[1], d.secrets.items.count], [["clipboard.deleteEntry"], {
+            tally.check("the entry is deleted by id and held", [h.asked.map(a => a[0]), h.asked[1]?.[1], d.secrets.items.count], [["clipboard.getEntry", "clipboard.deleteEntry"], {
                     "id": 21
                 }, 1]);
 

@@ -50,6 +50,8 @@ Item {
             const face = win.contentLoader.item;
             tally.check("a drag onto the strip opens it on the shelf tab", [win.shouldBeVisible, daemon.tab], [true, "shelf"]);
             tally.check("on the strip's screen", win.targetScreen === Qt.application.screens[0], true);
+            win.openOn(null);
+            tally.check("a tab switch keeps it on its screen", [win.shouldBeVisible, win.targetScreen === Qt.application.screens[0]], [true, true]);
             tally.check("its face is the daemon's", face !== null && daemon.face === face, true);
             // ui/ShelfFace.qml gains `host` in another branch; until then there is nothing to check
             if ("host" in face)

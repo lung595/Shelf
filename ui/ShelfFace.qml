@@ -161,19 +161,22 @@ FocusScope {
             previewing = false;
             renaming = id;
         } else if (entry.id === "qr") {
-            daemon.textOf(model, model.get(at), text => {
-                const rows = text === "" ? null : Qr.encode(text);
-                if (!rows)
-                    return ToastService.showInfo(I18n.trFor("shelf", "This text does not fit in a QR code"));
-                previewing = false;
-                qr = {
-                    "id": id,
-                    "rows": rows
-                };
-            });
+            daemon.textOf(model, model.get(at), text => showQr(id, text));
         } else {
             daemon.menuDo(model, id, entry);
         }
+    }
+
+    // The QR code of a row's text, drawn in the pane on this machine (the menu's, the pane's button)
+    function showQr(id, text) {
+        const rows = text === "" ? null : Qr.encode(text);
+        if (!rows)
+            return ToastService.showInfo(I18n.trFor("shelf", "This text does not fit in a QR code"));
+        previewing = false;
+        qr = {
+            "id": id,
+            "rows": rows
+        };
     }
 
     // Mockup only: makes that row the current one, as resting the pointer on it does
@@ -224,7 +227,7 @@ FocusScope {
         const tile = tiles.base[tiles.hot];
         return tile ? {
             "action": tile,
-            "choice": tile.choices[0] ?? ""
+            "choice": daemon.chosen(daemon.dragKind, tile)
         } : null;
     }
 
@@ -295,8 +298,11 @@ FocusScope {
             root.qr = null;
         else if (k === Qt.Key_Escape && root.previewing)
             root.previewing = false;
-        else if (k === Qt.Key_Escape && root.wantSearch && search.text === "")
+        else if (k === Qt.Key_Escape && root.searching) {
+            // Typed words too: the search closes before the ticks go or the Island closes
+            search.text = "";
             root.wantSearch = false;
+        }
         else if (k === Qt.Key_Escape && root.daemon.ticks.length > 0)
             root.daemon.ticks = [];
         else if (k === Qt.Key_Escape)
@@ -339,15 +345,18 @@ FocusScope {
         controller.markVisualsReady("clipboard");
     }
     Component.onCompleted: {
+        daemon.faces = daemon.faces.concat([root]);
         daemon.face = root;
         if (controller)
             held = controller;
         controller?.markVisualsReady("clipboard");
     }
     // As the stock face does: give the keyboard back and say the visuals are gone
+    // Another face still on screen (the window, an Island on another screen) takes the slot back
     Component.onDestruction: {
+        daemon.faces = daemon.faces.filter(f => f !== root);
         if (daemon.face === root)
-            daemon.face = null;
+            daemon.face = daemon.faces[daemon.faces.length - 1] ?? null;
         if (held)
             held.keyboardYielded = false;
         held?.setVisualsReady("clipboard", false);

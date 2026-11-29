@@ -43,9 +43,6 @@ Item {
             hold.stop();
             if (tile >= 0)
                 hold.start();
-            // The accounts are listed the first time the Cloud tile is aimed at, not before
-            if (base[tile]?.icon === "cloud_upload")
-                tiles.face.daemon.cloud.load();
         }
         // Another tile, or neither row: the open choices close
         if (tile >= 0 ? tile !== spread : choice < 0)
@@ -90,6 +87,10 @@ Item {
 
         interval: 550
         onTriggered: {
+            // The accounts are listed the first time the Cloud tile is rested on: rclone may
+            // reach each remote, so a drag only passing over it starts nothing
+            if (tiles.hot >= 0 && tiles.base[tiles.hot].icon === "cloud_upload")
+                tiles.face.daemon.cloud.load();
             if (tiles.hot >= 0 && tiles.base[tiles.hot].choices.length > 1)
                 tiles.spread = tiles.hot;
         }
@@ -182,7 +183,7 @@ Item {
                             StyledText {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.min(implicitWidth, tile.width - Theme.iconSize - Theme.fontSizeMedium - Theme.spacingS * 4)
-                                text: tile.need ? tiles.installText(tile.need) : tile.modelData.choices[0] ?? ""
+                                text: tile.need ? tiles.installText(tile.need) : tiles.face.daemon.chosen(tiles.face.daemon.dragKind, tile.modelData)
                                 wrapMode: Text.NoWrap
                                 elide: Text.ElideRight
                                 font.pixelSize: Theme.fontSizeSmall

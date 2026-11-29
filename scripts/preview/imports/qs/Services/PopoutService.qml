@@ -5,6 +5,7 @@ import QtQuick
 QtObject {
     property int opened: 0
     property int closed: 0
+    property int routed: 0
     // DMS's stock clipboard modal, as far as the daemon reads it
     property QtObject clipboardHistoryModal: QtObject {
         property bool shouldBeVisible: false
@@ -22,6 +23,7 @@ QtObject {
     }
     // No Island to route to: the caller must take its fallback
     function routeToIsland(activity, screen, toggle) {
+        routed++;
         return false;
     }
 }

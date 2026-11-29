@@ -39,6 +39,8 @@ eq("new session: only pinned items stay", Store.keep(items, now, day, true, fals
 eq("new session, kept across reboots: the fresh ones too", Store.keep(items, now, day, true, true).map(i => i.id), ["a", "c"]);
 eq("a broken state gives nothing", [Store.keep(null, now, day, false, false), Store.keep({}, now, day, false, false)], [[], []]);
 eq("orphans are the unused names", Store.orphans(["i1-a", "i2-b", ""], [cache + "/i1-a", "/home/u/c"], cache), ["i2-b"]);
+eq("a job's folder is an orphan once no item lies in it; jobs and deeper names are not", Store.orphans(["jobs", "jobs/1", "jobs/2", "jobs/3", "jobs/1/out.mp4", "i5-d/x"], [cache + "/jobs/1/out.mp4", cache + "/jobs/2"], cache), ["jobs/3"]);
+eq("a name that only starts like a used one is still an orphan", Store.orphans(["jobs/1", "jobs/10"], [cache + "/jobs/1/a"], cache), ["jobs/10"]);
 
 const fake = "/tmp/t/dms-shelf";
 eq("a cache file is inside", Store.inside(fake + "/i1-a", fake), true);
@@ -75,6 +77,16 @@ try {
     ask("relative/path");
     eq("original, '..', symlink out refused; cache file deleted; missing and relative refused", answers, [false, false, false, true, false, false]);
     eq("the original and the symlink survive, the cache file is gone", [exists(tmp + "/original.txt"), exists(dir + "/link"), exists(dir + "/i1-copy.txt")], [true, true, false]);
+    // A job's folder with what it holds, and a symlink in it pointing out: the folder goes, the
+    // original it points at stays
+    run(["install", "-d", "-m", "700", "--", dir + "/jobs/7/private"], null, () => {});
+    GLib.file_set_contents(dir + "/jobs/7/private/a.txt", "made-up");
+    Gio.File.new_for_path(dir + "/jobs/7/out").make_symbolic_link(tmp + "/original.txt", null);
+    let jobs = "";
+    run(["find", dir, "-mindepth", "1", "-maxdepth", "2", "-printf", "%P\n"], null, (c, out) => jobs = out);
+    eq("the sweep's listing reaches each job's folder", jobs.split("\n").filter(n => n.startsWith("jobs")).sort(), ["jobs", "jobs/7"]);
+    ask(dir + "/jobs/7");
+    eq("a job's folder is deleted whole, the original behind its symlink survives", [answers[6], exists(dir + "/jobs/7"), exists(dir + "/jobs"), exists(tmp + "/original.txt")], [true, false, true, true]);
 
     run(["install", "-m", "600", "-T", "--", tmp + "/original.txt", dir + "/i2-c.txt"], null, () => {});
     eq("a copied file is 0600", mode(dir + "/i2-c.txt"), "600");
@@ -89,8 +101,8 @@ try {
     run(["sh", script, dir, "../escape.txt"], "x", c => code = c);
     eq("cache.sh refuses a name with a slash", [code, exists(tmp + "/escape.txt")], [2, false]);
     let listing = "";
-    run(["find", dir, "-mindepth", "1", "-maxdepth", "1", "-printf", "%f\n"], null, (c, out) => listing = out);
-    eq("the sweep's listing gives bare names", listing.split("\n").filter(n => n).sort(), ["i2-c.txt", "i3-t.txt", "i4-p.png", "link"]);
+    run(["find", dir, "-mindepth", "1", "-maxdepth", "2", "-printf", "%P\n"], null, (c, out) => listing = out);
+    eq("the sweep's listing gives names under the cache", listing.split("\n").filter(n => n).sort(), ["i2-c.txt", "i3-t.txt", "i4-p.png", "jobs", "link"]);
     let stat = "";
     run(["stat", "-L", "-c", "%s %F", "--", dir], null, (c, out) => stat = out);
     eq("stat tells a folder", / directory\s*$/.test(stat), true);

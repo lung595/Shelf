@@ -24,9 +24,10 @@ DModal {
     }
     readonly property var sheet: Host.sheet(SettingsData.clipboardSize)
 
-    // On that screen, or on the focused one for null (DModal's own choice)
+    // On that screen, or on the focused one for null (DModal's own choice). Already shown, it
+    // stays on its screen: a tab switch must not move it to the focused one
     function openOn(screen) {
-        targetScreen = screen;
+        targetScreen = shouldBeVisible ? effectiveScreen : screen;
         open();
     }
 

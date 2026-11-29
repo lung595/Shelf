@@ -67,10 +67,14 @@ Item {
                 return r.every(p => files[p] || p === h.cache) ? done(0, r.join("\n") + "\n") : done(1, "");
             }
             case "rm":
-                drop(last);
+                // -r: a folder with what it holds
+                for (const p of Object.keys(files))
+                    if (p === last || p.startsWith(last + "/"))
+                        drop(p);
                 return done(0, "");
             case "find":
-                return done(0, Object.keys(files).filter(p => p.startsWith(h.cache + "/")).map(p => p.slice(h.cache.length + 1)).join("\n") + "\n");
+                // -maxdepth 2 -printf %P: the paths under the cache, two levels down
+                return done(0, Object.keys(files).filter(p => p.startsWith(h.cache + "/")).map(p => p.slice(h.cache.length + 1)).filter(p => p.split("/").length <= 2).join("\n") + "\n");
             }
             done(127, "");
         }
@@ -134,6 +138,10 @@ Item {
         fs.put(cache + "/ip-keep.png", { size: 10 });
         fs.put(cache + "/i9-old.png", { size: 20 });
         fs.put(cache + "/iu-gone.txt", { size: 5 });
+        // A job's folder left by a quit mid-job, and the jobs folder itself
+        fs.put(cache + "/jobs", { dir: true });
+        fs.put(cache + "/jobs/j1", { dir: true });
+        fs.put(cache + "/jobs/j1/part.mp4", { size: 3 });
         fs.put("/fake/home/Pictures/a b.png", { size: 300 });
         fs.put("/fake/home/Docs", { dir: true });
         fs.put("/tmp/drag/x.pdf", { size: 4000 });
@@ -154,6 +162,8 @@ Item {
             tally.check("a new session keeps only the pinned items", rowIds(store), ["ip", "im"]);
             tally.check("the sweep deleted the orphans in the cache, not the pinned copy or the outside file",
                 [!!fs.files[cache + "/i9-old.png"], !!fs.files[cache + "/iu-gone.txt"], !!fs.files[cache + "/ip-keep.png"], !!fs.files["/fake/outside.txt"]], [false, false, true, true]);
+            tally.check("the sweep deleted a job's folder left behind, whole, and kept the jobs folder",
+                [!!fs.files[cache + "/jobs/j1"], !!fs.files[cache + "/jobs/j1/part.mp4"], !!fs.files[cache + "/jobs"]], [false, false, true]);
             tally.check("a pinned item whose source vanished is marked missing", [row("ip").missing, row("im").missing], [false, true]);
             tally.check("only pinned items: no timer", store.armed, false);
             fs.calls = [];
@@ -212,7 +222,7 @@ Item {
             tally.check("removing a referenced item deletes no file", [row(h.ids.ref), ran("rm").length, !!fs.files["/fake/home/Pictures/a b.png"]], [null, 0, true]);
             const copy = row(h.ids.tmp).path;
             store.remove(h.ids.tmp);
-            tally.check("removing a copied item deletes its cache file only", [ran("rm").map(c => c.argv), !!fs.files[copy], !!fs.files["/tmp/drag/x.pdf"]], [[["rm", "-f", "--", copy]], false, true]);
+            tally.check("removing a copied item deletes its cache file only", [ran("rm").map(c => c.argv), !!fs.files[copy], !!fs.files["/tmp/drag/x.pdf"]], [[["rm", "-rf", "--", copy]], false, true]);
             fs.calls = [];
             store.erase(cache + "/link");
             store.erase(cache + "/../outside.txt");

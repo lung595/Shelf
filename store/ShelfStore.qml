@@ -218,7 +218,9 @@ QtObject {
     }
 
     function sweep() {
-        run(["find", cacheRoot, "-mindepth", "1", "-maxdepth", "1", "-printf", "%f\n"], null, (code, out) => {
+        // shortcut: runs at load only, before any job can start; a sweep at another time would
+        // need the running jobs' folders in used
+        run(["find", cacheRoot, "-mindepth", "1", "-maxdepth", "2", "-printf", "%P\n"], null, (code, out) => {
             if (code !== 0)
                 return;
             const used = _pending.slice();

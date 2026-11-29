@@ -42,7 +42,7 @@ The shelf holds what you put aside for a moment: files, folders, links, text and
 
 - **Drop** anything on the Island; dropping outside the tiles puts it on the shelf.
 - **+** opens DMS's file picker; pick one file or several.
-- <kbd>Ctrl</kbd>+<kbd>V</kbd> while the Shelf tab is open adds what the clipboard holds.
+- <kbd>Ctrl</kbd>+<kbd>V</kbd> while the Shelf tab is open will add what the clipboard holds. Not built yet: today the key goes to the search field.
 - Shelf points at your original file. It makes a private copy in `~/.cache/dms-shelf/` only when there is no stable file: a picture dragged from a browser, a file under `/tmp` or `/run`.
 - A file that was moved or deleted since shows greyed, *file not found*, without actions.
 - A click selects a row and holds the preview on it until the pointer leaves the list. A double-click or <kbd>Enter</kbd> opens the file in its default app, a dropped link in your browser; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> shows it in its folder; <kbd>Ctrl</kbd>+<kbd>C</kbd> copies the file, so a file manager can paste it (a link or a text is copied as text).
@@ -70,9 +70,9 @@ The Clipboard tab is your DMS clipboard history, pinned entries first, 100 at a 
 | JSON | Keys | Pretty, minify |
 | Path | | Open, reveal |
 | Timestamp | | To a date |
-| Base64 | Size | Decode |
-| Text | Words, characters | Paste without formatting, change case, trim, sort lines, URL encode / decode |
-| Picture | Size, pixels | As for a picture on the shelf |
+| Base64 | Size | Decode (Base64 or URL) |
+| Text | Words, characters | Paste without formatting, change case, trim, sort lines, URL or Base64 encode |
+| Picture | Size, pixels | None yet: the picture actions work on the Shelf tab only |
 
 To clear the history, press the sweep icon in the header, then *Clear all?* within 4 seconds. Pinned entries stay. The same thing from a terminal: `dms clipboard clear`.
 
@@ -120,10 +120,10 @@ Only the result lands on the shelf; your original stays where it was and is neve
 | Kind | Tiles | In the menu |
 | --- | --- | --- |
 | Picture | Convert (WebP, PNG, JPG, AVIF), Text (OCR), Shrink | Clean metadata, resize |
-| PDF | Shrink, To images (PNG, JPG), Text | Clean metadata, merge |
+| PDF | Shrink, To images (PNG, JPG), Text | Clean metadata (merging is for [several ticked PDFs](#ticking-several-rows)) |
 | Document | To PDF, ZIP, Checksum | Convert with pandoc (Markdown, HTML, DOCX) |
 | ISO | Checksum, Mount (read-only), Folder | |
-| Archive | Extract, List, Checksum | |
+| Archive | Extract, Contents, Checksum | |
 | Video | GIF, Shrink, Audio | |
 | Audio | Convert (MP3, FLAC, OGG, WAV), ZIP, Checksum | |
 | Other file | Checksum, ZIP, Open | |
@@ -155,7 +155,7 @@ Any row can be dragged to another app: files, links, text, secrets too. The same
 
 - Files leave as file links that other apps read back whole, even with `#`, `?` or `%` in their name, plus the list file managers paste from.
 - Flatpak apps receive the file through the document portal, so they can open it despite their sandbox.
-- A clipboard picture leaves as a temporary PNG.
+- A clipboard row leaves as its text; a clipboard picture leaves as its preview text, not as a picture.
 
 ## The row menu
 
@@ -169,7 +169,7 @@ Every row has a menu. Open it with the three dots at the top right of the pane, 
 
 ### Send to a device
 
-With KDE Connect installed (`kdeconnect-cli`) and a paired device reachable, the menu lists *Send to* and the device's name. A file goes as a file; a text or a link goes as its text. The list is read again each time the menu opens.
+With KDE Connect installed (`kdeconnect-cli`) and a paired device reachable, the menu lists *Send to* and the device's name. A file goes as a file; a text or a link goes as its text, which every account on this machine can read while it is sent. A [secret](#secrets) is never offered a device: its QR code stands in. The list is read again each time the menu opens.
 
 Without a reachable device, a text or a link gets *QR code*: the code is drawn in the pane, on this machine, with nothing sent over the network. <kbd>Esc</kbd> or the cross closes it. A secret's QR code shows only when you pick it from that secret's own menu. A text too long for a QR code says *This text does not fit in a QR code*.
 
@@ -227,6 +227,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> or right click | Open the [row menu](#the-row-menu); <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks |
 | <kbd>Tab</kbd> | Switch tabs |
 | <kbd>Delete</kbd> | Remove the row |
+| <kbd>Ctrl</kbd>+<kbd>S</kbd> | Pin or unpin the row |
 | <kbd>Esc</kbd> | Close the row menu, then the QR code, then the preview, then the search, then untick the rows, then close the Island |
 
 ```sh
@@ -238,11 +239,13 @@ dms ipc call shelf queue start        # the paste queue: start, stop, paste the 
 dms ipc call shelf queue next         # or its counts as JSON (status), never an entry
 ```
 
+The `shelf` target has more commands, for working on Shelf only: see [Developer commands](DEBUGGING.md#developer-commands).
+
 DMS's own `dms ipc call clipboard toggle`, the bar's clipboard button, a bar popout, a screenshot, a click outside and <kbd>Esc</kbd> still close an open Island.
 
 ## When the Island cannot host Shelf
 
-**Status:** the window is built and tested but not wired in yet; until it is, DMS's own clipboard opens instead.
+**Status:** works on `dev`.
 
 Shelf uses DMS internals that are not a plugin interface. It checks every one of them before taking an Island's clipboard view, and an Island that lacks one keeps DMS's own view (`"incompatible"` in `dms ipc call shelf status`). If Shelf's panel fails to appear, DMS's view comes back within 1.5 s with a toast.
 
@@ -266,7 +269,7 @@ Open DMS's Settings, then Plugins, then Shelf. A rail on the left lists six cate
 - **Secrets**: one switch per kind of secret (API keys and tokens, private keys, web tokens, payment cards, IBANs, 2FA codes, password-manager copies; all on), how long a 2FA code (1 min) and the other secrets (5 min) stay, and *never on disk* (on).
 - **Actions**: what a quick drop does before you pick a choice: the picture format (WebP), the audio format (MP3), the hash (SHA-256), the quality (balanced; *smaller* or *better* changes the WebP, JPG, AVIF, MP3 and Ogg settings, the video and PDF shrink), and where results go (on the shelf, or next to the original file: `photo.webp`, else `photo-2.webp`, never over another file; a private copy's result and a PDF's pages stay on the shelf).
 - **Cloud**: share by default (off), and where your accounts come from: Shelf uses your rclone remotes.
-- **Tools**: the programs behind the actions and the Fedora package of each. The page only lists them; a missing one is installed from its action's tile.
+- **Tools**: the programs behind the actions and the Fedora package of each. A package with a missing program has an *Install* button next to it (`pkexec dnf install`, which asks for your password); its action's tile and pane button install it too.
 - **Advanced**: where Shelf opens (automatic, the Island or a window) and a **Reset** button that puts every setting back to its default.
 
 The panel's size is not a Shelf setting: it is DMS's *clipboard size*, in Settings, Clipboard, Appearance.
@@ -277,18 +280,18 @@ Open a [bug report](https://github.com/lung595/Shelf/issues/new?template=bug.yml
 
 ## Privacy
 
-This is the 1.0 design. On `dev` today, all of it is in place except the *Install* button of a missing tool's tile (rclone's, on the Cloud tile, works); the full list of programs Shelf starts is in the [README](../README.md#privacy).
+This is the 1.0 design. On `dev` today, all of it is in place; the full list of programs Shelf starts is in the [README](../README.md#privacy).
 
 - **No network access, no telemetry.** The network is used only by rclone, when you send to the cloud or ask for its remotes, and by KDE Connect, when you send to a device. Links open in your browser only when you click them. The QR code is made by Shelf itself.
 - **Programs Shelf starts**, each with a fixed list of arguments (never a shell string):
   - when you press a file row, in case you drag it: `python3 -I` with a short built-in script that hands the file to the document portal, so a Flatpak app can open it; it ends after 60 s;
-  - from a row's menu, when `kdeconnect-cli` is installed: `kdeconnect-cli -a --id-name-only` each time the menu opens, to list the reachable devices; `kdeconnect-cli --device=… --share=FILE` or `--share-text=TEXT` when you pick *Send to*. The text sent is in that program's arguments while it runs, where other programs of your session can read it. *Save a copy…* runs `test -e`, then `cp -n -T`, never over a file;
+  - from a row's menu, when `kdeconnect-cli` is installed: `kdeconnect-cli -a --id-name-only` each time the menu opens, to list the reachable devices; `kdeconnect-cli --device=… --share=FILE` or `--share-text=TEXT` when you pick *Send to*. The text sent is in that program's arguments while it runs, where every account on this machine can read it, so a secret is never offered a device. *Save a copy…* runs `test -e`, then `cp -n -T`, never over a file;
   - when you run an action: that action's tool (`ffmpeg`, `ffprobe`, `7z`, `python3` with `scripts/hash.py`, `tesseract`, `gs`, `pdftoppm`, `pdftotext`, `qpdf`, `exiftool`, `soffice`, `pandoc`, `udisksctl`, `gdbus`, `xdg-open`, `kdeconnect-cli`);
   - when you run a copied command: your terminal, only after you press *Run*;
-  - for the cloud: `rclone listremotes` and `rclone backend features` when you first open the Cloud tile, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
+  - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on the Cloud tile or send a file, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
   - when you press *Install*: `pkexec dnf install -y` with that tool's package;
   - at load and after an install: a check of which tools exist;
-  - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview.
+  - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `gdbus call` to your file manager's `org.freedesktop.FileManager1.ShowItems` for <kbd>Ctrl</kbd>+<kbd>Enter</kbd> and *Show in folder*; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview.
 - **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Each new entry is also read once when it arrives, to catch a secret; a picture, a pinned entry or one over 64 KiB is never read. Shelf keeps no copy of it.
 - **Secrets**: kept in memory only, never in the state file, the settings, a toast or a log, and gone when the session ends. An entry of DMS's history that is detected as a secret is deleted from that history a moment after it arrives (a setting, on by default): it sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never an older one and never a pinned one. An entry you mark sensitive from its menu is deleted from that history the same way.
 - **Files**: Shelf points at your original file and copies it only when there is no stable one, into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder. Shelf deletes or overwrites files only inside it. The one change to an original is your own <kbd>F2</kbd> rename: same folder, never over another file.

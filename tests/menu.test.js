@@ -13,20 +13,23 @@ const shelf = { "shelf": true, "real": false, "devices": [] };
 const clip = { "shelf": false, "real": true, "devices": [] };
 
 // --- the clipboard tab -------------------------------------------------------------
-eq("a clipboard text: pin, sensitive, its actions, the pane's QR code, delete", ids({ "kind": "text", "pinned": false }, clip),
-   ["pin", "sensitive", "|", "Plain text", "Case abc", "Trim", "Sort lines", "Encode URL", "|", "qr", "|", "delete"]);
+eq("a clipboard text: pin, sensitive, its actions one line per choice, the pane's QR code, delete", ids({ "kind": "text", "pinned": false }, clip),
+   ["pin", "sensitive", "|", "Plain text", "Case abc", "Case ABC", "Case Abc", "Trim", "Sort lines", "Encode URL", "Encode Base64", "|", "qr", "|", "delete"]);
+eq("a colour reaches each of its formats", ids({ "kind": "color" }, clip).filter(id => id.startsWith("Convert")), ["Convert RGB", "Convert HSL", "Convert HEX"]);
 eq("a device reachable: send to it, the kind's own QR code comes back", ids({ "kind": "link", "pinned": true }, Object.assign({}, clip, { "devices": [phone] })),
    ["pin", "sensitive", "|", "Open", "Clean", "QR code", "|", "send", "|", "delete"]);
 eq("a pinned row offers to unpin", Menu.entries({ "kind": "text", "pinned": true }, clip)[0].label, "Unpin");
 eq("a held secret: not sensitive, the QR code from its own menu, delete; no pin", ids({ "kind": "secret", "held": true }, clip),
    ["Not sensitive", "|", "qr", "|", "delete"]);
+eq("a held secret never goes to a device: its QR code stands in", [ids({ "kind": "secret", "held": true }, Object.assign({}, clip, { "devices": [phone] })), ids({ "kind": "text", "held": true }, Object.assign({}, shelf, { "devices": [phone] })).includes("send")],
+   [["Not sensitive", "|", "qr", "|", "delete"], false]);
 eq("an OTP is never marked sensitive again", ids({ "kind": "otp", "held": true }, clip), ["qr", "|", "delete"]);
 eq("a clipboard picture: no text action, no QR code", ids({ "kind": "image", "pinned": false }, clip), ["pin", "|", "delete"]);
 eq("the clipboard deletes", Menu.entries({ "kind": "text" }, clip).pop().label, "Delete");
 
 // --- the shelf tab -------------------------------------------------------------------
 eq("a shelf picture: save, rename, show, its tiles, the menu-only ones", ids({ "kind": "image", "pinned": false }, shelf),
-   ["pin", "save", "rename", "reveal", "|", "Convert WebP", "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "|", "delete"]);
+   ["pin", "save", "rename", "reveal", "|", "Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF", "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "|", "delete"]);
 eq("a shelf PDF: no Merge (the stack does it)", ids({ "kind": "pdf" }, shelf).filter(id => id.startsWith("Merge")), []);
 eq("a shelf document: one Pandoc entry per format", ids({ "kind": "doc" }, shelf).filter(id => id.startsWith("Pandoc")), ["Pandoc MD", "Pandoc HTML", "Pandoc DOCX"]);
 eq("a menu-only action is the Catalogue's, with its choice label", Menu.entries({ "kind": "doc" }, shelf).find(e => e.label === "Pandoc").action.id, "pandoc");
@@ -47,7 +50,7 @@ const lacking = (kind, has, installing) => Object.assign({}, shelf, { "lacks": (
 const only7z = tool => tool === "7z" || tool === "rclone";
 const greyed = (kind, on) => Menu.entries({ "kind": kind }, on).filter(e => e.enabled === false).map(e => e.id === "act" ? e.label : e.label + " " + e.pkg);
 eq("an image without ffmpeg or tesseract: those greyed, then their packages", [ids({ "kind": "image" }, lacking("image", only7z)).slice(4), greyed("image", lacking("image", only7z))],
-   [["|", "Convert WebP", "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "|", "install", "install", "install", "|", "delete"], ["Convert", "Text", "Shrink", "Clean metadata", "Resize"]]);
+   [["|", "Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF", "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "|", "install", "install", "install", "|", "delete"], ["Convert", "Convert", "Convert", "Convert", "Text", "Shrink", "Clean metadata", "Resize"]]);
 eq("the install entries name their packages, once each", Menu.entries({ "kind": "image" }, lacking("image", only7z)).filter(e => e.id === "install").map(e => [e.label, e.pkg, e.enabled]),
    [["Install %1", "ffmpeg-free", true], ["Install %1", "tesseract", true], ["Install %1", "perl-Image-ExifTool", true]]);
 eq("while one installs: it says so, no other install starts", Menu.entries({ "kind": "image" }, lacking("image", only7z, "tesseract")).filter(e => e.id === "install").map(e => [e.label, e.pkg, e.enabled, e.icon]),

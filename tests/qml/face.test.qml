@@ -21,6 +21,14 @@ Item {
 
     // The tiles' band, as the face lays it out: under the header, inside its margins
     readonly property real bandY: Theme.spacingM + Theme.buttonHeightS + Theme.spacingS + Theme.buttonHeightM / 2
+    function walk(item, keep, out) {
+        for (const child of item.children) {
+            if (keep(child))
+                out.push(child);
+            walk(child, keep, out);
+        }
+        return out;
+    }
     function overTile(i, n) {
         face.dragAt(Theme.spacingM + (width - Theme.spacingM * 2) / n * (i + 0.5), bandY);
     }
@@ -36,10 +44,21 @@ Item {
     Tally {
         id: tally
     }
+    // A second face at once, as the window beside an Island
+    Component {
+        id: faceC
+        ShelfFace {}
+    }
+    property var other: null
+    property var eye: null
+    property var spawned: []
 
     // Each step runs, then waits for the face's motion (500 ms at the stub's speed) to settle
     readonly property var steps: [() => {
             tally.check("the daemon holds the face", daemon.face === face, true);
+            // A picture that never gives a colour: its sampler still goes
+            h.eye = daemon.tintFrom(-1, "file:///nowhere.heic");
+            h.eye.expiry.interval = 50;
             tally.check("made-up rows on both tabs", [daemon.shelfItems.count, daemon.clipItems.count], [6, 7]);
             tally.check("the shelf tab shows the shelf rows", face.items === daemon.shelfItems, true);
             tally.check("no drag, no target", face.target(), null);
@@ -53,6 +72,11 @@ Item {
             tally.check("the tile under the pointer is the target", face.target()?.action.icon, "document_scanner");
             overTile(0, 4);
             tally.check("a quick drop on a tile applies its first choice", face.target()?.choice, "WebP");
+            daemon.jobs.restore({
+                "image/convert": "avif"
+            });
+            tally.check("…or the one used last, which the tile shows", [face.target()?.choice, walk(face, c => c.text === "AVIF" && c.visible, []).length], ["AVIF", 1]);
+            daemon.jobs.restore({});
             overTile(3, 4);
             tally.check("the Cloud tile offers the made-up accounts, never listed", [face.target()?.choice, daemon.cloud.loading], ["Send to Proton Drive", false]);
             daemon.dragging = false;
@@ -65,7 +89,40 @@ Item {
             tally.check("the stack's bar is offered what one row can do", daemon.stackActions.map(a => a.id), ["drag"]);
             face.key(h.ev(Qt.Key_Escape));
             tally.check("Esc unticks", daemon.ticks, []);
+            face.search.text = "zz";
+            face.key(h.ev(Qt.Key_Escape));
+            tally.check("Esc with words typed closes the search, not the face", [face.search.text, face.searching], ["", false]);
             daemon.tab = "shelf";
+            h.other = faceC.createObject(h, {
+                "daemon": daemon,
+                "width": 650,
+                "height": 550
+            });
+            tally.check("a second face takes the slot", [daemon.face === h.other, daemon.faces.length], [true, 2]);
+            h.other.destroy();
+        }, () => {
+            tally.check("it closed: the face still shown gets the slot back", [daemon.face === face, daemon.faces.length], [true, 1]);
+            tally.check("a sampler with no colour went after its expiry", h.eye, null);
+            // Not listed yet, and the programs faked: a drag passing over the Cloud tile runs nothing
+            daemon.cloud.loaded = false;
+            daemon.tools.runner = {
+                "spawn": (argv, on) => h.spawned.push(argv)
+            };
+            daemon.dragKind = "image";
+            daemon.dragging = true;
+            overTile(3, 4);
+            overTile(2, 4);
+            overTile(3, 4);
+            tally.check("a drag passing over the Cloud tile runs no rclone", h.spawned, []);
+        }, () => {
+            tally.check("resting on it lists the accounts", h.spawned.map(a => a.slice(0, 2)), [["rclone", "listremotes"]]);
+            daemon.dragging = false;
+        }, () => {
+            // The pane's Convert on the made-up picture hands no choice over: the daemon picks the
+            // one used last, else the setting's first one
+            const convert = walk(face, c => c.installing !== undefined && c.modelData?.label === "Convert", [])[0];
+            convert.clicked();
+            tally.check("a pane button leaves the choice to the daemon", [face.it.kind, face.it.op], ["image", "Converting"]);
         }]
 
     Timer {

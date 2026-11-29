@@ -135,6 +135,22 @@ QtObject {
         });
     }
 
+    // The whole text of one row for an action (join, drag all, a text action): the one the pane
+    // read already, else a request of its own, which the pane moving on or the face closing never
+    // drops as it drops fullText's
+    function textOf(id, callback) {
+        if (id < 0)
+            return callback("");
+        if (_text.id === id && _text.value !== undefined)
+            return callback(_text.value);
+        send("clipboard.getEntry", {
+            "id": id
+        }, r => {
+            const entry = r?.result;
+            callback(!entry || entry.isImage ? "" : Feed.decodeText(entry.data));
+        });
+    }
+
     // A thumbnail for an image row, its src set when it comes; cancel() when the row scrolls away
     // drops it, queued or not, so pictures only stay in memory for the rows on screen
     function request(id) {
