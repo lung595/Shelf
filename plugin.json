@@ -2,14 +2,16 @@
     "$schema": "https://github.com/AvengeMedia/DankMaterialShell/raw/refs/heads/master/PLUGINS/plugin-schema.json",
     "id": "shelf",
     "name": "Shelf",
-    "description": "Mockup: a shelf and a better clipboard inside the Island. Mock data only.",
+    "description": "A shelf for dropped files and a better clipboard, inside the Island. Work in progress: the rows are still made up.",
     "version": "0.0.1",
     "author": "lung595",
     "license": "MIT",
     "icon": "inventory_2",
-    "type": "daemon",
+    "type": "composite",
     "capabilities": ["daemon"],
-    "component": "./ShelfDaemon.qml",
+    "components": {
+        "daemon": "./ShelfDaemon.qml"
+    },
     "requires_dms": ">=2.1.0",
-    "permissions": []
+    "permissions": ["settings_read", "settings_write", "process", "network"]
 }
