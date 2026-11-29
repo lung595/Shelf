@@ -29,6 +29,9 @@
   "Clear all?": {
     "Clear all?": "Tout effacer ?"
   },
+  "Clear the shelf (pinned items and the files on disk stay)": {
+    "Clear the shelf (pinned items and the files on disk stay)": "Vider le shelf (les épinglés et les fichiers sur le disque restent)"
+  },
   "Clear the history (pinned entries stay)": {
     "Clear the history (pinned entries stay)": "Effacer l'historique (les épinglés restent)"
   },

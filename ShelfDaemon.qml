@@ -351,14 +351,15 @@ Item {
             model.remove(index);
     }
 
-    // Every unpinned entry of the clipboard tab; with mock on, only the made-up rows
-    function clearClips() {
-        if (mock) {
-            for (let i = mockClips.count - 1; i >= 0; i--)
-                if (!mockClips.get(i).pinned)
-                    mockClips.remove(i);
-        } else
-            feed.clear();
+    // Every unpinned row of the open tab. The clipboard asks DMS (one request, it keeps
+    // the pinned entries); the shelf drops its rows through remove(), never a file on disk
+    function clearTab() {
+        if (tab === "clipboard" && !mock)
+            return feed.clear();
+        const model = tab === "shelf" ? shelfItems : mockClips;
+        for (let i = model.count - 1; i >= 0; i--)
+            if (!model.get(i).pinned)
+                remove(model, i);
     }
 
     function togglePin(model, index) {

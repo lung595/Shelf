@@ -42,6 +42,7 @@ The shelf holds what you put aside for a moment: files, folders, links, text and
 - <kbd>Ctrl</kbd>+<kbd>V</kbd> while the Shelf tab is open adds what the clipboard holds.
 - Shelf points at your original file. It makes a private copy in `~/.cache/dms-shelf/` only when there is no stable file: a picture dragged from a browser, a file under `/tmp` or `/run`.
 - A file that was moved or deleted since shows greyed, *file not found*, without actions.
+- **Clear the shelf**: press the sweep icon in the header, then *Clear all?* within 4 seconds. Pinned items stay. Only the rows go: your files stay where they are, and only Shelf's private copies in the cache are deleted.
 - Previews show the item itself: the picture, the first lines of a text or code file, a PDF's first page and page count, a video frame and its duration, audio duration and tags, an archive's listing, a folder's item count.
 
 ### How long items stay

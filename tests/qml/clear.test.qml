@@ -2,9 +2,9 @@ import QtQuick
 import "store"
 import "ui"
 
-// Clearing the clipboard tab: the header's sweep needs two presses, folds back
-// on the Shelf tab, and the feed sends DMS's clearHistory (which keeps pinned
-// entries) and nothing else. Run with tests/qml/run.sh.
+// Clearing a tab: the header's sweep needs two presses and folds back on a tab
+// switch; the shelf keeps its pinned rows, and the clipboard feed sends DMS's
+// clearHistory (which keeps pinned entries) and nothing else. Run with tests/qml/run.sh.
 Item {
     id: h
     width: 650
@@ -48,7 +48,17 @@ Item {
     readonly property Item sweep: find(face, "sweep")
 
     readonly property var steps: [() => {
-            tally.check("the sweep is hidden on the shelf tab", sweep.visible, false);
+            const rows = daemon.shelfItems.count;
+            daemon.shelfItems.setProperty(1, "pinned", true);
+            tally.check("the sweep shows on the shelf tab", sweep.visible, true);
+            sweep.children[0].clicked();
+            tally.check("one press only arms it", [sweep.armed, daemon.shelfItems.count], [true, rows]);
+            daemon.tab = "clipboard";
+            tally.check("a tab switch disarms it", sweep.armed, false);
+            daemon.tab = "shelf";
+            sweep.children[0].clicked();
+            sweep.children[1].clicked();
+            tally.check("the second press keeps only the pinned shelf row", [sweep.armed, daemon.shelfItems.count, daemon.shelfItems.get(0).pinned], [false, 1, true]);
             daemon.tab = "clipboard";
         }, () => {
             const rows = daemon.clipItems.count;
