@@ -20,6 +20,19 @@ function toggle(ticks, id) {
     return ticks.includes(id) ? ticks.filter(t => t !== id) : ticks.concat([id]);
 }
 
+// A sweep (hold a row, then move) ticks every row from the one it started on to the one under the
+// pointer, on top of the ticks it started from, so moving back unticks only what it added. ids are
+// the rows' ids in list order, null for a row the search hides; new ticks follow the sweep's way.
+function sweep(before, ids, anchor, pointer) {
+    const to = Math.max(0, Math.min(ids.length - 1, pointer));
+    const step = to < anchor ? -1 : 1;
+    const out = before.slice();
+    for (let i = anchor; ids.length && i !== to + step; i += step)
+        if (ids[i] !== null && ids[i] !== undefined && !out.includes(ids[i]))
+            out.push(ids[i]);
+    return out;
+}
+
 // Ticks are ids, not indexes, so a reorder keeps them; an id no row has any more is dropped
 function prune(ticks, rows) {
     return ticks.filter(id => rows.some(r => r.id === id));

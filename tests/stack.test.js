@@ -1,5 +1,6 @@
-// core/Stack.js: ticks by id across reorders and removals, what a stack of kinds can do
-// together, the ZIP and PDF merge command lines, the join and the drag data. Made-up paths only.
+// core/Stack.js: ticks by id across reorders and removals, the sweep over a run of rows, what a
+// stack of kinds can do together, the ZIP and PDF merge command lines, the join and the drag
+// data. Made-up paths only.
 // Run from the plugin root: gjs tests/stack.test.js (or every file: sh tests/run.sh)
 imports.searchPath.unshift(imports.system.programPath ? imports.system.programPath.replace(/\/[^\/]*$/, "") : "tests");
 const { load, eq, done } = imports.lib;
@@ -23,6 +24,23 @@ eq("reorder: the same ticks", Stack.picked(t, rows.slice().reverse()).map(r => r
 eq("prune: an id that left is dropped", Stack.prune(t, rows.filter(r => r.id !== "a")), ["b", "c"]);
 eq("prune: nothing left", Stack.prune(t, []), []);
 eq("ids: numbers (clipboard) and strings (shelf) are not mixed up", Stack.prune([1, "1"], [{ "id": 1 }]), [1]);
+
+// --- sweep: hold a row, then move over the others
+const five = ["a", "b", "c", "d", "e"];
+eq("sweep: held still, the row it started on", Stack.sweep([], five, 2, 2), ["c"]);
+eq("sweep: down, every row on the way", Stack.sweep([], five, 1, 3), ["b", "c", "d"]);
+eq("sweep: up, in the order it went", Stack.sweep([], five, 3, 1), ["d", "c", "b"]);
+eq("sweep: on top of the rows ticked before", Stack.sweep(["e"], five, 1, 2), ["e", "b", "c"]);
+eq("sweep: a row ticked before is not ticked twice", Stack.sweep(["c"], five, 1, 3), ["c", "b", "d"]);
+eq("sweep: moving back unticks only what it added", Stack.sweep(["c"], five, 1, 1), ["c", "b"]);
+eq("sweep: back past the start, the other way", Stack.sweep(["e"], five, 2, 0), ["e", "c", "b", "a"]);
+eq("sweep: a row the search hides is left out", Stack.sweep([], ["a", null, "c"], 0, 2), ["a", "c"]);
+eq("sweep: past the last row stops at it", Stack.sweep([], five, 3, 99), ["d", "e"]);
+eq("sweep: above the first row stops at it", Stack.sweep([], five, 1, -1), ["b", "a"]);
+eq("sweep: no rows, the ticks before", Stack.sweep(["x"], [], 0, 0), ["x"]);
+const before = ["e"];
+Stack.sweep(before, five, 0, 4);
+eq("sweep: does not change the ticks it was given", before, ["e"]);
 
 // --- what a stack can do
 eq("nothing ticked: nothing", ids([]), []);

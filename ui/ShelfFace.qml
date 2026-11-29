@@ -7,6 +7,7 @@ import qs.Services
 import "../core/Actions.js" as Actions
 import "../core/Drag.js" as Outgoing
 import "../core/Qr.js" as Qr
+import "../core/Stack.js" as Stack
 // ui/Row.qml is shadowed by QtQuick's Row positioner: reach it by this name
 import "." as Ui
 
@@ -56,6 +57,9 @@ FocusScope {
     // it instead of the preview until Esc, its close button or another row
     property var qr: null
     readonly property alias menu: menu
+    // A sweep (ui/Row.qml: hold a row, then move): the row it started on, the ticks it started
+    // from, the ids it can tick, the pointer's height in the list then and now; null when none runs
+    property var sweep: null
 
     // The row the pane describes, read through its delegate so every change shows
     readonly property var it: list.currentItem?.entry ?? null
@@ -201,6 +205,45 @@ FocusScope {
         dwell.stop();
         pinned = true;
         list.currentIndex = at;
+    }
+
+    // The held row lights up as ticked; moves then tick every row from it to the pointer
+    function sweepFrom(at, y) {
+        const q = search.text.toLowerCase();
+        // The rows Row.shown keeps: a sweep never ticks one the search hides
+        const ids = Array.from({
+            "length": items.count
+        }, (_, i) => {
+            const r = items.get(i);
+            return remote || q === "" || r.title.toLowerCase().includes(q) ? r.id : null;
+        });
+        sweep = {
+            at,
+            "before": daemon.ticks,
+            ids,
+            "from": y,
+            y,
+            "to": at
+        };
+        daemon.ticks = Stack.sweep(sweep.before, ids, at, at);
+    }
+
+    // y is the pointer's height in the list. Between two rows, or under the last one, the row
+    // last swept over stays the end.
+    function sweepTo(y) {
+        if (!sweep)
+            return;
+        sweep.y = y;
+        const top = y + list.contentY;
+        const at = top < list.originY ? 0 : top >= list.originY + list.contentHeight ? sweep.ids.length - 1 : list.indexAt(list.width / 2, top);
+        if (at < 0 || at === sweep.to)
+            return;
+        sweep.to = at;
+        daemon.ticks = Stack.sweep(sweep.before, sweep.ids, sweep.at, at);
+    }
+
+    function sweepEnd() {
+        sweep = null;
     }
 
     // Enter in the rename field gives the new name, Esc or a lost focus null. The keyboard goes
@@ -393,6 +436,25 @@ FocusScope {
             search.text = "";
             list.currentIndex = 0;
             Qt.callLater(root.focusFace);
+        }
+    }
+
+    // A sweep moved near the list's top or bottom edge scrolls it, faster the closer it gets, and
+    // sweeps on over the rows that come in. A row held in the edge zone scrolls nothing until the
+    // pointer heads for that edge. Stops with the sweep.
+    Timer {
+        interval: 16
+        repeat: true
+        running: root.sweep !== null
+        onTriggered: {
+            const edge = root.rowHeight;
+            const y = root.sweep.y;
+            const by = y < edge && y < root.sweep.from ? y - edge : y > list.height - edge && y > root.sweep.from ? y - list.height + edge : 0;
+            if (by === 0)
+                return;
+            const end = Math.max(list.originY, list.originY + list.contentHeight - list.height);
+            list.contentY = Math.max(list.originY, Math.min(end, list.contentY + Math.max(-edge, Math.min(edge, by)) / 6));
+            root.sweepTo(y);
         }
     }
 

@@ -10,7 +10,8 @@ import "../core/Files.js" as Files
 // a click pastes; on the shelf tab a click selects and a double-click opens the file.
 // A drag hands the row to the daemon, which carries it (never Drag.* here: the row
 // can be unloaded before the drag ends). F2 turns the title into a rename field.
-// A check on the leading visual ticks the row into the selection stack; Ctrl+click too.
+// A check on the leading visual ticks the row into the selection stack; Ctrl+click too, and a
+// press held still 400 ms sweeps ticks over the rows the pointer then reaches (ShelfFace.sweepTo).
 // A right click opens the row menu (ui/RowMenu.qml).
 Item {
     id: line
@@ -73,10 +74,34 @@ Item {
 
         // This press became a drag: its release must leave the portal job alone
         property bool dragged: false
+        // Held still 400 ms: this press sweeps ticks over the rows (ShelfFace.sweepTo), never drags
+        property bool sweeping: false
+
+        function unsweep() {
+            if (!sweeping)
+                return;
+            sweeping = false;
+            line.face.sweepEnd();
+        }
 
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        drag.target: ghost
+        drag.target: sweeping ? null : ghost
+        // The list must not take the press for a scroll while it sweeps
+        preventStealing: sweeping
+        pressAndHoldInterval: 400
+        // Qt sends no click after it, so a hold released in place only ticks this row
+        onPressAndHold: mouse => {
+            sweeping = true;
+            line.face.sweepFrom(line.at, mapToItem(line.ListView.view, mouse.x, mouse.y).y);
+        }
+        onPositionChanged: mouse => {
+            if (sweeping)
+                line.face.sweepTo(mapToItem(line.ListView.view, mouse.x, mouse.y).y);
+        }
+        onCanceled: unsweep()
+        // A row scrolled far enough away unloads, and its press with it
+        Component.onDestruction: unsweep()
         onPressed: {
             dragged = false;
             line.grabToImage(result => line.shot = result);
@@ -85,6 +110,7 @@ Item {
             line.face.daemon.prepare(line.face.items, line.at);
         }
         onReleased: {
+            unsweep();
             if (!dragged)
                 line.face.daemon.unprepare();
         }

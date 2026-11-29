@@ -115,6 +115,7 @@ binds {
 | <kbd>F2</kbd> | Rename the file, in the same folder | |
 | <kbd>Space</kbd> | Widen the preview; a folder or an archive lists all its entries | Widen the preview |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick it | Tick it |
+| Hold still 0.4 s, then move up or down | Tick it and every row the pointer reaches, on top of the ticked ones; moving back unticks only those; near the list's edge it scrolls | Same |
 | Rest the pointer, or <kbd>↑</kbd> <kbd>↓</kbd> | Show it in the preview pane | Same |
 | Drag | Take it to another app | Take its text to another app (secrets too; a picture leaves as its preview text) |
 | <kbd>Delete</kbd> | Remove it from the shelf (your file stays) | Remove it from the history |

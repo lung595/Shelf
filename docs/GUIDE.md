@@ -92,7 +92,7 @@ Copy several things, then paste them one after the other. Press the queue button
 
 **Status:** works on `dev`, on both tabs.
 
-Tick a row with the check on its icon (it shows on hover, and on every row once one is ticked), with <kbd>Ctrl</kbd>+click or with <kbd>Ctrl</kbd>+<kbd>Space</kbd>. A plain click still selects (Shelf tab) or pastes (Clipboard tab). While rows are ticked, a bar at the foot of the panel says how many and offers what they can do together:
+Tick a row with the check on its icon (it shows on hover, and on every row once one is ticked), with <kbd>Ctrl</kbd>+click or with <kbd>Ctrl</kbd>+<kbd>Space</kbd>. To tick a run of rows, sweep: hold the button on a row without moving for about 0.4 s, until it lights up as ticked, then move up or down. Every row from it to the pointer is ticked, on top of the rows ticked before; moving back unticks only the rows the sweep added. Near the top or bottom edge the list scrolls on. Release to stop; a hold released in place ticks only that row. Pressing and moving at once still drags the row out. A plain click still selects (Shelf tab) or pastes (Clipboard tab). While rows are ticked, a bar at the foot of the panel says how many and offers what they can do together:
 
 | Action | When | What it does |
 | --- | --- | --- |
@@ -224,6 +224,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>F2</kbd> | Shelf tab: rename the file; <kbd>Enter</kbd> renames, <kbd>Esc</kbd> cancels |
 | <kbd>Space</kbd> | Widen or narrow the preview |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
+| Hold still 0.4 s, then move up or down | Sweep: tick the row and every row up to the pointer (see [Ticking several rows](#ticking-several-rows)) |
 | <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> or right click | Open the [row menu](#the-row-menu); <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks |
 | <kbd>Tab</kbd> | Switch tabs |
 | <kbd>Delete</kbd> | Remove the row |
