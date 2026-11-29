@@ -21,6 +21,9 @@ Item {
     readonly property string sha: "ab".repeat(32)
     property string isoId: ""
     property string textId: ""
+    // Texts the store wrote into its cache, by path: they read back with cat
+    property var written: ({})
+    property var opens: []
 
     function entry(id, text, more) {
         return Object.assign({
@@ -128,8 +131,18 @@ Item {
             state[key] = value;
         }
     }
-    // Made-up file system: every path is a 2 KiB file, every write works, nothing is deleted
-    readonly property var disk: (argv, input, done) => done(argv[0] === "realpath" ? 1 : 0, argv[0] === "stat" ? "2048 regular file\n" : "")
+    // Made-up file system: every path is a 2 KiB file, every write works, nothing is deleted, a
+    // text written into the cache reads back
+    readonly property var disk: (argv, input, done) => {
+        if (argv[0] === "sh" && input !== null)
+            h.written[argv[2] + "/" + argv[3]] = input;
+        done(argv[0] === "realpath" ? 1 : 0, argv[0] === "stat" ? "2048 regular file\n" : argv[0] === "cat" ? h.written[argv[2]] ?? "" : "");
+    }
+    // What gio is asked to open
+    readonly property var opener: (argv, done) => {
+        h.opens.push(argv);
+        done(0, "");
+    }
     // Made-up tools: the hash helper prints the three hashes; every tool succeeds on the next turn
     QtObject {
         id: bench
@@ -208,9 +221,28 @@ Item {
             })[0];
             const shelf = daemon.shelfItems;
             tally.check("the shelf lists the store's rows, newest first", [shelf.count, shelf.get(0).id, shelf.get(1).id, shelf.get(1).title, shelf.get(1).kind, shelf.get(1).url], [2, h.textId, h.isoId, "disk.iso", "iso", "file:///data/disk.iso"]);
+            // A dropped link is its text, not its cache file: Enter opens it, Ctrl+C and Clean copy it
+            daemon.files.runner = Qt.binding(() => h.opener);
+            const link = daemon.accept({
+                "urls": ["https://example.org/made-up?utm_source=x"]
+            })[0];
+            const at = daemon.store.indexOf(link);
+            tally.check("a dropped link is kept as a link", shelf.get(at).kind, "link");
+            daemon.launch(shelf, at);
+            tally.check("Enter opens the link, not its cache file", h.opens, [["gio", "open", "https://example.org/made-up?utm_source=x"]]);
+            daemon.copy(shelf, at);
+            daemon.run(shelf, at, Actions.quick.link[1], "");
+            tally.check("Ctrl+C copies its text, Clean pastes it without trackers", [h.sent("clipboard.copy").slice(-2), h.sent("clipboard.copyFile").length], [['clipboard.copy {"text":"https://example.org/made-up?utm_source=x"}', 'clipboard.copy {"text":"https://example.org/made-up"}'], 0]);
+            daemon.run(shelf, daemon.store.indexOf(h.textId), Actions.quick.text[0], "");
+            tally.check("Plain text on a dropped text pastes its words", h.sent("clipboard.copy").pop(), 'clipboard.copy {"text":"made up words"}');
+            daemon.remove(shelf, daemon.store.indexOf(link));
+            // The checks below count the copies from here
+            dms.log = dms.log.filter(s => !s.startsWith("clipboard.copy "));
             daemon.run(shelf, daemon.store.indexOf(h.isoId), Actions.quick.iso[0], "");
             tally.check("an action runs a real job on the row", [shelf.get(1).op, daemon.working, daemon.jobs.items.count], ["Checksum", true, 1]);
         }, () => {
+            tally.check("the cleaned link and the words went to the app below", clipboard.log, ["pasteClipboard", "pasteClipboard"]);
+            clipboard.log = [];
             const iso = daemon.shelfItems.get(daemon.store.indexOf(h.isoId));
             tally.check("the checksum is compared with the copied hash", [iso.op, iso.done, iso.ok, daemon.jobs.items.count], ["", "Matches the copied hash", true, 0]);
             tally.check("no file came of it: no new item", daemon.shelfItems.count, 2);

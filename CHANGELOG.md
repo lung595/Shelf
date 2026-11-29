@@ -34,6 +34,15 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - A dragged row no longer crashes the shell when the Island closes mid-drag: the drag belongs to the plugin, not to the row.
 - The *Pasted* toast no longer shows the row's text: toasts can reach the journal.
 
+### Fixed
+
+- <kbd>Mod</kbd>+<kbd>S</kbd> and <kbd>Mod</kbd>+<kbd>V</kbd> in turn only switch tabs, also on DMS's own clipboard (when the focused screen has no Island) and while an Island on another screen shows the panel. The README's <kbd>Mod</kbd>+<kbd>V</kbd> bind now falls back to DMS's clipboard only when Shelf is missing, so a slow answer no longer closes the panel: bind it again as the README shows.
+- A dropped link opens in your browser with <kbd>Enter</kbd>. <kbd>Ctrl</kbd>+<kbd>C</kbd> and the text actions on a dropped link or text use its text, never its private cache file.
+- <kbd>F2</kbd> on an item whose file went away says *This item has no file to rename*, instead of pointing the row at another file that has the new name.
+- A folder dropped through a symlink lists its entries.
+- A folder or an archive with hundreds of thousands of entries no longer freezes the shell while its preview loads.
+- Secrets are caught when DMS's socket comes up after Shelf, and after DMS's backend restarts. A secret pasted in its last seconds still leaves the history.
+
 ### Changed
 
 - Looping motions (the preview's glow, the tile icon, the sheen) stop when the panel is hidden and when DMS's animations are off, so an idle Shelf redraws nothing.

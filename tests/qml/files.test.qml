@@ -4,7 +4,7 @@ import qs.Services
 import "run"
 import "ui"
 
-// Lot 3b's file keys without running a program: a fake runner answers for mv, test, gio,
+// Lot 3b's file keys without running a program: a fake runner answers for mv, gio,
 // xdg-open, stat, find and 7z over a made-up disk. The argv each one gets, a rename that
 // never writes over a file, gio's fallback, the listing kept per path and mtime, the row
 // that follows its renamed file, and the shelf's click model on the face (a click pins the
@@ -37,8 +37,9 @@ Item {
             }
             return done(0, "");
         }
-        if (p === "test")
-            return done(disk[argv[2]] ? 0 : 1, "");
+        // -c %d:%i: the file's identity, the disk's value for it; -L -c %Y: the mtime
+        if (p === "stat" && argv[2] === "%d:%i")
+            return disk[argv[4]] ? done(0, "2049:" + disk[argv[4]] + "\n") : done(1, "");
         if (p === "stat")
             return done(0, stamp + "\n");
         if (p === "find")
@@ -105,22 +106,34 @@ Item {
                 "/d/-a.txt": true
             };
             ran = [];
-            tally.check("a rename: mv -n -T --, then both paths", [result("/d/-a.txt", "b\tc.txt"), ran], [{
+            tally.check("a rename: the file's identity, mv -n -T --, then both paths", [result("/d/-a.txt", "b\tc.txt"), ran], [{
                         "ok": true,
                         "path": "/d/b\tc.txt",
                         "error": ""
-                    }, [["mv", "-n", "-T", "--", "/d/-a.txt", "/d/b\tc.txt"], ["test", "-e", "/d/b\tc.txt"], ["test", "-e", "/d/-a.txt"]]]);
+                    }, [["stat", "-c", "%d:%i", "--", "/d/-a.txt"], ["mv", "-n", "-T", "--", "/d/-a.txt", "/d/b\tc.txt"], ["stat", "-c", "%d:%i", "--", "/d/b\tc.txt"], ["stat", "-c", "%d:%i", "--", "/d/-a.txt"]]]);
             disk = {
-                "/d/x.txt": true,
-                "/d/y.txt": true
+                "/d/x.txt": 1,
+                "/d/y.txt": 2
             };
             tally.check("a name already taken: both files stay", [result("/d/x.txt", "y.txt"), Object.keys(disk)], [{
                         "ok": false,
                         "path": "/d/x.txt",
                         "error": "A file with that name already exists"
                     }, ["/d/x.txt", "/d/y.txt"]]);
-            disk = {};
-            tally.check("a file gone meanwhile", result("/d/gone.txt", "new.txt").error, "The file could not be renamed");
+            disk = {
+                "/d/notes.pdf": 2
+            };
+            ran = [];
+            tally.check("a file gone meanwhile: never taken for the one under the new name", [result("/d/report.pdf", "notes.pdf"), ran.length], [{
+                        "ok": false,
+                        "path": "/d/report.pdf",
+                        "error": "This item has no file to rename"
+                    }, 1]);
+            disk = {
+                "/d/x.txt": 1,
+                "/d/y.txt": 1
+            };
+            tally.check("two names of one file: not a move", result("/d/x.txt", "y.txt").error, "A file with that name already exists");
             ran = [];
             tally.check("the same name or a slash: mv never runs", [result("/d/x.txt", "x.txt").error, result("/d/x.txt", "a/b").error, ran.length], ["", "A name cannot contain a slash", 0]);
 
@@ -162,7 +175,7 @@ Item {
             ran = [];
             found = "f\t2\tb.txt\0d\t40\tsub\0f\t3\t.hidden\0";
             files.list("/d/f", false);
-            tally.check("stat, then find on one level", ran, [["stat", "-L", "-c", "%Y", "--", "/d/f"], ["find", "/d/f", "-mindepth", "1", "-maxdepth", "1", "-printf", "%Y\\t%s\\t%f\\0"]]);
+            tally.check("stat, then find on one level, through a symlinked folder", ran, [["stat", "-L", "-c", "%Y", "--", "/d/f"], ["find", "-H", "/d/f", "-mindepth", "1", "-maxdepth", "1", "-printf", "%Y\\t%s\\t%f\\0"]]);
             tally.check("kept with its mtime", files.listings["/d/f"], {
                 "stamp": "100",
                 "total": 3,

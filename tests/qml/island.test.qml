@@ -145,6 +145,31 @@ Item {
             h.first.mock = false;
             tally.check("mock off shows the real drop again", [h.first.shelfItems === shelf, shelf.count, h.first.clipItems.count, shelf.get(0).title], [true, 1, 0, "notes 1#.txt"]);
             h.first.destroy();
+        }, () => {
+            // Mod+S and Mod+V in turn with no Island route: DMS's stock modal opens, then only the tab swaps
+            h.second = daemonC.createObject(h);
+            IslandHostRegistry.hosts = {
+                "a": h.island
+            };
+            const modal = PopoutService.clipboardHistoryModal;
+            modal.shouldBeVisible = false;
+            h.opened = PopoutService.opened;
+            const closed = PopoutService.closed;
+            const turns = ["shelf", "clipboard", "shelf", "clipboard"].map(t => h.second.open(t, true));
+            tally.check("toggles on the other tab swap it, never close the modal", [turns.every(r => r === "SHELF_OK"), PopoutService.closed - closed, modal.shouldBeVisible, h.second.tab], [true, 0, true, "clipboard"]);
+            h.second.open("clipboard", true);
+            tally.check("a toggle on the tab shown closes it", [PopoutService.closed - closed, modal.shouldBeVisible], [1, false]);
+            // The sheet is open on an Island, and the focused screen has none
+            ctl.expanded = true;
+            ctl.activeActivity = "clipboard";
+            h.opened = PopoutService.opened;
+            h.second.open("shelf", true);
+            tally.check("an Island sheet swaps its tab, no modal over it", [h.second.tab, PopoutService.opened - h.opened, modal.shouldBeVisible], ["shelf", 0, false]);
+            h.second.open("shelf", true);
+            tally.check("and closes on its own tab", PopoutService.closed - closed, 2);
+            ctl.expanded = false;
+            ctl.activeActivity = "home";
+            h.second.destroy();
         }]
 
     Timer {
