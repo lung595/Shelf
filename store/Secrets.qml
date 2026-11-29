@@ -1,11 +1,12 @@
 import QtQuick
 import "../core/Detect.js" as Detect
+import "../core/Feed.js" as Feed
 import "../core/Vault.js" as Vault
 
 // Secrets held in memory only, each with an absolute deadline. The rows carry the masked text; the
 // plain text sits in a private object that no role, binding, log or file ever sees, and is handed out
 // only by plainOf() for a paste or a drag. One single-shot Timer aims at the nearest deadline, so
-// nothing ticks while no secret is held.
+// nothing ticks while no secret is held. Once follow() ran it reads each new history entry once.
 Item {
     id: root
 
@@ -19,11 +20,19 @@ Item {
     readonly property alias armed: reaper.running
 
     property int nextId: 0
+    // A secret is short: a bigger entry is never read
+    readonly property int maxBytes: 65536
+
+    // Set by follow(): the newest history entry seen; nothing at or below it is ever deleted
+    property var _floor: null
+    property bool _following: false
 
     // Private: an id is not reachable from outside this file
     QtObject {
         id: vault
         property var plain: ({})
+        // Texts the user called not sensitive: stored back into the history, never caught again
+        property var trusted: ({})
     }
 
     Timer {
@@ -31,11 +40,19 @@ Item {
         onTriggered: root.sweep()
     }
 
+    Connections {
+        target: root._following ? root.service : null
+        function onClipboardStateUpdate(data) {
+            root.check(data?.revision);
+        }
+    }
+
     // type is Detect.secret()'s type, or anything else (a password manager's copy) for the long lifetime
     function add(text, type, sourceId) {
         const source = sourceId === undefined || sourceId === null ? "" : String(sourceId);
-        for (let i = 0; source !== "" && i < items.count; i++)
-            if (items.get(i).source === source)
+        // Held once: by its history entry, or by its text (a held secret pasted back comes back as a new entry)
+        for (let i = 0; i < items.count; i++)
+            if ((source !== "" && items.get(i).source === source) || vault.plain[items.get(i).id] === text)
                 return items.get(i).id;
         const id = "s" + nextId++;
         const hit = Detect.secret(text);
@@ -53,6 +70,12 @@ Item {
         return id;
     }
 
+    // A text with no history entry behind it: a password manager's copy, a secret dropped on the shelf
+    function hold(text) {
+        const hit = Detect.secret(text);
+        return add(text, hit ? hit.type : "password");
+    }
+
     function plainOf(id) {
         return vault.plain[id] ?? "";
     }
@@ -66,7 +89,7 @@ Item {
     // A new clipboard entry: entry is a clipboard.search row, text its full text, revision the
     // clipboardStateUpdate revision it arrived with. Moves a detected secret out of DMS's history.
     function catchEntry(entry, text, revision) {
-        const hit = Detect.secret(text);
+        const hit = vault.trusted[text] ? null : Detect.secret(text) ?? heldAs(text);
         if (!service || !hit || !Vault.shouldDelete(entry, loadRevision, revision, neverOnDisk))
             return false;
         // Kept only once DMS dropped it, so a failed delete leaves no second copy here
@@ -77,14 +100,64 @@ Item {
         return true;
     }
 
+    // A held secret pasted back is a new entry that no pattern may know (a password): it leaves too
+    function heldAs(text) {
+        for (let i = 0; i < items.count; i++)
+            if (vault.plain[items.get(i).id] === text)
+                return { "type": items.get(i).type };
+        return null;
+    }
+
+    // From now on, new history entries are caught. The revision and the newest entry at this moment
+    // mark what was there at load
+    function follow() {
+        if (!service)
+            return;
+        service.sendRequest("clipboard.getState", {}, response => {
+            const revision = response?.result?.revision;
+            if (typeof revision !== "number")
+                return;
+            service.sendRequest("clipboard.search", { "query": "", "limit": 1, "offset": 0 }, found => {
+                if (found?.error)
+                    return;
+                root._floor = found?.result?.entries?.[0]?.id ?? 0;
+                root.loadRevision = revision;
+                root._following = true;
+            });
+        });
+    }
+
+    // A history change: each entry newer than any seen is read once, oldest first, and caught when secret.
+    // shortcut: more than 5 copies between two updates leave the older ones unread, fine for a person copying
+    function check(revision) {
+        if (!_following || typeof revision !== "number" || revision <= loadRevision)
+            return;
+        service.sendRequest("clipboard.search", { "query": "", "limit": 5, "offset": 0 }, found => {
+            const fresh = (found?.result?.entries ?? []).filter(e => e.id > root._floor).reverse();
+            for (const e of fresh) {
+                root._floor = Math.max(root._floor, e.id);
+                if (e.isImage || e.pinned !== false || e.size > root.maxBytes)
+                    continue;
+                root.service.sendRequest("clipboard.getEntry", { "id": e.id }, full => {
+                    if (typeof full?.result?.data === "string")
+                        root.catchEntry(e, Feed.decodeText(full.result.data), revision);
+                });
+            }
+        });
+    }
+
     // "Not sensitive": back into DMS's history (store takes the raw text, see handleStore in the
-    // backend), forgotten here only once stored so a failure loses nothing
+    // backend), forgotten here only once stored so a failure loses nothing. Trusted before the request,
+    // since the new entry's update can come before the answer
     function notSensitive(id) {
         const text = plainOf(id);
         if (!service || text === "")
             return false;
+        vault.trusted[text] = true;
         service.sendRequest("clipboard.store", { data: text, mimeType: "text/plain;charset=utf-8" }, response => {
-            if (!response?.error)
+            if (response?.error)
+                delete vault.trusted[text];
+            else
                 root.forget(id);
         });
         return true;
@@ -102,6 +175,7 @@ Item {
     function clear() {
         items.clear();
         vault.plain = {};
+        vault.trusted = {};
         aim();
     }
 

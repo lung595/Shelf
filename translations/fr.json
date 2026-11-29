@@ -125,9 +125,6 @@
   "Dropped": {
     "Dropped": "Déposé"
   },
-  "Dropped just now": {
-    "Dropped just now": "Déposé à l'instant"
-  },
   "Email": {
     "Email": "E-mail"
   },
@@ -223,9 +220,6 @@
   },
   "Link": {
     "Link": "Lien"
-  },
-  "Link · dropped just now": {
-    "Link · dropped just now": "Lien · déposé à l'instant"
   },
   "local time": {
     "local time": "heure locale"
@@ -389,9 +383,6 @@
   "Text copied": {
     "Text copied": "Texte copié"
   },
-  "Text · dropped just now": {
-    "Text · dropped just now": "Texte · déposé à l'instant"
-  },
   "Text · marked not sensitive": {
     "Text · marked not sensitive": "Texte · marqué non sensible"
   },
@@ -466,5 +457,56 @@
   },
   "The action stopped with an error.": {
     "The action stopped with an error.": "L'action s'est arrêtée sur une erreur."
+  },
+  "Private key": {
+    "Private key": "Clé privée"
+  },
+  "GitLab token": {
+    "GitLab token": "Jeton GitLab"
+  },
+  "Slack token": {
+    "Slack token": "Jeton Slack"
+  },
+  "Stripe key": {
+    "Stripe key": "Clé Stripe"
+  },
+  "AWS access key": {
+    "AWS access key": "Clé d'accès AWS"
+  },
+  "Google API key": {
+    "Google API key": "Clé d'API Google"
+  },
+  "API key": {
+    "API key": "Clé d'API"
+  },
+  "JWT": {
+    "JWT": "JWT"
+  },
+  "Payment card": {
+    "Payment card": "Carte bancaire"
+  },
+  "IBAN": {
+    "IBAN": "IBAN"
+  },
+  "Password": {
+    "Password": "Mot de passe"
+  },
+  "Could not add to the shelf": {
+    "Could not add to the shelf": "Impossible d'ajouter au shelf"
+  },
+  "Not available yet": {
+    "Not available yet": "Pas encore disponible"
+  },
+  "Result on the shelf": {
+    "Result on the shelf": "Résultat sur le shelf"
+  },
+  "Matches the copied hash": {
+    "Matches the copied hash": "Identique au hash copié"
+  },
+  "Does not match the copied hash": {
+    "Does not match the copied hash": "Différent du hash copié"
+  },
+  "Done": {
+    "Done": "Terminé"
   }
 }

@@ -10,15 +10,17 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 ### Added
 
 - **Shelf in the Island.** While Shelf is enabled, the Island's clipboard view is Shelf's panel, with two tabs: Shelf and Clipboard. `dms ipc call shelf toggle shelf` and `toggle clipboard` open a tab, switch to it when the other one is shown, and close the Island when it is already shown; `open` never closes. Disabling Shelf gives DMS's own view back.
-- **Drop on the shelf.** Files, links and text dropped on the Island, or picked with **+** (DMS's file picker), go on top of the Shelf tab. They are kept in memory for the session only: no copy, nothing written to disk.
-- **Tiles while you drag.** Something dragged over the Island shows four tiles for its kind (its three handiest actions, then Cloud); resting 550 ms on a tile opens its choices in a second row. The actions themselves do not run yet.
+- **Drop on the shelf.** Files, folders, links and text dropped on the Island, or picked with **+** (DMS's file picker), go on top of the Shelf tab, newest first. Shelf points at your original file; text, picture data and files under `/tmp` or `/run` are copied into `~/.cache/dms-shelf/` (folder 0700, files 0600). An item stays 24 hours and the shelf empties when the session ends; a pinned item stays until you remove it. The plugin's state file keeps the names and places of the items, never their content.
+- **Tiles while you drag.** Something dragged over the Island shows four tiles for its kind (its three handiest actions, then Cloud); resting 550 ms on a tile opens its choices in a second row.
+- **File actions run for real.** Dropping on a tile, or a pane button on a shelf item, runs the action with the choice you used last (remembered across reloads). The row shows its progress, a result file lands on top of the shelf, and a printed result (OCR text, a listing, a hash) is copied. Your original is never changed. A checksum is compared with a hash you copied: *Matches the copied hash* or *Does not match the copied hash*.
+- **Secrets on the Clipboard tab.** A new clipboard entry that looks like a secret (tokens and API keys, private keys, JWTs, payment cards, IBANs, 2FA codes) is moved out of DMS's history into memory. It shows on top of the Clipboard tab, masked, with a countdown ring: 60 s for a 2FA code, 5 minutes for the rest. Hold the eye to see it. It pastes and drags as its text, and pasting it does not leave it in the history. *Not sensitive* puts it back into DMS's history for good. A copy from a password manager that marks itself, and a secret text dropped on the shelf, are held the same way. Only entries that arrive after Shelf loaded are moved, never a pinned one; a secret sits in DMS's database for the moment before it is moved.
 - **Drag a row out.** A shelf row can be dragged into another app: file links are encoded so names with `#`, `?` or `%` arrive whole, file managers get the list they paste from, and Flatpak apps get the file through the document portal.
 - **The look of the mockup**: the current row and its preview drawn as one surface in the item's colour, previews (picture, page, terminal, link card, code, swatch, morphing shape), figures and key hints, and Material 3 Expressive motion from DMS's theme.
 - **Your clipboard history in the Clipboard tab.** Rows come from DMS's own history, a page at a time, with search. <kbd>Enter</kbd> or a click pastes, <kbd>Shift</kbd> copies only, <kbd>Delete</kbd> removes and <kbd>Ctrl</kbd>+<kbd>S</kbd> pins. Each row says its kind and age.
 - **Text actions on a clipboard row**: change case, trim, sort lines, URL and Base64 encode or decode, format or minify JSON, convert a colour to RGB, HSL or HEX, remove link trackers, turn a timestamp into a date. The result is pasted as a new entry; the history entry is never changed. A copied command opens in your terminal, and asks first when it looks risky.
 - **English and French**, following DMS's language (`translations/fr.json`).
 - `dms ipc call shelf status`: a line of JSON with the Islands found, the ones left alone, whether the panel is open and on which tab. Counts and states only, never clipboard content.
-- **Groundwork, built and tested but not wired to the panel yet**: reading DMS's clipboard history (at most two pictures read at a time); a memory-only secret store with deadlines, which deletes a secret from DMS's history only when it arrived after Shelf loaded and is not pinned; the shelf's own store in `~/.cache/dms-shelf/`; a watch that catches password-manager copies; the runner for actions and tool installs; detection of an entry's kind, of secrets, of link trackers and of risky commands; the command lines of every planned action; readers for the progress of ffmpeg, 7z, Ghostscript, pdftoppm, rclone and the checksum helper (`scripts/hash.py`, three hashes in one read).
+- **Groundwork, built and tested but not wired to the panel yet**: installing a missing tool (`pkexec dnf install`), and the rclone progress reader for the cloud.
 
 ### Security
 
@@ -39,3 +41,8 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 
 - A pane button applies only its first choice; the other choices wait for the overflow menu.
 - Dragging a clipboard row out carries only its preview text.
+- The lifetime (24 hours) and the two switches (*empty an item once it is dropped elsewhere*, *keep everything across reboots*, both off) are fixed until the settings page.
+- <kbd>Enter</kbd> or a click on a shelf item only says *Pasted*: pasting a file is not built yet.
+- A dropped link or text is named after its file in the cache (`text-<date>.txt`).
+- Of several files dropped on a tile, only the first gets the action; the others go on the shelf.
+- The Cloud tile says *Not available yet*.

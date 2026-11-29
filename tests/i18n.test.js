@@ -25,6 +25,11 @@ for (const kind in Actions.stats)
     Actions.stats[kind].forEach(figure => shown.add(figure[1]));
 for (const kind in Actions.badge)
     shown.add(Actions.badge[kind][0]);
+// A held secret's label, shown as its pill: Detect's names, and Secrets.qml's own when none fits
+for (const m of read("core/Detect.js").matchAll(/^\s*\["\w+", "([^"]+)", \/|label: "([^"]+)"/gm))
+    shown.add(m[1] ?? m[2]);
+for (const m of read("store/Secrets.qml").matchAll(/hit\.label : "([^"]+)"/g))
+    shown.add(m[1]);
 
 function listDir(sub) {
     const dir = GLib.Dir.open(root + "/" + sub, 0);

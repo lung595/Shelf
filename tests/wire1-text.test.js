@@ -60,6 +60,8 @@ eq("every risk Detect finds has its words", ["rm -rf /tmp/x", "chmod -R 777 .", 
 eq("image: size, pixels and its format", facts("image", "", { size: "2,1 Mo", pixels: "2560×1440", mime: "image/png" }),
    { stats: [["2,1 Mo", "size"], ["2560×1440", "pixels"]], badge: ["%1", "", "PNG"] });
 eq("timestamp: the local date", facts("timestamp", "1764424800").stats[0][1], "local time");
+eq("a held secret shows no figure, only its label as a warning", [facts("secret", "", { sub: "GitHub token" }), facts("otp", "", { sub: "2FA code" })],
+   [{ stats: [], badge: ["GitHub token", "warning"] }, { stats: [], badge: ["2FA code", "warning"] }]);
 eq("each kind the feed can give has a name and an icon", ["text", "link", "color", "json", "command", "timestamp", "email", "phone", "path", "base64", "image"]
    .filter(k => !Actions.named[k] || !Actions.glyph[k]), []);
 
@@ -67,6 +69,8 @@ eq("each kind the feed can give has a name and an icon", ["text", "link", "color
 eq("a real row only gets real actions", ["image", "text", "link", "command"].map(k => Actions.actions(k, true).map(a => a.key)),
    [[], ["plain", "case", "trim", "sort", "encode", "qr"], ["open", "clean", "qr"], ["run"]]);
 eq("made-up rows keep every action", Actions.actions("image").length, 4);
+eq("a held secret keeps its eye and not sensitive on the real tab", [Actions.actions("secret", true).map(a => a.icon), Actions.actions("otp", true).map(a => a.icon)],
+   [["visibility", "lock_open"], ["visibility"]]);
 eq("outward actions are not transforms", Actions.outward.filter(k => t(k, "", "x") !== null), []);
 
 // --- the row's age ------------------------------------------------------------------------

@@ -71,11 +71,11 @@ QtObject {
                     if (ended)
                         return;
                     ended = true;
-                    on.exit?.(code);
+                    on.exit && on.exit(code);
                     p.destroy();
                 };
-                p.stdout.read.connect(text => on.stdout?.(text));
-                p.stderr.read.connect(text => on.stderr?.(text));
+                p.stdout.read.connect(text => on.stdout && on.stdout(text));
+                p.stderr.read.connect(text => on.stderr && on.stderr(text));
                 p.exited.connect(code => end(code));
                 // A program that fails to start never sends exited; one that ran sends it before this lands
                 p.runningChanged.connect(() => {

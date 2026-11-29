@@ -162,11 +162,14 @@ Item {
             const r = row(h.ids.ref);
             tally.check("a file in the home is referenced", [r.path, r.name, r.kind, r.size, r.pinned, r.missing], ["/fake/home/Pictures/a b.png", "a b.png", "image", 300, false, false]);
             tally.check("and nothing was copied", fs.calls.filter(c => c.argv[0] === "install" || c.argv[0] === "sh").length, 0);
+            tally.check("its row has the face's shape: title, encoded url, picture, size line, no action",
+                [r.title, r.url, r.src, r.sub, r.plain, r.tint, r.ttl, r.left, r.op, r.progress, r.done, r.ok, r.revealed, r.next, r.nextOk],
+                ["a b.png", "file:///fake/home/Pictures/a%20b.png", "file:///fake/home/Pictures/a%20b.png", "300 B", "", "", 0, 0, "", 0, "", true, false, "", true]);
             h.ids.tmp = store.addFile("/tmp/drag/x.pdf");
             tally.check("a file under /tmp is copied into the cache, 0600", [row(h.ids.tmp).path.startsWith(cache + "/"), row(h.ids.tmp).kind, row(h.ids.tmp).hue, row(h.ids.tmp).size, ran("install").some(c => c.argv.join(" ").startsWith("install -m 600 -T -- /tmp/drag/x.pdf"))], [true, "pdf", "#FF8A7A", 4000, true]);
             tally.check("the cache folder is made 0700 first", ran("install")[0].argv, ["install", "-d", "-m", "700", "--", cache]);
             h.ids.dir = store.addFile("/fake/home/Docs");
-            tally.check("a folder is referenced", [row(h.ids.dir).kind, row(h.ids.dir).path], ["folder", "/fake/home/Docs"]);
+            tally.check("a folder is referenced, kind folder, no picture", [row(h.ids.dir).kind, row(h.ids.dir).path, row(h.ids.dir).url, row(h.ids.dir).src, row(h.ids.dir).sub], ["folder", "/fake/home/Docs", "file:///fake/home/Docs", "", ""]);
             const before = store.items.count;
             store.addFile("/fake/home/none.png");
             tally.check("a vanished drop adds nothing and says so", [store.items.count, h.failures], [before, 1]);
@@ -196,6 +199,15 @@ Item {
             tally.check("and clears it when it is back", [row(h.ids.ref).missing, row(h.ids.ref).size], [false, 301]);
 
             fs.calls = [];
+            tally.check("moved() of an unknown item or a bad path does nothing", [store.moved("nope", "/fake/home/x.png"), store.moved(h.ids.ref, "relative.png"), row(h.ids.ref).path], [false, false, "/fake/home/Pictures/a b.png"]);
+            tally.check("moved() follows a rename", store.moved(h.ids.ref, "/fake/home/Pictures/c d.pdf"), true);
+            const m = row(h.ids.ref);
+            tally.check("path, name, title, kind, hue, url and picture follow", [m.path, m.name, m.title, m.kind, m.hue, m.url, m.src, m.size],
+                ["/fake/home/Pictures/c d.pdf", "c d.pdf", "c d.pdf", "pdf", "#FF8A7A", "file:///fake/home/Pictures/c%20d.pdf", "", 301]);
+            tally.check("the state has the new path, and moved() ran no command", [plugins.state.items.find(i => i.id === h.ids.ref).path, fs.calls.length], ["/fake/home/Pictures/c d.pdf", 0]);
+            store.moved(h.ids.ref, "/fake/home/Pictures/a b.png");
+            tally.check("a folder stays a folder whatever its new name", [store.moved(h.ids.dir, "/fake/home/Docs.zip"), row(h.ids.dir).kind, store.moved(h.ids.dir, "/fake/home/Docs"), row(h.ids.dir).name], [true, "folder", true, "Docs"]);
+            fs.calls = [];
             store.remove(h.ids.ref);
             tally.check("removing a referenced item deletes no file", [row(h.ids.ref), ran("rm").length, !!fs.files["/fake/home/Pictures/a b.png"]], [null, 0, true]);
             const copy = row(h.ids.tmp).path;
@@ -222,13 +234,15 @@ Item {
             plugins2.state = plugins.state;
             again.pluginService = plugins2;
             tally.check("a reload in the same session keeps the unpinned items", rowIds(again), rowIds(store));
+            const kept = again.items.get(again.indexOf("ip"));
+            tally.check("a loaded row has the face's shape too", [kept.title, kept.url, kept.op, kept.revealed], ["keep.png", "file://" + cache + "/ip-keep.png", "", false]);
             // About one second from now
             store.lifetime = 0.0002;
         }, () => {}, () => {
-            tally.check("expired items left on the timer, pinned ones stayed", rowIds(store), ["ip", "im", h.ids.pic]);
+            tally.check("expired items left on the timer, pinned ones stayed, newest first", rowIds(store), [h.ids.pic, "ip", "im"]);
             tally.check("the expired text's cache file is gone, the pinned picture's is not", [Object.keys(fs.files).some(p => p.includes(h.ids.text)), !!fs.files[row(h.ids.pic).path]], [false, true]);
             tally.check("only pinned items left: the timer is off", store.armed, false);
-            tally.check("the state follows", plugins.state.items.map(i => i.id), ["ip", "im", h.ids.pic]);
+            tally.check("the state follows", plugins.state.items.map(i => i.id), [h.ids.pic, "ip", "im"]);
         }]
 
     Timer {

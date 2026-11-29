@@ -86,10 +86,11 @@ const quick = {
 
 const files = ["image", "pdf", "doc", "iso", "archive", "video", "audio", "file"];
 
-// A real clipboard row gets only the actions that really work; made-up rows get them all
+// A real clipboard row gets only the actions that really work; made-up rows get them all.
+// A held secret's two have no key: the daemon does them itself (reveal, not sensitive).
 function actions(kind, real) {
     const list = quick[kind] ?? [];
-    return (files.includes(kind) ? list.concat([cloud]) : list).filter(action => !real || action.key);
+    return (files.includes(kind) ? list.concat([cloud]) : list).filter(action => !real || action.key || kind === "secret" || kind === "otp");
 }
 
 // What a drag can be dropped on: "see" is a button to hold, not a place to drop
@@ -380,6 +381,9 @@ function facts(row, full) {
     const kind = row.kind;
     const words = text.trim() === "" ? 0 : text.trim().split(/\s+/).length;
     const own = [named[kind] || tr("Text"), ""];
+    // A held secret: no figure of its text, which the row only has masked; its label in sub
+    if (kind === "secret" || kind === "otp")
+        return { stats: [], badge: [row.sub || "", "warning"] };
     if (kind === "image")
         return { stats: [[row.size, tr("size")], [row.pixels, tr("pixels")]].filter(f => f[0] !== ""), badge: ["%1", "", (row.mime.split("/")[1] || "image").toUpperCase()] };
     if (kind === "json") {

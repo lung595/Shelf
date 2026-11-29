@@ -13,6 +13,8 @@ Item {
     property var second: null
     property int opened: 0
     property int toasts: 0
+    // The made-up file system: every path is a 7-byte file
+    readonly property var disk: (argv, input, done) => done(0, argv[0] === "stat" ? "7 regular file\n" : "")
 
     Component {
         id: stock
@@ -132,10 +134,12 @@ Item {
             // Real data by default: only what was dropped
             const shelf = h.first.shelfItems;
             tally.check("no made-up row with mock off", [shelf.count, h.first.clipItems.count], [0, 0]);
+            // A function is handed through a binding: a plain assignment of one is refused
+            h.first.store.runner = Qt.binding(() => h.disk);
             h.first.accept({
-                "urls": ["/tmp/notes 1#.txt"]
+                "urls": ["/data/notes 1#.txt"]
             });
-            tally.check("a dropped path becomes an encoded file URL", [shelf.get(0).title, shelf.get(0).url], ["notes 1#.txt", "file:///tmp/notes%201%23.txt"]);
+            tally.check("a dropped path becomes an encoded file URL", [shelf.get(0).title, shelf.get(0).url], ["notes 1#.txt", "file:///data/notes%201%23.txt"]);
             h.first.mock = true;
             tally.check("mock on shows only made-up rows, the real drop kept aside", [h.first.shelfItems === shelf, h.first.shelfItems.count, h.first.clipItems.count, shelf.count], [false, 6, 7, 1]);
             h.first.mock = false;
