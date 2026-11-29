@@ -508,5 +508,62 @@
   },
   "Done": {
     "Done": "Terminé"
+  },
+  "%1 more": {
+    "%1 more": "%1 de plus"
+  },
+  "A file with that name already exists": {
+    "A file with that name already exists": "Un fichier porte déjà ce nom"
+  },
+  "A name cannot contain a slash": {
+    "A name cannot contain a slash": "Un nom ne peut pas contenir de barre oblique"
+  },
+  "A name cannot contain that character": {
+    "A name cannot contain that character": "Un nom ne peut pas contenir ce caractère"
+  },
+  "Could not copy the file": {
+    "Could not copy the file": "Impossible de copier le fichier"
+  },
+  "No app could open this item": {
+    "No app could open this item": "Aucune application n'a pu ouvrir cet élément"
+  },
+  "Nothing inside": {
+    "Nothing inside": "Rien à l'intérieur"
+  },
+  "That name is reserved": {
+    "That name is reserved": "Ce nom est réservé"
+  },
+  "That name is too long": {
+    "That name is too long": "Ce nom est trop long"
+  },
+  "The file could not be renamed": {
+    "The file could not be renamed": "Le fichier n'a pas pu être renommé"
+  },
+  "The name cannot be empty": {
+    "The name cannot be empty": "Le nom ne peut pas être vide"
+  },
+  "This archive cannot be read": {
+    "This archive cannot be read": "Impossible de lire cette archive"
+  },
+  "This folder cannot be read": {
+    "This folder cannot be read": "Impossible de lire ce dossier"
+  },
+  "This item has no file to open": {
+    "This item has no file to open": "Cet élément n'a pas de fichier à ouvrir"
+  },
+  "This item has no file to rename": {
+    "This item has no file to rename": "Cet élément n'a pas de fichier à renommer"
+  },
+  "This item has no file to show": {
+    "This item has no file to show": "Cet élément n'a pas de fichier à montrer"
+  },
+  "copy": {
+    "copy": "copier"
+  },
+  "open": {
+    "open": "ouvrir"
+  },
+  "rename": {
+    "rename": "renommer"
   }
 }

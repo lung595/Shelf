@@ -13,7 +13,7 @@ const glyph = {
     archive: "folder_zip", video: "movie", audio: "music_note", file: "draft",
     command: "terminal", link: "link", color: "palette", secret: "key",
     otp: "pin", json: "data_object", text: "notes", timestamp: "schedule",
-    email: "mail", phone: "call", path: "folder", base64: "code"
+    email: "mail", phone: "call", path: "folder", base64: "code", folder: "folder"
 };
 
 // One action. An empty running label means it is instant. The first choice is
@@ -68,6 +68,7 @@ const quick = {
             act("music_note", "Audio", "Extracting the audio", "MP3 ready")],
     audio: [act("transform", "Convert", "Converting", "Converted", true, ["MP3", "FLAC", "OGG", "WAV"]), zip, sum("SHA-256 copied")],
     file: [sum("SHA-256 copied"), zip, act("open_in_new", "Open", "", "Opened")],
+    folder: [act("folder_open", "Open", "", "Opened"), zip],
     command: [tool("run", "play_arrow", "Run")],
     link: [open, tool("clean", "cleaning_services", "Clean"), qr],
     color: [tool("color", "swap_horiz", "Convert", ["RGB", "HSL", "HEX"])],
@@ -84,7 +85,7 @@ const quick = {
     base64: [tool("decode", "lock_open_right", "Decode", ["Base64", "URL"])]
 };
 
-const files = ["image", "pdf", "doc", "iso", "archive", "video", "audio", "file"];
+const files = ["image", "pdf", "doc", "iso", "archive", "video", "audio", "file", "folder"];
 
 // A real clipboard row gets only the actions that really work; made-up rows get them all.
 // A held secret's two have no key: the daemon does them itself (reveal, not sensitive).
@@ -109,6 +110,7 @@ const stats = {
     video: [["48 Mo", "size"], ["1:24", "length"]],
     audio: [["8,4 Mo", "size"], ["3:42", "length"]],
     file: [],
+    folder: [["24", "items"]],
     command: [["bash", "shell"]],
     link: [["github.com", "site"]],
     color: [["253, 185, 117", "RGB"], ["30°, 97 %", "HSL"]],
@@ -121,7 +123,7 @@ const stats = {
 // [text, tone]: the tone is "error", "warning", "success" or "" for the item's own colour
 const badge = {
     image: ["PNG", ""], pdf: ["PDF", ""], doc: ["DOCX", ""], iso: ["ISO", ""],
-    archive: ["ZIP", ""], video: ["MP4", ""], audio: ["MP3", ""], file: ["File", ""],
+    archive: ["ZIP", ""], video: ["MP4", ""], audio: ["MP3", ""], file: ["File", ""], folder: ["Folder", ""],
     command: ["Rewrites the remote history", "error"], link: ["2 trackers", "warning"],
     color: ["Color", ""], secret: ["GitHub token", ""], otp: ["2FA code", ""],
     json: ["Valid JSON", "success"], text: ["Text", ""]
@@ -130,7 +132,8 @@ const badge = {
 // A hue per kind, so an item is recognised by its colour. Kinds left out take the theme's.
 const hue = {
     pdf: "#FF8A7A", doc: "#7AA8FF", iso: "#B894FF", archive: "#F2C14E",
-    video: "#FF7FAE", audio: "#4FD1B0", command: "#8FD46B", link: "#5CC8F0", json: "#FFA95C"
+    video: "#FF7FAE", audio: "#4FD1B0", command: "#8FD46B", link: "#5CC8F0", json: "#FFA95C",
+    folder: "#C9A27E"
 };
 
 // How each kind shows itself in the preview; the others get a Material shape
@@ -143,7 +146,7 @@ const form = {
 // The shape behind the icon of a file that has no picture to show
 const shape = {
     image: "sunny", pdf: "pentagon", doc: "clover4", iso: "cookie12",
-    archive: "gem", video: "cookie6", audio: "flower", file: "cookie9"
+    archive: "gem", video: "cookie6", audio: "flower", file: "cookie9", folder: "arch"
 };
 
 const mono = ["command", "secret", "otp", "json", "color", "base64", "path", "timestamp"];

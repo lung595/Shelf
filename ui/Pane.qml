@@ -169,6 +169,10 @@ Item {
         accent: pane.face.accent
         moving: pane.face.moving
         spatial: spatial
+        listing: pane.face.listing
+        wide: pane.face.previewing
+        openable: pane.face.kind === "folder"
+        onOpened: name => pane.face.daemon.launchPath(pane.face.listPath + "/" + name)
 
         Motion.Spatial {
             id: pop
@@ -233,7 +237,8 @@ Item {
             }
 
             Repeater {
-                model: pane.facts?.stats ?? Actions.stats[pane.face.kind] ?? []
+                // A folder or an archive read for real says how many entries it holds
+                model: pane.face.listing ? pane.face.listing.error === undefined ? [[String(pane.face.listing.total), "items"]] : [] : pane.facts?.stats ?? Actions.stats[pane.face.kind] ?? []
 
                 Figure {
                     required property var modelData

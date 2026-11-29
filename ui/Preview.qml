@@ -5,9 +5,10 @@ import qs.Common
 import qs.DCommon.Widgets
 import qs.Widgets as Shell
 import "../core/Actions.js" as Actions
+import "../core/Parse.js" as Parse
 
 // The item itself, not its symbol: a picture, a page, a terminal line, a link
-// card, a swatch. A file with nothing to show keeps a Material shape that
+// card, a swatch, what a folder or an archive holds. A file with nothing to show keeps a Material shape that
 // morphs into the next one. A soft glow in the item's colour sits behind it all.
 // Mockup: pages, posters and link cards are drawn, not read from real files.
 Item {
@@ -23,11 +24,20 @@ Item {
     required property bool moving
     // The two motions of the face, so this file animates the same way
     required property Component spatial
+    // A folder's or an archive's entries as the daemon read them, { total, entries } or
+    // { error }; null for any other item, or until they are read
+    property var listing: null
+    // The pane covers the list (Space): the whole listing scrolls and shows its sizes
+    property bool wide: false
+    // A folder's entries open on a double-click; an archive's stay inside it
+    property bool openable: false
+
+    signal opened(string name)
 
     readonly property string kind: it?.kind ?? ""
     readonly property bool sensitive: kind === "secret" || kind === "otp"
     readonly property string src: it?.src ?? ""
-    readonly property string form: src !== "" ? "picture" : Actions.form[kind] ?? "shape"
+    readonly property string form: src !== "" ? "picture" : listing ? "listing" : Actions.form[kind] ?? "shape"
     // A page is light in a dark theme and dark in a light one: it reads as paper either way
     readonly property color sheet: Theme.surfaceText
     readonly property color type: Theme.surface
@@ -89,7 +99,8 @@ Item {
                 "code": code,
                 "swatch": swatch,
                 "hidden": hidden,
-                "poster": poster
+                "poster": poster,
+                "listing": entries
             })[view.form] ?? shape
     }
 
@@ -415,6 +426,92 @@ Item {
                         font.pixelSize: Theme.fontSizeSmall
                         color: "#FFFFFF"
                     }
+                }
+            }
+        }
+    }
+
+    // What a folder or an archive holds: its first entries, all of them once Space widened the pane
+    Component {
+        id: entries
+
+        Item {
+            StyledText {
+                anchors.centerIn: parent
+                width: parent.width
+                visible: view.listing?.error !== undefined || view.listing?.total === 0
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: view.listing?.error ?? I18n.trFor("shelf", "Nothing inside")
+                color: Theme.surfaceVariantText
+            }
+
+            DListView {
+                anchors.fill: parent
+                visible: view.listing?.error === undefined
+                clip: true
+                interactive: view.wide
+                model: view.listing?.entries ?? []
+
+                delegate: Item {
+                    id: entry
+
+                    required property var modelData
+
+                    width: ListView.view.width
+                    height: Theme.buttonHeightS
+
+                    DIcon {
+                        id: mark
+
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: entry.modelData.folder ? "folder" : Actions.glyph[Actions.kindOf(entry.modelData.name)] ?? "draft"
+                        size: Theme.iconSize - 4
+                        color: view.accent
+                    }
+
+                    // A name may hold a newline: one line here all the same
+                    StyledText {
+                        anchors.left: mark.right
+                        anchors.leftMargin: Theme.spacingS
+                        anchors.right: weight.left
+                        anchors.rightMargin: Theme.spacingS
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: entry.modelData.name.replace(/[\n\r\t]/g, " ")
+                        textFormat: Text.PlainText
+                        wrapMode: Text.NoWrap
+                        elide: Text.ElideMiddle
+                        font.pixelSize: Theme.fontSizeMedium
+                        color: Theme.surfaceText
+                    }
+
+                    StyledText {
+                        id: weight
+
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: view.wide && !entry.modelData.folder ? Parse.size(entry.modelData.size) : ""
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.surfaceVariantText
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: view.openable
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onDoubleClicked: view.opened(entry.modelData.name)
+                    }
+                }
+
+                footer: StyledText {
+                    width: ListView.view.width
+                    height: (view.listing?.total ?? 0) > (view.listing?.entries ?? []).length ? Theme.buttonHeightS : 0
+                    visible: height > 0
+                    verticalAlignment: Text.AlignVCenter
+                    text: I18n.trFor("shelf", "%1 more").arg((view.listing?.total ?? 0) - (view.listing?.entries ?? []).length)
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
                 }
             }
         }

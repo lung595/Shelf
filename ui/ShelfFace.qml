@@ -4,6 +4,7 @@ import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
 import "../core/Actions.js" as Actions
+import "../core/Drag.js" as Outgoing
 // ui/Row.qml is shadowed by QtQuick's Row positioner: reach it by this name
 import "." as Ui
 
@@ -35,6 +36,11 @@ FocusScope {
     readonly property int rowHeight: Theme.listItemHeight
     // Space widens the pane over the list
     property bool previewing: false
+    // A click on a shelf row pins the pane on it: resting the pointer on another row no longer
+    // moves it, until the pointer leaves the list or another row is clicked
+    property bool pinned: false
+    // The id of the shelf row whose title is a rename field (F2); null when none
+    property var renaming: null
     // The search field stays folded into its icon until it is asked for or typed in
     property bool wantSearch: false
     readonly property bool searching: wantSearch || search.text !== ""
@@ -48,6 +54,10 @@ FocusScope {
     readonly property string kind: it?.kind ?? ""
     readonly property bool busy: (it?.op ?? "") !== ""
     readonly property color accent: accentOf(it)
+    // The current folder or archive of the shelf, and its entries once the daemon read them:
+    // { total, entries } or { error }; null until then
+    readonly property string listPath: onShelf && (kind === "folder" || kind === "archive") ? Outgoing.pathOf(it?.url ?? "") : ""
+    readonly property var listing: listPath === "" ? null : daemon.files.listings[listPath] ?? null
     // The current clipboard row's whole text, once the backend gives it; "" until then
     property string full: ""
     readonly property real bend: Math.min(rowHeight / 2, Theme.cornerRadiusL)
@@ -98,8 +108,29 @@ FocusScope {
 
     // A row the pointer rests on becomes the current one, unless it moves on first
     function rest(at) {
+        if (pinned)
+            return;
         dwell.at = at;
         dwell.restart();
+    }
+
+    // A click on a shelf row: it becomes the current one and holds the pane
+    function select(at) {
+        if (renaming !== null)
+            finishRename(null);
+        dwell.stop();
+        pinned = true;
+        list.currentIndex = at;
+    }
+
+    // Enter in the rename field gives the new name, Esc or a lost focus null. The keyboard goes
+    // back to the face either way.
+    function finishRename(name) {
+        const id = renaming;
+        renaming = null;
+        focusFace();
+        if (id !== null && name !== null)
+            daemon.rename(items, id, name);
     }
 
     // Called by the daemon's DropArea, the only drop target of the Island
@@ -132,19 +163,36 @@ FocusScope {
         fly.restart();
     }
 
-    // The search field keeps the keyboard; it hands every key here first
+    // The search field keeps the keyboard; it hands every key here first. On the shelf, Enter
+    // opens the file, Ctrl+Enter shows it in its folder, Ctrl+C copies it, F2 renames it.
     function key(event) {
         const k = event.key;
+        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+        // The rename field has the keyboard: what it lets through is for no row, and Esc only
+        // ends the rename, never the Island
+        if (renaming !== null) {
+            event.accepted = true;
+            if (k === Qt.Key_Escape)
+                finishRename(null);
+            return;
+        }
         event.accepted = true;
         if (k === Qt.Key_Down)
             list.incrementCurrentIndex();
         else if (k === Qt.Key_Up)
             list.decrementCurrentIndex();
+        else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && root.onShelf)
+            list.count > 0 && (ctrl ? root.daemon.locate(root.items, list.currentIndex) : root.daemon.launch(root.items, list.currentIndex));
         else if (k === Qt.Key_Return || k === Qt.Key_Enter)
             list.count > 0 && root.daemon.paste(root.items, list.currentIndex, (event.modifiers & Qt.ShiftModifier) !== 0);
+        else if (k === Qt.Key_F2 && root.onShelf && root.it) {
+            root.previewing = false;
+            root.renaming = root.it.id;
+        } else if (k === Qt.Key_C && ctrl && root.onShelf && search.text === "" && list.count > 0)
+            root.daemon.copy(root.items, list.currentIndex);
         else if (k === Qt.Key_Delete && search.text === "" && list.count > 0)
             root.daemon.remove(root.items, list.currentIndex);
-        else if (k === Qt.Key_S && (event.modifiers & Qt.ControlModifier) && list.count > 0)
+        else if (k === Qt.Key_S && ctrl && list.count > 0)
             root.daemon.togglePin(root.items, list.currentIndex);
         else if (k === Qt.Key_Tab || k === Qt.Key_Backtab)
             root.daemon.tab = root.onShelf ? "clipboard" : "shelf";
@@ -160,8 +208,16 @@ FocusScope {
             event.accepted = false;
     }
 
-    onOnShelfChanged: previewing = false
+    onOnShelfChanged: {
+        previewing = false;
+        pinned = false;
+        renaming = null;
+    }
     onItChanged: fetchFull()
+    onListPathChanged: {
+        if (listPath !== "")
+            daemon.files.list(listPath, kind === "archive");
+    }
     onDropHotChanged: {
         if (dropHot)
             return;
@@ -214,6 +270,8 @@ FocusScope {
                 return;
             root.previewing = false;
             root.wantSearch = false;
+            root.pinned = false;
+            root.renaming = null;
             search.text = "";
             list.currentIndex = 0;
             Qt.callLater(root.focusFace);
@@ -312,6 +370,14 @@ FocusScope {
             clip: true
             model: root.items
             delegate: row
+
+            // The pointer left the list: a clicked row no longer holds the pane
+            HoverHandler {
+                onHoveredChanged: {
+                    if (!hovered)
+                        root.pinned = false;
+                }
+            }
 
             Behavior on opacity {
                 Motion.Effect {}
@@ -447,7 +513,15 @@ FocusScope {
         spacing: Theme.spacingM
 
         Repeater {
-            model: root.previewing ? [[I18n.trFor("shelf", "Space"), I18n.trFor("shelf", "back")], ["↑↓", I18n.trFor("shelf", "next")], ["↵", I18n.trFor("shelf", "paste")]] : [[I18n.trFor("shelf", "Space"), I18n.trFor("shelf", "expand")], ["↵", I18n.trFor("shelf", "paste")], ["Tab", I18n.trFor("shelf", "tab")]]
+            model: {
+                const done = root.onShelf ? I18n.trFor("shelf", "open") : I18n.trFor("shelf", "paste");
+                if (root.previewing)
+                    return [[I18n.trFor("shelf", "Space"), I18n.trFor("shelf", "back")], ["↑↓", I18n.trFor("shelf", "next")], ["↵", done]];
+                // No Tab here: the French words would not fit the narrowest Island
+                if (root.onShelf)
+                    return [["↵", done], ["F2", I18n.trFor("shelf", "rename")], [I18n.trFor("shelf", "Space"), I18n.trFor("shelf", "expand")], ["Ctrl+C", I18n.trFor("shelf", "copy")]];
+                return [[I18n.trFor("shelf", "Space"), I18n.trFor("shelf", "expand")], ["↵", done], ["Tab", I18n.trFor("shelf", "tab")]];
+            }
 
             Row {
                 required property var modelData

@@ -5,13 +5,13 @@
 #   sh scripts/preview/face.sh OUTDIR [--sizes 650x550,...] [--states shelf-rest,...]
 #                                     [--themes dark,light] [--motion on,off]
 # Defaults: every size of DMS's clipboardSize setting, both themes, motion on and
-# off, all five states. Motion off sets the stub Theme's animation speed to 0.
+# off, all eight states. Motion off sets the stub Theme's animation speed to 0.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: face.sh OUTDIR [--sizes WxH,...] [--states s,...] [--themes dark,light] [--motion on,off]}
 shift
 sizes=500x480,650x550,720x720,860x860
-states=shelf-rest,clip-rest,drag,choices,running
+states=shelf-rest,clip-rest,drag,choices,running,listing,listing-wide,rename
 themes=dark,light
 motion=on,off
 while [ $# -gt 1 ]; do

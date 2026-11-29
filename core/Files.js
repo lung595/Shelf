@@ -1,0 +1,79 @@
+.pragma library
+
+.import "Parse.js" as Parse
+
+// Pure rules for the shelf's own file work: the name an F2 rename may give (checked here so
+// mv is only ever asked for a plain rename in the same folder) and the folder and archive
+// listings the pane shows. run/Files.qml runs the programs; this file only reads their output.
+
+// What the pane lists of a folder or an archive at most; the total is still told
+const cap = 500;
+
+// UTF-8 length: the 255-byte limit of a Linux file name is in bytes, not characters
+function bytes(s) {
+    let n = 0;
+    for (const ch of s) {
+        const c = ch.codePointAt(0);
+        n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+    }
+    return n;
+}
+
+// { ok, path, error }: the renamed path, in the same folder. error is a code run/Files.qml
+// puts into words; "same" means there is nothing to do and nothing to say.
+function renameTarget(path, name) {
+    const cut = path.lastIndexOf("/");
+    const fail = error => ({ "ok": false, "path": path, "error": error });
+    if (!path.startsWith("/") || cut === path.length - 1)
+        return fail("nofile");
+    if (name.trim() === "")
+        return fail("empty");
+    if (name.includes("/"))
+        return fail("slash");
+    if (name.includes("\0"))
+        return fail("nul");
+    if (name === "." || name === "..")
+        return fail("reserved");
+    if (bytes(name) > 255)
+        return fail("long");
+    if (name === path.slice(cut + 1))
+        return fail("same");
+    return { "ok": true, "path": path.slice(0, cut + 1) + name, "error": "" };
+}
+
+// How much of a name the rename field selects first: all but its extension, as file managers do
+function stem(name, folder) {
+    if (folder)
+        return name.length;
+    const tar = name.match(/\.tar\.[a-z0-9]+$/i);
+    const dot = tar ? tar.index : name.lastIndexOf(".");
+    return dot > 0 ? dot : name.length;
+}
+
+// find DIR -mindepth 1 -maxdepth 1 -printf '%Y\t%s\t%f\0': a name may hold tabs and newlines,
+// never a NUL, so the NUL ends an entry and only the first two tabs split it. A folder's own
+// size says nothing of what it holds: 0.
+function folderEntries(stdout) {
+    return stdout.split("\0").filter(s => s !== "").map(s => {
+        const a = s.indexOf("\t"), b = s.indexOf("\t", a + 1);
+        const folder = s.slice(0, a) === "d";
+        return { "name": s.slice(b + 1), "size": folder ? 0 : Number(s.slice(a + 1, b)) || 0, "folder": folder };
+    });
+}
+
+// 7z l -slt -ba: the entries' whole paths inside the archive
+function archiveEntries(stdout) {
+    return Parse.sevenZipList(stdout).map(e => ({ "name": e.path, "size": e.size, "folder": e.folder }));
+}
+
+// { total, entries }: by name, case aside, hidden ones last, at most `cap`
+function listing(entries) {
+    const hidden = e => /(^|\/)\./.test(e.name);
+    const sorted = entries.slice().sort((a, b) => {
+        if (hidden(a) !== hidden(b))
+            return hidden(a) ? 1 : -1;
+        const x = a.name.toLowerCase(), y = b.name.toLowerCase();
+        return x < y ? -1 : x > y ? 1 : a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+    });
+    return { "total": entries.length, "entries": sorted.slice(0, cap) };
+}

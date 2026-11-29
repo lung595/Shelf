@@ -76,6 +76,7 @@ Item {
     readonly property alias secrets: secrets
     readonly property alias jobs: jobs
     readonly property alias tools: tools
+    readonly property alias files: files
     // What the face shows: with mock on, only made-up rows, so a grab never pictures real data
     readonly property var shelfItems: mock ? mockShelf : store.items
     readonly property var clipItems: mock ? mockClips : feed.rows
@@ -135,6 +136,14 @@ Item {
 
         tools: tools
         onFinished: (id, ok, out, error) => root.finish(id, ok, out, error)
+    }
+
+    // The Shelf tab's file keys: open, copy as a file, rename, and the folder and archive listings
+    Files {
+        id: files
+
+        service: root.dms
+        onFailed: reason => ToastService.showError(reason)
     }
 
     function item(fields) {
@@ -630,6 +639,60 @@ Item {
     function opened(url) {
         close();
         Qt.openUrlExternally(url);
+    }
+
+    // Double-click or Enter on a shelf row: its file in its default app, a dropped link in the browser
+    function launch(model, index) {
+        const row = model.get(index);
+        const uri = row.url !== "" ? row.url : row.kind === "link" ? row.title : "";
+        if (uri === "")
+            return ToastService.showInfo(I18n.trFor("shelf", "This item has no file to open"));
+        close();
+        files.open(uri);
+    }
+
+    // A folder's entry, double-clicked in the pane
+    function launchPath(path) {
+        close();
+        files.open(Outgoing.uri(path));
+    }
+
+    // Ctrl+Enter on a shelf row: its file, selected in its folder
+    function locate(model, index) {
+        const path = Outgoing.pathOf(model.get(index).url);
+        if (path === "")
+            return ToastService.showInfo(I18n.trFor("shelf", "This item has no file to show"));
+        reveal(path);
+    }
+
+    // Ctrl+C on a shelf row: its file goes on the clipboard as a file, a text or a link as text
+    function copy(model, index) {
+        const row = model.get(index);
+        const path = Outgoing.pathOf(row.url);
+        const said = () => ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+        if (path !== "")
+            return files.copyFile(path, said);
+        feed.put(row.plain || row.title, said);
+    }
+
+    // F2's new name for a shelf row's file. By id: rows may move while mv runs. A made-up row
+    // has no file of its own, even the one that shows the wallpaper.
+    function rename(model, id, name) {
+        const at = indexOf(model, id);
+        const path = at < 0 || model === mockShelf ? "" : Outgoing.pathOf(model.get(at).url);
+        files.rename(path, name, result => {
+            const now = indexOf(model, id);
+            if (result.ok && now >= 0)
+                moved(model, now, result.path);
+            else if (result.error !== "")
+                ToastService.showError(result.error);
+        });
+    }
+
+    // A shelf row's file has a new path: the store's row follows it (face fields and saved state).
+    // Only store rows have a file; rename() refuses the made-up ones
+    function moved(model, index, newPath) {
+        return model === store.items && store.moved(model.get(index).id, newPath);
     }
 
     // A copied path as an absolute one: file:// and ~ undone

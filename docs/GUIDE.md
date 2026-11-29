@@ -33,7 +33,7 @@ Shelf replaces the clipboard view of DMS's Island while it is enabled. The panel
 
 ## The Shelf tab
 
-**Status:** drops, **+**, dragging out, private copies and how long items stay work on `dev`, newest first. Real previews, the greyed *file not found* row and <kbd>Ctrl</kbd>+<kbd>V</kbd> are not built yet.
+**Status:** drops, **+**, dragging out, opening, renaming, copying, the listings of folders and archives, private copies and how long items stay work on `dev`, newest first. The other real previews, the greyed *file not found* row and <kbd>Ctrl</kbd>+<kbd>V</kbd> are not built yet.
 
 The shelf holds what you put aside for a moment: files, folders, links, text and pictures.
 
@@ -42,6 +42,9 @@ The shelf holds what you put aside for a moment: files, folders, links, text and
 - <kbd>Ctrl</kbd>+<kbd>V</kbd> while the Shelf tab is open adds what the clipboard holds.
 - Shelf points at your original file. It makes a private copy in `~/.cache/dms-shelf/` only when there is no stable file: a picture dragged from a browser, a file under `/tmp` or `/run`.
 - A file that was moved or deleted since shows greyed, *file not found*, without actions.
+- A click selects a row and holds the preview on it until the pointer leaves the list. A double-click or <kbd>Enter</kbd> opens the file in its default app; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> shows it in its folder; <kbd>Ctrl</kbd>+<kbd>C</kbd> copies the file, so a file manager can paste it (a link or a text is copied as text).
+- <kbd>F2</kbd> renames the file: the name without its extension comes selected, <kbd>Enter</kbd> renames, <kbd>Esc</kbd> keeps the old name. The new name stays in the same folder and never replaces another file: *A file with that name already exists* says so.
+- A folder or an archive lists its entries in the preview, folders and files by name, hidden ones last, 500 at most with the total. <kbd>Space</kbd> shows them all with their sizes; a double-click opens a folder's entry. An archive's entries are only listed.
 - Previews show the item itself: the picture, the first lines of a text or code file, a PDF's first page and page count, a video frame and its duration, audio duration and tags, an archive's listing, a folder's item count.
 
 ### How long items stay
@@ -149,8 +152,13 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | --- | --- |
 | <kbd>Mod</kbd>+<kbd>S</kbd> / <kbd>Mod</kbd>+<kbd>V</kbd> | Open the Shelf or Clipboard tab; the other key switches tabs, the same key again closes (once bound, see the [README](../README.md#3-bind-the-keys)) |
 | <kbd>↑</kbd> <kbd>↓</kbd> | Move between rows |
-| <kbd>Enter</kbd> or click | Paste into the app you were in |
-| <kbd>Shift</kbd>+click | Copy only |
+| <kbd>Enter</kbd> or click | Clipboard tab: paste into the app you were in |
+| <kbd>Shift</kbd>+click | Clipboard tab: copy only |
+| Click | Shelf tab: select the row and hold its preview |
+| <kbd>Enter</kbd> or double-click | Shelf tab: open the file in its default app |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Shelf tab: show the file in its folder |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Shelf tab: copy the file (a link or a text as text) |
+| <kbd>F2</kbd> | Shelf tab: rename the file; <kbd>Enter</kbd> renames, <kbd>Esc</kbd> cancels |
 | <kbd>Space</kbd> | Widen or narrow the preview |
 | <kbd>Tab</kbd> | Switch tabs |
 | <kbd>Delete</kbd> | Remove the row |
@@ -188,9 +196,10 @@ This is the 1.0 design. On `dev` today, all of it is in place except the cloud a
   - when you run a copied command: your terminal, only after you press *Run*;
   - for the cloud: `rclone listremotes` and `rclone backend features` when you open the Cloud tile, `rclone copyto` and `rclone link` when you send;
   - when you press *Install*: `pkexec dnf install -y` with that tool's package;
-  - at load and after an install: a check of which tools exist.
+  - at load and after an install: a check of which tools exist;
+  - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `mv -n -T` then `test -e` when you rename a row's file with <kbd>F2</kbd>; `stat` and `find` (one level) to list a folder, `7z l` to list an archive, for the preview.
 - **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Each new entry is also read once when it arrives, to catch a secret; a picture, a pinned entry or one over 64 KiB is never read. Shelf keeps no copy of it.
 - **Secrets**: kept in memory only, never in the state file, the settings, a toast or a log, and gone when the session ends. An entry of DMS's history that is detected as a secret is deleted from that history a moment after it arrives (a setting, on by default): it sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never an older one and never a pinned one.
-- **Files**: Shelf points at your original file and copies it only when there is no stable one, into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder. Shelf deletes or overwrites files only inside it.
+- **Files**: Shelf points at your original file and copies it only when there is no stable one, into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder. Shelf deletes or overwrites files only inside it. The one change to an original is your own <kbd>F2</kbd> rename: same folder, never over another file.
 - **Written to disk** by DMS, on this machine only: your settings, the names and places of the shelf's items, and the choice each action used last, in `~/.local/state/dms/plugins/shelf_state.json`. Never the content of a row.
 - **Toasts and logs** never hold the content of a row.

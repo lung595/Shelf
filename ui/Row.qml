@@ -3,11 +3,13 @@ import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
 import "../core/Actions.js" as Actions
+import "../core/Files.js" as Files
 
 // One row of the face's list, the delegate of both tabs: its leading visual, title
-// and status line, and the check that lands when an action ends. A click pastes; a
-// drag hands the row to the daemon, which carries it (never Drag.* here: the row
-// can be unloaded before the drag ends).
+// and status line, and the check that lands when an action ends. On the clipboard tab
+// a click pastes; on the shelf tab a click selects and a double-click opens the file.
+// A drag hands the row to the daemon, which carries it (never Drag.* here: the row
+// can be unloaded before the drag ends). F2 turns the title into a rename field.
 Item {
     id: line
 
@@ -23,6 +25,8 @@ Item {
     readonly property bool secret: model.kind === "secret" || model.kind === "otp"
     readonly property bool busy: model.op !== ""
     readonly property color accent: line.face.accentOf(model)
+    // F2 was pressed on this row: its title is a field
+    readonly property bool editing: line.face.renaming !== null && line.face.renaming === model.id
     // The row's picture, grabbed on press; kept so its url still loads when the drag starts
     property var shot: null
     // The clipboard image whose thumbnail this row asked for, to cancel it when the row leaves
@@ -57,7 +61,8 @@ Item {
         }
     }
 
-    // A click pastes; a drag takes the row out of the shelf, to a tile or to another app.
+    // A click pastes (clipboard) or selects (shelf); a double-click opens a shelf row's file;
+    // a drag takes the row out of the shelf, to a tile or to another app, and is never a click.
     // The daemon carries the drag: this row can be unloaded before the drag ends.
     MouseArea {
         id: press
@@ -79,7 +84,19 @@ Item {
             if (!dragged)
                 line.face.daemon.unprepare();
         }
-        onClicked: mouse => line.face.daemon.paste(line.face.items, line.at, (mouse.modifiers & Qt.ShiftModifier) !== 0)
+        onClicked: mouse => {
+            if (dragged)
+                return;
+            if (line.face.onShelf)
+                line.face.select(line.at);
+            else
+                line.face.daemon.paste(line.face.items, line.at, (mouse.modifiers & Qt.ShiftModifier) !== 0);
+        }
+        // Comes on the second press, which also starts its own drag if the pointer moves on
+        onDoubleClicked: {
+            if (!dragged && line.face.onShelf)
+                line.face.daemon.launch(line.face.items, line.at);
+        }
         drag.onActiveChanged: {
             // The ghost went where the pointer did: back to the row, so the next drag starts from it
             if (!press.drag.active) {
@@ -95,6 +112,14 @@ Item {
                 "text/plain": line.secret ? model.plain : model.title
             }, line.shot?.url ?? "");
         }
+    }
+
+    onEditingChanged: {
+        if (!editing)
+            return;
+        namer.text = model.title;
+        namer.forceActiveFocus();
+        namer.select(0, Files.stem(model.title, model.kind === "folder"));
     }
 
     Component.onCompleted: {
@@ -169,6 +194,7 @@ Item {
         anchors.right: seal.left
         anchors.rightMargin: Theme.spacingXS
         anchors.verticalCenter: parent.verticalCenter
+        visible: !line.editing
         spacing: 2
 
         StyledText {
@@ -188,6 +214,35 @@ Item {
             font.pixelSize: Theme.fontSizeSmall
             text: line.busy ? model.op + "  ·  " + Math.round(model.progress * 100) + " %" : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.face.remote ? line.status() : model.sub
             color: line.busy ? line.accent : model.done === "" ? Theme.surfaceVariantText : model.ok ? Theme.success : Theme.error
+        }
+    }
+
+    // The name without its extension comes selected. Enter renames, Esc leaves the name as it
+    // was; both stay here, or the face would take them (Esc closes the Island, Enter opens).
+    DTextField {
+        id: namer
+
+        anchors.left: lead.right
+        anchors.leftMargin: Theme.spacingM
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.spacingS
+        anchors.verticalCenter: parent.verticalCenter
+        visible: line.editing
+        fieldHeight: Theme.buttonHeightS
+        // The keyboard went elsewhere, a click on the search field: nothing is renamed
+        onInputFocusedChanged: {
+            if (!inputFocused && line.editing)
+                line.face.finishRename(null);
+        }
+        Keys.onPressed: event => {
+            const k = event.key;
+            if (k === Qt.Key_Escape)
+                line.face.finishRename(null);
+            else if (k === Qt.Key_Return || k === Qt.Key_Enter)
+                line.face.finishRename(namer.text);
+            else if (![Qt.Key_Up, Qt.Key_Down, Qt.Key_Tab, Qt.Key_Backtab].includes(k))
+                return;
+            event.accepted = true;
         }
     }
 

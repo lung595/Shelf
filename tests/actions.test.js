@@ -28,6 +28,7 @@ eq("never below zero", [0, -5].map(Actions.countdown), ["0:00", "0:00"]);
 const icons = kind => Actions.tiles(kind).map(a => a.icon);
 eq("a file gets its three actions, then the cloud", icons("image"), ["transform", "document_scanner", "compress", "cloud_upload"]);
 eq("a text kind gets no cloud", icons("command"), ["play_arrow"]);
+eq("a folder opens, zips and goes to the cloud", icons("folder"), ["folder_open", "folder_zip", "cloud_upload"]);
 eq("\"see\" is held, not dropped on", [icons("secret"), icons("otp")], [["lock_open"], []]);
 eq("no kind, no tiles", icons(""), []);
 eq("a quick drop applies the first choice", Actions.tiles("image")[0].choices[0], "WebP");

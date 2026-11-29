@@ -1,0 +1,154 @@
+import QtQuick
+import qs.Common
+import "../core/Files.js" as Rules
+
+// What the Shelf tab's keys do to a file: open it with its default app, copy it as a file,
+// rename it in its folder (F2, never over another file), and read the entries of a folder or
+// an archive for the pane. Lives in the daemon: the face is rebuilt on every open, and a
+// rename or a listing outlives it. Every program goes through run(): a Quickshell Process by
+// default, a fake in the tests.
+QtObject {
+    id: files
+
+    // DMSService, or a test's fake: sendRequest(method, params, callback)
+    property var service: null
+    // runner(argv, done(code, stdout)); a missing program gives -1
+    property var runner: null
+    // path -> { stamp, total, entries } or { stamp, error }: replaced, never changed in place,
+    // so the face's bindings see each new one. The last 16 paths only.
+    property var listings: ({})
+    // Paths whose listing is on its way: a second ask waits for the first
+    property var asked: ({})
+
+    // A sentence for a toast; never a file's content, at most its name
+    signal failed(string reason)
+
+    function said(code) {
+        return ({
+                "empty": I18n.trFor("shelf", "The name cannot be empty"),
+                "slash": I18n.trFor("shelf", "A name cannot contain a slash"),
+                "nul": I18n.trFor("shelf", "A name cannot contain that character"),
+                "reserved": I18n.trFor("shelf", "That name is reserved"),
+                "long": I18n.trFor("shelf", "That name is too long"),
+                "nofile": I18n.trFor("shelf", "This item has no file to rename"),
+                "taken": I18n.trFor("shelf", "A file with that name already exists"),
+                "failed": I18n.trFor("shelf", "The file could not be renamed"),
+                "folder": I18n.trFor("shelf", "This folder cannot be read"),
+                "archive": I18n.trFor("shelf", "This archive cannot be read")
+            })[code] ?? "";
+    }
+
+    // A file:// URI (or a dropped link) in its default app: gio, or xdg-open where gio is missing.
+    // Only a URI with a scheme: nothing that could read as an option reaches either program.
+    function open(uri) {
+        if (!/^[a-z][a-z0-9+.-]*:/i.test(uri))
+            return;
+        run(["gio", "open", uri], code => {
+            if (code === -1)
+                run(["xdg-open", uri], next => next !== 0 && failed(I18n.trFor("shelf", "No app could open this item")));
+            else if (code !== 0)
+                failed(I18n.trFor("shelf", "No app could open this item"));
+        });
+    }
+
+    // The file itself on the clipboard, as a file manager's copy puts it
+    function copyFile(path, then) {
+        if (!service)
+            return;
+        service.sendRequest("clipboard.copyFile", {
+            "filePath": path
+        }, r => r?.error ? failed(I18n.trFor("shelf", "Could not copy the file")) : then());
+    }
+
+    // F2: a new name in the same folder. mv -n never writes over a file, and says nothing when
+    // it skips: only the two paths tell whether it moved. done({ ok, path, error }): error is a
+    // sentence for a toast, "" when there was nothing to do.
+    function rename(path, name, done) {
+        const to = Rules.renameTarget(path, name);
+        if (!to.ok)
+            return done({
+                "ok": false,
+                "path": path,
+                "error": to.error === "same" ? "" : said(to.error)
+            });
+        run(["mv", "-n", "-T", "--", path, to.path], () => run(["test", "-e", to.path], there => run(["test", "-e", path], left => {
+            const moved = there === 0 && left !== 0;
+            done({
+                "ok": moved,
+                "path": moved ? to.path : path,
+                "error": moved ? "" : there === 0 ? said("taken") : said("failed")
+            });
+        })));
+    }
+
+    // One level of a folder, or every entry of an archive, into listings[path]. Read again only
+    // when the path's mtime changed.
+    // shortcut: a folder's mtime moves when an entry comes or goes, not when one grows; its sizes
+    // can be stale until then. Upgrade by keying on the newest entry's mtime if it shows.
+    function list(path, archive) {
+        if (!path.startsWith("/") || asked[path])
+            return;
+        asked[path] = true;
+        run(["stat", "-L", "-c", "%Y", "--", path], (code, out) => {
+            const stamp = code === 0 ? out.trim() : "";
+            if (stamp !== "" && listings[path]?.stamp === stamp) {
+                delete asked[path];
+                return;
+            }
+            // -p with no password: an archive with hidden names fails instead of asking on stdin
+            const argv = archive ? ["7z", "l", "-slt", "-ba", "-p", "--", path] : ["find", path, "-mindepth", "1", "-maxdepth", "1", "-printf", "%Y\\t%s\\t%f\\0"];
+            run(argv, (status, stdout) => {
+                delete asked[path];
+                const entries = archive ? Rules.archiveEntries(stdout) : Rules.folderEntries(stdout);
+                keep(path, Object.assign({
+                    "stamp": stamp
+                }, status === 0 || entries.length > 0 ? Rules.listing(entries) : {
+                    "error": said(archive ? "archive" : "folder")
+                }));
+            });
+        });
+    }
+
+    function keep(path, value) {
+        const next = Object.assign({}, listings);
+        delete next[path];
+        next[path] = value;
+        const paths = Object.keys(next);
+        if (paths.length > 16)
+            delete next[paths[0]];
+        listings = next;
+    }
+
+    // Copied from store/ShelfStore.qml's run(), without stdin
+    function run(argv, done) {
+        if (runner)
+            return runner(argv, done);
+        const p = Qt.createQmlObject("import Quickshell.Io\nProcess { stdout: StdioCollector {} }", files);
+        let code = null, out = null, started = false, ended = false;
+        const end = () => {
+            if (ended || code === null || out === null)
+                return;
+            ended = true;
+            p.destroy();
+            done(code, out);
+        };
+        p.started.connect(() => started = true);
+        p.exited.connect(c => {
+            code = c;
+            end();
+        });
+        p.stdout.streamFinished.connect(() => {
+            out = p.stdout.text;
+            end();
+        });
+        p.runningChanged.connect(() => {
+            if (!p.running && !started) {
+                code = -1;
+                out = "";
+                end();
+            }
+        });
+        p.command = argv;
+        p.running = true;
+    }
+}
