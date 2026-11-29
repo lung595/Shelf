@@ -1,0 +1,3 @@
+module qs.Common
+singleton Theme 1.0 Theme.qml
+singleton IslandHostRegistry 1.0 IslandHostRegistry.qml

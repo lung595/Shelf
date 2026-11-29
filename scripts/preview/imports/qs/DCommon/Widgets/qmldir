@@ -1,0 +1,12 @@
+module qs.DCommon.Widgets
+StyledText 1.0 StyledText.qml
+DIcon 1.0 DIcon.qml
+DActionButton 1.0 DActionButton.qml
+DButtonGroup 1.0 DButtonGroup.qml
+DSearchField 1.0 DSearchField.qml
+DListView 1.0 DListView.qml
+DKeycap 1.0 DKeycap.qml
+DCircularWavyProgress 1.0 DCircularWavyProgress.qml
+DRingGauge 1.0 DRingGauge.qml
+DMaterialShape 1.0 DMaterialShape.qml
+M3WaveProgress 1.0 M3WaveProgress.qml

@@ -1,0 +1,29 @@
+import QtQuick
+import QtQuick.Shapes
+import qs.Common
+
+// Stands in for DMS's DCircularWavyProgress offscreen: a plain arc (no wave), from the top
+Item {
+    id: ring
+    property real progress: 0
+    property color color: Theme.primary
+
+    Shape {
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            strokeColor: ring.color
+            strokeWidth: 4
+            fillColor: "transparent"
+            capStyle: ShapePath.RoundCap
+            PathAngleArc {
+                centerX: ring.width / 2
+                centerY: ring.height / 2
+                radiusX: Math.max(0, ring.width / 2 - 2)
+                radiusY: Math.max(0, ring.height / 2 - 2)
+                startAngle: -90
+                sweepAngle: Math.max(0, Math.min(1, ring.progress)) * 360
+            }
+        }
+    }
+}

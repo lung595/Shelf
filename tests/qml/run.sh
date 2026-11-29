@@ -1,0 +1,38 @@
+#!/bin/sh
+# Runs the QML tests (tests/qml/*.test.qml) offscreen, without Quickshell or DMS:
+# scripts/preview/imports stands in for them. Needs Qt 6 (qml6, qml-qt6 or qml).
+# A QML warning or TypeError printed by a test fails the run.
+# Run from anywhere: sh tests/qml/run.sh [name]   (a name keeps only the tests whose file name contains it)
+# Copied from orbitBluetooth/tests/qml/run.sh (same author), without its device stand-ins
+# and its PySide6 fallback.
+set -e
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(dirname "$(dirname "$here")")
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+# The work folder mirrors the plugin root, the tests beside its files
+cp "$root"/*.qml "$root"/*.js "$work"/
+cp "$here"/*.qml "$work"/
+export QT_QPA_PLATFORM=offscreen
+# Print to the terminal, not to journald, including print() lines
+export QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES='qml.debug=true;js.debug=true'
+# Fedora keeps Qt 6's tools out of PATH
+for tool in qml6 qml-qt6 qml /usr/lib64/qt6/bin/qml; do
+    command -v "$tool" >/dev/null 2>&1 || continue
+    out="$work/out.txt"
+    for test in "$work"/*"${1:-}"*.test.qml; do
+        status=0
+        timeout 120 "$tool" -I "$root/scripts/preview/imports" "$test" >"$out" 2>&1 || status=$?
+        cat "$out"
+        [ "$status" -eq 0 ] || exit "$status"
+        # A QML warning or TypeError fails the test too: print() lines
+        # start with "qml:", everything else is the engine speaking
+        if grep -v '^qml: ' "$out" | grep -qE 'Warning|TypeError|ReferenceError|Unable to assign|is not a function|Binding loop|Cannot (read|call|assign)|unavailable|is not a type'; then
+            echo "FAIL ${test##*/}: QML warnings (listed in the output above)" >&2
+            exit 1
+        fi
+    done
+    exit 0
+done
+echo "no Qt 6 qml tool found" >&2
+exit 1

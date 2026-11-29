@@ -118,17 +118,6 @@ FocusScope {
         fly.restart();
     }
 
-    // The current row (0..p wide, y0..y1) and the pane (p..w wide, full height) as one
-    // outline. Where they meet, the two inner corners curve the other way.
-    function outline(w, h, p, y0, y1, r) {
-        const arc = (rad, sweep, x, y) => rad < 0.5 ? `L ${x} ${y} ` : `A ${rad} ${rad} 0 0 ${sweep} ${x} ${y} `;
-        if (p < r * 2)
-            return `M ${r} 0 L ${w - r} 0 ` + arc(r, 1, w, r) + `L ${w} ${h - r} ` + arc(r, 1, w - r, h) + `L ${r} ${h} ` + arc(r, 1, 0, h - r) + `L 0 ${r} ` + arc(r, 1, r, 0) + "Z";
-        const a = Math.min(r, y0 / 2);
-        const b = Math.min(r, (h - y1) / 2);
-        return `M ${p + a} 0 L ${w - r} 0 ` + arc(r, 1, w, r) + `L ${w} ${h - r} ` + arc(r, 1, w - r, h) + `L ${p + b} ${h} ` + arc(b, 1, p, h - b) + `L ${p} ${y1 + b} ` + arc(b, 0, p - b, y1) + `L ${r} ${y1} ` + arc(r, 1, 0, y1 - r) + `L 0 ${y0 + r} ` + arc(r, 1, r, y0) + `L ${p - a} ${y0} ` + arc(a, 0, p, y0 - a) + `L ${p} ${a} ` + arc(a, 1, p + a, 0) + "Z";
-    }
-
     // The search field keeps the keyboard; it hands every key here first
     function key(event) {
         const k = event.key;
@@ -326,9 +315,7 @@ FocusScope {
         }
 
         function cell(band, count) {
-            if (!offering || count === 0 || band.height < 20 || at.x < 0 || at.x >= width || at.y < band.y || at.y >= band.y + band.height)
-                return -1;
-            return Math.min(count - 1, Math.floor(at.x / (width / count)));
+            return offering ? Actions.cell(at.x, at.y, width, band.y, band.height, count) : -1;
         }
 
         anchors.top: head.bottom
@@ -714,7 +701,7 @@ FocusScope {
                 }
 
                 PathSvg {
-                    path: root.outline(body.width, body.height, body.edge, body.tab, body.tab + root.rowHeight, root.bend)
+                    path: Actions.outline(body.width, body.height, body.edge, body.tab, body.tab + root.rowHeight, root.bend)
                 }
             }
         }

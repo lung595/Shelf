@@ -1,0 +1,63 @@
+pragma Singleton
+import QtQuick
+
+// Preview stand-in for the DMS theme: only the tokens shelf reads, with DMS's
+// default sizes. "light" among the arguments switches to the light palette;
+// "still" sets the animation speed to 0, as DMS's "None" does, so every
+// Behavior jumps and the looping motions stop. Not loaded by the plugin.
+// Adapted from smartTimer/scripts/preview/imports/qs/Common/Theme.qml (same author).
+QtObject {
+    id: root
+
+    readonly property bool light: Qt.application.arguments.indexOf("light") >= 0
+    property bool isLightMode: light
+    property int currentAnimationBaseDuration: Qt.application.arguments.indexOf("still") >= 0 ? 0 : 500
+    // An empty wallpaper: previews never show the user's own picture
+    property string wallpaperPath: ""
+
+    property color primary: light ? "#6750A4" : "#D0BCFF"
+    property color primaryText: light ? "#FFFFFF" : "#381E72"
+    property color secondary: light ? "#625B71" : "#CCC2DC"
+    property color tertiary: light ? "#7D5260" : "#EFB8C8"
+    property color error: light ? "#B3261E" : "#F2B8B5"
+    property color warning: light ? "#8A5100" : "#FFB95C"
+    property color success: "#4CAF50"
+    property color surface: light ? "#FEF7FF" : "#141218"
+    property color surfaceContainerHighest: light ? "#E6E0E9" : "#36343B"
+    property color surfaceText: light ? "#1D1B20" : "#E6E0E9"
+    property color surfaceVariantText: light ? "#49454F" : "#CAC4D0"
+
+    property real fontSizeSmall: 12
+    property real fontSizeMedium: 14
+    property real fontSizeLarge: 16
+    property real fontSizeXLarge: 20
+    property real iconSize: 24
+    property real spacingXS: 4
+    property real spacingS: 8
+    property real spacingM: 12
+    property real spacingL: 16
+    property real spacingXL: 24
+    property real cornerRadiusS: 8
+    property real cornerRadiusM: 12
+    property real cornerRadiusL: 16
+    property real cornerRadiusFull: 9999
+    property real buttonHeightS: 40
+    property real buttonHeightM: 56
+    property real listItemHeight: 56
+
+    // DMS's motion tokens, scaled by the animation speed as Theme.qml does
+    readonly property var expressiveDurations: ({
+            "normal": currentAnimationBaseDuration * 0.8,
+            "expressiveDefaultSpatial": currentAnimationBaseDuration,
+            "expressiveEffects": currentAnimationBaseDuration * 0.4,
+            "expressiveSlowEffects": currentAnimationBaseDuration * 0.6
+        })
+    readonly property var expressiveCurves: ({
+            "expressiveDefaultSpatial": [0.38, 1.21, 0.22, 1, 1, 1],
+            "expressiveEffects": [0.34, 0.8, 0.34, 1, 1, 1]
+        })
+
+    function withAlpha(c, a) {
+        return Qt.rgba(c.r, c.g, c.b, a);
+    }
+}
