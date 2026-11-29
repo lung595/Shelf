@@ -14,7 +14,7 @@ Copy a token and it comes back masked, then goes away by itself.
 > [!IMPORTANT]
 > **Shelf is not released yet.** It is in development (version 0.0.1 on the `dev` branch). This README describes the 1.0 target; features land one step at a time, in the order of the [roadmap](ROADMAP.md). What works today is listed under `Unreleased` in the [changelog](CHANGELOG.md).
 
-**Status:** the Island face, the two tabs, the clipboard history, held secrets, the shelf's own store (private copies in `~/.cache/dms-shelf/`), file actions and dragging rows out work on `dev`. Tool installs (other than rclone's), settings and the fallback window are not wired yet.
+**Status:** on `dev` today: the Island face and its two tabs, the clipboard history, held secrets, the shelf (private copies in `~/.cache/dms-shelf/` only when needed), opening, revealing and renaming files, folder and archive contents, file actions, cloud sending through rclone, ticking several rows, the paste queue, the settings page, and Shelf's own panel where no Island can host it. Not built yet: greyed tiles with an *Install* button for missing tools (only rclone's exists), the three-dot menu, and sending to a device.
 
 ## What it does
 
@@ -27,8 +27,10 @@ Shelf lives in DMS's Island, in the place of its clipboard view. One panel, two 
 
 - **Quick actions by kind.** Drag something over the Island and a row of tiles offers the three handiest actions for its kind, plus Cloud: a picture gets *Convert*, *Text* (OCR) and *Shrink*; a PDF *Shrink*, *To images* and *Text*; an archive *Extract*, *List* and *Checksum*. Rest on a tile to see its choices (WebP, PNG, JPG, AVIF...). Only the result lands on the shelf; your original file is never changed.
 - **Secrets stay hidden.** API keys, private keys, JWTs, payment cards, IBANs and 2FA codes are shown masked (`gh********3f`), revealed only while you hold the eye, and deleted by themselves after a delay (2FA codes after 60 s, others after 5 min). They live in memory only.
+- **A file manager's gestures on the shelf.** Click selects, double-click opens, <kbd>F2</kbd> renames the real file (never over another one), <kbd>Space</kbd> shows what a folder or an archive holds.
+- **Several at once.** Tick rows, then drag them all, ZIP them, merge PDFs or join texts. The paste queue gives your copies back one paste after another.
 - **Cloud through rclone.** Send a file to one of your rclone remotes, or send it and copy a public link, with a progress bar. The network is used only for these gestures.
-- **Nothing on screen at rest.** No bar pill, no widget: Shelf shows only when the Island opens.
+- **Nothing on screen at rest.** No bar pill, no widget: Shelf shows only when the Island opens. Where no Island can host it, the same panel opens just under the bar.
 
 ## Getting started
 
@@ -102,14 +104,22 @@ binds {
 
 ## Usage
 
-| On a row | Action |
-| --- | --- |
-| Click or <kbd>Enter</kbd> | Paste into the app you were in |
-| <kbd>Shift</kbd>+click | Copy only |
-| Rest the pointer, or <kbd>↑</kbd> <kbd>↓</kbd> | Show it in the preview pane |
-| <kbd>Space</kbd> | Widen the preview over the list |
-| Drag | Take it to another app (files, links, text, secrets alike) |
-| <kbd>Delete</kbd> | Remove it |
+| On a row | Shelf tab | Clipboard tab |
+| --- | --- | --- |
+| Click | Select it and hold its preview | Paste into the app you were in |
+| <kbd>Enter</kbd> | Open it in its default app (a link in your browser) | Paste; while the paste queue waits, paste its next entry |
+| Double-click | Open it | |
+| <kbd>Shift</kbd>+click | | Copy only |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Show the file in its folder | |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copy the file (a link or a text as text) | |
+| <kbd>F2</kbd> | Rename the file, in the same folder | |
+| <kbd>Space</kbd> | Widen the preview; a folder or an archive lists all its entries | Widen the preview |
+| <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick it | Tick it |
+| Rest the pointer, or <kbd>↑</kbd> <kbd>↓</kbd> | Show it in the preview pane | Same |
+| Drag | Take it to another app | Same (secrets too) |
+| <kbd>Delete</kbd> | Remove it from the shelf (your file stays) | Remove it from the history |
+
+A setting swaps click and <kbd>Shift</kbd>+click on the Clipboard tab, for those who would rather copy first.
 
 | In the panel | Action |
 | --- | --- |
@@ -117,7 +127,10 @@ binds {
 | <kbd>Tab</kbd> | Switch tabs |
 | **+** | Add files with DMS's file picker |
 | <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab | Put the clipboard's content on the shelf |
-| <kbd>Esc</kbd> | Close the preview, the search, then the Island |
+| The sweep icon in the header | Clear the tab: press it, then *Clear all?* within 4 seconds. Pinned items stay, your files too |
+| The queue button (Clipboard tab) | Start or stop the paste queue |
+| With rows ticked | A bar offers *Drag all*, *ZIP*, *Merge PDFs* or *Join texts*, as the ticked rows allow |
+| <kbd>Esc</kbd> | Close the preview, the search, untick the rows, then close the Island |
 
 | Dragging onto the Island | Action |
 | --- | --- |
@@ -125,7 +138,7 @@ binds {
 | Rest on a tile | Show its other choices in a second row |
 | Drop anywhere else | Put it on the shelf |
 
-By default an item stays on the shelf for 24 hours and the shelf empties when the session ends; a pinned item stays until you remove it. The full tour is in the **[user guide](docs/GUIDE.md)**.
+By default an item stays on the shelf for 24 hours and the shelf empties when the session ends; a pinned item stays until you remove it. These, the secret detectors and their delays, the quality of results, where results go and where Shelf opens are in **Settings → Plugins → Shelf**. The full tour is in the **[user guide](docs/GUIDE.md)**.
 
 ### Command line
 
@@ -133,7 +146,8 @@ By default an item stays on the shelf for 24 hours and the shelf empties when th
 dms ipc call shelf toggle shelf       # open the Shelf tab, or close it if it is shown
 dms ipc call shelf toggle clipboard   # same for the Clipboard tab
 dms ipc call shelf open clipboard     # open on a tab, never close
-dms ipc call shelf status             # JSON: Islands found, open, tab... never clipboard content
+dms ipc call shelf status             # JSON: Islands found, open, tab, window... never clipboard content
+dms ipc call shelf queue start        # the paste queue: start, stop, next, status (counts only)
 ```
 
 ## Privacy
@@ -154,9 +168,10 @@ dms ipc call shelf status             # JSON: Islands found, open, tab... never 
   - at load: `mkdir` of an empty `dms-shelf` folder in your session's runtime folder (`$XDG_RUNTIME_DIR`), which tells a new session from a plugin reload;
   - when you drop a file, and for the shelf's items each time the panel opens: `stat` reads its size and type, never its content;
   - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview;
+  - when *Where results go* is set to next to the original: `mv -n -T` then `test -e` to move a result beside its original, with a number added to its name when that name is taken.
 - **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Each new entry is also read once when it arrives, to catch a secret; a picture, a pinned entry or one over 64 KiB is never read. Shelf keeps no copy of it.
 - **Secrets**: kept in memory only, never in the state file, the settings, a toast or a log, and gone when the session ends. An entry of DMS's history that is detected as a secret is deleted from that history a moment after it arrives (a setting, on by default): it sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never an older one and never a pinned one.
-- **Files**: Shelf points at your original file and copies it only when there is no stable one (a picture dragged from a browser, a file under `/tmp`), into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder. Shelf deletes or overwrites files only inside it. The one change to an original is your own <kbd>F2</kbd> rename: same folder, never over another file.
+- **Files**: Shelf points at your original file and copies it only when there is no stable one (a picture dragged from a browser, a file under `/tmp`), into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder, or moved next to its original when *Where results go* says so, never over a file. Shelf deletes or overwrites files only inside its folder. The one change to an original is your own <kbd>F2</kbd> rename: same folder, never over another file.
 - **Written to disk** by DMS, on this machine only: your settings, the names and places of the shelf's items, and the choice each action used last, in `~/.local/state/dms/plugins/shelf_state.json`. Never the content of a row.
 - **Toasts and logs** never hold the content of a row.
 
@@ -168,6 +183,7 @@ In detail: [Privacy](docs/GUIDE.md#privacy) in the user guide.
 | --- | --- |
 | I want DMS's own clipboard back | `dms ipc call plugins disable shelf`; your <kbd>Mod</kbd>+<kbd>V</kbd> bind then falls back to it |
 | <kbd>Mod</kbd>+<kbd>V</kbd> still opens DMS's clipboard | Bind it to Shelf, see [Bind the keys](#3-bind-the-keys) |
+| <kbd>Mod</kbd>+<kbd>S</kbd> then <kbd>Mod</kbd>+<kbd>V</kbd> closes the Island instead of switching tabs | Your <kbd>Mod</kbd>+<kbd>V</kbd> bind still has the older `grep -q SHELF_OK \|\|` form: use the one in [Bind the keys](#3-bind-the-keys) |
 | The Island shows DMS's clipboard view after an update of Shelf | `dms restart` (a plugin reload keeps old files of its subfolders) |
 | Shelf said it could not open and the clipboard is back to normal | Its face failed once, so DMS's view was given back until the next reload: run `dms restart`, and [report it](https://github.com/lung595/Shelf/issues/new?template=bug.yml) if it happens again |
 | `dms ipc call shelf status` says `"incompatible"` above 0 | That Island lacks something Shelf needs (often after a DMS update): it keeps DMS's own view |
