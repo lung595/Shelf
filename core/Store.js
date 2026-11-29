@@ -1,0 +1,82 @@
+.pragma library
+
+// The shelf's file rules, kept pure so gjs tests pin them: which drops get a copy in the cache,
+// what survives a restart, which cache files are orphans, and the one delete, which refuses
+// anything whose real path is not inside the cache folder.
+
+// A dropped file:// URL or a plain path, as a path; "" for anything else
+function pathOf(url) {
+    const s = String(url ?? "").trim();
+    if (s.startsWith("/"))
+        return s;
+    if (!s.startsWith("file://"))
+        return "";
+    try {
+        return decodeURIComponent(s.replace(/^file:\/\/(?:localhost)?/, ""));
+    } catch (e) {
+        return "";
+    }
+}
+
+// Hybrid rule: reference the original, copy only what has no stable file. No path means image data
+// or text dropped from an app; /tmp, /run and ~/.cache hold the browsers' drag and temp files.
+function needsCopy(path, home, cache) {
+    if (!path)
+        return true;
+    if (path.startsWith(cache + "/"))
+        return false;
+    return /^\/(?:tmp|var\/tmp|run|dev\/shm)\//.test(path) || (!!home && path.startsWith(home + "/.cache/"));
+}
+
+// A name safe for the cache folder and for a listing split on newlines
+function fileName(id, name) {
+    return id + "-" + String(name).replace(/[^\w.-]/g, "_").slice(-80);
+}
+
+function extOf(mime) {
+    const sub = String(mime ?? "").split("/")[1]?.split(/[;+]/)[0].toLowerCase() ?? "";
+    return sub === "jpeg" ? "jpg" : /^[a-z0-9]{1,8}$/.test(sub) ? sub : "bin";
+}
+
+// "20261129-183005": names a dropped text or picture without saying anything about its content
+function stamp(ms) {
+    const d = new Date(ms);
+    const p = n => String(n).padStart(2, "0");
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+
+function deadline(item, lifetimeMs) {
+    return item.pinned ? Infinity : item.added + lifetimeMs;
+}
+
+// The saved items that come back at load: a pinned one always; the others only before their
+// deadline, and after a session end only when "keep across reboots" is on. Bad entries are dropped.
+function keep(items, now, lifetimeMs, newSession, acrossReboots) {
+    return (Array.isArray(items) ? items : []).filter(it => it && typeof it.id === "string" && typeof it.path === "string"
+        && typeof it.added === "number" && (it.pinned === true || ((!newSession || acrossReboots) && now < deadline(it, lifetimeMs))));
+}
+
+// Cache file names that no item and no write in progress uses
+function orphans(names, paths, root) {
+    return names.filter(n => n && !paths.includes(root + "/" + n));
+}
+
+// realRoot and real are realpath answers. Only a file strictly inside a folder named dms-shelf
+// passes; a path that is not canonical (".", "..", "//") is refused rather than trusted.
+function inside(real, realRoot) {
+    return typeof real === "string" && typeof realRoot === "string" && /^\/.+\/dms-shelf$/.test(realRoot)
+        && real.startsWith(realRoot + "/") && !/(?:^|\/)\.\.?(?:\/|$)|\/\//.test(real.slice(realRoot.length));
+}
+
+// The only delete of the plugin. run(argv, input, done(code, stdout)) runs a program. Both paths are
+// resolved by the system first, so a symlink pointing out or a ".." path is judged by where it lands.
+function remove(path, root, run, done) {
+    if (typeof path !== "string" || !path.startsWith("/") || typeof root !== "string" || !root.startsWith("/"))
+        return done(false);
+    run(["realpath", "-e", "--", root, path], null, (code, out) => {
+        const [realRoot, real] = String(out).split("\n");
+        if (code !== 0 || !inside(real, realRoot))
+            return done(false);
+        run(["rm", "-f", "--", real], null, c => done(c === 0));
+    });
+}
