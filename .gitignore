@@ -1,0 +1,4 @@
+# local previews and test output
+tests/out/
+scripts/preview/out/
+*.png.tmp

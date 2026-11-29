@@ -1,0 +1,480 @@
+import QtQuick
+import QtQuick.Shapes
+import Quickshell.Widgets
+import qs.Common
+import qs.DCommon.Widgets
+import qs.Widgets as Shell
+import "Actions.js" as Actions
+
+// The item itself, not its symbol: a picture, a page, a terminal line, a link
+// card, a swatch. A file with nothing to show keeps a Material shape that
+// morphs into the next one. A soft glow in the item's colour sits behind it all.
+// Mockup: pages, posters and link cards are drawn, not read from real files.
+Item {
+    id: view
+
+    // The list row to show; null when the list is empty
+    required property var it
+    required property color accent
+    // The two motions of the face, so this file animates the same way
+    required property Component spatial
+
+    readonly property string kind: it?.kind ?? ""
+    readonly property bool sensitive: kind === "secret" || kind === "otp"
+    readonly property string src: it?.src ?? ""
+    readonly property string form: src !== "" ? "picture" : Actions.form[kind] ?? "shape"
+    // A page is light in a dark theme and dark in a light one: it reads as paper either way
+    readonly property color sheet: Theme.surfaceText
+    readonly property color type: Theme.surface
+
+    // Breathes slowly behind the content
+    Shape {
+        id: glow
+
+        anchors.centerIn: parent
+        width: Math.min(parent.width, parent.height) * 1.25
+        height: width
+        opacity: 0.55
+        preferredRendererType: Shape.CurveRenderer
+
+        SequentialAnimation on scale {
+            loops: Animation.Infinite
+            running: view.visible && Theme.currentAnimationBaseDuration > 0
+
+            NumberAnimation {
+                from: 0.92
+                to: 1.06
+                duration: 3600
+                easing.type: Easing.InOutSine
+            }
+            NumberAnimation {
+                from: 1.06
+                to: 0.92
+                duration: 3600
+                easing.type: Easing.InOutSine
+            }
+        }
+
+        ShapePath {
+            strokeColor: "transparent"
+
+            fillGradient: RadialGradient {
+                centerX: glow.width / 2
+                centerY: glow.height / 2
+                focalX: centerX
+                focalY: centerY
+                centerRadius: glow.width / 2
+
+                GradientStop {
+                    position: 0
+                    color: Theme.withAlpha(view.accent, 0.38)
+                }
+                GradientStop {
+                    position: 1
+                    color: Theme.withAlpha(view.accent, 0)
+                }
+            }
+
+            PathRectangle {
+                width: glow.width
+                height: glow.height
+                radius: glow.width / 2
+            }
+        }
+    }
+
+    Loader {
+        anchors.fill: parent
+        sourceComponent: ({
+                "picture": picture,
+                "page": page,
+                "terminal": terminal,
+                "link": link,
+                "code": code,
+                "swatch": swatch,
+                "hidden": hidden,
+                "poster": poster
+            })[view.form] ?? shape
+    }
+
+    Component {
+        id: picture
+
+        Item {
+            ClippingRectangle {
+                anchors.centerIn: parent
+                width: Math.min(parent.width, parent.height * photo.sourceSize.width / Math.max(1, photo.sourceSize.height))
+                height: Math.min(parent.height, parent.width * photo.sourceSize.height / Math.max(1, photo.sourceSize.width))
+                radius: Theme.cornerRadiusL
+                color: "transparent"
+
+                Image {
+                    id: photo
+
+                    anchors.fill: parent
+                    source: view.src
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                }
+            }
+        }
+    }
+
+    // A sheet of paper, with a second one behind when there are several pages
+    Component {
+        id: page
+
+        Item {
+            readonly property real sheetHeight: height * 0.88
+            readonly property real sheetWidth: Math.min(width * 0.7, sheetHeight * 0.74)
+
+            Rectangle {
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: Theme.spacingM
+                width: parent.sheetWidth
+                height: parent.sheetHeight
+                radius: Theme.cornerRadiusS
+                rotation: 5
+                color: Theme.withAlpha(view.sheet, 0.45)
+                visible: view.kind !== "text"
+            }
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.sheetWidth
+                height: parent.sheetHeight
+                radius: Theme.cornerRadiusS
+                rotation: view.kind === "text" ? 0 : -3
+                color: view.sheet
+
+                // A written page shows its text; a document shows lines of a text it has not read
+                StyledText {
+                    anchors.fill: parent
+                    anchors.margins: Theme.spacingM
+                    visible: view.kind === "text"
+                    text: view.it?.title ?? ""
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeLarge
+                    color: view.type
+                }
+
+                Column {
+                    anchors.fill: parent
+                    anchors.margins: Theme.spacingM
+                    visible: view.kind !== "text"
+                    spacing: Theme.spacingS
+
+                    Rectangle {
+                        width: parent.width * 0.55
+                        height: Theme.spacingS
+                        radius: height / 2
+                        color: view.accent
+                    }
+
+                    Repeater {
+                        model: [1, 0.92, 0.97, 0.6, 1, 0.88, 0.95, 0.4]
+
+                        Rectangle {
+                            required property real modelData
+
+                            width: parent.width * modelData
+                            height: Theme.spacingXS
+                            radius: height / 2
+                            color: Theme.withAlpha(view.type, 0.3)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: terminal
+
+        Item {
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.width
+                height: Math.min(parent.height, shell.implicitHeight + Theme.spacingL * 3)
+                radius: Theme.cornerRadiusL
+                color: Theme.withAlpha(Theme.surface, 0.7)
+
+                Row {
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.margins: Theme.spacingM
+                    spacing: Theme.spacingXS
+
+                    Repeater {
+                        model: [Theme.error, Theme.warning, Theme.success]
+
+                        Rectangle {
+                            required property color modelData
+
+                            width: Theme.spacingS
+                            height: width
+                            radius: width / 2
+                            color: Theme.withAlpha(modelData, 0.7)
+                        }
+                    }
+                }
+
+                // The program in bold, its flags in the accent colour, as a shell would colour them
+                StyledText {
+                    id: shell
+
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: Theme.spacingM
+                    isMonospace: true
+                    textFormat: Text.StyledText
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeMedium
+                    color: Theme.surfaceText
+                    text: `<font color="${view.accent}">❯</font> ` + (view.it?.title ?? "").split(" ").map((word, i) => i === 0 ? `<b>${word}</b>` : word.startsWith("-") ? `<font color="${view.accent}">${word}</font>` : word).join(" ")
+                }
+            }
+        }
+    }
+
+    Component {
+        id: link
+
+        Item {
+            id: card
+
+            readonly property string address: view.it?.title ?? ""
+            readonly property string host: address.replace(/^[a-z]+:\/\//, "").split("/")[0]
+
+            Column {
+                anchors.centerIn: parent
+                width: parent.width
+                spacing: Theme.spacingM
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Theme.buttonHeightM
+                    height: width
+                    radius: Math.min(width / 2, Theme.cornerRadiusFull)
+                    color: view.accent
+
+                    StyledText {
+                        anchors.centerIn: parent
+                        text: card.host.charAt(0).toUpperCase()
+                        font.pixelSize: Theme.fontSizeXLarge
+                        font.weight: Font.Bold
+                        color: Theme.surface
+                    }
+                }
+
+                StyledText {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: card.host
+                    elide: Text.ElideRight
+                    font.pixelSize: Theme.fontSizeLarge
+                    font.weight: Font.Medium
+                    color: Theme.surfaceText
+                }
+
+                StyledText {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: card.address.slice(card.address.indexOf(card.host) + card.host.length) || "/"
+                    wrapMode: Text.WrapAnywhere
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                }
+            }
+        }
+    }
+
+    // Structured text, laid out, its keys in the accent colour
+    Component {
+        id: code
+
+        Item {
+            StyledText {
+                anchors.fill: parent
+                isMonospace: true
+                textFormat: Text.RichText
+                verticalAlignment: Text.AlignVCenter
+                font.pixelSize: Theme.fontSizeMedium
+                color: Theme.surfaceText
+                text: "<pre>" + Actions.pretty(view.kind, view.it?.title ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"([^"]+)":/g, `<font color="${view.accent}">"$1"</font>:`) + "</pre>"
+            }
+        }
+    }
+
+    Component {
+        id: swatch
+
+        Item {
+            Rectangle {
+                id: chip
+
+                anchors.fill: parent
+                radius: Theme.cornerRadiusL
+                color: view.accent
+
+                StyledText {
+                    anchors.centerIn: parent
+                    text: view.it?.title ?? ""
+                    isMonospace: true
+                    font.pixelSize: Theme.fontSizeXLarge * 1.6
+                    // Whichever ink reads on that colour
+                    color: chip.color.hslLightness > 0.55 ? "#1B1B1B" : "#FFFFFF"
+                }
+
+                // The same colour from light to dark
+                Row {
+                    anchors.bottom: parent.bottom
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottomMargin: Theme.spacingM
+                    spacing: Theme.spacingXS
+
+                    Repeater {
+                        model: [1.5, 1.25, 1, 0.8, 0.6]
+
+                        Rectangle {
+                            required property real modelData
+
+                            width: Theme.spacingXL
+                            height: width
+                            radius: width / 2
+                            color: modelData >= 1 ? Qt.lighter(chip.color, modelData) : Qt.darker(chip.color, 1 / modelData)
+                            border.width: 2
+                            border.color: Theme.withAlpha("#000000", 0.12)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: hidden
+
+        Item {
+            StyledText {
+                anchors.centerIn: parent
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                isMonospace: true
+                wrapMode: Text.WrapAnywhere
+                text: !view.it ? "" : view.it.revealed ? view.it.plain : Actions.mask(view.it.plain, view.kind)
+                font.pixelSize: Theme.fontSizeXLarge * (view.kind === "otp" ? 2 : 1.2)
+                font.letterSpacing: view.kind === "otp" ? Theme.spacingS : 0
+                color: view.it?.revealed ? view.accent : Theme.surfaceText
+            }
+        }
+    }
+
+    // A film frame with its length
+    Component {
+        id: poster
+
+        Item {
+            Rectangle {
+                anchors.centerIn: parent
+                width: Math.min(parent.width, parent.height * 16 / 9)
+                height: width * 9 / 16
+                radius: Theme.cornerRadiusL
+                color: Theme.withAlpha(Theme.surface, 0.7)
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: Theme.buttonHeightM
+                    height: width
+                    radius: Math.min(width / 2, Theme.cornerRadiusFull)
+                    color: view.accent
+
+                    DIcon {
+                        anchors.centerIn: parent
+                        name: "play_arrow"
+                        filled: true
+                        size: Theme.iconSize * 1.4
+                        color: Theme.surface
+                    }
+                }
+
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: Theme.spacingS
+                    width: length.implicitWidth + Theme.spacingS * 2
+                    height: length.implicitHeight + Theme.spacingXS
+                    radius: Theme.cornerRadiusS
+                    color: Theme.withAlpha("#000000", 0.6)
+
+                    StyledText {
+                        id: length
+
+                        anchors.centerIn: parent
+                        text: "1:24"
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: "#FFFFFF"
+                    }
+                }
+            }
+        }
+    }
+
+    // Nothing to show inside: a Material shape, which turns into the next kind's shape
+    Component {
+        id: shape
+
+        Item {
+            id: body
+
+            property string from: Actions.shape[view.kind] ?? "cookie9"
+            property string to: from
+            readonly property string wanted: Actions.shape[view.kind] ?? "cookie9"
+
+            onWantedChanged: {
+                from = to;
+                to = wanted;
+                turn.restart();
+            }
+
+            Shell.MorphShape {
+                id: morph
+
+                anchors.centerIn: parent
+                width: Math.min(parent.width, parent.height) * 0.72
+                height: width
+                fromShape: body.from
+                toShape: body.to
+                progress: 1
+                color: Theme.withAlpha(view.accent, 0.26)
+
+                Loader {
+                    id: turn
+
+                    function restart() {
+                        if (item)
+                            item.restart();
+                    }
+
+                    sourceComponent: view.spatial
+                    onLoaded: {
+                        item.target = morph;
+                        item.property = "progress";
+                        item.from = 0;
+                        item.to = 1;
+                    }
+                }
+            }
+
+            DIcon {
+                anchors.centerIn: parent
+                name: Actions.glyph[view.kind] ?? "draft"
+                size: morph.width * 0.4
+                color: view.accent
+            }
+        }
+    }
+}
