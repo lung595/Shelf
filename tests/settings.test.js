@@ -59,6 +59,7 @@ eq("firstChoice gives the setting of the tile", [Keys.firstChoice(Keys.DEFAULTS,
 // --- Search: a sample of the copied engine ---------------------------------------
 eq("a typo is forgiven from 5 letters", first(Index.ENTRIES, "clipbaord"), "clipboardClick");
 eq("every word must match", ids(Index.ENTRIES, "secret zzzz"), []);
+eq("'secret' finds every row of the Secrets page", Index.ENTRIES.filter(e => e.category === "secrets").every(e => ids(Index.ENTRIES, "secret").includes(e.id)), true);
 eq("an empty query finds nothing", ids(Index.ENTRIES, "  "), []);
 eq("the label range covers the word", S.search(Index.ENTRIES, "reboots")[0].label, [[22, 29]]);
 
@@ -87,6 +88,26 @@ eq("each category has an icon, a name and a help line", Index.CATEGORIES.every(c
 eq("every entry sits in a known category", Index.ENTRIES.filter(e => !cats.includes(e.category)).map(e => e.id), []);
 eq("every category has entries", cats.filter(c => !Index.ENTRIES.some(e => e.category === c)), []);
 eq("entries are listed in the order of the rail", Index.ENTRIES.map(e => cats.indexOf(e.category)).every((n, i, a) => i === 0 || a[i - 1] <= n), true);
+
+const qml = listQml("settings");
+const pageOf = file => { const m = /^(\w+)Page\.qml$/.exec(file); return m && m[1] !== "Category" ? m[1].toLowerCase() : null; };
+eq("every category has its page file", cats.filter(c => !qml.includes(c[0].toUpperCase() + c.slice(1) + "Page.qml")), []);
+const onPage = {};
+for (const name of qml.filter(pageOf)) {
+    const src = read("settings/" + name);
+    for (const m of src.matchAll(/settingKey: "(\w+)"|shown\("(\w+)"\)/g))
+        onPage[m[1] || m[2]] = pageOf(name);
+    // A Repeater of switches: its model lists the keys
+    if (src.includes("settingKey: modelData"))
+        for (const m of src.match(/model: \[([^\]]*)\]/)[1].matchAll(/"(\w+)"/g))
+            onPage[m[1]] = pageOf(name);
+    // Label and help are worded once, in the index: a page that spells its own would drift from what a search matches
+    eq(name + " takes its words from the index", /^\s*(label|description|text): "/m.test(src), false);
+}
+eq("every index entry is on its page", Index.ENTRIES.filter(e => onPage[e.id] !== e.category).map(e => e.id), []);
+eq("every row of the pages is in the index", Object.keys(onPage).filter(k => !inIndex.has(k)), []);
+
+eq("every package of the catalogue says what it is for", [...new Set(Object.values(Catalogue.pkgs))].sort(), Object.keys(Index.TOOL_USES).sort());
 
 // --- The view of a search ------------------------------------------------------------
 const where = View.byId(Index.ENTRIES);

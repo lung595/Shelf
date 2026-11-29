@@ -23,7 +23,10 @@ QtObject {
     property color warning: light ? "#8A5100" : "#FFB95C"
     property color success: "#4CAF50"
     property color surface: light ? "#FEF7FF" : "#141218"
+    property color surfaceContainer: light ? "#F3EDF7" : "#211F26"
+    property color surfaceContainerHigh: light ? "#ECE6F0" : "#2B2930"
     property color surfaceContainerHighest: light ? "#E6E0E9" : "#36343B"
+    property color outline: light ? "#79747E" : "#938F99"
     property color surfaceText: light ? "#1D1B20" : "#E6E0E9"
     property color surfaceVariantText: light ? "#49454F" : "#CAC4D0"
 
@@ -41,6 +44,9 @@ QtObject {
     property real cornerRadiusM: 12
     property real cornerRadiusL: 16
     property real cornerRadiusFull: 9999
+    readonly property real cornerRadius: cornerRadiusM
+    property string fontFamily: Qt.application.font.family
+    readonly property int fontWeightMedium: Font.Medium
     property real buttonHeightS: 40
     property real buttonHeightM: 56
     property real listItemHeight: 56
