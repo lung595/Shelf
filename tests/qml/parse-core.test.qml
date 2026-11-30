@@ -1,6 +1,7 @@
 import QtQuick
 import "core/Parse.js" as Parse
 import "core/Jobs.js" as Jobs
+import "core/Detect.js" as Detect
 
 // core/Parse.js and core/Jobs.js in the real QML engine, not gjs: gjs has String.matchAll and
 // Qt 6.11's engine does not, so a gjs-only test missed it. Made-up tool output only.
@@ -18,6 +19,10 @@ Item {
             tally.check("ffmpeg: nothing yet", Parse.ffmpegProgress("out_time_us=N/A\n", 2), { "pct": null, "done": false });
             tally.check("7z list: two entries, one folder", Parse.sevenZipList("Path = a/b.txt\nSize = 12\nAttributes = A\n\nPath = a\nSize = 0\nAttributes = D\n"),
                         [{ "path": "a/b.txt", "size": 12, "folder": false }, { "path": "a", "size": 0, "folder": true }]);
+            // V4 backtracks like any engine: a long dot-free run once took seconds in the JWT search
+            const start = Date.now();
+            tally.check("Detect.secret on 200 kB with no dot", Detect.secret("a".repeat(200000)), null);
+            tally.check("... returns in under 50 ms", Date.now() - start < 50, true);
             tally.check("Jobs.step reads one ffmpeg line", Jobs.step("ffmpeg", "out_time_us=500000", { "duration": 2 }), 0.25);
         } catch (e) {
             tally.check("no exception", String(e), "");
