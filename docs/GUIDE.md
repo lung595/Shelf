@@ -221,7 +221,7 @@ Only the result lands on the shelf; your original stays where it was and is neve
 | --- | --- | --- |
 | Picture | Convert (WebP, PNG, JPG, AVIF), Text (OCR), Shrink | Clean metadata, resize, Ready to share |
 | PDF | Shrink, To images (PNG, JPG), Text | Clean metadata (merging is for [several ticked PDFs](#ticking-several-rows)) |
-| Document | To PDF, ZIP, Checksum | Convert with pandoc (Markdown, HTML, DOCX) |
+| Document | To PDF, ZIP, Checksum | Convert with pandoc (Markdown, HTML, DOCX), sandboxed: the document cannot pull in your files or a web picture |
 | ISO | Checksum, Mount (read-only), Folder, [Flash to USB…](#writing-an-iso-to-a-usb-stick) | |
 | Archive | Extract, Contents, Checksum | |
 | Video | GIF, Shrink, Audio | |
