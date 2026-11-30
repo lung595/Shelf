@@ -45,23 +45,24 @@ eq("sweep: does not change the ticks it was given", before, ["e"]);
 // --- what a stack can do
 eq("nothing ticked: nothing", ids([]), []);
 eq("one file: drag and ZIP", ids([rows[0]]), ["drag", "zip"]);
-eq("PDFs: drag, ZIP and merge", ids(rows), ["drag", "zip", "merge"]);
+eq("PDFs: drag, ZIP, merge and rename", ids(rows), ["drag", "zip", "merge", "rename"]);
 eq("one PDF: no merge", Stack.allowed("merge", [rows[0]]), false);
-eq("files and a folder: drag and ZIP", ids([file("p", "image", "/x/p.png"), file("f", "folder", "/x/dir"), rows[0]]), ["drag", "zip"]);
+eq("files and a folder: drag, ZIP and rename", ids([file("p", "image", "/x/p.png"), file("f", "folder", "/x/dir"), rows[0]]), ["drag", "zip", "rename"]);
 eq("a PDF and a picture: no merge", Stack.allowed("merge", [rows[0], file("p", "image", "/x/p.png")]), false);
-eq("a missing file: drag only", ids([rows[0], file("m", "pdf", "/x/m.pdf", { "missing": true })]), ["drag"]);
-eq("two files with the same name: no ZIP (7z refuses them)", ids([file("a", "doc", "/x/notes.txt"), file("b", "doc", "/y/notes.txt")]), ["drag"]);
-eq("a PDF named like a file in another folder", ids([file("a", "pdf", "/x/a.pdf"), file("b", "pdf", "/y/a.pdf")]), ["drag", "merge"]);
+eq("a missing file: drag, and rename for the one that is there", ids([rows[0], file("m", "pdf", "/x/m.pdf", { "missing": true })]), ["drag", "rename"]);
+eq("only missing files, or a single file: no rename", [Stack.allowed("rename", [file("m", "pdf", "/x/m.pdf", { "missing": true }), file("n", "pdf", "/x/n.pdf", { "missing": true })]), Stack.allowed("rename", [rows[0]])], [false, false]);
+eq("two files with the same name: no ZIP (7z refuses them)", ids([file("a", "doc", "/x/notes.txt"), file("b", "doc", "/y/notes.txt")]), ["drag", "rename"]);
+eq("a PDF named like a file in another folder", ids([file("a", "pdf", "/x/a.pdf"), file("b", "pdf", "/y/a.pdf")]), ["drag", "merge", "rename"]);
 const texts = [clip(1, "text", "hello"), clip(2, "link", "https://example.org"), clip(3, "json", "{}")];
 eq("texts: drag and join", ids(texts), ["drag", "join"]);
 eq("one text: drag only", ids([texts[0]]), ["drag"]);
 eq("a text and a clipboard picture: drag only", ids([texts[0], clip(4, "image", "")]), ["drag"]);
-eq("a text and a file: drag only", ids([texts[0], rows[0]]), ["drag"]);
-eq("a dropped text has its file: ZIP and join", ids([file("t", "text", "/c/dms-shelf/t1.txt"), file("u", "link", "/c/dms-shelf/t2.txt")]), ["drag", "zip", "join"]);
+eq("a text and a file: drag, and rename for the file", ids([texts[0], rows[0]]), ["drag", "rename"]);
+eq("a dropped text has its file: ZIP, join and rename", ids([file("t", "text", "/c/dms-shelf/t1.txt"), file("u", "link", "/c/dms-shelf/t2.txt")]), ["drag", "zip", "join", "rename"]);
 eq("a secret never joins", [Stack.allowed("join", [texts[0], clip(5, "secret", "x")]), Stack.allowed("join", [texts[0], clip(6, "otp", "1")]),
                              Stack.allowed("join", [texts[0], { "id": "s0", "type": "github", "masked": "gh********3f" }])], [false, false, false]);
 eq("an unknown action", Stack.allowed("print", rows), false);
-eq("labels for the face", Stack.actions(rows).map(a => a.label), ["Drag all", "ZIP", "Merge PDFs"]);
+eq("labels for the face", Stack.actions(rows).map(a => a.label), ["Drag all", "ZIP", "Merge PDFs", "Rename…"]);
 
 // --- ZIP
 const zip = Stack.job("zip", [file("p", "image", "/x/p.png"), file("f", "folder", "/y/My dir"), file("q", "doc", "/z/-rf.txt")]);

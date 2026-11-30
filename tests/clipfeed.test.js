@@ -1,4 +1,5 @@
-// Pure logic of core/Feed.js: entries turned into rows, pinned first, base64 decoding, and the
+// Pure logic of core/Feed.js: entries turned into rows, pinned first, the names given to pinned
+// entries, base64 decoding, and the
 // thumbnail queue that keeps at most two getEntry in flight. Every entry is made up.
 // Run from the plugin root: gjs tests/clipfeed.test.js (or every file: sh tests/run.sh)
 imports.searchPath.unshift(imports.system.programPath ? imports.system.programPath.replace(/\/[^\/]*$/, "") : "tests");
@@ -21,6 +22,22 @@ eq("a refetch leaves the lazy fields alone", ["src", "hue"].filter(k => k in Fee
 const e = (id, pinned) => ({ id, pinned });
 eq("pinned first, each group in the backend's order, once per id",
    Feed.order([e(1), e(2, true), e(3), e(4, true), e(3), e(2, true)]).map(x => x.id), [2, 4, 1, 3]);
+
+// --- names of pinned entries ------------------------------------------------------------
+eq("a pinned entry can be named; one not pinned, a held secret, a masked one cannot",
+   [{ id: 1, kind: "text", pinned: true }, { id: 1, kind: "text", pinned: false }, { id: -1, kind: "text", pinned: true }, { id: 1, kind: "secret", pinned: true }, { id: 1, kind: "otp", pinned: true }].map(Feed.nameable),
+   [true, false, false, false, false]);
+const one = Feed.named({}, 7, "  adresse\n ");
+eq("a name is one trimmed line", one, { "7": "adresse" });
+eq("60 characters at most", Feed.named({}, 7, "n".repeat(80))[7].length, 60);
+eq("the same name changes nothing; a blank one drops it", [Feed.named(one, 7, "adresse") === one, Feed.named(one, 7, "  "), Feed.named(one, 8, "") === one], [true, {}, true]);
+eq("a new name leaves the old object alone", [Feed.named(one, 8, "signature"), one], [{ "7": "adresse", "8": "signature" }, { "7": "adresse" }]);
+eq("the search finds a name, case aside; no query, no id", [Feed.byName({ "7": "Adresse", "8": "signature" }, " adr "), Feed.byName({ "7": "Adresse" }, ""), Feed.byName({ "7": "Adresse" }, "zz")], [[7], [], []]);
+const both = { "7": "adresse", "8": "signature" };
+eq("an entry no longer pinned loses its name", Feed.pruned(both, [{ id: 7, pinned: true }, { id: 8, pinned: false }], false), { "7": "adresse" });
+eq("an entry not loaded keeps its name, unless every entry is loaded", [Feed.pruned(both, [{ id: 7, pinned: true }], false) === both, Feed.pruned(both, [{ id: 7, pinned: true }], true)], [true, { "7": "adresse" }]);
+eq("the state file's names: ids and non-blank strings only", [Feed.names({ "7": "adresse", "x": "y", "8": 3, "9": " " }), Feed.names(null), Feed.names("text")], [{ "7": "adresse" }, {}, {}]);
+eq("a row starts without a name", Feed.row(text).label, "");
 
 // --- base64 -------------------------------------------------------------------------
 eq("ascii", Feed.decodeText("aGVsbG8gd29ybGQ="), "hello world");

@@ -44,8 +44,11 @@ FocusScope {
     // A click on a shelf row pins the pane on it: resting the pointer on another row no longer
     // moves it, until the pointer leaves the list or another row is clicked
     property bool pinned: false
-    // The id of the shelf row whose title is a rename field (F2); null when none
+    // The id of the row whose title is a field (F2): a shelf file's name, a pinned clipboard
+    // entry's; null when none
     property var renaming: null
+    // The batch rename's field is open at the foot (ui/BatchName.qml): F2 with several shelf rows ticked
+    property bool batching: false
     // The search field stays folded into its icon until it is asked for or typed in
     property bool wantSearch: false
     readonly property bool searching: wantSearch || search.text !== ""
@@ -254,7 +257,23 @@ FocusScope {
         renaming = null;
         focusFace();
         if (id !== null && name !== null)
-            daemon.rename(items, id, name);
+            onShelf ? daemon.rename(items, id, name) : daemon.feed.name(id, name);
+    }
+
+    // One name for the ticked shelf files (F2, the bar's "Rename…"): the field opens at the foot
+    function startBatch() {
+        if (daemon.batchFiles().length === 0)
+            return ToastService.showInfo(I18n.trFor("shelf", "The ticked items have no file to rename"));
+        if (renaming !== null)
+            finishRename(null);
+        previewing = false;
+        batching = true;
+    }
+
+    // The keyboard goes back to the face, renamed or not
+    function endBatch() {
+        batching = false;
+        focusFace();
     }
 
     // Called by the daemon's DropArea, the only drop target of the Island
@@ -288,8 +307,9 @@ FocusScope {
     }
 
     // The search field keeps the keyboard; it hands every key here first. On the shelf, Enter
-    // opens the file, Ctrl+Enter shows it in its folder, Ctrl+C copies it, F2 renames it. On the
-    // clipboard, Enter gives the paste queue's next entry while one waits. Ctrl+Space ticks the
+    // opens the file, Ctrl+Enter shows it in its folder, Ctrl+C copies it, F2 renames it (the
+    // ticked files together when several are). On the clipboard, Enter gives the paste queue's
+    // next entry while one waits, F2 names a pinned entry. Ctrl+Space ticks the
     // current row into the stack (as in GNOME's Files), Esc lets the stack go before the Island.
     // Menu or Shift+F10 opens the row menu, which then takes every key until it closes.
     function key(event) {
@@ -309,10 +329,10 @@ FocusScope {
         }
         // The rename field has the keyboard: what it lets through is for no row, and Esc only
         // ends the rename, never the Island
-        if (renaming !== null) {
+        if (renaming !== null || batching) {
             event.accepted = true;
             if (k === Qt.Key_Escape)
-                finishRename(null);
+                batching ? endBatch() : finishRename(null);
             return;
         }
         event.accepted = true;
@@ -326,7 +346,9 @@ FocusScope {
             root.daemon.queueNext();
         else if (k === Qt.Key_Return || k === Qt.Key_Enter)
             list.count > 0 && root.daemon.paste(root.items, list.currentIndex, ((event.modifiers & Qt.ShiftModifier) !== 0) !== root.daemon.copyFirst);
-        else if (k === Qt.Key_F2 && root.onShelf && root.it && !root.it.missing) {
+        else if (k === Qt.Key_F2 && root.onShelf && root.daemon.picked.length > 1)
+            root.startBatch();
+        else if (k === Qt.Key_F2 && root.it && (root.onShelf ? !root.it.missing : root.daemon.naming(root.items, root.it))) {
             root.previewing = false;
             root.renaming = root.it.id;
         } else if (k === Qt.Key_C && ctrl && root.onShelf && search.text === "" && list.count > 0)
@@ -365,6 +387,7 @@ FocusScope {
         previewing = false;
         pinned = false;
         renaming = null;
+        batching = false;
         menu.hide();
     }
     onItChanged: {
@@ -433,6 +456,7 @@ FocusScope {
             root.wantSearch = false;
             root.pinned = false;
             root.renaming = null;
+            root.batching = false;
             root.qr = null;
             search.text = "";
             list.currentIndex = 0;
@@ -693,8 +717,8 @@ FocusScope {
         }
     }
 
-    // The foot of the face: the keys that matter, or the stack's bar once a row is ticked. Its
-    // height follows the one shown, so the list gives the bar room smoothly.
+    // The foot of the face: the keys that matter, the stack's bar once a row is ticked, or the
+    // batch rename's field. Its height follows the one shown, so the list gives it room smoothly.
     Item {
         id: foot
 
@@ -703,7 +727,7 @@ FocusScope {
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
         anchors.bottomMargin: Theme.spacingS
-        height: bar.shown ? bar.implicitHeight : hint.implicitHeight
+        height: batch.shown ? batch.implicitHeight : bar.shown ? bar.implicitHeight : hint.implicitHeight
 
         Behavior on height {
             Motion.Spatial {}
@@ -712,6 +736,15 @@ FocusScope {
 
     Bar {
         id: bar
+
+        anchors.fill: foot
+        face: root
+        // The batch rename's field takes its place
+        opacity: shown && !batch.shown ? 1 : 0
+    }
+
+    BatchName {
+        id: batch
 
         anchors.fill: foot
         face: root

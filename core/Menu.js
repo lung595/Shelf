@@ -40,6 +40,9 @@ function entries(row, on) {
         out.push(item("save", "save_as", tr("Save a copy…")));
     if (on.shelf)
         out.push(item("rename", "edit", tr("Rename")));
+    // A pinned entry of the real history can be named (F2); a secret never
+    if (!on.shelf && on.real && row.pinned && !secret && !row.held)
+        out.push(item("rename", "label", tr("Name…")));
     if (on.shelf && file)
         out.push(item("reveal", "folder_open", tr("Show in folder")));
     if (!file && !secret && !row.held)

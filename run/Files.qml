@@ -1,9 +1,11 @@
 import QtQuick
 import qs.Common
 import "../core/Files.js" as Rules
+import "../core/Rename.js" as Batch
 
 // What the Shelf tab's keys do to a file: open it with its default app, copy it as a file,
-// rename it in its folder (F2, never over another file), and read the entries of a folder or
+// rename it in its folder (F2, never over another file; several at once, numbered by
+// core/Rename.js), and read the entries of a folder or
 // an archive for the pane. Lives in the daemon: the face is rebuilt on every open, and a
 // rename or a listing outlives it. Every program goes through run(): a Quickshell Process by
 // default, a fake in the tests.
@@ -89,6 +91,40 @@ QtObject {
                     "error": moved ? "" : there !== "" ? said("taken") : said("failed")
                 });
             })));
+        });
+    }
+
+    // A batch rename's moves (core/Rename.js) against the disk: one find says which new names
+    // exist. done({ steps, clash }): the moves in the order that finds each name free, or the
+    // name in the way.
+    function batchCheck(moves, done) {
+        if (moves.length === 0)
+            return done(Batch.order([], []));
+        run(Batch.probe(moves.map(m => m.to)), (code, out) => done(Batch.order(moves, Batch.found(out))));
+    }
+
+    // The moves one by one through rename(), which never writes over a file; none runs when a
+    // name is in the way. each(move) as soon as its file moved. done({ clash, failed }): the
+    // name in the way, or the moves that did not happen while the others did.
+    function renameAll(moves, each, done) {
+        batchCheck(moves, plan => {
+            const failed = [];
+            const next = k => {
+                if (k >= plan.steps.length)
+                    return done({
+                        "clash": plan.clash,
+                        "failed": failed
+                    });
+                const m = plan.steps[k];
+                rename(m.from, m.to.slice(m.to.lastIndexOf("/") + 1), r => {
+                    if (r.ok)
+                        each(m);
+                    else
+                        failed.push(m);
+                    next(k + 1);
+                });
+            };
+            next(0);
         });
     }
 

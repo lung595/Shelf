@@ -47,6 +47,8 @@ The shelf holds what you put aside for a moment: files, folders, links, text and
 - A file that was moved or deleted since shows greyed, *File not found*: it cannot be opened, copied, renamed or dragged, its actions are greyed, and its menu keeps only *Remove from the shelf*. Shelf checks each time the panel opens, never in the background.
 - A click selects a row and holds the preview on it until the pointer leaves the list. A double-click or <kbd>Enter</kbd> opens the file in its default app, a dropped link in your browser; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> shows it in its folder; <kbd>Ctrl</kbd>+<kbd>C</kbd> copies the file, so a file manager can paste it (a link or a text is copied as text).
 - <kbd>F2</kbd> renames the file: the name without its extension comes selected, <kbd>Enter</kbd> renames, <kbd>Esc</kbd> keeps the old name. The new name stays in the same folder and never replaces another file: *A file with that name already exists* says so.
+- <kbd>F2</kbd> with several rows ticked (or *Rename…* in the bar) renames them together: type one name and each file gets it with a number, in row order, keeping its own extension. `x` gives `x1`, `x2`, `x3` (`x01`... once there are ten); a number typed at the end is the first one (`trip 05` gives `trip 05`, `trip 06`); `#` puts the number elsewhere (`# - trip`), `##` asks for two digits.
+  The line under the field shows the first names and the last before anything moves. A name that already exists is said there and nothing is renamed; an empty field or <kbd>Esc</kbd> keeps every name. A ticked row without a file (missing, or busy with an action) is skipped. If one file cannot be renamed, the others are, and that one stays ticked.
 - A folder or an archive lists its entries in the preview, folders and files by name, hidden ones last, 500 at most with the total. Past 20 000 entries the rest are only counted, so the 500 are the first by name among the first 20 000 read. <kbd>Space</kbd> shows them all with their sizes; a double-click opens a folder's entry. An archive's entries are only listed.
 - **Clear the shelf**: press the sweep icon in the header, then *Clear all?* within 4 seconds. Pinned items stay. Only the rows go: your files stay where they are, and only Shelf's private copies in the cache are deleted.
 - Previews show the item itself: the picture, the first lines of a text or code file, a PDF's first page and page count, a video frame and its duration, audio duration and tags, an archive's listing, a folder's item count.
@@ -96,6 +98,8 @@ The Clipboard tab is your DMS clipboard history, pinned entries first, 100 at a 
 | Text | Words, characters | Paste without formatting, change case, trim, sort lines, URL or Base64 encode |
 | Picture | Size, pixels | None yet: the picture actions work on the Shelf tab only |
 
+**Name a pinned entry**: <kbd>F2</kbd> on a pinned entry (or *Name…* in its menu) gives it a name, such as *address* or *signature*. The name becomes the row's title, with the content under it, and the search finds it. <kbd>Enter</kbd> keeps the name, <kbd>Esc</kbd> cancels, an empty name removes it; unpinning or deleting the entry removes it too. An entry that is not pinned says *Pin it first (Ctrl+S)*; a secret cannot be named.
+
 To clear the history, press the sweep icon in the header, then *Clear all?* within 4 seconds. Pinned entries stay. The same thing from a terminal: `dms clipboard clear`.
 
 A command is marked risky when it holds `rm -rf`, `sudo`, `curl | sh`, `dd`, `mkfs`, `--force`, or hidden or bidirectional characters. Shelf never runs a command by itself: *Run* opens your terminal with it.
@@ -141,6 +145,7 @@ Tick a row with the check on its icon (it shows on hover, and on every row once 
 | *ZIP* | Files and folders only | One ZIP on the shelf (`Shelf.zip` for several items) |
 | *Merge PDFs* | Two PDFs or more | One PDF on the shelf, pages in tick order |
 | *Join texts* | Clipboard tab, two texts or more | One new clipboard entry, one text per line; never a secret |
+| *Rename…* | Shelf tab, two rows or more, one with a file | One name for all, numbered (as <kbd>F2</kbd>, see [The Shelf tab](#the-shelf-tab)) |
 
 Ticks belong to the open tab: switching tabs clears them, <kbd>Esc</kbd> or the bar's cross too, and a row that leaves loses its tick. On a narrow panel the bar's buttons keep only their icons; their names show as tooltips.
 
@@ -220,7 +225,7 @@ Any row can be dragged to another app: files, links, text, secrets too. The same
 Every row has a menu. Open it with the three dots at the top right of the pane, a right click on the row, or <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd> on the current row. From the keyboard the first entry comes selected: <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks, <kbd>Esc</kbd> closes. While it is open it takes every key, so nothing reaches the search.
 
 - **Shelf tab**: *Pin* or *Unpin*; *Save a copy…* for a file (pick a folder; the copy keeps its name, or gets `-2`, `-3`..., and never replaces a file); *Rename* (as <kbd>F2</kbd>); *Show in folder* (as <kbd>Ctrl</kbd>+<kbd>Enter</kbd>); every action of the kind, including the ones that have no tile, one line per choice (*Pandoc · MD*); the devices; *Remove from the shelf*.
-- **Clipboard tab**: *Pin* or *Unpin*; *Mark sensitive*; the text actions; the devices, or the QR code; *Delete*.
+- **Clipboard tab**: *Pin* or *Unpin*; *Name…* on a pinned entry (as <kbd>F2</kbd>); *Mark sensitive*; the text actions; the devices, or the QR code; *Delete*.
 - **Mark sensitive** (a text, on either tab): the entry leaves DMS's history, or the shelf, and is held in memory as a [secret](#secrets), masked, with its countdown.
 
 ### Send to a device
@@ -277,7 +282,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Enter</kbd> or double-click | Shelf tab: open the file in its default app |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Shelf tab: show the file in its folder |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> | Shelf tab: copy the file (a link or a text as text) |
-| <kbd>F2</kbd> | Shelf tab: rename the file; <kbd>Enter</kbd> renames, <kbd>Esc</kbd> cancels |
+| <kbd>F2</kbd> | Shelf tab: rename the file, or the ticked files together with a number each. Clipboard tab: name a pinned entry. <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels |
 | <kbd>Space</kbd> | Widen or narrow the preview |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
 | Hold still 0.4 s, then move up or down | Sweep: tick the row and every row up to the pointer (see [Ticking several rows](#ticking-several-rows)) |
@@ -349,10 +354,10 @@ This is the 1.0 design. On `dev` today, all of it is in place; the full list of 
   - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on the Cloud tile or send a file, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
   - when you press *Install*: `pkexec dnf install -y` with that tool's package;
   - at load and after an install: a check of which tools exist;
-  - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `gdbus call` to your file manager's `org.freedesktop.FileManager1.ShowItems` for <kbd>Ctrl</kbd>+<kbd>Enter</kbd> and *Show in folder*; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview;
+  - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `gdbus call` to your file manager's `org.freedesktop.FileManager1.ShowItems` for <kbd>Ctrl</kbd>+<kbd>Enter</kbd> and *Show in folder*; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>, and before a rename of several files one `find` that tells which of the new names exist; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview;
   - on the Shelf tab, when you select a Markdown, text, code, PDF or office file, and only then ([Previews of files](#previews-of-files)): `stat -L` for its date and size, then `head -c 65536` (Markdown and text), `bat` with the file's path (its first 500 lines), `pandoc --sandbox` (office documents, its answer cut at 64 KiB), or `pdfinfo` and `pdftoppm` (one PDF page). What still runs stops when you select another row.
 - **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Each new entry is also read once when it arrives, to catch a secret; a picture, a pinned entry or one over 64 KiB is never read. Shelf keeps no copy of it.
 - **Secrets**: kept in memory only, never in the state file, the settings, a toast or a log, and gone when the session ends. An entry of DMS's history that is detected as a secret is deleted from that history a moment after it arrives (a setting, on by default): it sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never an older one and never a pinned one. An entry you mark sensitive from its menu is deleted from that history the same way.
 - **Files**: Shelf points at your original file and copies it only when there is no stable one, into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder. A PDF preview's pages are PNG files in its `preview/` folder, deleted when the row leaves the shelf, when they fall out of the 20 last previews, and at each load. Shelf deletes or overwrites files only inside it. The one change to an original is your own <kbd>F2</kbd> rename: same folder, never over another file.
-- **Written to disk** by DMS, on this machine only: your settings, the names and places of the shelf's items, and the choice each action used last, in `~/.local/state/dms/plugins/shelf_state.json`. Never the content of a row.
+- **Written to disk** by DMS, on this machine only: your settings, the names and places of the shelf's items, the choice each action used last, and the names you gave to pinned clipboard entries (each with the entry's number, never its content), in `~/.local/state/dms/plugins/shelf_state.json`. Never the content of a row.
 - **Toasts and logs** never hold the content of a row.
