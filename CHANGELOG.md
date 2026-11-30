@@ -26,6 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **Opening the Clipboard tab no longer stutters with copied pictures.** Each picture row asked DMS for its whole picture at every opening, megabytes read on the interface's thread while the panel moved. A row now keeps a small copy of its picture in memory (the 120 last) and shows it at once; only the selected row's picture is read again, a quarter of a second after the panel opened.
 - Closing a diff no longer logs a TypeError from the diff view.
 
 ## 1.0.0 - 2026-11-30

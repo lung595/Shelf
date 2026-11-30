@@ -163,6 +163,19 @@ Item {
         }, () => {
             fake.sent();
             fake.answer("clipboard.search");
+            const before = feed.smalls;
+            feed.keepSmall(10, {
+                "url": "grab://10"
+            });
+            feed.keepSmall(10, {
+                "url": "grab://again"
+            });
+            tally.check("a row's small picture is kept once, for the next opening; none for a row never drawn", [feed.thumb(10), feed.thumb(11), feed.smalls - before], ["grab://10", "", 1]);
+            for (let n = 1000; n < 1125; n++)
+                feed.keepSmall(n, {
+                    "url": "grab://" + n
+                });
+            tally.check("the 120 last only", [feed.thumb(10), feed.thumb(1004), feed.thumb(1005), feed.thumb(1124)], ["", "", "grab://1005", "grab://1124"]);
             [10, 20, 30, 40, 50].forEach(id => feed.request(id));
             tally.check("five thumbnails asked: two sent", fake.sent(), [getEntry(10), getEntry(20)]);
             feed.cancel(30);

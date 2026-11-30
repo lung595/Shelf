@@ -179,12 +179,34 @@ Item {
         namer.select(0, line.face.onShelf ? Files.stem(model.title, model.kind === "folder") : namer.text.length);
     }
 
-    Component.onCompleted: {
-        if (line.face.remote && model.kind === "image" && model.src === "") {
-            thumb = model.id;
-            line.face.daemon.feed.request(thumb);
+    // A copied picture's small copy from an earlier look (store/ClipFeed.qml), "" for none
+    readonly property string small: line.face.remote && model.kind === "image" && line.face.daemon.feed.smalls >= 0 ? String(line.face.daemon.feed.thumb(model.id)) : ""
+
+    // The whole picture is asked for by a row never drawn before, and by the current row, whose
+    // picture the pane shows: that one a moment later, so the panel's opening is not held up
+    function ask() {
+        if (!line.face.remote || model.kind !== "image" || model.src !== "" || thumb !== null)
+            return;
+        if (small !== "")
+            return line.ListView.isCurrentItem ? later.restart() : later.stop();
+        thumb = model.id;
+        line.face.daemon.feed.request(thumb);
+    }
+
+    Timer {
+        id: later
+
+        interval: 250
+        onTriggered: {
+            if (line.thumb !== null || !line.ListView.isCurrentItem)
+                return;
+            line.thumb = model.id;
+            line.face.daemon.feed.request(line.thumb);
         }
     }
+
+    ListView.onIsCurrentItemChanged: ask()
+    Component.onCompleted: ask()
     Component.onDestruction: {
         if (thumb !== null)
             line.face.daemon.feed.cancel(thumb);
@@ -221,16 +243,31 @@ Item {
             Image {
                 anchors.fill: parent
                 // A vanished file is never read: its kind's icon stands in
-                visible: model.src !== "" && !line.gone
-                source: line.gone ? "" : model.src
+                visible: model.src !== "" && !line.gone && line.small === ""
+                source: line.gone || line.small !== "" ? "" : model.src
                 sourceSize: Qt.size(80, 80)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
+                // A copied picture drawn for the first time: its small copy is kept for the next opening
+                onStatusChanged: {
+                    if (status !== Image.Ready || !line.face.remote || line.small !== "" || model.src === "")
+                        return;
+                    const id = model.id, feed = line.face.daemon.feed;
+                    grabToImage(grab => feed.keepSmall(id, grab), Qt.size(80, 80));
+                }
+            }
+
+            // Its small copy from an earlier look, drawn as kept (a kept picture takes no sourceSize)
+            Image {
+                anchors.fill: parent
+                visible: line.small !== "" && !line.gone
+                source: line.small
+                fillMode: Image.PreserveAspectCrop
             }
 
             DIcon {
                 anchors.centerIn: parent
-                visible: model.tint === "" && (model.src === "" || line.gone)
+                visible: model.tint === "" && ((model.src === "" && line.small === "") || line.gone)
                 name: Actions.glyph[model.kind] ?? "draft"
                 size: Theme.iconSize - 4
                 color: line.accent

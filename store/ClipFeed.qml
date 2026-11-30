@@ -202,6 +202,31 @@ QtObject {
         });
     }
 
+    // The small pictures of the image rows seen before, by entry id: a row shows its own at once
+    // when the panel opens again, without asking DMS for the whole picture (megabytes of base64
+    // read on the interface's thread, which made the opening stutter). In memory only, the 120
+    // last; `smalls` moves when one is kept, for the rows' bindings.
+    property var _small: ({
+            "keys": [],
+            "grabs": {}
+        })
+    property int smalls: 0
+
+    function thumb(id) {
+        return _small.grabs[id]?.url ?? "";
+    }
+
+    // grab: the row's drawn thumbnail (an ItemGrabResult, whose url lives as long as it does)
+    function keepSmall(id, grab) {
+        if (!grab || id in _small.grabs)
+            return;
+        _small.grabs[id] = grab;
+        _small.keys.push(id);
+        while (_small.keys.length > 120)
+            delete _small.grabs[_small.keys.shift()];
+        smalls++;
+    }
+
     // A thumbnail for an image row, its src set when it comes; cancel() when the row scrolls away
     // drops it, queued or not, so pictures only stay in memory for the rows on screen
     function request(id) {
