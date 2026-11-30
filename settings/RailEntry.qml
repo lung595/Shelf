@@ -32,11 +32,11 @@ Item {
         entry.view.pick(modelData.id);
     }
 
-    // 100 ms, then nothing runs; with Reduce motion it just cuts
+    // DMS's effect speed, then nothing runs; with Reduce motion it just cuts
     Behavior on opacity {
         enabled: !entry.reduceMotion
         NumberAnimation {
-            duration: 100
+            duration: Theme.expressiveDurations.expressiveEffects
             easing.type: Easing.OutCubic
         }
     }
@@ -65,7 +65,7 @@ Item {
         Behavior on color {
             enabled: !entry.reduceMotion
             ColorAnimation {
-                duration: 150
+                duration: Theme.expressiveDurations.expressiveEffects
                 easing.type: Easing.OutCubic
             }
         }

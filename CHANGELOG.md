@@ -78,6 +78,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 
 ### Fixed
 
+- The running tile's progress fill and the settings page's fades and highlight follow DMS's animation speed: with animations off, the fill no longer glides.
 - **Tiles keep their names.** An ISO dragged with a favourite folder keeps five tiles at 650 px: each tile is as wide as its name needs, so *Flash to USB…* fits and only *Folder* goes. The Cloud tile and its choices name the account (*Proton Drive*), on one line, not *Send to Pro…*.
 - **One progress line.** The tiles' bar, the row, the pane and a running card write progress the same way (*Convert · JPG · 2 %*), from the same value.
 - **Cleaner motion.** <kbd>Space</kbd> hides the list at once while the diff widens, instead of showing it through; the *Leave the Island* note goes as soon as the drop lands, never over the progress line.

@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Common
 import "settings/Keys.js" as Keys
 
 // ShelfSettings.qml against a fake PluginService, handed over after the page is built as DMS
@@ -162,6 +163,17 @@ Item {
             };
         }, () => {
             tally.check("the probe after it takes the button away", [installs().filter(b => b.visible).length, installs().every(b => b.enabled)], [14, true]);
+            // The page's fade-in and the found setting's highlight follow DMS's animation speed
+            Theme.currentAnimationBaseDuration = 1000;
+            view.open("secrets");
+        }, () => {
+            const page = pages[1];
+            const anims = page.data.filter(o => o.duration !== undefined || o.animations !== undefined);
+            const enter = anims.find(a => a.property === "opacity" && a.from === 0);
+            const fade = anims.find(a => a.animations !== undefined);
+            tally.check("at speed 1000 ms: a page fades in over 600 ms, a highlight holds 600 ms and fades over 600 ms",
+                        [enter?.duration, fade?.animations[0].duration, fade?.animations[1].duration], [600, 600, 600]);
+            Theme.currentAnimationBaseDuration = 500;
         }]
 
     // The buttons of the favourite folders' card: Add, then one Remove per folder
