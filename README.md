@@ -1,20 +1,24 @@
 <div align="center">
 
-<!-- Screenshots come later, rendered offscreen by scripts/preview/face.sh. -->
+<img src="docs/media/hero.gif" alt="A file named beach-cave.jpg is dragged onto the Island of Dux Modular Shell, over a painted wallpaper of a train carriage in the countryside. The Island opens into Shelf with four tiles, Convert, Text, Shrink and Cloud; resting on Convert shows WebP, PNG, JPG and AVIF, and PNG lights up under the pointer. The headline reads A shelf in your notch, with the line Drop a file on the Island. Convert, shrink, share or keep it" width="100%">
 
 **A shelf for dropped files and a smarter clipboard, inside the Island of [Dux Modular Shell](https://github.com/duxlabs-dev/dux-shell) (DMS).**
 
 Drop a file on the Island and it waits on the shelf. Drag it over and pick what to do with it.
 Copy a token and it comes back masked, then goes away by itself.
 
-[Getting started](#getting-started) · [Usage](#usage) · [Privacy](#privacy) · [Troubleshooting](#troubleshooting) · [User guide](docs/GUIDE.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
+[What it looks like](#what-it-looks-like) · [Getting started](#getting-started) · [Usage](#usage) · [Privacy](#privacy) · [Troubleshooting](#troubleshooting) · [User guide](docs/GUIDE.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 </div>
 
-> [!IMPORTANT]
-> **Shelf is not released yet.** It is in development (version 0.0.1 on the `dev` branch). This README describes the 1.0 target; features land one step at a time, in the order of the [roadmap](ROADMAP.md). What works today is listed under `Unreleased` in the [changelog](CHANGELOG.md).
+> [!NOTE]
+> **Version 1.0.0.** Everything below is in this release. Not yet run with real hardware or tools: *Flash to USB* (tested with made-up drives only), Live Text (without `tesseract`), *Ready to share* (without `exiftool` and `rclone`).
 
-**Status:** on `dev` today, everything below: the Island face and its two tabs, the clipboard history (named pinned entries, held secrets, private mode), the shelf (private copies in `~/.cache/dms-shelf/` only when needed, a missing file's *Find…*), opening, revealing and renaming files (several at once, numbered), folder and archive contents, previews of shelf files (Markdown, text and code, PDF pages, office documents), Live Text on pictures, file actions with their action card, one action over several files (a multi-file drop or *Apply to all…*), *Ready to share*, *Convert* and *Shrink* on a copied picture, cloud sending through rclone, ticking rows (comparing two texts, folded where they agree), the paste queue, the row menu with its submenus, greyed actions with an *Install* button, writing an ISO to a USB stick with its Verify, a 5-second undo of every removal, key hints and the <kbd>F1</kbd> sheet, the settings page, and Shelf's own panel where no Island can host it. Not yet run on real hardware or tools here: *Flash to USB* (made-up drives only), Live Text (no `tesseract`), *Ready to share* (no `exiftool`, no `rclone`).
+## What it looks like
+
+| Drop a file on a tile | The clipboard, secrets masked |
+| --- | --- |
+| <img src="docs/media/drop.gif" alt="The Shelf tab with six files. The pointer rests on the Convert tile, its choices WebP, PNG, JPG and AVIF open, and JPG is picked. A progress line fills the top of the panel and the row: Convert, JPG, 22, 50 then 78 percent. It ends on Converted, 412 KiB, with a green tick on the row" width="100%"> | <img src="docs/media/clipboard.png" alt="The Clipboard tab. On top, two held secrets shown masked with a countdown ring, a 2FA code erased in 0:58 and a GitHub token gh********3f erased in 4:10. Below: a git command, a link, an orange colour swatch, a JSON text and a plain text, each with its kind and age. The pane shows the selected 2FA code as six stars and says 0:58 before it is erased" width="100%"> |
 
 ## What it does
 
@@ -70,7 +74,7 @@ Every other tool is optional. A missing one only greys out the actions that need
 ### 1. Install
 
 > [!NOTE]
-> Shelf is not in the [plugin browser](https://plugins.duxlabs.dev/) until its first release. Until then, use the manual install below.
+> Shelf is not in the [plugin browser](https://plugins.duxlabs.dev/) yet. Until it is, use the manual install below.
 
 From the plugin browser: **Settings → Plugins**, search for **Shelf**, click *Install*. Or from a terminal:
 
@@ -83,7 +87,6 @@ dms plugins install shelf
 
 ```sh
 git clone https://github.com/lung595/Shelf ~/.config/dms/plugins/shelf
-git -C ~/.config/dms/plugins/shelf checkout dev   # the work in progress
 ```
 
 Then click **Settings → Plugins → *Scan for plugins***.
@@ -170,9 +173,6 @@ The `shelf` target has more commands, for working on Shelf only: see [Developer 
 
 ## Privacy
 
-> [!NOTE]
-> This is the 1.0 design. On `dev` today, all of it is in place.
-
 - **No network access, no telemetry.** The network is used only by rclone, when you send to the cloud or ask for its remotes, and by KDE Connect, when you send to a device. Links open in your browser only when you click them. The QR code is made by Shelf itself.
 - **Programs Shelf starts**, each with a fixed list of arguments (never a shell string):
   - when you press a file row, in case you drag it: `python3 -I` with `scripts/portal.py`, which hands the file to the document portal, so a Flatpak app can open it; it ends after 60 s;
@@ -243,3 +243,5 @@ The grid of actions you drop onto is inspired by Dropzone for macOS (the idea on
 ## License
 
 [MIT](LICENSE) © lung595
+
+The wallpaper in the hero GIF at the top is third-party art: it is not covered by the MIT licence. The other pictures come from Shelf's offscreen previews, with made-up rows.
