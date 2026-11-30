@@ -159,7 +159,9 @@ const quick = {
     audio: [action("convert", "transform", "Convert", ["mp3", "flac", "ogg", "wav"].map(ext =>
                 ff(ext, ext.toUpperCase(), ext, o => ["-vn"].concat(audioCodecs[ext](o)), "", true))),
             zip, checksum],
-    file: [checksum, zip, open]
+    file: [checksum, zip, open],
+    // The face shows a folder's Open with the folder icon; xdg-open and 7z take a folder as they take a file
+    folder: [action("open", "folder_open", "Open", open.choices), zip]
 };
 
 // Actions only the overflow menu offers

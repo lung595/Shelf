@@ -8,7 +8,8 @@ const { load, eq, done } = imports.lib;
 const Cat = load("Catalogue.js");
 const Actions = load("Actions.js");
 
-const kinds = ["image", "pdf", "doc", "iso", "archive", "video", "audio", "file"];
+// Every file kind the face offers tiles for, so a kind the catalogue lacks shows here
+const kinds = Actions.files;
 const D = "/c/job";
 const opts = { script: "/p/scripts/hash.py" };
 const find = (list, id) => list.find(a => a.id === id);
@@ -168,7 +169,7 @@ eq("a timed video choice needs ffprobe too", [Cat.lacks("video", Actions.tiles("
 eq("each kind's tiles name their own package", kinds.map(k => Actions.tiles(k).slice(0, 3).map(a => Cat.lacks(k, a, "", none).pkg)),
    [["ffmpeg-free", "tesseract", "ffmpeg-free"], ["ghostscript", "poppler-utils", "poppler-utils"], ["libreoffice-writer", "7zip", "python3"],
     ["python3", "udisks2", "glib2"], ["7zip", "7zip", "python3"], ["ffmpeg-free", "ffmpeg-free", "ffmpeg-free"],
-    ["ffmpeg-free", "7zip", "python3"], ["python3", "7zip", "xdg-utils"]]);
+    ["ffmpeg-free", "7zip", "python3"], ["python3", "7zip", "xdg-utils"], ["xdg-utils", "7zip", "rclone"]]);
 eq("the Cloud tile, whatever account is named, needs rclone", [Cat.lacks("pdf", Actions.tiles("pdf")[3], "gdrive", none), Cat.lacks("pdf", Actions.tiles("pdf")[3], "", only("rclone"))],
    [{ tools: ["rclone"], pkg: "rclone" }, null]);
 eq("a menu-only action, found by itself", [Cat.lacks("doc", Cat.menu("doc")[0], "HTML", none).pkg, Cat.lacks("image", Cat.menu("image")[0], "", none).pkg, Cat.lacks("pdf", Cat.menu("pdf")[1], "", none).pkg],
@@ -177,7 +178,9 @@ const ready = Cat.menu("image").find(a => a.id === "share");
 eq("ready to share greys on any of its three tools, ffmpeg's package first",
    [Cat.lacks("image", ready, "", none), Cat.lacks("image", ready, "", only("ffmpeg")), Cat.lacks("image", ready, "", only("ffmpeg", "exiftool", "rclone"))],
    [{ tools: ["ffmpeg", "exiftool", "rclone"], pkg: "ffmpeg-free" }, { tools: ["exiftool", "rclone"], pkg: "perl-Image-ExifTool" }, null]);
-eq("a text action or an unknown kind runs no tool", [Cat.lacks("text", Actions.tiles("text")[0], "", none), Cat.lacks("folder", Actions.tiles("folder")[0], "", none), Cat.lacks("", conv, "", none)],
-   [null, null, null]);
+eq("a text action or an unknown kind runs no tool", [Cat.lacks("text", Actions.tiles("text")[0], "", none), Cat.lacks("", conv, "", none)],
+   [null, null]);
+eq("a folder opens and zips as a file does", [argv("folder", "open", "", "/h/proj"), argv("folder", "zip", "", "/h/proj")],
+   [["xdg-open", "/h/proj"], ["7z", "a", "-bsp1", "-bso0", "-tzip", "-spd", "/c/job/proj.zip", "/h/proj"]]);
 
 done();

@@ -227,6 +227,7 @@ Only the result lands on the shelf; your original stays where it was and is neve
 | Video | GIF, Shrink, Audio | |
 | Audio | Convert (MP3, FLAC, OGG, WAV), ZIP, Checksum | |
 | Other file | Checksum, ZIP, Open | |
+| Folder | Open, ZIP | |
 
 Every kind also gets **Cloud** after its actions: the fourth tile, the fifth for an ISO.
 
