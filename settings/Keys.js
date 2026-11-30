@@ -27,12 +27,16 @@ var SETTINGS = {
     "otpSeconds": { "def": 60, "choices": [30, 60, 120, 300] },
     "otherSeconds": { "def": 300, "choices": [60, 300, 900, 1800] },
     "neverOnDisk": { "def": true },
+    "privateMinutes": { "def": 10, "choices": [5, 10, 30, 60] },  // how long private mode lasts
     // Actions: the first choice of a quick drop (Catalogue choice ids), quality, where results go
     "imageFormat": { "def": "webp", "choices": ["webp", "png", "jpg", "avif"] },
     "audioFormat": { "def": "mp3", "choices": ["mp3", "flac", "ogg", "wav"] },
     "checksum": { "def": "sha256", "choices": ["sha256", "sha1", "md5"] },
     "quality": { "def": "balanced", "choices": ["smaller", "balanced", "better"] },
     "results": { "def": "shelf", "choices": ["shelf", "beside"] },
+    // Text in pictures: tesseract's languages (as its -l takes them), and reading the selected picture unasked
+    "ocrLangs": { "def": "fra+eng", "choices": ["fra+eng", "eng", "fra", "deu+eng", "spa+eng", "ita+eng", "por+eng", "nld+eng"] },
+    "liveText": { "def": true },
     // Cloud
     "cloudShare": { "def": false },
     // Advanced: "auto" is the Island when it can host Shelf, else the window

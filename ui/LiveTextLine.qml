@@ -4,7 +4,7 @@ import qs.DCommon.Widgets
 import "../core/Ocr.js" as Ocr
 
 // One quiet line under a picture, about the text in it (ui/LiveText.qml lays that text over the
-// picture): that it is being read, that it can be selected, a button that copies it all (or the
+// picture): that it is being read, how much was found (blocks and words), a button that copies it all (or the
 // selection), or the greyed Install when tesseract is missing. It also tells the reader
 // (run/Ocr.qml) which picture the pane shows: only a real picture row, never a made-up one, a
 // held secret or a vanished file. The line keeps its height whatever it says, so the picture
@@ -27,13 +27,20 @@ Row {
     // One face tells the reader what to read: the last one built (the preview harness has none)
     readonly property bool leads: daemon.face === face || daemon.face === null
     // A hidden face reads nothing
-    readonly property var want: leads && face.visible && tools.has("tesseract") ? subject : null
+    readonly property var want: leads && face.visible && live.on && tools.has("tesseract") ? subject : null
     readonly property var scan: live.done && live.done.key === key ? live.done.scan : null
     readonly property bool found: scan !== null && scan.words.length > 0
     readonly property bool mine: live.target !== null && live.target.key === key
     property bool aimed: false
+    // What was found, in figures: "3 blocks · 84 words"
+    readonly property string count: {
+        if (!found)
+            return "";
+        const b = Ocr.blocks(scan), w = scan.words.length;
+        return (b === 1 ? I18n.trFor("shelf", "1 block") : I18n.trFor("shelf", "%1 blocks").arg(b)) + " · " + (w === 1 ? I18n.trFor("shelf", "1 word") : I18n.trFor("shelf", "%1 words").arg(w));
+    }
 
-    visible: subject !== null
+    visible: subject !== null && live.on
     height: Theme.buttonHeightS - Theme.spacingXS
     spacing: Theme.spacingXS
     // The button's icon, not its round hit area, lines up with the figures above
@@ -71,7 +78,7 @@ Row {
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.surfaceVariantText
         text: line.lacking ? I18n.trFor("shelf", "Text selection needs %1").arg(line.live.pkg)
-              : line.found ? (line.live.picked ? I18n.trFor("shelf", "Ctrl+C copies the selection") : I18n.trFor("shelf", "Text found: drag over it to select"))
+              : line.found ? (line.live.picked ? I18n.trFor("shelf", "Ctrl+C copies the selection") : line.count)
               : line.scan !== null ? I18n.trFor("shelf", "No text in this picture")
               : !line.mine ? ""
               : line.live.failed ? I18n.trFor("shelf", "tesseract cannot read this picture")

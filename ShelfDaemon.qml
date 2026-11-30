@@ -268,6 +268,8 @@ Item {
     Tools {
         id: tools
 
+        langs: root.settings.ocrLangs
+
         // An install that failed says why, in one toast; the probe that follows un-greys what it brought
         onInstalled: (pkg, ok) => {
             if (!ok)
@@ -325,6 +327,8 @@ Item {
         store: store
         shelf: store.items
         clips: feed.rows
+        on: root.settings.liveText
+        langs: root.settings.ocrLangs
         onCopied: text => feed.put(text, () => ToastService.showInfo(I18n.trFor("shelf", "Text copied")))
     }
 
@@ -633,7 +637,8 @@ Item {
             label,
             "title": found.label,
             "against": inBatch(row.id) ? batch.against : clipText(),
-            "quality": settings.quality
+            "quality": settings.quality,
+            "langs": settings.ocrLangs
         });
         if (typeof pluginService?.savePluginState === "function")
             pluginService.savePluginState(pluginId, "lastChoices", jobs.remembered());
@@ -1618,13 +1623,13 @@ Item {
         store.run(["head", "-c", String(4 * Diff.most), "--", row.path], null, (code, out) => then(code === 0 ? String(out) : null));
     }
 
-    // Private mode on for 10 minutes: DMS's own pause, unless the user paused the history already,
+    // Private mode on for the minutes set (10 at first): DMS's own pause, unless the user paused the history already,
     // which is then left as it was found. Our pause is noted before it is asked for, so a crash
     // right after still finds it on the next load. With made-up rows, only the clock runs.
     function privateStart() {
         const begin = () => {
             privateNow = Date.now();
-            privateUntil = Private.until(privateNow);
+            privateUntil = Private.until(privateNow, settings.privateMinutes);
         };
         if (mock || !dms)
             return begin();
@@ -2749,7 +2754,7 @@ Item {
             return "SHELF_OK";
         }
 
-        // Private mode: for 10 minutes the clipboard history keeps nothing (on), or no more (off)
+        // Private mode: for the minutes set the clipboard history keeps nothing (on), or no more (off)
         function private(state: string): string {
             if (state === "on")
                 root.privateStart();

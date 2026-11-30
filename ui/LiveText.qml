@@ -2,13 +2,14 @@ import QtQuick
 import qs.Common
 import "../core/Ocr.js" as Ocr
 
-// The text tesseract read in a picture (run/Ocr.qml), laid over it where each word is drawn:
-// nothing is painted but the selection, the picture itself shows the words. Drag selects from
-// word to word in reading order, a double click takes a word, a triple click its line, Shift
-// and a click stretch the selection, a plain click lets it go. The pointer turns into a text
-// cursor over a word. The first time a picture's words arrive, its lines glow once, then all
-// is calm (no glow when DMS's motion is off). Fills the picture as drawn; it also finds the
-// picture inside a wider item (PreserveAspectFit).
+// The text tesseract read in a picture (run/Ocr.qml), laid over it where each word is drawn.
+// While tesseract reads, a band of light sweeps down the picture; when its words arrive, the
+// lines light up one after the other in reading order (once per picture), then stay faintly
+// tinted, so what was found shows (no sweep and no cascade when DMS's motion is off). A click
+// on a word takes its block, a click on a block already taken takes all the text, a click
+// beside the text lets it go; the block under the pointer is tinted more. A drag still selects
+// from word to word in reading order, and Shift with a click stretches the selection. Fills
+// the picture as drawn; it also finds the picture inside a wider item (PreserveAspectFit).
 Item {
     id: text
 
@@ -28,17 +29,62 @@ Item {
     // theme is, and this reads on both
     readonly property color tone: Theme.primary
     readonly property color ink: Qt.hsla(tone.hslHue, Math.max(0.6, tone.hslSaturation), 0.55, 1)
-    // The one glow, 0 to 1 and back to 0 as beat runs
+    // The cascade, 0 to 1: each line lights up and fades in its turn as beat runs
     property real beat: 0
-    readonly property real glow: Math.sin(Math.PI * beat)
+    // The reader waits or runs for this picture: nothing found yet, nothing failed
+    readonly property bool seeking: live !== null && live.target !== null && live.target.key === liveKey && live.done === null && !live.failed
+    // The block under the pointer, [first, last] word, null for none
+    property var hot: null
 
     // The preview harness and the tests find it by this name
     objectName: "liveText"
-    visible: has
+    visible: has || seeking
+
+    // The search: a band of light going down the picture for as long as tesseract reads it
+    // (20 s at most, run/Ocr.qml), only while the face moves
+    Item {
+        anchors.fill: parent
+        objectName: "liveSweep"
+        clip: true
+        visible: text.seeking && text.moving
+
+        Rectangle {
+            id: band
+
+            property real pos: 0
+
+            width: parent.width
+            height: Math.max(Theme.spacingXL, parent.height * 0.3)
+            y: -height + (parent.height + height) * pos
+            gradient: Gradient {
+                GradientStop {
+                    position: 0
+                    color: Theme.withAlpha(text.ink, 0)
+                }
+                GradientStop {
+                    position: 0.92
+                    color: Theme.withAlpha(text.ink, 0.35)
+                }
+                GradientStop {
+                    position: 1
+                    color: Theme.withAlpha(text.ink, 0.8)
+                }
+            }
+            NumberAnimation on pos {
+                running: band.parent.visible
+                loops: Animation.Infinite
+                from: 0
+                to: 1
+                duration: Theme.expressiveDurations.expressiveSlowEffects * 3
+                easing.type: Easing.InOutSine
+            }
+        }
+    }
 
     onScanChanged: {
         glint.stop();
         beat = 0;
+        hot = null;
         // Once per picture, however often its row is shown again
         if (!scan || scan.words.length === 0 || scan.hinted)
             return;
@@ -57,31 +103,33 @@ Item {
         duration: Theme.expressiveDurations.expressiveSlowEffects * 4
     }
 
-    // One box per line: the selected part of it, or the whole line while the glow passes
+    // One box per line: the selected part of it, or the whole line, faint (more under the
+    // pointer's block, and for a moment when the cascade reaches it)
     Repeater {
         model: text.has ? text.scan.lines : []
 
         Rectangle {
             required property var modelData
+            required property int index
             readonly property var cut: text.pick ? Ocr.mark(text.scan, modelData, text.pick[0], text.pick[1]) : null
             readonly property var at: Ocr.place(cut ?? modelData, text.box)
+            readonly property bool hot: text.hot !== null && modelData.from >= text.hot[0] && modelData.to <= text.hot[1]
+            readonly property real wave: Math.sin(Math.PI * Math.max(0, Math.min(1, text.beat * 2 - index / (text.scan?.lines.length ?? 1))))
 
             x: at.x - Theme.spacingXS / 2
             y: at.y - Theme.spacingXS / 2
             width: at.w + Theme.spacingXS
             height: at.h + Theme.spacingXS
             radius: Math.min(height / 4, Theme.cornerRadiusS)
-            visible: cut !== null || text.glow > 0
-            color: Theme.withAlpha(text.ink, cut ? 0.4 : 0.3 * text.glow)
+            color: Theme.withAlpha(text.ink, cut ? 0.4 : (hot ? 0.24 : 0.1) + 0.3 * wave)
         }
     }
 
     // Where the last press was, and whether the pointer moved far enough from it to select
     property point from: Qt.point(0, 0)
     property bool dragging: false
-    // 1, 2 or 3: presses in a row at the same place
-    property int clicks: 0
-    property real last: 0
+    // The press came with Shift on a selection: it stretches it, and its release selects nothing
+    property bool stretch: false
     // The pointer is on a word
     property bool over: false
 
@@ -96,53 +144,63 @@ Item {
         return Ocr.near(scan, p.x, p.y);
     }
 
-    // The pointer's three moves, as functions so tests play them without a pointer
+    // The pointer's moves, as functions so tests play them without a pointer. A press selects
+    // nothing yet: it may be the start of a drag
     function press(x, y, shift) {
-        const now = Date.now();
-        const again = now - last < Qt.styleHints.mouseDoubleClickInterval && Math.abs(x - from.x) + Math.abs(y - from.y) < Qt.styleHints.startDragDistance;
-        clicks = again ? clicks % 3 + 1 : 1;
-        last = now;
         from = Qt.point(x, y);
         dragging = false;
-        const on = wordAt(x, y);
-        if (shift && pick !== null) {
+        stretch = shift && pick !== null;
+        if (stretch)
             live.head = nearest(x, y);
-        } else if (clicks === 2 && on >= 0) {
-            live.anchor = live.head = on;
-        } else if (clicks === 3 && on >= 0) {
-            const line = Ocr.lineOf(scan, on);
-            live.anchor = line[0];
-            live.head = line[1];
-        } else {
-            live.clear();
-        }
     }
 
     function move(x, y, held) {
-        over = wordAt(x, y) >= 0;
+        const on = wordAt(x, y);
+        over = on >= 0;
+        hot = on >= 0 && !held ? Ocr.blockOf(scan, on) : null;
         if (!held)
             return;
         if (!dragging) {
             if (Math.abs(x - from.x) + Math.abs(y - from.y) < Qt.styleHints.startDragDistance)
                 return;
             dragging = true;
-            // A drag starts at the word nearest to the press; after a double or triple click,
-            // or with Shift, it stretches what is selected
-            if (pick === null)
+            // A drag starts at the word nearest to the press; with Shift it stretches what is selected
+            if (!stretch)
                 live.anchor = nearest(from.x, from.y);
         }
         live.head = nearest(x, y);
+    }
+
+    // A click (a release that was no drag): the word's block, all the text when that block is
+    // what is selected already, nothing beside the text
+    function release(x, y) {
+        const dragged = dragging;
+        dragging = false;
+        if (dragged || stretch)
+            return;
+        const on = wordAt(x, y);
+        if (on < 0)
+            return live.clear();
+        const block = Ocr.blockOf(scan, on);
+        if (pick !== null && pick[0] === block[0] && pick[1] === block[1])
+            return live.selectAll();
+        live.anchor = block[0];
+        live.head = block[1];
     }
 
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
         preventStealing: true
-        cursorShape: text.over || text.dragging ? Qt.IBeamCursor : Qt.ArrowCursor
+        enabled: text.has
+        cursorShape: text.dragging ? Qt.IBeamCursor : text.over ? Qt.PointingHandCursor : Qt.ArrowCursor
         onPressed: mouse => text.press(mouse.x, mouse.y, (mouse.modifiers & Qt.ShiftModifier) !== 0)
         onPositionChanged: mouse => text.move(mouse.x, mouse.y, pressed)
-        onReleased: text.dragging = false
+        onReleased: mouse => text.release(mouse.x, mouse.y)
         onCanceled: text.dragging = false
-        onExited: text.over = false
+        onExited: {
+            text.over = false;
+            text.hot = null;
+        }
     }
 }

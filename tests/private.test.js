@@ -7,7 +7,7 @@ const Private = load("Private.js");
 const t0 = 1764500000000;
 const deadline = Private.until(t0);
 
-eq("lasts 10 minutes", deadline - t0, 600000);
+eq("lasts 10 minutes, or the minutes set", [deadline - t0, Private.until(t0, 30) - t0, Private.until(t0, 0) - t0], [600000, 1800000, 600000]);
 eq("shows 10 min at the start", Private.minutes(deadline, t0), 10);
 eq("9 min once a minute went", Private.minutes(deadline, t0 + 60000), 9);
 eq("a started minute still counts", Private.minutes(deadline, t0 + 61000), 9);

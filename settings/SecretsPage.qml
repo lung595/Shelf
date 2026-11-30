@@ -21,6 +21,32 @@ CategoryPage {
     }
 
     SelectionSetting {
+        settingKey: "privateMinutes"
+        visible: page.shown("privateMinutes")
+        label: page.label("privateMinutes")
+        description: page.help("privateMinutes")
+        defaultValue: String(Keys.DEFAULTS.privateMinutes)
+        options: [
+            {
+                "label": I18n.trFor("shelf", "5 min"),
+                "value": "5"
+            },
+            {
+                "label": I18n.trFor("shelf", "10 min"),
+                "value": "10"
+            },
+            {
+                "label": I18n.trFor("shelf", "30 min"),
+                "value": "30"
+            },
+            {
+                "label": I18n.trFor("shelf", "1 h"),
+                "value": "60"
+            }
+        ]
+    }
+
+    SelectionSetting {
         settingKey: "otpSeconds"
         visible: page.shown("otpSeconds")
         label: page.label("otpSeconds")

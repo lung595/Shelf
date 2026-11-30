@@ -13,10 +13,6 @@
 // (0-100) a word needs: under it tesseract mostly saw texture, not text
 const most = { "file": 26214400, "answer": 2097152, "words": 3000, "ms": 20000, "kept": 8, "conf": 30 };
 
-// The languages read, as the "Text" action reads them (Catalogue.js); a missing one is skipped
-// by tesseract itself
-const langs = "fra+eng";
-
 // The picture formats tesseract (leptonica) reads, by extension and by the mime's second half,
 // and the extension its private copy takes
 const formats = { "png": "png", "jpg": "jpg", "jpeg": "jpg", "webp": "webp", "bmp": "bmp", "gif": "gif", "tif": "tif", "tiff": "tif", "pnm": "pnm" };
@@ -62,9 +58,10 @@ function tempName(stamp, n, ext) {
     return "ocr-" + String(stamp).replace(/\D/g, "") + "-" + Math.floor(n) + "." + (formats[ext] ?? "png");
 }
 
-// tesseract PICTURE stdout -l fra+eng tsv: one line per box, words with their place
-function argv(path) {
-    return ["tesseract", Catalogue.safe(path), "stdout", "-l", langs, "tsv"];
+// tesseract PICTURE stdout -l fra+eng tsv: one line per box, words with their place, in the
+// languages the "Text" action reads too (Catalogue.langs)
+function argv(path, langs) {
+    return ["tesseract", Catalogue.safe(path), "stdout", "-l", Catalogue.langs(langs), "tsv"];
 }
 
 // tesseract's TSV (level, page, block, par, line, word, left, top, width, height, conf, text)
@@ -157,10 +154,23 @@ function wordAt(scan, px, py, slack) {
     return o && px >= o.x - slack && px <= o.x + o.w + slack && py >= o.y - slack && py <= o.y + o.h + slack ? i : -1;
 }
 
-// The first and last word of word i's line
-function lineOf(scan, i) {
-    const l = scan.lines[scan.words[i]?.line];
-    return l ? [l.from, l.to] : [-1, -1];
+// The first and last word of word i's block: the lines around its own that tesseract put in
+// the same block
+function blockOf(scan, i) {
+    const at = scan.words[i]?.line;
+    if (at === undefined)
+        return [-1, -1];
+    let a = at, b = at;
+    while (a > 0 && scan.lines[a - 1].block === scan.lines[at].block)
+        a--;
+    while (b < scan.lines.length - 1 && scan.lines[b + 1].block === scan.lines[at].block)
+        b++;
+    return [scan.lines[a].from, scan.lines[b].to];
+}
+
+// How many blocks the words make
+function blocks(scan) {
+    return scan.lines.filter((l, i) => i === 0 || l.block !== scan.lines[i - 1].block).length;
 }
 
 // --- a selection: two word indices, in any order -----------------------------------------

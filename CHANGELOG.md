@@ -7,7 +7,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **Live Text shows its work.** While `tesseract` reads a picture, a band of light sweeps it; the lines found then light up in reading order and stay faintly tinted, and the line under the picture counts them (*2 blocks · 84 words*).
+- **Text languages.** Settings, Actions picks what `tesseract` reads: French + English (as before), English, French, or German, Spanish, Italian, Portuguese or Dutch with English. `tesseract` without one of these languages now counts as missing, so *Install* brings the language package.
+- **Live Text switch.** Off, Shelf reads no picture on its own; the *Text* action still does.
+- **Private mode lasts** 5, 10, 30 or 60 minutes (Settings, Secrets); 10 as before.
 - **Install all.** Settings, Tools installs every missing program at once, with one password prompt. The *Install* button of each package stays.
+
+### Changed
+
+- **Live Text selects by block.** A click on a word takes its whole block, a click on a block already taken takes all the text. Dragging still selects word to word. The double click (a word) and the triple click (a line) are gone.
 
 ### Fixed
 

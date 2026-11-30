@@ -159,7 +159,7 @@ Item {
                 iconSize: Theme.iconSize
                 iconName: "visibility_off"
                 iconColor: Theme.surfaceVariantText
-                tooltipText: I18n.trFor("shelf", "Private mode: nothing you copy is kept for 10 minutes")
+                tooltipText: I18n.trFor("shelf", "Private mode: nothing you copy is kept for %1 minutes").arg(hush.daemon.settings.privateMinutes)
                 enabled: !hush.daemon.privateOn
                 opacity: hush.daemon.privateOn ? 0 : 1
                 onClicked: hush.daemon.privateStart()

@@ -1028,8 +1028,8 @@
   "Smaller files, or better pictures and sound, when converting and shrinking": {
     "Smaller files, or better pictures and sound, when converting and shrinking": "Fichiers plus légers, ou images et son de meilleure qualité, en conversion et en compression"
   },
-  "Live Text, also needs tesseract-langpack-fra / -eng": {
-    "Live Text, also needs tesseract-langpack-fra / -eng": "Live Text, demande aussi tesseract-langpack-fra / -eng"
+  "Text in pictures, with the language packs set in Actions": {
+    "Text in pictures, with the language packs set in Actions": "Texte dans les images, avec les paquets de langue choisis dans Actions"
   },
   "The Island when it can host Shelf, otherwise a window under the bar": {
     "The Island when it can host Shelf, otherwise a window under the bar": "L'Island quand elle peut accueillir Shelf, sinon une fenêtre sous la barre"
@@ -1249,9 +1249,6 @@
   },
   "Ctrl+C copies the selection": {
     "Ctrl+C copies the selection": "Ctrl+C copie la sélection"
-  },
-  "Text found: drag over it to select": {
-    "Text found: drag over it to select": "Texte trouvé : glisser dessus pour le sélectionner"
   },
   "No text in this picture": {
     "No text in this picture": "Aucun texte dans cette image"
@@ -1631,8 +1628,8 @@
   "Close the comparison": {
     "Close the comparison": "Fermer la comparaison"
   },
-  "Private mode: nothing you copy is kept for 10 minutes": {
-    "Private mode: nothing you copy is kept for 10 minutes": "Mode privé : rien de ce que tu copies n'est gardé pendant 10 minutes"
+  "Private mode: nothing you copy is kept for %1 minutes": {
+    "Private mode: nothing you copy is kept for %1 minutes": "Mode privé : rien de ce que tu copies n'est gardé pendant %1 minutes"
   },
   "%1 min": {
     "%1 min": "%1 min"
@@ -1672,5 +1669,65 @@
   },
   "The picture could not be read": {
     "The picture could not be read": "L'image n'a pas pu être lue"
+  },
+  "1 h": {
+    "1 h": "1 h"
+  },
+  "10 min": {
+    "10 min": "10 min"
+  },
+  "Dutch + English": {
+    "Dutch + English": "Néerlandais + anglais"
+  },
+  "English": {
+    "English": "Anglais"
+  },
+  "French": {
+    "French": "Français"
+  },
+  "French + English": {
+    "French + English": "Français + anglais"
+  },
+  "German + English": {
+    "German + English": "Allemand + anglais"
+  },
+  "How long the eye button keeps anything you copy out of the history": {
+    "How long the eye button keeps anything you copy out of the history": "Combien de temps le bouton œil garde hors de l'historique tout ce que tu copies"
+  },
+  "Italian + English": {
+    "Italian + English": "Italien + anglais"
+  },
+  "Live Text": {
+    "Live Text": "Live Text"
+  },
+  "Portuguese + English": {
+    "Portuguese + English": "Portugais + anglais"
+  },
+  "Private mode lasts": {
+    "Private mode lasts": "Durée du mode privé"
+  },
+  "Reads the picture you select so its text can be selected; off, only the Text action reads": {
+    "Reads the picture you select so its text can be selected; off, only the Text action reads": "Lit l'image sélectionnée pour que son texte soit sélectionnable ; coupé, seule l'action Texte lit"
+  },
+  "Spanish + English": {
+    "Spanish + English": "Espagnol + anglais"
+  },
+  "Text languages": {
+    "Text languages": "Langues du texte"
+  },
+  "What tesseract reads in a picture; Install, in Tools, brings a missing language": {
+    "What tesseract reads in a picture; Install, in Tools, brings a missing language": "Ce que tesseract lit dans une image ; Installer, dans Outils, apporte une langue manquante"
+  },
+  "1 block": {
+    "1 block": "1 bloc"
+  },
+  "%1 blocks": {
+    "%1 blocks": "%1 blocs"
+  },
+  "1 word": {
+    "1 word": "1 mot"
+  },
+  "%1 words": {
+    "%1 words": "%1 mots"
   }
 }

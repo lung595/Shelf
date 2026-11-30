@@ -194,7 +194,10 @@ Item {
             pick("notes.md");
         }, () => {
             tally.check("a text file: tesseract never runs, the line stays away", [take("tesseract").length, line.visible, ocr.target], [0, false, null]);
+            ocr.on = false;
             pick("shot.png");
+            tally.check("Live Text off: a picture is not aimed at, its line stays away", [line.visible, ocr.target, take("tesseract").length], [false, null, 0]);
+            ocr.on = true;
             tally.check("selecting a picture reads nothing at once", [take("tesseract").length, ocr.reading, line.visible], [0, false, true]);
             pick("photo.jpg");
         }, () => {
@@ -202,6 +205,7 @@ Item {
             tally.check("300 ms on a row: one tesseract, for that row only, never the one passed on the way", run.map(r => r.argv), [Ocr.argv(path("photo.jpg"))]);
             tally.check("its picture by its path, nothing on its stdin", [run[0]?.on.input, run[0]?.argv[1]], [undefined, path("photo.jpg")]);
             tally.check("the line says it reads", [ocr.reading, said()], [true, "Reading the text…"]);
+            tally.check("while tesseract reads, a band sweeps the picture; no click reaches the words yet", [text().visible, text().seeking, find(text(), o => o.objectName === "liveSweep")?.visible, text().has], [true, true, true, false]);
             pick("shot.png");
             tally.check("moving on kills tesseract still going", kills(), ["tesseract"]);
             // As a killed program does: it ends, and what it printed is dropped
@@ -214,17 +218,21 @@ Item {
             const t = text();
             tally.check("its words lie over the picture, the unsure and empty ones left out", [t.visible, t.scan.words.map(w => w.text), t.box.scale > 0], [true, ["Hello", "world", "second", "here", "Total:", "42"], true]);
             tally.check("the overlay is the picture as drawn: same shape, no band", [Math.round(t.width / t.height * 100), Math.round(t.box.x), Math.round(t.box.y)], [200, 0, 0]);
-            tally.check("the line says so, with a button that copies it all", [ocr.reading, said(), button()?.tooltipText, button()?.iconName], [false, "Text found: drag over it to select", "Copy all text", "content_copy"]);
+            tally.check("the line says so, with a button that copies it all", [ocr.reading, said(), button()?.tooltipText, button()?.iconName], [false, "2 blocks · 6 words", "Copy all text", "content_copy"]);
             tally.check("its lines glow, once: the glow has started and nothing is selected", [glint().running, t.scan.hinted, marks()], [true, true, 0]);
             t.move(at(1)[0], at(1)[1], false);
             const over = t.over;
             t.move(t.width - 2, t.height - 2, false);
-            tally.check("the pointer is a text cursor over a word only", [over, t.over], [true, false]);
+            t.move(at(1)[0], at(1)[1], false);
+            const hot = t.hot;
+            t.move(t.width - 2, t.height - 2, false);
+            tally.check("the pointer is on a word, whose block is tinted, over a word only", [over, t.over, hot, t.hot], [true, false, [0, 3], null]);
             t.press(at(1)[0], at(1)[1], false);
             t.move(at(1)[0] + 1, at(1)[1], true);
             tally.check("a press that barely moves selects nothing", [ocr.picked, marks()], [false, 0]);
             t.move(at(3)[0], at(3)[1], true);
-            tally.check("a drag selects from word to word, across lines", [ocr.anchor, ocr.head, marks()], [1, 3, 2]);
+            t.release(at(3)[0], at(3)[1]);
+            tally.check("a drag selects from word to word, across lines; its release changes nothing", [ocr.anchor, ocr.head, marks()], [1, 3, 2]);
             tally.check("the line says how to copy it", [said(), button()?.tooltipText], ["Ctrl+C copies the selection", "Copy the selection"]);
             const toasts = ToastService.said.length;
             tally.check("Ctrl+C is taken", key(Qt.Key_C, Qt.ControlModifier), true);
@@ -240,14 +248,21 @@ Item {
             }, true), false);
             button().clicked();
             tally.check("the button copies all the text, an empty line between blocks", copies(), ["Hello world\nsecond here\n\nTotal: 42"]);
-            t.press(at(2)[0], at(2)[1], false);
-            t.press(at(2)[0], at(2)[1], false);
-            tally.check("a double click takes the word", [ocr.anchor, ocr.head], [2, 2]);
-            t.press(at(2)[0], at(2)[1], false);
-            tally.check("a triple click takes its line", [ocr.anchor, ocr.head, marks()], [2, 3, 1]);
+            const click = (x, y) => {
+                t.press(x, y, false);
+                t.release(x, y);
+            };
+            click(at(2)[0], at(2)[1]);
+            tally.check("a click on a word takes its block", [ocr.anchor, ocr.head, marks()], [0, 3, 2]);
+            click(at(1)[0], at(1)[1]);
+            tally.check("a click on the block already taken takes all the text", [ocr.anchor, ocr.head, marks()], [0, 5, 3]);
+            click(at(4)[0], at(4)[1]);
+            tally.check("then a click takes one block again", [ocr.anchor, ocr.head, marks()], [4, 5, 1]);
+            click(at(2)[0], at(2)[1]);
             t.press(at(5)[0], at(5)[1], true);
-            tally.check("Shift and a click stretch the selection", [ocr.anchor, ocr.head, marks()], [2, 5, 2]);
-            t.press(t.width - 2, t.height - 2, false);
+            t.release(at(5)[0], at(5)[1]);
+            tally.check("Shift and a click stretch the selection", [ocr.anchor, ocr.head, marks()], [0, 5, 3]);
+            click(t.width - 2, t.height - 2);
             tally.check("a click beside the text lets it go", ocr.picked, false);
             tally.check("Ctrl+A takes every word, unless a search is typed", [ocr.key({
                     "key": Qt.Key_A,
@@ -261,7 +276,7 @@ Item {
             tally.check("a picture without text: said, nothing over it, no button", [said(), text().visible, button()], ["No text in this picture", false, null]);
             tally.check("no key is taken then", key(Qt.Key_A, Qt.ControlModifier), false);
             pick("shot.png");
-            tally.check("a picture seen again shows its words at once, nothing selected", [ocr.done?.scan.words.length, ocr.picked, said()], [6, false, "Text found: drag over it to select"]);
+            tally.check("a picture seen again shows its words at once, nothing selected", [ocr.done?.scan.words.length, ocr.picked, said()], [6, false, "2 blocks · 6 words"]);
         }, () => {
             tally.check("and is not read again, nor does it glow again", [take("tesseract").length, glint().running, text().beat], [0, false, 0]);
             pick("bad.png");
@@ -331,7 +346,7 @@ Item {
             tally.check("tesseract reads that file", run.map(r => r.argv), [Ocr.argv(root + "/" + name)]);
             h.stored = [];
             answer(run[0], h.tsv);
-            tally.check("its words lie over it", [text().visible, text().scan.words.length, said()], [true, 6, "Text found: drag over it to select"]);
+            tally.check("its words lie over it", [text().visible, text().scan.words.length, said()], [true, 6, "2 blocks · 6 words"]);
             tally.check("the private file is deleted as soon as it is read", h.stored.filter(a => a[0] === "realpath").map(a => a[a.length - 1]), [root + "/" + name]);
             face.show(3);
         }, () => {

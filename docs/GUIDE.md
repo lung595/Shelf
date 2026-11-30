@@ -85,13 +85,13 @@ Select a file row and its preview is read then, never before and never in the ba
 
 **Status:** built on `dev`, tried only with a stand-in for `tesseract` so far (not run on a real picture: `tesseract` is missing on the machine Shelf is built on).
 
-Select a picture row, on the Shelf tab or the Clipboard tab, and Shelf reads the text in it with `tesseract` (French and English). Its words then lie over the picture, where they are drawn: select them as you would in a document. Nothing is painted over the picture but your selection.
+Select a picture row, on the Shelf tab or the Clipboard tab, and Shelf reads the text in it with `tesseract` (French and English, or the *Text languages* set in Settings, Actions). *Live Text* off, in the same place, reads no picture unasked: only the *Text* action does. Its words then lie over the picture, where they are drawn: select them as you would in a document. Nothing is painted over the picture but your selection.
 
 | Gesture | What it does |
 | --- | --- |
 | Drag over the text | Selects from word to word, across lines, in reading order |
-| Double click | Selects the word |
-| Triple click | Selects its line |
+| Click on a word | Selects its block |
+| Click on a block already selected | Selects all the text |
 | <kbd>Shift</kbd>+click | Stretches the selection to that word |
 | Click beside the text | Lets the selection go |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copies the selection |
@@ -99,8 +99,8 @@ Select a picture row, on the Shelf tab or the Clipboard tab, and Shelf reads the
 | <kbd>Esc</kbd> | Lets the selection go, before anything else closes |
 | The copy button under the picture | Copies all the text, or the selection when there is one |
 
-- One line under the picture says where things stand: *Reading the text…*, then *Text found: drag over it to select* with the copy button, or *No text in this picture*. With a selection it says *Ctrl+C copies the selection*. The pointer turns into a text cursor over a word.
-- The first time a picture's words arrive, its lines glow once, then nothing moves. With DMS's animations off, or *Reduce motion* on, there is no glow.
+- One line under the picture says where things stand: *Reading the text…*, then what was found (*2 blocks · 84 words*) with the copy button, or *No text in this picture*. With a selection it says *Ctrl+C copies the selection*. Over a word the pointer is a hand and the word's block is tinted more: a click takes that block, a click on a block already taken takes all the text.
+- While `tesseract` reads, a band of light sweeps down the picture. The first time a picture's words arrive, its lines light up one after the other in reading order, then stay faintly tinted, so what was found shows. With DMS's animations off, or *Reduce motion* on, there is no sweep and no cascade: the tint is there at once.
 - It works the same in the wide preview (<kbd>Space</kbd>), where small text is easier to aim at.
 - A picture is read 0.3 s after its row is selected, so rows you only pass are not read. Selecting another row, closing the panel, or 20 s without an answer stops `tesseract`.
 - Copied text keeps the picture's layout: a space between two words, a new line for each line, an empty line between two blocks. It goes to the clipboard through DMS like any copy, with a *Text copied* toast that never shows it.
@@ -175,7 +175,7 @@ Copy several things, then paste them one after the other. Press the queue button
 
 **Status:** works on `dev`.
 
-The eye button in the Clipboard tab's header, or `dms ipc call shelf private on`, keeps nothing you copy for 10 minutes. The button shows the minutes left; a click on it, or `private off`, ends it. The foot of the panel says *Private · nothing copied is kept*.
+The eye button in the Clipboard tab's header, or `dms ipc call shelf private on`, keeps nothing you copy for 10 minutes (*Private mode lasts*, in Settings, Secrets: 5, 10, 30 or 60). The button shows the minutes left; a click on it, or `private off`, ends it. The foot of the panel says *Private · nothing copied is kept*.
 
 - It uses DMS's own pause (the `disabled` clipboard setting, which DMS saves in its config file), so a copy never reaches DMS's history, not even for a moment. Deleting each copy as it arrives was ruled out: the copy would touch DMS's database first.
 - While it is on, Shelf cannot paste or copy either (DMS holds no clipboard while paused): pasting from the history, a text action's result, *Join texts* and the paste queue fail until it ends.
@@ -382,7 +382,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> | Shelf tab: copy the file's path as text (the row menu's *Copy as* has its name, its text and its picture too) |
 | <kbd>Ctrl</kbd>+<kbd>V</kbd> | Shelf tab, with nothing typed in the search: put the newest clipboard entry on the shelf (a secret is held, never written) |
 | <kbd>Ctrl</kbd>+<kbd>A</kbd> | On a picture with text, with nothing typed in the search: select all its text (see [Text in pictures](#text-in-pictures)) |
-| Drag, double click, triple click, <kbd>Shift</kbd>+click on a picture | Select its text: from word to word, a word, a line, up to a word |
+| Click, click again, drag, <kbd>Shift</kbd>+click on a picture | Select its text: a block, all of it, from word to word, up to a word |
 | <kbd>F2</kbd> | Shelf tab: rename the file, or the ticked files together with a number each. Clipboard tab: name a pinned entry. <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels |
 | <kbd>Space</kbd> | Widen or narrow the preview |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
@@ -432,7 +432,7 @@ Every setting applies as soon as it is saved.
 Open DMS's Settings, then Plugins, then Shelf. A rail on the left lists six categories; the search field above it (<kbd>Ctrl</kbd>+<kbd>F</kbd> or <kbd>/</kbd>, <kbd>Esc</kbd> clears) filters every page at once and the rail counts the matches.
 
 - **General**: how long an unpinned item stays (1 hour to 1 week, 1 day by default), removing an item once it is dropped elsewhere (off), keeping the shelf across reboots (off), what a click on a clipboard row does (paste, or copy only; <kbd>Shift</kbd> does the other), and up to five **favourite folders** for *Copy to* (*Add a folder* opens DMS's folder picker; only the paths are saved).
-- **Secrets**: one switch per kind of secret (API keys and tokens, private keys, web tokens, payment cards, IBANs, 2FA codes, password-manager copies; all on), how long a 2FA code (1 min) and the other secrets (5 min) stay, and *never on disk* (on).
+- **Secrets**: one switch per kind of secret (API keys and tokens, private keys, web tokens, payment cards, IBANs, 2FA codes, password-manager copies; all on), how long a 2FA code (1 min) and the other secrets (5 min) stay, *never on disk* (on), and how long private mode lasts (10 min).
 - **Actions**: what a quick drop does before you pick a choice: the picture format (WebP), the audio format (MP3), the hash (SHA-256), the quality (balanced; *smaller* or *better* changes the WebP, JPG, AVIF, MP3 and Ogg settings, the video and PDF shrink), and where results go (on the shelf, or next to the original file: `photo.webp`, else `photo-2.webp`, never over another file; a private copy's result and a PDF's pages stay on the shelf).
 - **Cloud**: share by default (off), and where your accounts come from: Shelf uses your rclone remotes.
 - **Tools**: the programs behind the actions and the Fedora package of each. A package with a missing program has an *Install* button next to it (`pkexec dnf install`, which asks for your password); its action's tile and pane button install it too. Live Text also needs `tesseract-langpack-fra` and `tesseract-langpack-eng`, which *Install* brings with `tesseract`.
@@ -458,8 +458,8 @@ This is the 1.0 design. On `dev` today, all of it is in place; the full list of 
   - when the Clipboard tab's pane shows an entry that is [code](#copied-code): `bat` with fixed arguments and the entry's text on its standard input (its first 500 lines, 64 KiB at most), once per entry; for YAML also `python3 -I` with a short built-in script that checks it with PyYAML, the text on its standard input; the same script prints a tidy copy when you press *Format*. Never for a secret, a 2FA code or an entry marked sensitive;
   - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on the Cloud tile or send a file, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
   - for *Flash to USB…* on an ISO: `realpath -e`, `stat -L`, `findmnt` and `lsblk` (read only) each time the drive list opens and twice more before writing; after you confirm, `udisksctl unmount` for each mounted partition of the stick, then `python3 -I` with `scripts/flash.py`, which runs `pkexec /usr/bin/python3 -I scripts/flash.py --guard`: as root, `lsblk` checks the stick's size and serial, then `/usr/bin/dd` writes onto it; *Verify* reads it back the same way and hashes the image with `scripts/hash.py`. The [README](../README.md#privacy) has each argument;
-  - when you press *Install*: `pkexec dnf install -y` with that tool's package (for `tesseract`, with its French and English language packages); *Install all*, in Settings, Tools, runs it once with every missing package, so one password prompt;
-  - at load and after an install: a check of which tools exist;
+  - when you press *Install*: `pkexec dnf install -y` with that tool's package (for `tesseract`, with the language packages of the *Text languages* setting, French and English at first); *Install all*, in Settings, Tools, runs it once with every missing package, so one password prompt;
+  - at load and after an install: a check of which tools exist (`command -v` for each), then `tesseract --list-langs` for the languages it has;
   - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `gdbus call` to your file manager's `org.freedesktop.FileManager1.ShowItems` for <kbd>Ctrl</kbd>+<kbd>Enter</kbd> and *Show in folder*; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>, and before a rename of several files one `find` that tells which of the new names exist; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview;
   - on the Shelf tab, when you select a Markdown, text, code, PDF or office file, and only then ([Previews of files](#previews-of-files)): `stat -L` for its date and size, then `head -c 65536` (Markdown and text), `bat` with the file's path (its first 500 lines), `pandoc --sandbox` (office documents, its answer cut at 64 KiB), or `pdfinfo` and `pdftoppm` (one PDF page). What still runs stops when you select another row.
   - on both tabs, when you select a picture and `tesseract` is installed, and only then ([Text in pictures](#text-in-pictures)): 0.3 s later, `tesseract PICTURE stdout -l fra+eng tsv`. A shelf picture is read from its own file; a copied one from a private file written for that read and deleted after it. What still runs stops when you select another row or close the panel, and after 20 s. Never for a held secret;

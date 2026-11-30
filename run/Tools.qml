@@ -22,20 +22,27 @@ QtObject {
     property string installing: ""
     property string installError: ""
     readonly property var tools: Object.keys(Catalogue.pkgs)
+    // The "Text languages" setting: tesseract counts as there only with each of them
+    property string langs: ""
     // Packages with a command the probe did not find, each once, in the catalogue's order
     readonly property var missing: present === null ? [] : tools.filter(tool => !has(tool)).map(tool => Catalogue.pkgs[tool]).filter((pkg, i, all) => all.indexOf(pkg) === i)
 
     signal installed(string pkg, bool ok)
 
+    // tesseract without one of the languages set is missing too, so Install brings its pack. A
+    // probe that listed no language at all (an old tesseract, a test) greys nothing for that.
     function has(tool) {
-        return present?.[tool] === true;
+        if (present?.[tool] !== true)
+            return false;
+        return tool !== "tesseract" || !Object.keys(present).some(name => name.startsWith("lang:")) || Catalogue.langs(langs).split("+").every(code => present["lang:" + code] === true);
     }
 
-    // One sh for every tool: the script is fixed, the names travel as its arguments
+    // One sh for every tool: the script is fixed, the names travel as its arguments. Then
+    // tesseract's languages, one "lang:fra" line each
     function probe() {
         probing = true;
         const found = {};
-        spawn(["sh", "-c", "for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done", "sh"].concat(tools), {
+        spawn(["sh", "-c", "for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'", "sh"].concat(tools), {
             "stdout": line => found[line.trim()] = true,
             "exit": () => {
                 present = found;
@@ -65,7 +72,7 @@ QtObject {
         installing = what;
         installError = "";
         // With what a tool needs beside it (tesseract's languages), in the same password prompt
-        spawn(["pkexec", "dnf", "install", "-y"].concat(names.reduce((list, pkg) => list.concat([pkg], Catalogue.extras[pkg] ?? []), [])), {
+        spawn(["pkexec", "dnf", "install", "-y"].concat(names.reduce((list, pkg) => list.concat([pkg], Catalogue.extras(pkg, langs)), [])), {
             "exit": code => {
                 installing = "";
                 if (code !== 0)

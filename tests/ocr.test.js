@@ -33,7 +33,8 @@ eq("a key names its tab and row", [Ocr.owner(Ocr.key("shelf", "i1", "/a|b.png"))
 // --- argv --------------------------------------------------------------------------------
 eq("tesseract: the picture, stdout, both languages, TSV", Ocr.argv("/h/-x $(rm) \"y\".png"), ["tesseract", "/h/-x $(rm) \"y\".png", "stdout", "-l", "fra+eng", "tsv"]);
 eq("a path that could read as an option gets ./", Ocr.argv("-l.png")[1], "./-l.png");
-eq("Install brings both languages with tesseract", Catalogue.extras[Catalogue.pkgs.tesseract], ["tesseract-langpack-fra", "tesseract-langpack-eng"]);
+eq("the languages set are read; anything odd is French and English", [Ocr.argv("/a.png", "deu+eng")[4], Ocr.argv("/a.png", "x; rm")[4], Ocr.argv("/a.png", "-l")[4]], ["deu+eng", "fra+eng", "fra+eng"]);
+eq("Install brings the languages set with tesseract, nothing with another package", [Catalogue.extras(Catalogue.pkgs.tesseract), Catalogue.extras(Catalogue.pkgs.tesseract, "deu+eng"), Catalogue.extras("qpdf", "deu")], [["tesseract-langpack-fra", "tesseract-langpack-eng"], ["tesseract-langpack-deu", "tesseract-langpack-eng"], []]);
 
 // --- the TSV -----------------------------------------------------------------------------
 const tsv = (...rows) => ["level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext"].concat(rows.map(r => r.join("\t"))).join("\n") + "\n";
@@ -82,7 +83,8 @@ eq("the nearest word, wherever the pointer is", [Ocr.near(scan, 0, 0), Ocr.near(
 // (170, 43): 20 px right of "world" and 1 px under it, 7 px above "here", which is right under the pointer
 eq("beside a short line, that line's last word wins over a closer word of the next line", Ocr.near(scan, 170, 43), 1);
 eq("no words: none", [Ocr.near(Ocr.parse(""), 5, 5), Ocr.wordAt(Ocr.parse(""), 5, 5, 2)], [-1, -1]);
-eq("a word's line, for a triple click", [Ocr.lineOf(scan, 3), Ocr.lineOf(scan, 4), Ocr.lineOf(scan, 99)], [[2, 3], [4, 5], [-1, -1]]);
+eq("a word's block, for a click: every line of it", [Ocr.blockOf(scan, 0), Ocr.blockOf(scan, 3), Ocr.blockOf(scan, 4), Ocr.blockOf(scan, 99)], [[0, 3], [0, 3], [4, 5], [-1, -1]]);
+eq("how many blocks the words make", [Ocr.blocks(scan), Ocr.blocks(Ocr.parse(""))], [2, 0]);
 
 // --- a selection -------------------------------------------------------------------------
 eq("two ends in any order, kept inside the words", [Ocr.range(scan, 1, 3), Ocr.range(scan, 3, 1), Ocr.range(scan, 2, 2), Ocr.range(scan, 4, 99)], [[1, 3], [1, 3], [2, 2], [4, 5]]);

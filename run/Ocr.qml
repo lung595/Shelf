@@ -21,6 +21,12 @@ QtObject {
     required property var shelf
     required property var clips
     readonly property string pkg: Catalogue.pkgs.tesseract
+    // The "Live Text" and "Text languages" settings: off, no picture is read; words read in
+    // other languages are not kept
+    property bool on: true
+    property string langs: ""
+    onOnChanged: on || aim(null)
+    onLangsChanged: kept = Peek.lru(Rules.most.kept)
     // What the face shows now (Rules.wants), null for nothing to read
     property var target: null
     // The target's words once read: { key, scan } (Rules.parse); null until then
@@ -41,6 +47,8 @@ QtObject {
     signal copied(string text)
 
     function aim(next) {
+        if (!on)
+            next = null;
         if ((next?.key ?? "") === (target?.key ?? ""))
             return;
         stop();
@@ -118,7 +126,7 @@ QtObject {
     // temp: the private file to delete once tesseract ended, however it ended
     function scan(mine, key, path, temp) {
         let out = "", over = false;
-        step(Rules.argv(path), {
+        step(Rules.argv(path, langs), {
             "chunks": true,
             "stdout": chunk => {
                 out += chunk;

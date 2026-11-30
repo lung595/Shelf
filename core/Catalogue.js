@@ -22,9 +22,16 @@ const pkgs = {
     "kdeconnect-cli": "kde-connect", "bat": "bat"
 };
 
-// What a tool needs beside its own package: tesseract's may bring no language pack, and both
-// its uses read French and English (-l fra+eng)
-const extras = { "tesseract": ["tesseract-langpack-fra", "tesseract-langpack-eng"] };
+// The languages tesseract reads, as its -l takes them ("fra+eng"): the "Text languages" setting,
+// French and English for anything else, so nothing odd ever reaches an argv or a package name
+function langs(set) {
+    return /^[a-z_]{3,8}(\+[a-z_]{3,8})*$/.test(String(set ?? "")) ? String(set) : "fra+eng";
+}
+
+// What a package needs beside itself: tesseract's own may bring no language pack
+function extras(pkg, set) {
+    return pkg === pkgs.tesseract ? langs(set).split("+").map(code => "tesseract-langpack-" + code) : [];
+}
 
 // A relative path could read as an option ("-x"), a 7z list file ("@x") or an ffmpeg protocol ("pipe:x")
 function safe(path) {
@@ -88,7 +95,7 @@ const zip = action("zip", "folder_zip", "ZIP", [
     choice("zip", "ZIP", "7z", (i, d, o) => o.kind === "folder" ? d + "/" + i.slice(i.lastIndexOf("/") + 1) + ".zip" : named(i, d, "zip"),(i, out) => ["a", "-bsp1", "-bso0", "-tzip", "-spd", safe(out), safe(i)], "7z")]);
 
 const ocr = action("ocr", "document_scanner", "Text", [
-    choice("ocr", "Text", "tesseract", stdout, i => [safe(i), "stdout", "-l", "fra+eng"])]);
+    choice("ocr", "Text", "tesseract", stdout, (i, out, o) => [safe(i), "stdout", "-l", langs(o.langs)])]);
 
 const open = action("open", "open_in_new", "Open", [choice("open", "Open", "xdg-open", stdout, i => [safe(i)])]);
 

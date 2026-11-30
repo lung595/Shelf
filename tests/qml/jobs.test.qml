@@ -81,7 +81,7 @@ Item {
     function steps() {
         // --- Tools
         const first = fake.calls[0].argv;
-        tally.check("one probe at load, fixed script, names as arguments", [fake.calls.length, first.slice(0, 4), first.length - 4], [1, ["sh", "-c", "for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done", "sh"], Object.keys(Catalogue.pkgs).length]);
+        tally.check("one probe at load, fixed script, names as arguments", [fake.calls.length, first.slice(0, 4), first.length - 4], [1, ["sh", "-c", "for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'", "sh"], Object.keys(Catalogue.pkgs).length]);
         fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl"], 0);
         tally.check("has() follows the probe", [tools.has("ffmpeg"), tools.has("gs"), tools.probing], [true, false, false]);
         tally.check("an unknown package is not installed", [tools.install("rm -rf"), fake.calls.length], [false, 1]);
@@ -103,6 +103,15 @@ Item {
         fake.play([], 0);
         fake.play(Object.keys(Catalogue.pkgs), 0);
         tally.check("then nothing is missing, and install all has nothing to do", [tools.missing, tools.installAll(), got[got.length - 1]], [[], false, ["*", true]]);
+        tools.probe();
+        fake.play(["tesseract", "lang:eng", "lang:osd"], 0);
+        tools.langs = "fra+eng";
+        tally.check("tesseract without a language set counts as missing; Install brings the packs", [tools.has("tesseract"), tools.missing.includes("tesseract"), tools.install("tesseract"), argv().slice(4)], [false, true, true, ["tesseract", "tesseract-langpack-fra", "tesseract-langpack-eng"]]);
+        fake.play([], 0);
+        fake.play(["tesseract", "lang:eng", "lang:fra"], 0);
+        tools.langs = "eng";
+        tally.check("with its languages it is there", tools.has("tesseract"), true);
+        tools.langs = "";
         // Back to the few tools the rest of this test counts on
         tools.probe();
         fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl", "gs"], 0);

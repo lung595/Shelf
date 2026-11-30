@@ -42,6 +42,7 @@ var ENTRIES = [
     _entry("detectPasswordManagers", "secrets", "Password manager copies", "Copies that a password manager marks as sensitive", ["password", "keepass", "bitwarden", "1password", "hint", "manager", "detect", "secret"]),
     _entry("otpSeconds", "secrets", "Forget 2FA codes after", "A 2FA code leaves Shelf after this long", ["delete", "countdown", "timer", "expire", "otp", "seconds", "delay", "secret"]),
     _entry("otherSeconds", "secrets", "Forget other secrets after", "Keys, cards and the rest leave Shelf after this long", ["delete", "countdown", "timer", "expire", "minutes", "delay"]),
+    _entry("privateMinutes", "secrets", "Private mode lasts", "How long the eye button keeps anything you copy out of the history", ["private", "incognito", "pause", "eye", "minutes", "duration", "history", "secret"]),
     _entry("neverOnDisk", "secrets", "Never on disk", "A new secret is removed from DMS's saved history and kept in memory only", ["history", "database", "disk", "delete", "privacy", "memory", "save"]),
 
     // --- actions -------------------------------------------------------------------
@@ -50,6 +51,8 @@ var ENTRIES = [
     _entry("checksum", "actions", "Checksum", "The hash a quick drop on Checksum shows", ["hash", "sha256", "sha1", "md5", "verify", "integrity", "default"]),
     _entry("quality", "actions", "Quality", "Smaller files, or better pictures and sound, when converting and shrinking", ["compress", "size", "shrink", "bitrate", "crf", "smaller", "better"]),
     _entry("results", "actions", "Where results go", "On the shelf, kept in Shelf's private folder, or next to the original, never over it", ["output", "save", "folder", "cache", "location", "file", "destination"]),
+    _entry("ocrLangs", "actions", "Text languages", "What tesseract reads in a picture; Install, in Tools, brings a missing language", ["ocr", "tesseract", "language", "french", "english", "german", "spanish", "live text", "picture", "langpack"]),
+    _entry("liveText", "actions", "Live Text", "Reads the picture you select so its text can be selected; off, only the Text action reads", ["ocr", "tesseract", "picture", "select", "automatic", "text", "cpu", "image"]),
 
     // --- cloud ---------------------------------------------------------------------
     _entry("cloudShare", "cloud", "Share by default", "A quick drop on Cloud also copies a public link, where the remote can make one", ["link", "public", "share", "send", "upload", "rclone"]),
@@ -68,7 +71,7 @@ var TOOL_USES = {
     "ffmpeg-free": "Pictures, sound and video",
     "7zip": "ZIP and other archives",
     "python3": "Checksums, YAML checks",
-    "tesseract": "Live Text, also needs tesseract-langpack-fra / -eng",
+    "tesseract": "Text in pictures, with the language packs set in Actions",
     "ghostscript": "Shrinking a PDF",
     "poppler-utils": "PDF pages, text and previews",
     "qpdf": "Merging PDFs",
