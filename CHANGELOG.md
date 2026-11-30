@@ -120,6 +120,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 
 ### Changed
 
+- The plugin's description in DMS's plugin list is one plain sentence; it no longer says the rows are made up.
 - The Clipboard tab's list takes 55 % of the panel's width, for longer texts; the Shelf tab keeps 44 % for its preview. On a tab switch the list's edge moves with the shared surface.
 - The **+** button shows on the Shelf tab only: nothing is added to the Clipboard tab that way.
 - A plain click on *Drag all* says *Drag me to an app* in a toast, instead of doing nothing.

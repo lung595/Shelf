@@ -23,12 +23,12 @@ git -C ~/.config/dms/plugins/shelf checkout dev
 Then **Settings → Plugins → *Scan for plugins***, and turn **Shelf** on.
 
 > [!IMPORTANT]
-> `dms ipc call plugins reload shelf` reloads only `ShelfDaemon.qml`. After a change to any file under `core/`, `store/` or `ui/`, run `dms restart`, or Quickshell keeps the old copy.
+> `dms ipc call plugins reload shelf` reloads only `ShelfDaemon.qml`. After a change to any file under `core/`, `run/`, `settings/`, `store/`, `ui/` or `window/`, run `dms restart`, or Quickshell keeps the old copy.
 
 Useful while working (the dev-only commands are listed in [DEBUGGING.md](docs/DEBUGGING.md#developer-commands)):
 
 ```sh
-dms ipc call shelf status        # JSON: Islands found, incompatible, gaveUp, mock, open, window, tab, face and drop sizes, entries
+dms ipc call shelf status        # JSON: Islands found, incompatible, gaveUp, mock, open, window, tab, face and drop sizes, entries, private mode
 dms ipc call shelf mock on       # made-up rows in both tabs (default only on the offscreen platform)
 dms ipc call shelf demo          # open on made-up rows
 dms ipc call shelf fake image 300 200  # a drag of that kind at x, y (pixels) in the face; an empty kind ends it
@@ -57,10 +57,15 @@ Shelf is a composite plugin with a single daemon. The daemon holds every bit of 
 | Progress | `core/Parse.js` | Progress readers for ffmpeg, 7z, Ghostscript, pdftoppm, rclone and `scripts/hash.py` |
 | Feed | `core/Feed.js` | Paging of DMS's history, at most two pictures read at a time |
 | Vault | `core/Vault.js` | Which secrets may be deleted from DMS's history (newer than the load, not pinned) |
-| Mock actions | `core/Actions.js` | The tiles and quick actions of the mockup |
+| Actions | `core/Actions.js` | The kinds of items, their icons, and each kind's tiles and quick actions |
 | Drag | `core/Drag.js` | The data of an outgoing drag: `text/uri-list` (CRLF), `x-special/gnome-copied-files`, the document portal key |
-| Clipboard feed | `store/ClipFeed.qml` | Reads DMS's history through its backend (not wired yet) |
-| Secrets | `store/Secrets.qml` | Memory-only secret store with deadlines and one timer (not wired yet) |
+| Clipboard feed | `store/ClipFeed.qml` | Reads DMS's history through its backend, page by page |
+| Secrets | `store/Secrets.qml` | Memory-only secret store with deadlines and one timer |
+| Shelf store | `store/ShelfStore.qml` | The shelf's items, their private copies in `~/.cache/dms-shelf/`, the state file |
+| Password managers | `store/Watch.qml` | Holds a copy marked `x-kde-passwordManagerHint` as a secret |
+| Runners | `run/*.qml` | Processes the daemon starts: tools and installs, jobs, files, Live Text, cloud, Flash to USB |
+| Settings | `ShelfSettings.qml`, `settings/` | The settings page: search, categories, one page each |
+| Own window | `window/` | Shelf's panel and drop strip where no Island can host the face |
 | Checksum helper | `scripts/hash.py` | SHA-256, SHA-1 and MD5 in one read, with progress |
 
 ## Project layout
@@ -69,11 +74,15 @@ Shelf is a composite plugin with a single daemon. The daemon holds every bit of 
 shelf/
 ├── plugin.json
 ├── ShelfDaemon.qml
+├── ShelfSettings.qml
 ├── core/            pure JavaScript, no QML import, tested with gjs
-├── store/           QML stores the daemon will own
+├── store/           QML stores the daemon owns
+├── run/             the processes the daemon starts (tools, jobs, files, OCR, cloud, flash)
+├── settings/        the settings page's parts (ShelfSettings.qml is its root)
+├── window/          Shelf's own window, where no Island can host the face
 ├── ui/              the face and its parts
 ├── scripts/
-│   ├── hash.py
+│   ├── hash.py, flash.py, cache.sh
 │   └── preview/     offscreen renders (face.sh, face.qml, stub imports)
 ├── tests/
 │   ├── *.test.js    unit tests (gjs), with lib.js
@@ -89,7 +98,7 @@ sh tests/run.sh        # unit tests of core/ with gjs
 sh tests/qml/run.sh    # QML tests: face, Island, stores, motion
 ```
 
-Both must pass before a commit. `tests/qml/run.sh` copies the plugin to a temporary folder and runs it offscreen against stub imports; any QML warning fails the run, so fix warnings, do not silence them. A new pure function goes in `core/` with its test in `tests/`; a new piece of QML gets a QML test when it has logic.
+Both must pass before a commit. `tests/qml/run.sh` copies the plugin to a temporary folder and runs it offscreen against stub imports; any line the engine prints (a warning, a TypeError) fails the run, so fix warnings, do not silence them. The only lines let through are a picture of a made-up file: the tests' pretend disk under `/d/`, and a PDF page a faked `pdftoppm` never drew. A new pure function goes in `core/` with its test in `tests/`; a new piece of QML gets a QML test when it has logic.
 
 ## Offscreen previews
 
