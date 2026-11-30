@@ -7,6 +7,7 @@ import qs.Services
 import "../core/Actions.js" as Actions
 import "../core/Drag.js" as Outgoing
 import "../core/Qr.js" as Qr
+import "../core/Stack.js" as Stack
 // ui/Row.qml is shadowed by QtQuick's Row positioner: reach it by this name
 import "." as Ui
 
@@ -56,6 +57,9 @@ FocusScope {
     // it instead of the preview until Esc, its close button or another row
     property var qr: null
     readonly property alias menu: menu
+    // A sweep (ui/Row.qml: hold a row, then move): the row it started on, the ticks it started
+    // from, the ids it can tick, the pointer's height in the list then and now; null when none runs
+    property var sweep: null
 
     // The row the pane describes, read through its delegate so every change shows
     readonly property var it: list.currentItem?.entry ?? null
@@ -98,15 +102,17 @@ FocusScope {
         return Qt.hsla(own.hslHue, Math.max(0.35, Math.min(0.8, own.hslSaturation)), Theme.isLightMode ? 0.38 : 0.8, 1);
     }
 
+    // The current row's whole text: from the backend, or a text dropped on the shelf from its cache file
     function fetchFull() {
         full = "";
-        if (!remote || !it || it.kind === "image")
+        if (!it || it.kind === "image" || !remote && !daemon.dropped(items, it))
             return;
         const id = it.id;
-        daemon.feed.fullText(id, text => {
+        const done = text => {
             if (root.it?.id === id)
-                root.full = text;
-        });
+                root.full = text ?? "";
+        };
+        remote ? daemon.feed.fullText(id, done) : daemon.store.textOf(id, done);
     }
 
     // Where the row menu opens on screen, as DMS's clipboard menu works it out: the top left
@@ -200,6 +206,45 @@ FocusScope {
         dwell.stop();
         pinned = true;
         list.currentIndex = at;
+    }
+
+    // The held row lights up as ticked; moves then tick every row from it to the pointer
+    function sweepFrom(at, y) {
+        const q = search.text.toLowerCase();
+        // The rows Row.shown keeps: a sweep never ticks one the search hides
+        const ids = Array.from({
+            "length": items.count
+        }, (_, i) => {
+            const r = items.get(i);
+            return remote || q === "" || r.title.toLowerCase().includes(q) ? r.id : null;
+        });
+        sweep = {
+            at,
+            "before": daemon.ticks,
+            ids,
+            "from": y,
+            y,
+            "to": at
+        };
+        daemon.ticks = Stack.sweep(sweep.before, ids, at, at);
+    }
+
+    // y is the pointer's height in the list. Between two rows, or under the last one, the row
+    // last swept over stays the end.
+    function sweepTo(y) {
+        if (!sweep)
+            return;
+        sweep.y = y;
+        const top = y + list.contentY;
+        const at = top < list.originY ? 0 : top >= list.originY + list.contentHeight ? sweep.ids.length - 1 : list.indexAt(list.width / 2, top);
+        if (at < 0 || at === sweep.to)
+            return;
+        sweep.to = at;
+        daemon.ticks = Stack.sweep(sweep.before, sweep.ids, sweep.at, at);
+    }
+
+    function sweepEnd() {
+        sweep = null;
     }
 
     // Enter in the rename field gives the new name, Esc or a lost focus null. The keyboard goes
@@ -395,6 +440,25 @@ FocusScope {
         }
     }
 
+    // A sweep moved near the list's top or bottom edge scrolls it, faster the closer it gets, and
+    // sweeps on over the rows that come in. A row held in the edge zone scrolls nothing until the
+    // pointer heads for that edge. Stops with the sweep.
+    Timer {
+        interval: 16
+        repeat: true
+        running: root.sweep !== null
+        onTriggered: {
+            const edge = root.rowHeight;
+            const y = root.sweep.y;
+            const by = y < edge && y < root.sweep.from ? y - edge : y > list.height - edge && y > root.sweep.from ? y - list.height + edge : 0;
+            if (by === 0)
+                return;
+            const end = Math.max(list.originY, list.originY + list.contentHeight - list.height);
+            list.contentY = Math.max(list.originY, Math.min(end, list.contentY + Math.max(-edge, Math.min(edge, by)) / 6));
+            root.sweepTo(y);
+        }
+    }
+
     // A row becomes the current one when the pointer rests on it, not when it passes over
     Timer {
         id: dwell
@@ -517,9 +581,19 @@ FocusScope {
                     to: 0
                 }
             }
+            // A row pushed down while it still fades in loses its add transition: finish the fade
+            // here, or it stays see-through (Qt's ViewTransition docs, interrupted animations)
             displaced: Transition {
                 Motion.Spatial {
                     properties: "y"
+                }
+                Motion.Effect {
+                    property: "opacity"
+                    to: 1
+                }
+                Motion.Spatial {
+                    property: "scale"
+                    to: 1
                 }
             }
             onCurrentIndexChanged: {

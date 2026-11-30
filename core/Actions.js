@@ -378,19 +378,31 @@ const named = {
     image: tr("Image")
 };
 
-// The pane's figures and pill for a real row: { stats: [[value, caption]], badge: [text, tone, arg] }.
+// The pane's figures and pill for a real row of either tab: { stats: [[value, caption]], badge: [text, tone, arg] }.
 // Values are the item's own (shown as is); captions and pill texts go through I18n; a pill with
-// an arg shows its %1 filled in. Made-up rows keep the tables above.
+// an arg shows its %1 filled in. What is not known is left out. Made-up rows keep the tables above.
 function facts(row, full) {
-    const text = full !== "" ? full : row.title || "";
+    // The feed's short preview until the whole text comes; a shelf row has none (its title is a file name)
+    const text = full !== "" ? full : row.plain || "";
     const kind = row.kind;
     const words = text.trim() === "" ? 0 : text.trim().split(/\s+/).length;
     const own = [named[kind] || tr("Text"), ""];
     // A held secret: no figure of its text, which the row only has masked; its label in sub
     if (kind === "secret" || kind === "otp")
         return { stats: [], badge: [row.sub || "", "warning"] };
-    if (kind === "image")
-        return { stats: [[row.size, tr("size")], [row.pixels, tr("pixels")]].filter(f => f[0] !== ""), badge: ["%1", "", (row.mime.split("/")[1] || "image").toUpperCase()] };
+    // A file, or a picture: its size (the feed gives it as text, the shelf in bytes with the text in
+    // sub), its pixels when the feed knows them, its format from its mime or its name. No mime on a
+    // shelf row. A folder's count comes from its listing.
+    if (files.includes(kind)) {
+        const name = row.title || "";
+        const format = String(row.mime || "").split("/")[1] || (name.lastIndexOf(".") > 0 ? name.slice(name.lastIndexOf(".") + 1) : "");
+        const size = typeof row.size === "string" ? row.size : row.sub || "";
+        return { stats: [[size, tr("size")], [row.pixels || "", tr("pixels")]].filter(f => f[0] !== ""),
+                 badge: kind === "folder" ? [tr("Folder"), ""] : format ? ["%1", "", format.toUpperCase()] : [named[kind] || tr("File"), ""] };
+    }
+    // A dropped text not read back yet: nothing to count
+    if (text.trim() === "")
+        return { stats: [], badge: own };
     if (kind === "json") {
         const value = (() => { try { return JSON.parse(text); } catch (e) { return null; } })();
         if (value === null)

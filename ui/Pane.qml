@@ -15,8 +15,12 @@ Item {
     required property var face
     // The current row's index in the face's list
     required property int current
-    // A real clipboard row's figures and pill, worked out from its whole text (Actions.facts)
-    readonly property var facts: pane.face.remote && pane.face.it ? Actions.facts(pane.face.it, pane.face.full) : null
+    // The current row's figures and pill: a real row's own (Actions.facts), never the mockup's
+    // made-up tables, which only made-up rows (mock on) wear
+    readonly property var facts: !pane.face.it ? null : pane.face.daemon.mock ? {
+        "stats": Actions.stats[pane.face.kind] ?? [],
+        "badge": Actions.badge[pane.face.kind] ?? ["", ""]
+    } : Actions.facts(pane.face.it, pane.face.full)
     // Each button has its place; those that do not fit wait for the overflow menu
     readonly property real button: Theme.buttonHeightS - Theme.spacingXS
     // The cloud send on this shelf row, { id }: running or failed; id "" when no account was found
@@ -84,7 +88,7 @@ Item {
         Rectangle {
             id: mark
 
-            readonly property var said: pane.facts?.badge ?? Actions.badge[pane.face.kind] ?? ["", ""]
+            readonly property var said: pane.facts?.badge ?? ["", ""]
             readonly property color tone: said[1] === "error" ? Theme.error : said[1] === "warning" ? Theme.warning : said[1] === "success" ? Theme.success : pane.face.accent
 
             anchors.verticalCenter: parent.verticalCenter
@@ -300,7 +304,7 @@ Item {
 
             Repeater {
                 // A folder or an archive read for real says how many entries it holds
-                model: pane.face.listing ? pane.face.listing.error === undefined ? [[String(pane.face.listing.total), "items"]] : [] : pane.facts?.stats ?? Actions.stats[pane.face.kind] ?? []
+                model: pane.face.listing ? pane.face.listing.error === undefined ? [[String(pane.face.listing.total), "items"]] : [] : pane.facts?.stats ?? []
 
                 Figure {
                     required property var modelData
