@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import qs.Common
 import qs.Services
 import "core/Actions.js" as Actions
 import "core/Batch.js" as Batch
@@ -291,6 +293,51 @@ Item {
             h.go();
             fake.play(h.job("ffmpeg").filter(c => fake.calls.indexOf(c) >= h.ran)[0], [], 0);
             tally.check("and it says the outcome", [daemon.actedProgress, daemon.actedOk], [1, true]);
+            // Cancel while a Ready to share result is on its way to the shelf: it is never sent
+            daemon.batchClose();
+            daemon.acted = null;
+            const share = Batch.offer(["image"], daemon.clouds).find(a => a.label === "Ready to share");
+            h.ran = fake.calls.length;
+            daemon.batchStart([h.idOf("c.png")], share, share.choices[0], false);
+            h.go();
+            fake.play(h.job("ffmpeg").filter(c => fake.calls.indexOf(c) >= h.ran)[0], [], 0);
+            fake.play(h.job("exiftool").filter(c => fake.calls.indexOf(c) >= h.ran)[0], [], 0);
+            daemon.batchCancel();
+        }, () => {
+            tally.check("a cancelled batch never sends a result that lands late", [h.job("rclone").filter(c => fake.calls.indexOf(c) >= h.ran).length, daemon.batch?.said], [0, "Cancelled, 0 of 1 done"]);
+            // Several pictures on Text: it makes no file per picture, so the first is read, as before
+            daemon.batchClose();
+            daemon.tools.present = Object.assign({}, daemon.tools.present, {
+                "tesseract": true
+            });
+            face.aimed = {
+                "action": Actions.tiles("image")[1],
+                "choice": ""
+            };
+            h.ran = fake.calls.length;
+            h.drop(["file:///data/d.png", "file:///data/e.png"]);
+        }, () => {
+            h.go();
+            tally.check("a tile that makes no file runs on the first file only, no batch", [daemon.batch, h.job("tesseract").filter(c => fake.calls.indexOf(c) >= h.ran).length], [null, 1]);
+            h.waitingOf(h.job("tesseract")).forEach(c => fake.play(c, [], 0));
+            // A Cloud fix picked for several files (no account yet) is done once, not per file
+            daemon.cloud.error = "made-up";
+            const cloud = Actions.tiles("image", false, daemon.clouds).find(a => a.icon === "cloud_upload");
+            h.count = Quickshell.detached.length;
+            daemon.batchStart([h.idOf("a.png"), h.idOf("b.png")], cloud, I18n.trFor("shelf", "Set up in a terminal"), false);
+            tally.check("a cloud fix runs once and makes no batch", [Quickshell.detached.length - h.count, daemon.batch], [1, null]);
+            daemon.cloud.error = "";
+            // Cancel while the accounts are still being listed: the queued sends never start
+            daemon.cloud.loaded = false;
+            h.ran = fake.calls.length;
+            daemon.batchStart([h.idOf("a.png"), h.idOf("b.png")], cloud, "", false);
+            daemon.batchCancel();
+            h.waitingOf(h.job("rclone")).forEach(c => fake.play(c, ["gdrive:"], 0));
+        }, () => {
+            h.waitingOf(h.job("rclone")).forEach(c => fake.play(c, ['{ "Features": { "PublicLink": true } }'], 0));
+        }, () => {
+            const mine = h.job("rclone").filter(c => fake.calls.indexOf(c) >= h.ran);
+            tally.check("a batch cancelled before the accounts came sends nothing", [mine.some(c => c.argv[1] === "copyto"), daemon.batch?.said], [false, "Cancelled, 0 of 2 done"]);
         }]
 
     Timer {

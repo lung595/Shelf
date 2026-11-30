@@ -305,7 +305,12 @@ Item {
                 return;
             const waiting = root.cloudNext;
             root.cloudNext = [];
-            waiting.forEach(w => root.cloudTo(w.id, choices[0], w.fromTile));
+            waiting.forEach(w => {
+                if (!root.unsent(w.id))
+                    return root.cloudTo(w.id, choices[0], w.fromTile);
+                root.cloudForget(w.id);
+                root.cloudSaid(w.id, I18n.trFor("shelf", "Cancelled."), false);
+            });
         }
     }
 
@@ -863,6 +868,12 @@ Item {
         return batch !== null && Batch.running(batch).some(f => f.id === id);
     }
 
+    // A send a cancelled batch still owes, not started yet (a Ready to share result landing after
+    // Cancel, or accounts listed after it): it never starts
+    function unsent(id) {
+        return batch !== null && batch.cancelled && inBatch(sharing[id] ?? id);
+    }
+
     // A Ready to share send ended, or its result never reached the shelf: the file it came from
     // ends in its batch
     function shared(id, ok) {
@@ -882,6 +893,9 @@ Item {
         const rows = ids.map(id => store.indexOf(id)).filter(at => at >= 0).map(at => store.items.get(at));
         if (rows.length === 0)
             return;
+        // A Cloud fix (install rclone, set it up) is done once, not once per file
+        if (cloudFixes.includes(choice))
+            return run(store.items, store.indexOf(rows[0].id), action, choice, fromTile);
         if (batch !== null && !Batch.over(batch))
             return ToastService.showInfo(I18n.trFor("shelf", "Wait for the running action to end"));
         const need = rows.map(r => lacking(store.items, r.kind, action, choice)).find(n => n);
@@ -1097,12 +1111,17 @@ Item {
         waiting = waiting.filter(w => !ready.includes(w));
         for (const w of ready) {
             temps = temps.concat(w.temp ? w.ids : []);
-            if (w.send)
+            // Only files the action makes one result of go in a batch (Text, Mount, Flash do not):
+            // else the first file runs it, as a drop of one
+            const fit = w.send ? [] : w.ids.filter(id => Batch.makes(store.items.get(store.indexOf(id)).kind, w.action));
+            if (w.send && unsent(w.ids[0]))
+                shared(w.ids[0], false);
+            else if (w.send)
                 toCloud(store.indexOf(w.ids[0]), "", false);
-            else if (w.ids.length > 1)
-                batchStart(w.ids, w.action, w.choice, w.fromTile);
+            else if (fit.length > 1)
+                batchStart(fit, w.action, w.choice, w.fromTile);
             else
-                run(store.items, store.indexOf(w.ids[0]), w.action, w.choice, w.fromTile);
+                run(store.items, store.indexOf(fit[0] ?? w.ids[0]), w.action, w.choice, w.fromTile);
         }
     }
 
