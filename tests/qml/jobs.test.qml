@@ -96,6 +96,16 @@ Item {
         fake.play([], 0);
         fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl", "gs"], 0);
         tally.check("after a good install the probe finds it", [tools.installError, tools.has("gs")], ["", true]);
+        tally.check("missing: each package with a command not found, once", [tools.missing.includes("ghostscript"), tools.missing.includes("ffmpeg-free"), tools.missing.filter(p => p === "poppler-utils").length], [false, false, 1]);
+        const lot = tools.missing.slice();
+        tally.check("install all: one pkexec dnf for every missing package, tesseract with its languages", [tools.installAll(), argv().slice(0, 4), argv().slice(4).filter(p => !p.startsWith("tesseract-langpack-")), argv().includes("tesseract-langpack-fra"), tools.installing], [true, ["pkexec", "dnf", "install", "-y"], lot, true, "*"]);
+        tally.check("nothing else starts meanwhile", [tools.install("qpdf"), tools.installAll()], [false, false]);
+        fake.play([], 0);
+        fake.play(Object.keys(Catalogue.pkgs), 0);
+        tally.check("then nothing is missing, and install all has nothing to do", [tools.missing, tools.installAll(), got[got.length - 1]], [[], false, ["*", true]]);
+        // Back to the few tools the rest of this test counts on
+        tools.probe();
+        fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl", "gs"], 0);
 
         // --- A checksum: folder, helper, progress, compare, the file-less folder removed
         const id = jobs.start(pick("iso", "checksum", "sha256"), "/made/up/disk.iso", { "kind": "iso", "action": "checksum", "against": h.sha + "  disk.iso" });

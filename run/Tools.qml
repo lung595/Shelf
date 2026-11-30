@@ -16,10 +16,14 @@ QtObject {
     // null until the first probe answers: nothing is greyed before Shelf knows
     property var present: null
     property bool probing: false
-    // Package being installed, "" when idle; why the last install failed, "" when it did not
+    // Package being installed, ALL for every missing one at once, "" when idle; why the last
+    // install failed, "" when it did not
+    readonly property string all: "*"
     property string installing: ""
     property string installError: ""
     readonly property var tools: Object.keys(Catalogue.pkgs)
+    // Packages with a command the probe did not find, each once, in the catalogue's order
+    readonly property var missing: present === null ? [] : tools.filter(tool => !has(tool)).map(tool => Catalogue.pkgs[tool]).filter((pkg, i, all) => all.indexOf(pkg) === i)
 
     signal installed(string pkg, bool ok)
 
@@ -46,15 +50,27 @@ QtObject {
     function install(pkg) {
         if (installing !== "" || !Object.values(Catalogue.pkgs).includes(pkg))
             return false;
-        installing = pkg;
+        return dnf(pkg, [pkg]);
+    }
+
+    // Every missing package in one dnf run, so one password prompt. dnf installs all of them or
+    // none: one package it cannot find fails the lot, and the buttons one by one remain.
+    function installAll() {
+        if (installing !== "" || missing.length === 0)
+            return false;
+        return dnf(all, missing);
+    }
+
+    function dnf(what, names) {
+        installing = what;
         installError = "";
-        // With what the tool needs beside it (tesseract's languages), in the same password prompt
-        spawn(["pkexec", "dnf", "install", "-y", pkg].concat(Catalogue.extras[pkg] ?? []), {
+        // With what a tool needs beside it (tesseract's languages), in the same password prompt
+        spawn(["pkexec", "dnf", "install", "-y"].concat(names.reduce((list, pkg) => list.concat([pkg], Catalogue.extras[pkg] ?? []), [])), {
             "exit": code => {
                 installing = "";
                 if (code !== 0)
                     installError = code === 126 || code === 127 ? I18n.trFor("shelf", "The authorisation was refused.") : I18n.trFor("shelf", "The installation failed.");
-                installed(pkg, code === 0);
+                installed(what, code === 0);
                 probe();
             }
         });

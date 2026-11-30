@@ -45,6 +45,8 @@ Item {
         id: fakeTools
         property var present: null
         property string installing: ""
+        readonly property string all: "*"
+        readonly property var missing: present === null ? [] : ["a", "b"]
         property var asked: []
         function has(tool) {
             return present?.[tool] === true;
@@ -53,6 +55,9 @@ Item {
             asked = asked.concat([pkg]);
             installing = pkg;
             return true;
+        }
+        function installAll() {
+            return install(all);
         }
     }
 
@@ -163,6 +168,13 @@ Item {
             };
         }, () => {
             tally.check("the probe after it takes the button away", [installs().filter(b => b.visible).length, installs().every(b => b.enabled)], [14, true]);
+            const all = walk(pages[4], c => c.text === "Install all (2)" && c.clicked !== undefined, []);
+            tally.check("several missing: one Install all button", all.map(b => b.visible), [true]);
+            all[0].clicked();
+        }, () => {
+            const shown = installs().filter(b => b.visible);
+            tally.check("install all asks for the lot; every button says Installing and none starts another", [fakeTools.asked[fakeTools.asked.length - 1], shown.every(b => b.text === "Installing…" && !b.enabled), walk(pages[4], c => c.text === "Installing all…" && c.clicked !== undefined, []).length], ["*", true, 1]);
+            fakeTools.installing = "";
             // The page's fade-in and the found setting's highlight follow DMS's animation speed
             Theme.currentAnimationBaseDuration = 1000;
             view.open("secrets");

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Added
+
+- **Install all.** Settings, Tools installs every missing program at once, with one password prompt. The *Install* button of each package stays.
+
 ### Fixed
 
 - Closing a diff no longer logs a TypeError from the diff view.

@@ -740,6 +740,12 @@
   "Install": {
     "Install": "Installer"
   },
+  "Install all (%1)": {
+    "Install all (%1)": "Tout installer (%1)"
+  },
+  "Installing all…": {
+    "Installing all…": "Installation de tout…"
+  },
   "Installing…": {
     "Installing…": "Installation…"
   },

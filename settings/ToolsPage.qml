@@ -39,6 +39,14 @@ CategoryPage {
         icon: "build"
         label: page.label("tools")
         description: page.help("tools")
+
+        // Every missing package in one go, one password prompt; the buttons below install one each
+        ActionButton {
+            visible: (page.tools?.missing?.length ?? 0) > 1
+            enabled: page.tools?.installing === ""
+            text: page.tools?.installing === page.tools?.all ? I18n.trFor("shelf", "Installing all…") : I18n.trFor("shelf", "Install all (%1)").arg(page.tools?.missing?.length ?? 0)
+            onClicked: page.tools.installAll()
+        }
     }
 
     Rectangle {
@@ -105,7 +113,7 @@ CategoryPage {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: line.missing
                         enabled: page.tools?.installing === ""
-                        text: page.tools?.installing === line.modelData.pkg ? I18n.trFor("shelf", "Installing…") : I18n.trFor("shelf", "Install")
+                        text: page.tools?.installing === line.modelData.pkg || page.tools?.installing === page.tools?.all ? I18n.trFor("shelf", "Installing…") : I18n.trFor("shelf", "Install")
                         onClicked: page.tools.install(line.modelData.pkg)
                     }
                 }

@@ -272,7 +272,7 @@ Item {
         onInstalled: (pkg, ok) => {
             if (!ok)
                 ToastService.showError(installError);
-            else if (pkg === Catalogue.pkgs.rclone)
+            else if (pkg === Catalogue.pkgs.rclone || pkg === all)
                 cloud.load(true); // the Cloud tile's note: now an account to set up, not rclone
         }
     }
