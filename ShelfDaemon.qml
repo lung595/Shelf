@@ -1154,8 +1154,9 @@ Item {
             carrier.Drag.mimeData = {
                 "text/plain": secrets.plainOf(heldId(row.id))
             };
+        // A history row's kind comes from its preview: the whole text must be a link too
         else if (words !== null)
-            carrier.Drag.mimeData = Outgoing.text(words, row.kind === "link");
+            carrier.Drag.mimeData = Outgoing.text(words, row.kind === "link" && Detect.kind(words) === "link");
         else if (shot)
             carrier.Drag.mimeData = shot;
         else
@@ -2925,6 +2926,8 @@ Item {
         if (face)
             return;
         diff = null;
+        // The whole text read for a drag goes with the face, as the feed's own copy does
+        outgoing = null;
         for (let i = 0; i < feed.top; i++)
             feed.rows.setProperty(i, "revealed", false);
         if (!grabbed && !portalStop.running)

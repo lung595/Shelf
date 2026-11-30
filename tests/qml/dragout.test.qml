@@ -14,6 +14,8 @@ Item {
     // 500 characters whose preview keeps the first 100, as DMS's clipboard.search does
     readonly property string long: "lorem ipsum ".repeat(42).slice(0, 500)
     readonly property string link: "https://example.org/a"
+    // A link as long as the preview, then words: the preview reads as a link, the text is not one
+    readonly property string linkThenWords: "https://example.org/" + "a".repeat(100) + " and more words"
     // A PNG's first 4 bytes are enough: only their count is read
     readonly property string png: "iVBORw=="
     property string dropped: ""
@@ -51,7 +53,7 @@ Item {
         id: dms
 
         signal clipboardStateUpdate(var data)
-        property var history: [h.entry(7, h.long), h.entry(6, "", true)]
+        property var history: [h.entry(8, h.linkThenWords), h.entry(7, h.long), h.entry(6, "", true)]
 
         function sendRequest(method, params, callback) {
             Qt.callLater(() => callback(reply(method, params)));
@@ -81,7 +83,7 @@ Item {
                     } : {
                         "id": p.id,
                         "isImage": false,
-                        "data": Actions.toBase64(h.long)
+                        "data": Actions.toBase64(p.id === 8 ? h.linkThenWords : h.long)
                     }
                 };
             return {
@@ -118,7 +120,19 @@ Item {
             daemon.face = faceStub;
             daemon.tab = "clipboard";
         }, () => {
-            tally.check("the history is loaded", daemon.feed.rows.count, 2);
+            tally.check("the history is loaded", daemon.feed.rows.count, 3);
+            daemon.prepare(daemon.feed.rows, daemon.indexOf(daemon.feed.rows, 8));
+        }, () => {
+            tally.check("a long link's preview reads as a link", daemon.feed.rows.get(daemon.indexOf(daemon.feed.rows, 8)).kind, "link");
+            const mime = h.drag(daemon.feed.rows, 8);
+            tally.check("a text that only starts like a link leaves as text, not as a link", mime, {
+                "text/plain": h.linkThenWords
+            });
+            daemon.prepare(daemon.feed.rows, daemon.indexOf(daemon.feed.rows, 7));
+            // The face closes: the whole text read for the drag goes with it, as the pane's does
+            daemon.face = null;
+            tally.check("a closed face keeps no clipboard text for a drag", daemon.outgoing, null);
+            daemon.face = faceStub;
             daemon.prepare(daemon.feed.rows, daemon.indexOf(daemon.feed.rows, 7));
         }, () => {
             const mime = h.drag(daemon.feed.rows, 7);
