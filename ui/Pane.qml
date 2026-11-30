@@ -6,8 +6,8 @@ import "../core/Actions.js" as Actions
 import "../core/Qr.js" as Qr
 
 // The pane beside the list: the current row's title, its badge and the actions of
-// its kind on top, its preview in the middle, its figures and any running action
-// at the bottom. Drawn over the shared surface the face paints in the row's colour.
+// its kind on top, its preview in the middle (copied code: ui/Source.qml), its figures
+// and any running action at the bottom. Drawn over the shared surface the face paints in the row's colour.
 // The three dots open the row menu; its QR code takes the preview's place.
 Item {
     id: pane
@@ -187,7 +187,7 @@ Item {
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
         anchors.topMargin: 0
-        visible: !code.visible
+        visible: !code.visible && !source.shows
         it: pane.face.it
         // Enough to fill the pane: a whole book would only slow the layout down
         full: pane.face.full.slice(0, 4000)
@@ -215,6 +215,16 @@ Item {
             from: 300
             to: 700
         }
+    }
+
+    // Copied code takes the preview's place: its language, figures and coloured lines
+    Source {
+        id: source
+
+        anchors.fill: hero
+        visible: shows && !code.visible
+        face: pane.face
+        current: pane.current
     }
 
     // The row menu's QR code of this row's text, where the preview was: dark modules on a light

@@ -9,7 +9,8 @@ import "../core/Catalogue.js" as Catalogue
 QtObject {
     id: root
 
-    // { spawn(argv, on) -> { kill() } }; on: { stdout(text), stderr(text), exit(code), chunks }. null = Process
+    // { spawn(argv, on) -> { kill() } }; on: { stdout(text), stderr(text), exit(code), chunks, input }.
+    // input is text for the program's stdin, so data never rides in argv. null = Process
     property var runner: null
     // tool -> true for each one found; replaced whole by each probe, so bindings on has() follow it.
     // null until the first probe answers: nothing is greyed before Shelf knows
@@ -78,6 +79,14 @@ QtObject {
                 p.stdout.read.connect(text => on.stdout && on.stdout(text));
                 p.stderr.read.connect(text => on.stderr && on.stderr(text));
                 p.exited.connect(code => end(code));
+                // Written once the program runs, then stdin closes so the program sees the end
+                if (on.input !== undefined) {
+                    p.stdinEnabled = true;
+                    p.started.connect(() => {
+                        p.write(on.input);
+                        p.stdinEnabled = false;
+                    });
+                }
                 // A program that fails to start never sends exited; one that ran sends it before this lands
                 p.runningChanged.connect(() => {
                     if (!p.running)

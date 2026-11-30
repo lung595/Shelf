@@ -6,6 +6,7 @@ import qs.Services
 import qs.Modals.FileBrowser
 import "core/Actions.js" as Actions
 import "core/Catalogue.js" as Catalogue
+import "core/Code.js" as Code
 import "core/Cloud.js" as CloudRules
 import "core/Detect.js" as Detect
 import "core/Drag.js" as Outgoing
@@ -1127,6 +1128,14 @@ Item {
             return real ? feed.copy(id, deliver, true) : words ? droppedText(id, text => feed.put(text, deliver)) : paste(model, index);
         if (!real && !words && Actions.outward.includes(key))
             return ToastService.showInfo(I18n.trFor("shelf", action.label));
+        // A held secret never reaches python3; the code view never offers it this button anyway
+        if (key === "yaml" && held(model, row))
+            return;
+        const give = out => {
+            if (out === null)
+                return ToastService.showError(I18n.trFor("shelf", "This text cannot be converted"));
+            real || words ? feed.put(out, deliver) : paste(model, index);
+        };
         const work = text => {
             if (key === "open" && kind === "path")
                 return opened(Outgoing.uri(pathFrom(text)));
@@ -1138,12 +1147,26 @@ Item {
                 return face?.showQr(id, text);
             if (key === "run")
                 return runCommand(text);
-            const out = Actions.transform(key, choice, text);
-            if (out === null)
-                return ToastService.showError(I18n.trFor("shelf", "This text cannot be converted"));
-            real || words ? feed.put(out, deliver) : paste(model, index);
+            if (key === "yaml")
+                return formatYaml(text, give);
+            give(Actions.transform(key, choice, text));
         };
         textOf(model, row, work);
+    }
+
+    // PyYAML's tidy copy of a YAML text (the code view's Format), then(text), or then(null) when
+    // the text breaks or PyYAML is missing. The text goes on stdin, never in argv.
+    function formatYaml(text, then) {
+        let out = "";
+        tools.spawn(Code.yamlArgv("format"), {
+            "input": text,
+            "chunks": true,
+            "stdout": chunk => out += chunk,
+            "exit": code => {
+                const answer = code === 0 ? Code.yamlAnswer(out) : null;
+                then(answer?.ok ? answer.text.replace(/\n$/, "") : null);
+            }
+        });
     }
 
     // A row's whole text: a held secret's from memory, a history entry's from DMS, a dropped

@@ -752,8 +752,8 @@
   "Card numbers that pass the Luhn check": {
     "Card numbers that pass the Luhn check": "Numéros de carte qui passent le contrôle de Luhn"
   },
-  "Checksums": {
-    "Checksums": "Sommes de contrôle"
+  "Checksums, YAML checks": {
+    "Checksums, YAML checks": "Sommes de contrôle, vérification YAML"
   },
   "Cleaning metadata": {
     "Cleaning metadata": "Nettoyage des métadonnées"
@@ -1027,5 +1027,68 @@
   },
   "Close the QR code": {
     "Close the QR code": "Fermer le QR code"
+  },
+  "Colours in copied code": {
+    "Colours in copied code": "Couleurs du code copié"
+  },
+  "1 line": {
+    "1 line": "1 ligne"
+  },
+  "%1 lines": {
+    "%1 lines": "%1 lignes"
+  },
+  "1 character": {
+    "1 character": "1 caractère"
+  },
+  "%1 characters": {
+    "%1 characters": "%1 caractères"
+  },
+  "1 space": {
+    "1 space": "1 espace"
+  },
+  "%1 spaces": {
+    "%1 spaces": "%1 espaces"
+  },
+  "Tabs": {
+    "Tabs": "Tabulations"
+  },
+  "Tabs and spaces mixed": {
+    "Tabs and spaces mixed": "Tabulations et espaces mélangés"
+  },
+  "Valid YAML": {
+    "Valid YAML": "YAML valide"
+  },
+  "Line %1: %2": {
+    "Line %1: %2": "Ligne %1 : %2"
+  },
+  "First %1 lines": {
+    "First %1 lines": "%1 premières lignes"
+  },
+  "Unexpected end": {
+    "Unexpected end": "Fin inattendue"
+  },
+  "Unclosed string": {
+    "Unclosed string": "Chaîne non fermée"
+  },
+  "Unexpected character": {
+    "Unexpected character": "Caractère inattendu"
+  },
+  "Nested too deeply": {
+    "Nested too deeply": "Imbrication trop profonde"
+  },
+  "Expected a quoted key": {
+    "Expected a quoted key": "Clé entre guillemets attendue"
+  },
+  "Expected a colon": {
+    "Expected a colon": "Deux-points attendu"
+  },
+  "Expected a comma": {
+    "Expected a comma": "Virgule attendue"
+  },
+  "Trailing comma": {
+    "Trailing comma": "Virgule en trop"
+  },
+  "Extra text after the value": {
+    "Extra text after the value": "Texte en trop après la valeur"
   }
 }

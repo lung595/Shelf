@@ -9,7 +9,7 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 
 - [The panel](#the-panel)
 - [The Shelf tab](#the-shelf-tab) · [How long items stay](#how-long-items-stay)
-- [The Clipboard tab](#the-clipboard-tab) · [The paste queue](#the-paste-queue)
+- [The Clipboard tab](#the-clipboard-tab) · [Copied code](#copied-code) · [The paste queue](#the-paste-queue)
 - [Ticking several rows](#ticking-several-rows)
 - [Dropping onto the Island](#dropping-onto-the-island) · [Actions by kind](#actions-by-kind) · [Missing tools](#missing-tools)
 - [Dragging out](#dragging-out)
@@ -77,6 +77,23 @@ The Clipboard tab is your DMS clipboard history, pinned entries first, 100 at a 
 To clear the history, press the sweep icon in the header, then *Clear all?* within 4 seconds. Pinned entries stay. The same thing from a terminal: `dms clipboard clear`.
 
 A command is marked risky when it holds `rm -rf`, `sudo`, `curl | sh`, `dd`, `mkfs`, `--force`, or hidden or bidirectional characters. Shelf never runs a command by itself: *Run* opens your terminal with it.
+
+### Copied code
+
+**Status:** works on `dev`.
+
+When an entry is code, the pane shows it as a terminal would: a dark card with line numbers, coloured by [`bat`](https://github.com/sharkdp/bat). Shelf knows Python, shell, JavaScript, TypeScript, QML, C, C++, Rust, Go, Java, HTML, CSS, SQL, TOML, Lua, YAML, JSON and diffs. Prose, a link, a single word or a one-line command keep their usual preview.
+
+Above the card:
+
+- the language, the number of lines and characters, and the indentation: *4 spaces*, *2 spaces*, *Tabs*, or *Tabs and spaces mixed* in orange;
+- for JSON: *Valid JSON*, or the line where it breaks and why (*Line 4: Expected a comma*);
+- for YAML, when `python3` and PyYAML (`python3-pyyaml`) are installed: *Valid YAML*, or the line PyYAML stops at;
+- *Format*, on valid JSON or YAML: a tidy copy goes on the clipboard as a new entry, as a text action does. JSON gets a 2-space indent. YAML is rewritten by PyYAML, which drops comments and may change quotes.
+
+A text longer than 500 lines or 64 KiB shows its first lines, and says so. Without `bat`, the card shows the same text in monospace, uncoloured. A [secret](#secrets), a 2FA code or an entry marked sensitive never gets this view: its pane stays masked and no program sees it.
+
+`bat` runs once per entry you look at, only while the pane shows it, and stops when you move to another row; an entry shown again uses the colours it got the first time.
 
 ### The paste queue
 
@@ -289,6 +306,7 @@ This is the 1.0 design. On `dev` today, all of it is in place; the full list of 
   - from a row's menu, when `kdeconnect-cli` is installed: `kdeconnect-cli -a --id-name-only` each time the menu opens, to list the reachable devices; `kdeconnect-cli --device=… --share=FILE` or `--share-text=TEXT` when you pick *Send to*. The text sent is in that program's arguments while it runs, where every account on this machine can read it, so a secret is never offered a device. *Save a copy…* runs `test -e`, then `cp -n -T`, never over a file;
   - when you run an action: that action's tool (`ffmpeg`, `ffprobe`, `7z`, `python3` with `scripts/hash.py`, `tesseract`, `gs`, `pdftoppm`, `pdftotext`, `qpdf`, `exiftool`, `soffice`, `pandoc`, `udisksctl`, `gdbus`, `xdg-open`, `kdeconnect-cli`);
   - when you run a copied command: your terminal, only after you press *Run*;
+  - when the Clipboard tab's pane shows an entry that is [code](#copied-code): `bat` with fixed arguments and the entry's text on its standard input (its first 500 lines, 64 KiB at most), once per entry; for YAML also `python3 -I` with a short built-in script that checks it with PyYAML, the text on its standard input; the same script prints a tidy copy when you press *Format*. Never for a secret, a 2FA code or an entry marked sensitive;
   - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on the Cloud tile or send a file, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
   - when you press *Install*: `pkexec dnf install -y` with that tool's package;
   - at load and after an install: a check of which tools exist;

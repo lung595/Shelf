@@ -20,7 +20,8 @@ import "../../core/Queue.js" as Queue
 // missing (only 7z, python3 and rclone found: the first row dragged over its first tile, its
 // choices open, the pointer on the second; the pane's buttons greyed under it), missing-menu
 // (the same probe, the Menu key on the first shelf row: greyed actions and their Install entries),
-// gone (the first shelf row's file went missing: the row and the pane's buttons greyed).
+// gone (the first shelf row's file went missing: the row and the pane's buttons greyed),
+// code (a copied Python snippet in the pane's terminal view, coloured by a stand-in for bat).
 // "light" and "still" are read by the stub Theme.
 Window {
     id: win
@@ -82,6 +83,21 @@ Window {
         face.select(0);
     }
 
+    // A stand-in for bat: the stub Process runs nothing, so keywords and strings get bat's
+    // ANSI colours here, enough to picture the terminal view's palette
+    QtObject {
+        id: painter
+
+        function spawn(argv, on) {
+            const out = argv[0] !== "bat" ? "" : on.input.replace(/\b(import|from|def|if|not|return|with|as|for|in)\b/g, "\x1b[35m$1\x1b[0m").replace(/("[^"\n]*")/g, "\x1b[32m$1\x1b[0m");
+            on.stdout?.(out);
+            on.exit?.(0);
+            return {
+                "kill": () => {}
+            };
+        }
+    }
+
     readonly property var steps: ({
             "shelf-rest": [() => daemon.tab = "shelf"],
             "clip-rest": [() => daemon.tab = "clipboard"],
@@ -126,6 +142,17 @@ Window {
             // paste queue on, its second of three entries next)
             "stack": [() => daemon.tab = "clipboard", () => [2, 3, 6].forEach(i => daemon.tick(daemon.clipItems.get(i).id))],
             "queue": [() => daemon.tab = "clipboard", () => daemon.queue = Queue.next(Queue.start([3, 5, 6].map(i => daemon.clipItems.get(i)))).queue],
+            "code": [() => {
+                    daemon.tools.present = Object.assign({}, daemon.tools.present, {
+                        "bat": true
+                    });
+                    daemon.tools.runner = painter;
+                    daemon.tab = "clipboard";
+                    daemon.clipItems.append(daemon.item({
+                        "title": ["import json", "from pathlib import Path", "", "", "def load(path: Path) -> dict:", "    \"\"\"Read a settings file, empty when missing.\"\"\"", "    if not path.exists():", "        return {}", "    with path.open() as f:", "        return json.load(f)", "", "", "for key, value in load(Path(\"shelf.json\")).items():", "    print(f\"{key} = {value!r}\")"].join("\n"),
+                        "sub": "Texte · à l'instant"
+                    }));
+                }, () => face.show(daemon.clipItems.count - 1), () => {}],
             "listing": [() => folder()],
             "listing-wide": [() => folder(), () => face.previewing = true],
             "menu": [() => daemon.tab = "shelf", () => face.key({
