@@ -217,7 +217,7 @@ Only the result lands on the shelf; your original stays where it was and is neve
 
 | Kind | Tiles | In the menu |
 | --- | --- | --- |
-| Picture | Convert (WebP, PNG, JPG, AVIF), Text (OCR), Shrink | Clean metadata, resize |
+| Picture | Convert (WebP, PNG, JPG, AVIF), Text (OCR), Shrink | Clean metadata, resize, Ready to share |
 | PDF | Shrink, To images (PNG, JPG), Text | Clean metadata (merging is for [several ticked PDFs](#ticking-several-rows)) |
 | Document | To PDF, ZIP, Checksum | Convert with pandoc (Markdown, HTML, DOCX) |
 | ISO | Checksum, Mount (read-only), Folder, [Flash to USB…](#writing-an-iso-to-a-usb-stick) | |
@@ -227,6 +227,8 @@ Only the result lands on the shelf; your original stays where it was and is neve
 | Other file | Checksum, ZIP, Open | |
 
 Every kind also gets **Cloud** after its actions: the fourth tile, the fifth for an ISO.
+
+**Ready to share** (a picture's menu) does three steps in a row: a JPG copy at most 1920 pixels wide, its metadata cleaned (`exiftool`, on that copy only), then that copy sent with Cloud's first choice. It needs `exiftool` and `rclone`; while one is missing the entry is greyed and the menu offers its install. Your original is never changed. In a batch, a file is done once its copy is sent.
 
 **Checksum** gives SHA-256, SHA-1, MD5 or SHA-512 with a progress bar. When the clipboard holds a hash, its length picks the algorithm (32 hex digits MD5, 40 SHA-1, 64 SHA-256, 128 SHA-512) and Shelf says *Checksum verified* in green or *Does not match* in red; otherwise it says *SHA-256 computed* and copies the hash. Shelf never looks for a `SHA256SUMS` file next to the image.
 

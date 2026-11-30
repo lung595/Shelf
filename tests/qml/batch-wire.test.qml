@@ -34,6 +34,10 @@ Item {
     function go() {
         fake.calls.filter(c => c.argv[0] === "mkdir" && !c.played).forEach(c => fake.play(c, [], 0));
     }
+    // The calls not answered yet
+    function waitingOf(calls) {
+        return calls.filter(c => !c.played);
+    }
     function sum() {
         return Actions.tiles("iso")[0];
     }
@@ -215,6 +219,37 @@ Item {
             h.go();
             tally.check("a file started later compares with the same hash", Object.values(daemon.jobs.live).filter(j => !j.ended).map(j => j.opts.against), [h.hash, h.hash]);
             tally.check("a batch never writes the clipboard", dms.log.filter(m => m === "clipboard.copy"), []);
+            h.waitingOf(h.work().filter(c => fake.calls.indexOf(c) >= h.ran)).forEach(c => fake.play(c, ["sha256 " + h.hash], 0));
+        }, () => {
+            // Ready to share over two pictures: shrink, clean, then each result goes to the cloud
+            daemon.batchClose();
+            daemon.tools.present = Object.assign({}, daemon.tools.present, {
+                "exiftool": true,
+                "rclone": true
+            });
+            const share = Batch.offer(["image"], daemon.clouds).find(a => a.label === "Ready to share");
+            h.ran = fake.calls.length;
+            daemon.batchStart([h.idOf("a.png"), h.idOf("b.png")], share, share.choices[0], false);
+            h.go();
+            const mine = h.job("ffmpeg").filter(c => fake.calls.indexOf(c) >= h.ran);
+            tally.check("Ready to share shrinks each picture first", [mine.length, mine[0]?.argv.slice(-1)[0].endsWith(".jpg")], [2, true]);
+            fake.play(mine[0], [], 0);
+            fake.play(mine[1], [], 1);
+            const clean = h.job("exiftool").filter(c => fake.calls.indexOf(c) >= h.ran);
+            tally.check("then cleans the shrunk copy's metadata, never the original", [clean.length, clean[0]?.argv.includes("/data/a.png")], [1, false]);
+            fake.play(clean[0], [], 0);
+        }, () => {
+            const list = h.waitingOf(h.job("rclone"));
+            tally.check("its result lands, then the Cloud default sends it", list.map(c => c.argv[1]), ["listremotes"]);
+            fake.play(list[0], ["gdrive:"], 0);
+            fake.play(h.waitingOf(h.job("rclone"))[0], ['{ "Features": { "PublicLink": true } }'], 0);
+            const up = h.waitingOf(h.job("rclone"))[0];
+            tally.check("the shrunk copy is what goes up", [up?.argv[1], String(up?.argv[2]).endsWith(".jpg")], ["copyto", true]);
+            tally.check("the batch waits for the send", [daemon.batch.files.map(f => f.state), Object.keys(daemon.sharing).length], [["running", "failed"], 1]);
+            fake.play(up, [], 0);
+        }, () => {
+            h.waitingOf(h.job("rclone")).forEach(c => fake.play(c, ["https://drive.example/made-up"], 0));
+            tally.check("the send ends the file in its batch", [daemon.batch.files.map(f => f.state), daemon.batch.said, daemon.sharing], [["done", "failed"], "1 of 2 failed", {}]);
         }]
 
     Timer {
