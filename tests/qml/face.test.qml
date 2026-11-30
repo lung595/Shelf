@@ -149,6 +149,17 @@ Item {
             daemon.grabbed = null;
             daemon.settings = h.kept;
         }, () => {
+            // A search hides rows: the current row is always one it keeps, so Enter, F2, Ctrl+S
+            // and Menu never act on a file the search hides
+            face.show(0);
+            const last = daemon.shelfItems.get(daemon.shelfItems.count - 1);
+            face.search.text = last.title.toUpperCase();
+            tally.check("a search makes the row it keeps the current one", [face.found, face.it?.id], [1, last.id]);
+            face.key(h.ev(Qt.Key_Up));
+            tally.check("Up stays on a row the search keeps", face.it?.id, last.id);
+            face.search.text = "";
+            face.show(0);
+        }, () => {
             // The pane's Convert on the made-up picture hands no choice over: the daemon picks the
             // one used last, else the setting's first one
             const convert = walk(face, c => c.installing !== undefined && c.modelData?.label === "Convert", [])[0];

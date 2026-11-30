@@ -55,17 +55,13 @@ FocusScope {
     // The search field stays folded into its icon until it is asked for or typed in
     property bool wantSearch: false
     readonly property bool searching: wantSearch || search.text !== ""
-    // The rows the search keeps (Row.shown): the backend's answer as it is, else the titles that match
-    readonly property int found: {
-        const q = search.text.toLowerCase();
-        if (remote || q === "")
-            return list.count;
-        let n = 0;
-        for (let i = 0; i < items.count; i++)
-            if (items.get(i).title.toLowerCase().includes(q))
-                n++;
-        return n;
-    }
+    // The indexes of the rows the search keeps (core/Stack.js, as Row.shown): the backend's answer
+    // as it is, else the titles that match. Counted on the list, which follows a removal after the
+    // model: the current row is never read before its delegate went.
+    readonly property var kept: Stack.kept(Array.from({
+            "length": list.count
+        }, (_, i) => remote ? "" : items.get(i)?.title ?? ""), search.text, remote)
+    readonly property int found: kept.length
     // The search field, kept in the header
     readonly property alias search: head.search
     // Where the drag is, in this item's coordinates
@@ -265,14 +261,10 @@ FocusScope {
 
     // The held row lights up as ticked; moves then tick every row from it to the pointer
     function sweepFrom(at, y) {
-        const q = search.text.toLowerCase();
         // The rows Row.shown keeps: a sweep never ticks one the search hides
         const ids = Array.from({
             "length": items.count
-        }, (_, i) => {
-            const r = items.get(i);
-            return remote || q === "" || r.title.toLowerCase().includes(q) ? r.id : null;
-        });
+        }, (_, i) => kept.includes(i) ? items.get(i).id : null);
         sweep = {
             at,
             "before": daemon.ticks,
@@ -405,10 +397,8 @@ FocusScope {
         if (daemon.ocr.key(event, search.text === ""))
             return;
         event.accepted = true;
-        if (k === Qt.Key_Down)
-            list.incrementCurrentIndex();
-        else if (k === Qt.Key_Up)
-            list.decrementCurrentIndex();
+        if (k === Qt.Key_Down || k === Qt.Key_Up)
+            list.currentIndex = Stack.step(kept, list.currentIndex, k === Qt.Key_Down ? 1 : -1);
         else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && root.onShelf)
             list.count > 0 && (ctrl ? root.daemon.locate(root.items, list.currentIndex) : root.daemon.launch(root.items, list.currentIndex));
         else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && root.daemon.queued)
@@ -466,6 +456,12 @@ FocusScope {
         renaming = null;
         batching = false;
         menu.hide();
+    }
+    // A search that hides the current row moves it to the first row it keeps: what Enter, F2,
+    // Ctrl+S or Menu act on is always shown
+    onKeptChanged: {
+        if (search.text !== "" && kept.length > 0 && !kept.includes(list.currentIndex))
+            list.currentIndex = kept[0];
     }
     onItChanged: {
         fetchFull();
