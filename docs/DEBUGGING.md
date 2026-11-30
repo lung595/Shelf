@@ -99,7 +99,7 @@ The `shelf` target answers more than the commands in the README. These are for w
 | `show N` | Shows row N in the pane |
 | `act` | Pretends the first shelf row was dropped on its first tile (mock mode only) |
 | `fake KIND X Y` | Pretends a drag of that kind at x, y (pixels) in the panel; an empty kind ends it |
-| `grab PATH` | Saves a picture of the panel, never of the screen, and only of made-up rows |
+| `grab NAME.png` | Saves a picture of the panel, never of the screen, and only of made-up rows, as `~/.cache/dms-shelf/NAME.png`, and prints that path |
 | `refresh` | Reloads the whole shell, DMS and every plugin, not only Shelf |
 
 ## Reporting

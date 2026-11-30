@@ -2760,14 +2760,19 @@ Item {
             });
         }
 
-        // Saves a picture of the shelf's own face, never of the screen, and only of made-up rows
-        function grab(path: string): string {
+        // Saves a picture of the shelf's own face, never of the screen, and only of made-up rows.
+        // It takes a bare name and writes only into Shelf's cache folder, answering the path:
+        // a path from the command line could overwrite any file of the user's.
+        function grab(name: string): string {
             if (!root.mock)
                 return "SHELF_MOCK_ONLY";
+            if (!/^[\w-]+\.png$/.test(name))
+                return "SHELF_USAGE: grab NAME.png";
             if (!root.face)
                 return "SHELF_CLOSED";
+            const path = root.store.cacheRoot + "/" + name;
             root.face.grabToImage(result => result.saveToFile(path));
-            return "SHELF_OK";
+            return path;
         }
 
         // The paste queue: start it (kept as it is when on), stop it, paste its next entry into
