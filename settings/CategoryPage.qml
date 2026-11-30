@@ -63,10 +63,11 @@ Item {
     implicitHeight: column.implicitHeight
 
     // Brief fade in when the page appears, quicker for a filter than for a category, at DMS's speed
+    // (100 and 150 ms at its default)
     onVisibleChanged: {
         if (!visible || reduceMotion)
             return;
-        enter.duration = view.filtering ? Theme.expressiveDurations.expressiveEffects : Theme.expressiveDurations.expressiveSlowEffects;
+        enter.duration = view.filtering ? Theme.shorterDuration : Theme.shortDuration;
         enter.restart();
     }
     NumberAnimation {

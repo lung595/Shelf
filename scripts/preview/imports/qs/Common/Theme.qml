@@ -74,6 +74,8 @@ QtObject {
     readonly property real groupedListGap: spacingXXS
 
     // DMS's motion tokens, scaled by the animation speed as Theme.qml does
+    readonly property int shorterDuration: Math.round(currentAnimationBaseDuration * 0.2)
+    readonly property int shortDuration: Math.round(currentAnimationBaseDuration * 0.3)
     readonly property var expressiveDurations: ({
             "normal": currentAnimationBaseDuration * 0.8,
             "expressiveDefaultSpatial": currentAnimationBaseDuration,

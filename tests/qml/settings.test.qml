@@ -171,8 +171,8 @@ Item {
             const anims = page.data.filter(o => o.duration !== undefined || o.animations !== undefined);
             const enter = anims.find(a => a.property === "opacity" && a.from === 0);
             const fade = anims.find(a => a.animations !== undefined);
-            tally.check("at speed 1000 ms: a page fades in over 600 ms, a highlight holds 600 ms and fades over 600 ms",
-                        [enter?.duration, fade?.animations[0].duration, fade?.animations[1].duration], [600, 600, 600]);
+            tally.check("at speed 1000 ms: a page fades in over 300 ms, a highlight holds 600 ms and fades over 600 ms",
+                        [enter?.duration, fade?.animations[0].duration, fade?.animations[1].duration], [300, 600, 600]);
             Theme.currentAnimationBaseDuration = 500;
         }]
 
