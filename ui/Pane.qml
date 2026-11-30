@@ -6,7 +6,8 @@ import "../core/Actions.js" as Actions
 import "../core/Qr.js" as Qr
 
 // The pane beside the list: the current row's title, its badge and the actions of
-// its kind on top, its preview in the middle (copied code: ui/Source.qml), its figures
+// its kind on top, its preview in the middle (copied code: ui/Source.qml; a picture's text,
+// selectable on it: ui/LiveText.qml and the line of ui/LiveTextLine.qml), its figures
 // and any running action at the bottom. Drawn over the shared surface the face paints in the row's colour.
 // The three dots open the row menu; its QR code takes the preview's place.
 Item {
@@ -198,6 +199,9 @@ Item {
         listing: pane.face.listing
         wide: pane.face.previewing
         openable: pane.face.kind === "folder"
+        // A picture's text, selectable on it (ui/LiveText.qml)
+        live: pane.face.daemon.ocr
+        liveKey: words.key
         onOpened: name => pane.face.daemon.launchPath(pane.face.listPath + "/" + name)
 
         Motion.Spatial {
@@ -337,6 +341,14 @@ Item {
                     ink: index === 0 ? pane.face.accent : Theme.surfaceText
                 }
             }
+        }
+
+        // The text in the current picture: read, found, copied (ui/LiveTextLine.qml)
+        LiveTextLine {
+            id: words
+
+            width: parent.width
+            face: pane.face
         }
 
         // The last action on this shelf item, or on the one it came from (ui/ActionCard.qml);

@@ -31,6 +31,9 @@ Item {
     property bool wide: false
     // A folder's entries open on a double-click; an archive's stay inside it
     property bool openable: false
+    // What reads the text in pictures (run/Ocr.qml) and this picture's key there; none by default
+    property var live: null
+    property string liveKey: ""
 
     signal opened(string name)
 
@@ -123,6 +126,14 @@ Item {
                     source: view.src
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
+                }
+
+                // Its text, selectable where it is drawn
+                LiveText {
+                    anchors.fill: parent
+                    live: view.live
+                    liveKey: view.liveKey
+                    moving: view.moving
                 }
             }
         }

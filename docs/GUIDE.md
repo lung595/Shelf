@@ -8,7 +8,7 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 ## Contents
 
 - [The panel](#the-panel)
-- [The Shelf tab](#the-shelf-tab) · [Previews of files](#previews-of-files) · [How long items stay](#how-long-items-stay)
+- [The Shelf tab](#the-shelf-tab) · [Previews of files](#previews-of-files) · [Text in pictures](#text-in-pictures) · [How long items stay](#how-long-items-stay)
 - [The Clipboard tab](#the-clipboard-tab) · [Copied code](#copied-code) · [The paste queue](#the-paste-queue)
 - [Ticking several rows](#ticking-several-rows)
 - [Dropping onto the Island](#dropping-onto-the-island) · [Actions by kind](#actions-by-kind) · [The action card](#the-action-card) · [Missing tools](#missing-tools)
@@ -76,6 +76,35 @@ Select a file row and its preview is read then, never before and never in the ba
 - The last 20 previews stay in memory, so a row selected again shows at once, unless its file changed.
 - Folders and archives keep their listing, pictures their picture, and a file gone missing shows no preview.
 
+### Text in pictures
+
+**Status:** built on `dev`, tried only with a stand-in for `tesseract` so far (not run on a real picture: `tesseract` is missing on the machine Shelf is built on).
+
+Select a picture row, on the Shelf tab or the Clipboard tab, and Shelf reads the text in it with `tesseract` (French and English). Its words then lie over the picture, where they are drawn: select them as you would in a document. Nothing is painted over the picture but your selection.
+
+| Gesture | What it does |
+| --- | --- |
+| Drag over the text | Selects from word to word, across lines, in reading order |
+| Double click | Selects the word |
+| Triple click | Selects its line |
+| <kbd>Shift</kbd>+click | Stretches the selection to that word |
+| Click beside the text | Lets the selection go |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copies the selection |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | Selects all the text of the picture (with nothing typed in the search) |
+| <kbd>Esc</kbd> | Lets the selection go, before anything else closes |
+| The copy button under the picture | Copies all the text, or the selection when there is one |
+
+- One line under the picture says where things stand: *Reading the text…*, then *Text found: drag over it to select* with the copy button, or *No text in this picture*. With a selection it says *Ctrl+C copies the selection*. The pointer turns into a text cursor over a word.
+- The first time a picture's words arrive, its lines glow once, then nothing moves. With DMS's animations off, or *Reduce motion* on, there is no glow.
+- It works the same in the wide preview (<kbd>Space</kbd>), where small text is easier to aim at.
+- A picture is read 0.3 s after its row is selected, so rows you only pass are not read. Selecting another row, closing the panel, or 20 s without an answer stops `tesseract`.
+- Copied text keeps the picture's layout: a space between two words, a new line for each line, an empty line between two blocks. It goes to the clipboard through DMS like any copy, with a *Text copied* toast that never shows it.
+- While text is selected, <kbd>Ctrl</kbd>+<kbd>C</kbd> copies that text, not the file; <kbd>Esc</kbd> lets it go and gives the key back to the row.
+- Read: PNG, JPG, WebP, BMP, GIF, TIFF and PNM pictures up to 25 MiB. Words `tesseract` is unsure of are left out, and at most 3000 words are laid out.
+- The words of the last 8 pictures stay in memory, so a row selected again shows them at once. They go when the row leaves, and are never written to disk. A copied picture is written to a private file in `~/.cache/dms-shelf/` for the time `tesseract` reads it, then deleted.
+- Never read: a held secret, a file gone missing, and the made-up rows of `mock on`.
+- Without `tesseract`, the line shows a greyed button and *Text selection needs tesseract*. Pressing it installs `tesseract` with its French and English language packages, as for [missing tools](#missing-tools); the picture is read once the install is done.
+
 ### How long items stay
 
 By default an item stays 24 hours and the shelf empties when the session ends. A pinned item stays until you remove it, also across reboots. Settings: the lifetime, *empty an item once it is dropped elsewhere* (off), *keep everything across reboots* (off). Private copies in the cache go with their items.
@@ -96,7 +125,7 @@ The Clipboard tab is your DMS clipboard history, pinned entries first, 100 at a 
 | Timestamp | | To a date |
 | Base64 | Size | Decode (Base64 or URL) |
 | Text | Words, characters | Paste without formatting, change case, trim, sort lines, URL or Base64 encode |
-| Picture | Size, pixels | None yet: the picture actions work on the Shelf tab only |
+| Picture | Size, pixels | None yet: the picture actions work on the Shelf tab only. Its text can be selected on it: see [Text in pictures](#text-in-pictures) |
 
 **Name a pinned entry**: <kbd>F2</kbd> on a pinned entry (or *Name…* in its menu) gives it a name, such as *address* or *signature*. The name becomes the row's title, with the content under it, and the search finds it. <kbd>Enter</kbd> keeps the name, <kbd>Esc</kbd> cancels, an empty name removes it; unpinning or deleting the entry removes it too. An entry that is not pinned says *Pin it first (Ctrl+S)*; a secret cannot be named.
 
@@ -205,6 +234,7 @@ Shelf checks which programs are installed when it loads, and again after each in
 - Refusing the password, or a failed install, gives one toast and changes nothing.
 - Settings, Tools greys a package with a missing program and offers *Install* next to it, the same way.
 - The [preview of a file](#previews-of-files) that needs `pdftoppm` or `pandoc` shows a greyed button with *Preview needs <package>*; pressing it installs that package the same way.
+- A picture shows a greyed button with *Text selection needs tesseract* under it ([Text in pictures](#text-in-pictures)). Installing `tesseract`, from there or from the *Text* action, also brings `tesseract-langpack-fra` and `tesseract-langpack-eng`, in the same password prompt.
 
 The tools and their packages are listed in the [README](../README.md#requirements).
 
@@ -281,7 +311,9 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | Click | Shelf tab: select the row and hold its preview |
 | <kbd>Enter</kbd> or double-click | Shelf tab: open the file in its default app |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Shelf tab: show the file in its folder |
-| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Shelf tab: copy the file (a link or a text as text) |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Shelf tab: copy the file (a link or a text as text). With text selected on a picture, on both tabs: copy that text |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | On a picture with text, with nothing typed in the search: select all its text (see [Text in pictures](#text-in-pictures)) |
+| Drag, double click, triple click, <kbd>Shift</kbd>+click on a picture | Select its text: from word to word, a word, a line, up to a word |
 | <kbd>F2</kbd> | Shelf tab: rename the file, or the ticked files together with a number each. Clipboard tab: name a pinned entry. <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels |
 | <kbd>Space</kbd> | Widen or narrow the preview |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
@@ -290,7 +322,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Tab</kbd> | Switch tabs |
 | <kbd>Delete</kbd> | Remove the row |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Pin or unpin the row |
-| <kbd>Esc</kbd> | Close the row menu, then the QR code, then the preview, then the search, then untick the rows, then close the Island |
+| <kbd>Esc</kbd> | Close the row menu, then let the text selected on a picture go, then the QR code, then the preview, then the search, then untick the rows, then close the Island |
 
 ```sh
 dms ipc call shelf toggle shelf       # open the Shelf tab, or close it if it is shown
@@ -352,10 +384,11 @@ This is the 1.0 design. On `dev` today, all of it is in place; the full list of 
   - when you run a copied command: your terminal, only after you press *Run*;
   - when the Clipboard tab's pane shows an entry that is [code](#copied-code): `bat` with fixed arguments and the entry's text on its standard input (its first 500 lines, 64 KiB at most), once per entry; for YAML also `python3 -I` with a short built-in script that checks it with PyYAML, the text on its standard input; the same script prints a tidy copy when you press *Format*. Never for a secret, a 2FA code or an entry marked sensitive;
   - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on the Cloud tile or send a file, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
-  - when you press *Install*: `pkexec dnf install -y` with that tool's package;
+  - when you press *Install*: `pkexec dnf install -y` with that tool's package (for `tesseract`, with its French and English language packages);
   - at load and after an install: a check of which tools exist;
   - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `gdbus call` to your file manager's `org.freedesktop.FileManager1.ShowItems` for <kbd>Ctrl</kbd>+<kbd>Enter</kbd> and *Show in folder*; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>, and before a rename of several files one `find` that tells which of the new names exist; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview;
   - on the Shelf tab, when you select a Markdown, text, code, PDF or office file, and only then ([Previews of files](#previews-of-files)): `stat -L` for its date and size, then `head -c 65536` (Markdown and text), `bat` with the file's path (its first 500 lines), `pandoc --sandbox` (office documents, its answer cut at 64 KiB), or `pdfinfo` and `pdftoppm` (one PDF page). What still runs stops when you select another row.
+  - on both tabs, when you select a picture and `tesseract` is installed, and only then ([Text in pictures](#text-in-pictures)): 0.3 s later, `tesseract PICTURE stdout -l fra+eng tsv`. A shelf picture is read from its own file; a copied one from a private file written for that read and deleted after it. What still runs stops when you select another row or close the panel, and after 20 s. Never for a held secret;
 - **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Each new entry is also read once when it arrives, to catch a secret; a picture, a pinned entry or one over 64 KiB is never read. Shelf keeps no copy of it.
 - **Secrets**: kept in memory only, never in the state file, the settings, a toast or a log, and gone when the session ends. An entry of DMS's history that is detected as a secret is deleted from that history a moment after it arrives (a setting, on by default): it sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never an older one and never a pinned one. An entry you mark sensitive from its menu is deleted from that history the same way.
 - **Files**: Shelf points at your original file and copies it only when there is no stable one, into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder. A PDF preview's pages are PNG files in its `preview/` folder, deleted when the row leaves the shelf, when they fall out of the 20 last previews, and at each load. Shelf deletes or overwrites files only inside it. The one change to an original is your own <kbd>F2</kbd> rename: same folder, never over another file.

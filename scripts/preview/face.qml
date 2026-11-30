@@ -24,6 +24,11 @@ import "../../core/Queue.js" as Queue
 // code (a copied Python snippet in the pane's terminal view, coloured by a stand-in for bat),
 // batch (five made-up shelf files, four ticked, F2 and "trip 08" typed in the field at the foot),
 // named (two made-up clipboard rows given a name, as F2 gives a pinned entry).
+// ocr (a made-up screenshot on the real shelf, its words read by a stand-in for tesseract, a
+// selection over two lines), ocr-dark (the same on a dark screenshot), ocr-wide (the same after
+// Space), ocr-hint (the one glow of its
+// lines, held at its peak), ocr-none (a picture without text), ocr-missing (no tesseract: the
+// greyed Install under the picture).
 // "light" and "still" are read by the stub Theme.
 Window {
     id: win
@@ -112,7 +117,75 @@ Window {
         }
     }
 
+    // A made-up screenshot, drawn as an SVG, and the TSV tesseract would print for it: each
+    // word's box is worked out from the same numbers that place it (monospace, 0.6 em a letter)
+    function shot(dark) {
+        const lines = [[60, 50, 44, "Réunion d'équipe"], [60, 130, 26, "Jeudi 3 décembre à 14 h 30"], [60, 172, 26, "Salle Horizon, 2e étage"], [60, 250, 26, "Ordre du jour : budget 2027,"], [60, 292, 26, "recrutements et planning."], [60, 380, 22, "Contact : accueil@example.org"]];
+        let svg = "<svg xmlns='http://www.w3.org/2000/svg' width='800' height='480'><rect width='800' height='480' fill='" + (dark ? "#1d1f23" : "#f7f5f2") + "'/><rect width='800' height='16' fill='#3b6ea5'/>";
+        let tsv = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n1\t1\t0\t0\t0\t0\t0\t0\t800\t480\t-1\t\n";
+        lines.forEach(([x, y, size, text], n) => {
+            const block = n === 0 ? 1 : n < 3 ? 2 : n < 5 ? 3 : 4;
+            text.split(" ").forEach((word, k) => {
+                svg += "<text x='" + x + "' y='" + (y + size * 0.8) + "' font-family='monospace' font-size='" + size + "' fill='" + (dark ? "#e8eaed" : "#202124") + "'>" + word.replace(/&/g, "&amp;") + "</text>";
+                tsv += [5, 1, block, 1, n + 1, k + 1, Math.round(x), y, Math.round(word.length * size * 0.6), size, 93, word].join("\t") + "\n";
+                x += (word.length + 1) * size * 0.6;
+            });
+        });
+        return {
+            "src": "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg + "</svg>"),
+            "tsv": tsv
+        };
+    }
+
+    // The picture on the real shelf (made-up rows are never read), tesseract played by `reader`
+    function scanned(tsv, found, dark) {
+        daemon.mock = false;
+        daemon.tab = "shelf";
+        daemon.tools.runner = reader;
+        daemon.tools.present = found ? {
+            "tesseract": true
+        } : {};
+        reader.tsv = tsv;
+        daemon.store.items.insert(0, Object.assign(daemon.store.row("i1", "image", "note-reunion.png", "/made/up/note-reunion.png", 48211, Date.now(), false, ""), {
+            "src": shot(dark).src
+        }));
+        face.select(0);
+    }
+
+    // A stand-in for tesseract: the stub Process runs nothing, so its answer is written here
+    QtObject {
+        id: reader
+
+        property string tsv: ""
+
+        function spawn(argv, on) {
+            if (argv[0] === "tesseract")
+                on.stdout?.(tsv);
+            on.exit?.(0);
+            return {
+                "kill": () => {}
+            };
+        }
+    }
+
     readonly property var steps: ({
+            "ocr": [() => scanned(shot().tsv, true), () => {
+                    daemon.ocr.anchor = 4;
+                    daemon.ocr.head = 12;
+                }],
+            "ocr-dark": [() => scanned(shot().tsv, true, true), () => {
+                    daemon.ocr.anchor = 4;
+                    daemon.ocr.head = 12;
+                }],
+            "ocr-wide": [() => scanned(shot().tsv, true), () => {
+                    face.previewing = true;
+                    daemon.ocr.anchor = 4;
+                    daemon.ocr.head = 12;
+                }],
+            // One more step: the glow has played before it is set at its peak
+            "ocr-hint": [() => scanned(shot().tsv, true), () => {}, () => find(face, "liveText").beat = 0.5],
+            "ocr-none": [() => scanned("", true), () => {}],
+            "ocr-missing": [() => scanned("", false), () => {}],
             "shelf-rest": [() => daemon.tab = "shelf"],
             "clip-rest": [() => daemon.tab = "clipboard"],
             "clip-clear": [() => daemon.tab = "clipboard", () => find(face, "sweep").armed = true],
