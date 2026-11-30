@@ -6,6 +6,7 @@ import qs.DCommon.Widgets
 import qs.Widgets as Shell
 import "../core/Actions.js" as Actions
 import "../core/Parse.js" as Parse
+import "../core/Zoom.js" as Zoom
 
 // The item itself, not its symbol: a picture, a page, a terminal line, a link
 // card, a swatch, what a folder or an archive holds. A file with nothing to show keeps a Material shape that
@@ -108,32 +109,257 @@ Item {
             })[view.form] ?? shape
     }
 
+    // A picture, fitted. The wheel (or two fingers) zooms in and out about the pointer, up to
+    // the picture's own pixels; a double click goes there at once, and back. Zoomed in, a drag
+    // moves the picture (the middle button always, the left one beside its text), and a pill
+    // says how large it is shown: a click on it fits the picture again. With Alt held, a round
+    // loupe shows twice as large what its own pointer is on, and that pointer goes half as far
+    // as the real one, so a small thing is easy to aim at. A new picture starts fitted.
     Component {
         id: picture
 
         Item {
-            ClippingRectangle {
+            id: stage
+
+            // The tests and the preview harness find it by this name
+            objectName: "stage"
+
+            // How many times its fitted size the picture is drawn, and where its corner is
+            property real zoom: 1
+            property real ox: 0
+            property real oy: 0
+            // The next change glides (a double click, the pill); the wheel and a drag do not
+            property bool glide: false
+            readonly property real most: Zoom.most(photo.sourceSize.width, frame.width)
+            readonly property bool zoomed: zoom > 1
+            // The loupe: out, where the real pointer was when it came out, and its own pointer
+            property bool peering: false
+            property point start: Qt.point(0, 0)
+            property point eye: Qt.point(0, 0)
+
+            function zoomTo(next, px, py, smooth) {
+                const o = Zoom.about(zoom, next, px, py, ox, oy, frame.width, frame.height);
+                glide = smooth && view.moving;
+                zoom = next;
+                ox = o.x;
+                oy = o.y;
+            }
+            function zoomBy(notches, px, py) {
+                zoomTo(Zoom.step(zoom, notches, most), px, py, false);
+            }
+            // As a double tap does on a phone: there at full size, or back to the whole picture
+            function smart(px, py) {
+                zoomTo(zoomed ? 1 : most, px, py, true);
+            }
+            function drag(dx, dy) {
+                glide = false;
+                ox = Zoom.hold(ox + dx, zoom, frame.width);
+                oy = Zoom.hold(oy + dy, zoom, frame.height);
+            }
+            function fit() {
+                zoomTo(1, frame.width / 2, frame.height / 2, true);
+            }
+            // The pointer at a point of the frame, with these keys held
+            function hover(px, py, modifiers) {
+                if (!(modifiers & Qt.AltModifier))
+                    return peering = false;
+                if (!peering)
+                    start = Qt.point(px, py);
+                peering = true;
+                eye = Qt.point(Zoom.slow(start.x, px), Zoom.slow(start.y, py));
+            }
+
+            Connections {
+                target: view
+                function onSrcChanged() {
+                    stage.glide = stage.peering = false;
+                    stage.zoom = 1;
+                    stage.ox = stage.oy = 0;
+                }
+            }
+
+            Behavior on zoom {
+                enabled: stage.glide
+                NumberAnimation {
+                    duration: Theme.expressiveDurations.expressiveEffects
+                    easing.type: Easing.OutCubic
+                }
+            }
+            Behavior on ox {
+                enabled: stage.glide
+                NumberAnimation {
+                    duration: Theme.expressiveDurations.expressiveEffects
+                    easing.type: Easing.OutCubic
+                }
+            }
+            Behavior on oy {
+                enabled: stage.glide
+                NumberAnimation {
+                    duration: Theme.expressiveDurations.expressiveEffects
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            Item {
+                id: frame
+
                 anchors.centerIn: parent
                 width: Math.min(parent.width, parent.height * photo.sourceSize.width / Math.max(1, photo.sourceSize.height))
                 height: Math.min(parent.height, parent.width * photo.sourceSize.height / Math.max(1, photo.sourceSize.width))
-                radius: Theme.cornerRadiusL
-                color: "transparent"
 
-                Image {
-                    id: photo
+                // Under the picture's text: what that text leaves. A drag moves a zoomed picture,
+                // a double click zooms, the pointer without a button leads the loupe.
+                MouseArea {
+                    property point last: Qt.point(0, 0)
 
                     anchors.fill: parent
-                    source: view.src
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
+                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                    hoverEnabled: true
+                    preventStealing: stage.zoomed
+                    cursorShape: stage.peering ? Qt.BlankCursor : pressed && stage.zoomed ? Qt.ClosedHandCursor : Qt.ArrowCursor
+                    onPressed: mouse => last = Qt.point(mouse.x, mouse.y)
+                    onPositionChanged: mouse => {
+                        if (!pressed)
+                            return stage.hover(mouse.x, mouse.y, mouse.modifiers);
+                        stage.drag(mouse.x - last.x, mouse.y - last.y);
+                        last = Qt.point(mouse.x, mouse.y);
+                    }
+                    onDoubleClicked: mouse => mouse.button === Qt.LeftButton && stage.smart(mouse.x, mouse.y)
+                    onExited: stage.peering = false
                 }
 
-                // Its text, selectable where it is drawn
-                LiveText {
+                ClippingRectangle {
                     anchors.fill: parent
-                    live: view.live
-                    liveKey: view.liveKey
-                    moving: view.moving
+                    radius: Theme.cornerRadiusL
+                    color: "transparent"
+
+                    Item {
+                        id: sheet
+
+                        x: stage.ox
+                        y: stage.oy
+                        width: frame.width
+                        height: frame.height
+                        scale: stage.zoom
+                        transformOrigin: Item.TopLeft
+
+                        Image {
+                            id: photo
+
+                            anchors.fill: parent
+                            source: view.src
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                        }
+
+                        // Its text, selectable where it is drawn: it zooms with the picture
+                        LiveText {
+                            id: words
+
+                            anchors.fill: parent
+                            live: view.live
+                            liveKey: view.liveKey
+                            moving: view.moving
+                            zoomed: stage.zoomed
+                            blank: stage.peering
+                            onTwice: (x, y) => {
+                                const p = words.mapToItem(frame, x, y);
+                                stage.smart(p.x, p.y);
+                            }
+                            onHovered: (x, y, modifiers) => {
+                                const p = words.mapToItem(frame, x, y);
+                                stage.hover(p.x, p.y, modifiers);
+                            }
+                        }
+                    }
+                }
+
+                WheelHandler {
+                    onWheel: event => stage.zoomBy(event.angleDelta.y / 120, point.position.x, point.position.y)
+                }
+
+                // How large the picture is shown, of its own pixels; a click fits it again
+                Rectangle {
+                    objectName: "zoomPill"
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: Theme.spacingS
+                    visible: stage.zoomed
+                    width: percent.implicitWidth + Theme.spacingM * 2
+                    height: Theme.buttonHeightS
+                    radius: height / 2
+                    color: Theme.withAlpha(Theme.surfaceContainerHighest, 0.92)
+
+                    StyledText {
+                        id: percent
+
+                        anchors.centerIn: parent
+                        text: I18n.trFor("shelf", "%1 %").arg(Zoom.percent(stage.zoom, photo.sourceSize.width, frame.width))
+                        font.pixelSize: Theme.fontSizeSmall
+                        font.weight: Font.Medium
+                        color: Theme.surfaceText
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: stage.fit()
+                    }
+                }
+
+                // The loupe, round, on its own slowed pointer; it may reach over the frame's edge
+                ClippingRectangle {
+                    id: loupe
+
+                    readonly property real size: Math.round(Math.min(stage.width, stage.height) * 0.45)
+                    // How many times the fitted picture it draws, and the point it looks at
+                    readonly property real times: stage.zoom * Zoom.lens
+                    readonly property var looks: Zoom.under(stage.eye.x, stage.eye.y, stage.ox, stage.oy, stage.zoom, frame.width, frame.height)
+
+                    objectName: "loupe"
+                    visible: stage.peering
+                    x: stage.eye.x - size / 2
+                    y: stage.eye.y - size / 2
+                    width: size
+                    height: size
+                    radius: size / 2
+                    color: Theme.surface
+                    border.width: 2
+                    border.color: Theme.withAlpha(Theme.surfaceText, 0.85)
+
+                    Image {
+                        x: loupe.size / 2 - loupe.looks.x * width
+                        y: loupe.size / 2 - loupe.looks.y * height
+                        width: frame.width * loupe.times
+                        height: frame.height * loupe.times
+                        source: loupe.visible ? view.src : ""
+                        fillMode: Image.PreserveAspectCrop
+                    }
+                    // Its rim, drawn inside the clip so it shows on a light picture and a dark one
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: 3
+                        border.color: Theme.withAlpha(Theme.surface, 0.9)
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 3
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: 1.5
+                        border.color: Theme.primary
+                    }
+                    // Its pointer: the middle of the loupe
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 6
+                        height: 6
+                        radius: 3
+                        color: "transparent"
+                        border.width: 1.5
+                        border.color: Theme.primary
+                    }
                 }
             }
         }

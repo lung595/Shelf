@@ -8,7 +8,8 @@ import "../core/Ocr.js" as Ocr
 // tinted, so what was found shows (no sweep and no cascade when DMS's motion is off). A click
 // on a word takes its block, a click on a block already taken takes all the text, a click
 // beside the text lets it go; the block under the pointer is tinted more. A drag still selects
-// from word to word in reading order, and Shift with a click stretches the selection. Fills
+// from word to word in reading order, and Shift with a click stretches the selection. A double
+// click is the preview's (it zooms there) and leaves the selection as it was. Fills
 // the picture as drawn; it also finds the picture inside a wider item (PreserveAspectFit).
 Item {
     id: text
@@ -35,6 +36,20 @@ Item {
     readonly property bool seeking: live !== null && live.target !== null && live.target.key === liveKey && live.done === null && !live.failed
     // The block under the pointer, [first, last] word, null for none
     property var hot: null
+
+    // The picture is zoomed in (ui/Preview.qml): a press beside the words is left to what lies
+    // under, which moves the picture
+    property bool zoomed: false
+    // The loupe is out: it draws its own pointer
+    property bool blank: false
+    // A double click, where: the preview zooms there. The pointer moved without a button, with
+    // these keys held: the preview's loupe follows it.
+    signal twice(real x, real y)
+    signal hovered(real x, real y, int modifiers)
+    // When and what the last press found, for a double click to give the selection back
+    property real last: 0
+    property bool second: false
+    property var before: [-1, -1]
 
     // The preview harness and the tests find it by this name
     objectName: "liveText"
@@ -147,6 +162,11 @@ Item {
     // The pointer's moves, as functions so tests play them without a pointer. A press selects
     // nothing yet: it may be the start of a drag
     function press(x, y, shift) {
+        const now = Date.now();
+        second = now - last < Qt.styleHints.mouseDoubleClickInterval && Math.abs(x - from.x) + Math.abs(y - from.y) < Qt.styleHints.startDragDistance;
+        last = second ? 0 : now;
+        if (!second)
+            before = [live.anchor, live.head];
         from = Qt.point(x, y);
         dragging = false;
         stretch = shift && pick !== null;
@@ -178,6 +198,12 @@ Item {
         dragging = false;
         if (dragged || stretch)
             return;
+        // A double click zooms and selects nothing: what its first click took is given back
+        if (second) {
+            live.anchor = before[0];
+            live.head = before[1];
+            return twice(x, y);
+        }
         const on = wordAt(x, y);
         if (on < 0)
             return live.clear();
@@ -193,9 +219,18 @@ Item {
         hoverEnabled: true
         preventStealing: true
         enabled: text.has
-        cursorShape: text.dragging ? Qt.IBeamCursor : text.over ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onPressed: mouse => text.press(mouse.x, mouse.y, (mouse.modifiers & Qt.ShiftModifier) !== 0)
-        onPositionChanged: mouse => text.move(mouse.x, mouse.y, pressed)
+        cursorShape: text.blank ? Qt.BlankCursor : text.dragging ? Qt.IBeamCursor : text.over ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onPressed: mouse => {
+            if (text.zoomed && text.wordAt(mouse.x, mouse.y) < 0)
+                mouse.accepted = false;
+            else
+                text.press(mouse.x, mouse.y, (mouse.modifiers & Qt.ShiftModifier) !== 0);
+        }
+        onPositionChanged: mouse => {
+            text.move(mouse.x, mouse.y, pressed);
+            if (!pressed)
+                text.hovered(mouse.x, mouse.y, mouse.modifiers);
+        }
         onReleased: mouse => text.release(mouse.x, mouse.y)
         onCanceled: text.dragging = false
         onExited: {

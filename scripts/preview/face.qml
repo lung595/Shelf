@@ -420,6 +420,9 @@ Window {
                 }],
             // One more step: the glow has played before it is set at its peak
             "ocr-hint": [() => scanned(shot().tsv, true), () => {}, () => find(face, "liveText").beat = 0.5],
+            // Zoomed in about a word with the wheel; the loupe on its slowed pointer
+            "ocr-zoom": [() => scanned(shot().tsv, true), () => {}, () => find(face, "stage").zoomBy(3, 90, 60)],
+            "ocr-loupe": [() => scanned(shot().tsv, true), () => {}, () => find(face, "stage").hover(150, 120, Qt.AltModifier)],
             "ocr-none": [() => scanned("", true), () => {}],
             "ocr-missing": [() => scanned("", false), () => {}],
             "shelf-rest": [() => daemon.tab = "shelf"],

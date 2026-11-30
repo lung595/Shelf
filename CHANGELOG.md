@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **Zoom into a picture.** The wheel (or two fingers) zooms about the pointer, up to the picture's own pixels; a double click goes there at once, and back. Zoomed in, a drag moves the picture, and a pill shows the percent: a click on it fits the picture again. The text found in the picture zooms with it. A new picture starts fitted.
+- **A loupe.** With <kbd>Alt</kbd> held over a picture, a round loupe shows it twice as large; its pointer goes half as far as yours, so a small thing is easy to aim at.
+- **A picture seen wide reaches the edge.** After <kbd>Space</kbd> a picture takes the pane down to its edge; its figures, in one line, lie over its foot.
 - **Live Text shows its work.** While `tesseract` reads a picture, a band of light sweeps it; the lines found then light up in reading order and stay faintly tinted, and the line under the picture counts them (*2 blocks · 84 words*).
 - **Text languages.** Settings, Actions picks what `tesseract` reads: French + English (as before), English, French, or German, Spanish, Italian, Portuguese or Dutch with English. `tesseract` without one of these languages now counts as missing, so *Install* brings the language package.
 - **Live Text switch.** Off, Shelf reads no picture on its own; the *Text* action still does.

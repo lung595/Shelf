@@ -90,6 +90,11 @@ Select a picture row, on the Shelf tab or the Clipboard tab, and Shelf reads the
 | Gesture | What it does |
 | --- | --- |
 | Drag over the text | Selects from word to word, across lines, in reading order |
+| Wheel, or two fingers | Zooms the picture in and out about the pointer, up to its own pixels |
+| Double click | Zooms there at full size, or back to the whole picture; the selection stays as it was |
+| Drag beside the text, or with the middle button | Moves a zoomed picture |
+| The percent pill | Says how large the picture is shown; a click fits it again |
+| <kbd>Alt</kbd> held | A round loupe, twice as large; its pointer goes half as far as yours, to aim at something small |
 | Click on a word | Selects its block |
 | Click on a block already selected | Selects all the text |
 | <kbd>Shift</kbd>+click | Stretches the selection to that word |

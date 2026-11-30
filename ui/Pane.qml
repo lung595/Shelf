@@ -185,7 +185,7 @@ Item {
         id: hero
 
         anchors.top: actions.bottom
-        anchors.bottom: foot.top
+        anchors.bottom: pane.edge ? parent.bottom : foot.top
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
@@ -337,6 +337,20 @@ Item {
         }
     }
 
+    // A picture seen wide (Space) takes the pane down to its edge; its figures, in one line, and
+    // what stood under it lie over its foot, on a band
+    readonly property bool edge: pane.face.previewing && hero.visible && hero.form === "picture"
+
+    Rectangle {
+        objectName: "band"
+        visible: pane.edge && foot.visible
+        anchors.fill: foot
+        anchors.margins: -Theme.spacingS
+        radius: Theme.cornerRadiusL
+        color: Theme.withAlpha(Theme.surfaceContainerHighest, 0.9)
+        opacity: foot.opacity
+    }
+
     // Figures first, the Depot way: a large value, a small word under it
     Column {
         id: foot
@@ -351,7 +365,18 @@ Item {
         // A missing file has no figures to give
         visible: !pane.gone
 
+        StyledText {
+            visible: pane.edge
+            width: parent.width
+            elide: Text.ElideRight
+            text: (pane.facts?.stats ?? []).map(stat => stat[0]).join(" · ")
+            font.pixelSize: Theme.fontSizeSmall
+            font.weight: Font.Medium
+            color: Theme.surfaceText
+        }
+
         Row {
+            visible: !pane.edge
             spacing: Theme.spacingL
 
             component Figure: Column {

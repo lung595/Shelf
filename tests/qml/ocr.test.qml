@@ -246,6 +246,38 @@ Item {
                 "key": Qt.Key_C,
                 "modifiers": Qt.ControlModifier
             }, true), false);
+            // --- zoom: the wheel about the pointer, a double click, the pill, the loupe
+            const stage = find(face, o => o.objectName === "stage");
+            const pill = find(stage, o => o.objectName === "zoomPill");
+            const where = () => t.mapToItem(stage, at(1)[0], at(1)[1]);
+            const was = where();
+            const centre = t.mapToItem(stage, t.width / 2, t.height / 2);
+            const frame = t.parent.parent.parent;
+            const aim = stage.mapToItem(frame, was.x, was.y);
+            tally.check("fitted at first: no pill, the words' own pointer", [stage.zoom, pill.visible, t.zoomed], [1, false, false]);
+            stage.zoomBy(2, aim.x, aim.y);
+            tally.check("two notches of the wheel on a word: larger, the word still under the pointer, its box with it", [Math.round(stage.zoom * 100), Math.round(where().x - was.x), Math.round(where().y - was.y), pill.visible, t.zoomed], [156, 0, 0, true, true]);
+            stage.drag(-9999, -9999);
+            tally.check("a drag moves the picture, never past its edge", [Math.round(stage.ox + frame.width * (stage.zoom - 1)), Math.round(stage.oy + frame.height * (stage.zoom - 1))], [0, 0]);
+            stage.zoomBy(-9, aim.x, aim.y);
+            tally.check("the wheel back: the whole picture again, where it was", [stage.zoom, stage.ox, stage.oy, pill.visible], [1, 0, 0, false]);
+            t.press(at(2)[0], at(2)[1], false);
+            t.release(at(2)[0], at(2)[1]);
+            const one = [ocr.anchor, ocr.head];
+            t.press(at(2)[0], at(2)[1], false);
+            t.release(at(2)[0], at(2)[1]);
+            tally.check("a double click zooms there and gives back the selection its first click took", [one, ocr.picked, stage.glide || stage.zoom === stage.most], [[0, 3], false, true]);
+            stage.hover(100, 50, Qt.AltModifier);
+            stage.hover(140, 70, Qt.AltModifier);
+            const loupe = find(stage, o => o.objectName === "loupe");
+            tally.check("Alt held: a loupe on its own pointer, which goes half as far", [loupe.visible, stage.eye.x, stage.eye.y, t.blank], [true, 120, 60, true]);
+            stage.hover(140, 70, 0);
+            tally.check("Alt let go: no loupe", [loupe.visible, t.blank], [false, false]);
+            pick("photo.jpg");
+            pick("shot.png");
+            tally.check("another picture starts fitted", [stage.zoom === 1 || find(face, o => o.objectName === "stage").zoom === 1], [true]);
+        }, () => {
+            const t = text();
             button().clicked();
             tally.check("the button copies all the text, an empty line between blocks", copies(), ["Hello world\nsecond here\n\nTotal: 42"]);
             const click = (x, y) => {
