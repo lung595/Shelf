@@ -4,7 +4,6 @@ import "../core/Store.js" as Store
 import "../core/Actions.js" as Actions
 import "../core/Detect.js" as Detect
 import "../core/Drag.js" as Outgoing
-import "../core/Parse.js" as Parse
 import "../core/Peek.js" as Peek
 
 // Items dropped on the shelf. A file or folder is referenced where it is; only what has no stable
@@ -311,11 +310,11 @@ QtObject {
         return Object.assign({ id, kind, name, path, size, added, pinned, hue, "missing": false, "plain": "", "tint": "", "ttl": 0, "left": 0, "op": "", "progress": 0, "next": "", "nextOk": true, "done": "", "ok": true, "revealed": false }, look(kind, name, path, size));
     }
 
-    // What the face shows of an item: its name, its size, its file:// URL (as core/Drag.js builds the
+    // What the face shows of an item: its name, its format and size, its file:// URL (as core/Drag.js builds the
     // drag's), and the file itself as the picture of an image
     function look(kind, name, path, size) {
         const url = Outgoing.uri(path);
-        return { "title": name, "sub": kind === "folder" ? "" : Parse.size(size), url, "src": kind === "image" ? url : "" };
+        return { "title": name, "sub": Actions.fileLine(kind, name, size), url, "src": kind === "image" ? url : "" };
     }
 
     // done(size, isFolder); size -1 when the path does not exist

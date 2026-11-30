@@ -1,5 +1,7 @@
 .pragma library
 
+.import "Parse.js" as Parse
+
 // "Flash to USB": which drives an image may be written to, and the only command lines that write
 // or read one. Pure, so tests/flash.test.js proves every rule on made-up lsblk trees: the drive
 // holding the running system and the one holding the image are never offered, whatever the tree,
@@ -97,15 +99,9 @@ function imagePath(line) {
     return p.startsWith("/") && !/^\/(dev|proc|sys)(\/|$)/.test(p) ? p : "";
 }
 
-// "31.0 GB", "1.0 TB": decimal, the way sticks are sold
+// A drive's or an image's size, worded as every other size Shelf shows
 function size(bytes) {
-    const units = ["B", "kB", "MB", "GB", "TB", "PB"];
-    let v = Math.max(0, bytes || 0), i = 0;
-    while (v >= 1000 && i < units.length - 1) {
-        v /= 1000;
-        i++;
-    }
-    return (i === 0 || v >= 100 ? Math.round(v) : Math.round(v * 10) / 10) + " " + units[i];
+    return Parse.size(bytes);
 }
 
 // "SanDisk Ultra": the vendor once, then the model; "USB drive" when lsblk names neither
@@ -223,7 +219,7 @@ function progress(line) {
     return m ? Number(m[1]) : null;
 }
 
-// "35 MB/s" from the bytes done and the time taken
+// "33 MiB/s" from the bytes done and the time taken
 function speed(bytes, ms) {
     return ms > 500 && bytes > 0 ? size(bytes / (ms / 1000)) + "/s" : "";
 }

@@ -2,13 +2,13 @@
 # Films the face offscreen for demos: each clip of Clips.qml (face.qml's frames mode, the
 # daemon's made-up rows, never the real clipboard) becomes OUTDIR/<clip>.mp4, 30 fps.
 #   sh scripts/preview/demo.sh OUTDIR [clip,...] [light]
-# Default: every clip, dark theme. SCALE=2 (default) films at twice the size, like a HiDPI screen.
+# Default: every clip, dark theme. A clip named <clip>-light films <clip> in the light theme. SCALE=2 (default) films at twice the size, like a HiDPI screen.
 # The installed DMS's real wavy ring and Material shapes replace the flat stand-ins when found
 # (DMS_QML, default /usr/share/quickshell/dms): they are what moves on screen.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: demo.sh OUTDIR [clip,...] [light]}
-clips=${2:-drop,running,tabs,ocr,empty,flash,compare}
+clips=${2:-drop,drop-light,running,tabs,ocr,empty,flash,compare}
 theme=${3:-dark}
 dms=${DMS_QML:-/usr/share/quickshell/dms}
 mkdir -p -m 700 "$out"
@@ -16,6 +16,8 @@ out=$(cd "$out" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cp -r "$here/imports" "$work/imports"
+# The stub Theme's wallpaper sits beside its imports
+cp -r "$here/mock" "$work/mock"
 w="$dms/DCommon/Widgets"
 if [ -f "$w/DCircularWavyProgress.qml" ] && [ -f "$dms/Widgets/MorphShape.qml" ]; then
     cp "$w/DCircularWavyProgress.qml" "$w/DMaterialShape.qml" "$w/MaterialShapes.js" "$w/MaterialShapeData.js" "$w/DLogoShape.js" "$work/imports/qs/DCommon/Widgets/"
@@ -30,8 +32,8 @@ failed=0
 for clip in $(echo "$clips" | tr ',' ' '); do
     frames="$work/$clip"
     mkdir "$frames"
-    set -- 650 550 "$clip" "$frames" frames
-    [ "$theme" = light ] && set -- "$@" light
+    set -- 650 550 "${clip%-light}" "$frames" frames
+    { [ "$theme" = light ] || [ "$clip" != "${clip%-light}" ]; } && set -- "$@" light
     # One frame of the animation clock per render, whatever the grab costs (see face.qml)
     if ! (cd "$here" && QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QT_SCALE_FACTOR=${SCALE:-2} \
         QSG_RENDER_LOOP=basic QT_QUICK_BACKEND=rhi QSG_RHI_BACKEND=opengl QSG_FIXED_ANIMATION_STEP=1 \

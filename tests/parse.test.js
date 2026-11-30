@@ -72,6 +72,8 @@ eq("7z list: empty output, no entries", [Parse.sevenZipList(""), Parse.sevenZipL
 // --- size -------------------------------------------------------------------------
 eq("size: bytes, then binary units", [0, 512, 1024, 1258291, 15728640, 2.5 * 1024 ** 3].map(Parse.size),
    ["0 B", "512 B", "1 KiB", "1.2 MiB", "15 MiB", "2.5 GiB"]);
+eq("size: never four digits, the next unit from 1000", [999, 1000, 1020 * 1024, 999.6 * 1024 ** 2, 1023 * 1024 ** 3].map(Parse.size),
+   ["999 B", "1 KiB", "1 MiB", "1 GiB", "1 TiB"]);
 eq("size: nonsense is zero", [Parse.size(-3), Parse.size(undefined)], ["0 B", "0 B"]);
 
 // --- duration ---------------------------------------------------------------------

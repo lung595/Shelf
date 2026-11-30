@@ -12,14 +12,16 @@ QtObject {
     readonly property bool light: Qt.application.arguments.indexOf("light") >= 0
     property bool isLightMode: light
     property int currentAnimationBaseDuration: Qt.application.arguments.indexOf("still") >= 0 ? 0 : 500
-    // An empty wallpaper: previews never show the user's own picture
-    property string wallpaperPath: ""
+    // A made-up picture (mock/wallpaper.png, a gradient made with ffmpeg): previews never show the
+    // user's own, and the seed's first row still has a true picture to show
+    property string wallpaperPath: decodeURIComponent(Qt.resolvedUrl("../../../mock/wallpaper.png").toString().replace(/^file:\/\//, ""))
 
     property color primary: light ? "#6750A4" : "#D0BCFF"
     property color primaryText: light ? "#FFFFFF" : "#381E72"
     property color secondary: light ? "#625B71" : "#CCC2DC"
     property color tertiary: light ? "#7D5260" : "#EFB8C8"
     property color error: light ? "#B3261E" : "#F2B8B5"
+    property color onError: light ? "#FFFFFF" : "#601410"
     property color errorContainer: light ? "#F9DEDC" : "#8C1D18"
     property color onErrorContainer: light ? "#410E0B" : "#F9DEDC"
     property color secondaryContainer: light ? "#E8DEF8" : "#4A4458"

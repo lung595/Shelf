@@ -227,7 +227,7 @@ Item {
             h.size = 100000;
             h.body = "a\n".repeat(40000);
             daemon.copyAs(daemon.store.items, h.at("notes.md"), "contents");
-            tally.check("a longer file: its first 64 KiB, cut at a line, and the toast says so", [h.last("clipboard.copy").text.length, h.toast()], [65536, "Copied the first 64 KB"]);
+            tally.check("a longer file: its first 64 KiB, cut at a line, and the toast says so", [h.last("clipboard.copy").text.length, h.toast()], [65536, "Copied the first 64 KiB"]);
 
             // A picture: its data, so a page takes the paste; an older DMS copies the file
             face.menuAt(h.at("photo.png"), 40, 40, false);

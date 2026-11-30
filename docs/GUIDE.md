@@ -31,6 +31,7 @@ Shelf replaces the clipboard view of DMS's Island while it is enabled. The panel
 
 - The pane follows the current row: rest the pointer on a row for a moment, or move with <kbd>↑</kbd> <kbd>↓</kbd>. <kbd>Space</kbd> widens the preview over the list.
 - The kind's actions sit at the top right of the pane; its figures (size, pages, duration, pixels...) and any running action at the bottom.
+- A shelf row says its format and size under its name (*PNG · 2.1 MiB*); a folder's pane counts its entries. Every size, in rows, panes, listings, results and *Flash to USB*, is in binary units with a dot (B, KiB, MiB, GiB), never with four digits: *1 MiB*, not *1020 KiB*.
 - A line of key hints sits at the foot of the panel. It follows what you do: renaming, a missing file, the paste queue, a pinned clipboard entry (*F2 name*); <kbd>F1</kbd> opens a sheet of every key over the list, <kbd>↑</kbd> <kbd>↓</kbd> scroll it, <kbd>F1</kbd> or <kbd>Esc</kbd> hide it.
 - On the Shelf tab the list takes 44 % of the width and the preview the rest; on the Clipboard tab the list takes 55 %, for longer texts.
 - An empty tab says how to fill it, under a Material shape: drop or **+** on the Shelf tab, copy something on the Clipboard tab, and *Nothing for “…”* when the search finds nothing (<kbd>Esc</kbd> clears it). The shape turns into the next one every few seconds, only while the panel shows, DMS's animations are on and *Reduce motion* is off.
@@ -311,11 +312,11 @@ Without a reachable device, a text or a link gets *QR code*: the code is drawn i
 
 *Flash to USB…* is in an ISO row's menu and among its tiles; dropping an `.iso` on that tile while you drag it does the same. The pane shows the drives where the preview was, read again each time it opens and when you press *Look again*:
 
-- Only a whole USB disk that is removable or hot-pluggable is offered, with its name, size and device (*SanDisk Ultra · 30.8 GB · /dev/sda*).
+- Only a whole USB disk that is removable or hot-pluggable is offered, with its name, size and device (*SanDisk Ultra · 29 GiB · /dev/sda*).
 - Never the drive the system runs from, never the drive the image is on, never a read-only drive (check its write-protect switch) and never one smaller than the image. These stay listed, greyed, with why.
-- A drive above 128 GB is offered with a warning: it is more likely an external disk than a stick.
+- A drive above 128 GB (119 GiB as the list shows it) is offered with a warning: it is more likely an external disk than a stick.
 
-*Flash…* asks first, in DMS's confirmation: *Erase SanDisk Ultra 30.8 GB (/dev/sda)? Everything on it will be lost.* *Cancel* is selected; <kbd>Enter</kbd> on it, or <kbd>Esc</kbd>, writes nothing. *Erase and flash* starts the write:
+*Flash…* asks first, in DMS's confirmation: *Erase SanDisk Ultra 29 GiB (/dev/sda)? Everything on it will be lost.* *Cancel* is selected; <kbd>Enter</kbd> on it, or <kbd>Esc</kbd>, writes nothing. *Erase and flash* starts the write:
 
 1. Shelf looks at the drive again. A different model, size or serial, a drive no longer on USB, or an image that changed stops it there.
 2. Each mounted partition of the stick is unmounted (no password: they are your own mounts).

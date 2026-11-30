@@ -179,9 +179,9 @@ Item {
             const r = row(h.ids.ref);
             tally.check("a file in the home is referenced", [r.path, r.name, r.kind, r.size, r.pinned, r.missing], ["/fake/home/Pictures/a b.png", "a b.png", "image", 300, false, false]);
             tally.check("and nothing was copied", fs.calls.filter(c => c.argv[0] === "install" || c.argv[0] === "sh").length, 0);
-            tally.check("its row has the face's shape: title, encoded url, picture, size line, no action",
+            tally.check("its row has the face's shape: title, encoded url, picture, format and size line, no action",
                 [r.title, r.url, r.src, r.sub, r.plain, r.tint, r.ttl, r.left, r.op, r.progress, r.done, r.ok, r.revealed, r.next, r.nextOk],
-                ["a b.png", "file:///fake/home/Pictures/a%20b.png", "file:///fake/home/Pictures/a%20b.png", "300 B", "", "", 0, 0, "", 0, "", true, false, "", true]);
+                ["a b.png", "file:///fake/home/Pictures/a%20b.png", "file:///fake/home/Pictures/a%20b.png", "PNG · 300 B", "", "", 0, 0, "", 0, "", true, false, "", true]);
             h.ids.tmp = store.addFile("/tmp/drag/x.pdf");
             tally.check("a file under /tmp is copied into the cache, 0600", [row(h.ids.tmp).path.startsWith(cache + "/"), row(h.ids.tmp).kind, row(h.ids.tmp).hue, row(h.ids.tmp).size, ran("install").some(c => c.argv.join(" ").startsWith("install -m 600 -T -- /tmp/drag/x.pdf"))], [true, "pdf", "#FF8A7A", 4000, true]);
             tally.check("the cache folder is made 0700 first", ran("install")[0].argv, ["install", "-d", "-m", "700", "--", cache]);
