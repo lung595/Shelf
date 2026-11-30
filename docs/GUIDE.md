@@ -206,7 +206,7 @@ While something is dragged over the Island, the panel opens on the Shelf tab and
 - **Rest on a tile** (about half a second): its other choices open as a second row under the tiles (formats, cloud accounts). Drop on one.
 - **Drop anywhere else**: a plain deposit on the shelf, marked by a light dashed outline.
 
-A shelf file dragged from its own row (not a folder) also gets a **Copy to** tile last, when you have favourite folders ([Settings](#settings), General): rest on it to pick the folder, or drop on it for the first one. It copies, as the menu's *Copy to ›* does.
+A shelf file dragged from its own row (not a folder) also gets a **Copy to** tile last, when you have favourite folders ([Settings](#settings), General): rest on it to pick the folder, or drop on it for the first one. It copies, as the menu's *Copy to ›* does. When the panel is too narrow to show every tile's name whole, a tile goes rather than a cut name: *Folder* first (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> does it), then *Copy to* (still in the row menu).
 
 Only the result lands on the shelf; your original stays where it was and is never changed. An action whose tool tells how far it is shows a percent; one that does not (a mount, a still picture) shows a spinning ring and no percent. A failed action gets a red seal and one plain sentence. Actions keep running when the Island closes.
 

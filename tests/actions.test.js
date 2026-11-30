@@ -32,6 +32,13 @@ eq("a folder opens, zips and goes to the cloud", icons("folder"), ["folder_open"
 eq("\"see\" is held, not dropped on", [icons("secret"), icons("otp")], [["lock_open"], []]);
 eq("no kind, no tiles", icons(""), []);
 eq("a quick drop applies the first choice", Actions.tiles("image")[0].choices[0], "WebP");
+const copyTo = { "icon": "folder_copy", "label": "Copy to", "choices": ["ISOs"] };
+const iso = Actions.tiles("iso").concat([copyTo]);
+const labels = list => list.map(t => t.label);
+eq("roomy: a wide strip keeps every tile", labels(Actions.roomy(iso, () => true)), labels(iso));
+eq("roomy: a narrow strip drops Folder first", labels(Actions.roomy(iso, list => list.length <= 5)), ["Checksum", "Mount", "Flash to USB…", "Cloud", "Copy to"]);
+eq("roomy: then Copy to", labels(Actions.roomy(iso, list => list.length <= 4)), ["Checksum", "Mount", "Flash to USB…", "Cloud"]);
+eq("roomy: never an action of its own kind", labels(Actions.roomy(Actions.tiles("image"), () => false)), labels(Actions.tiles("image")));
 
 // --- outline ----------------------------------------------------------------------
 eq("a narrow pane is a plain rounded rectangle", Actions.outline(100, 50, 10, 0, 0, 8),

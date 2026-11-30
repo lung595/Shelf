@@ -109,6 +109,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - The **+** button shows on the Shelf tab only: nothing is added to the Clipboard tab that way.
 - A plain click on *Drag all* says *Drag me to an app* in a toast, instead of doing nothing.
 - A greyed tile says *Install*, whole, instead of a cut *Install ffmpeg-f…*; aimed, the line under the tiles names the package.
+- Tile names are never cut: a panel too narrow for them all drops the *Folder* tile first, then *Copy to* (both stay in the row menu or on <kbd>Ctrl</kbd>+<kbd>Enter</kbd>). A dragged ISO with favourite folders had six tiles with cut names at 650 px; it now shows four there, all six from about 860 px.
 - Looping motions (the preview's glow, the tile icon, the sheen) stop when the panel is hidden and when DMS's animations are off, so an idle Shelf redraws nothing.
 - A copied JSON row says *Valid JSON* and offers *Format* once, at the pane's top, no longer again in the code card's header. Copied code says *Code* in the kind pill, and the words and characters under the card are hidden while the card shows its own figures; a JSON row keeps its count of keys.
 - The Tools page of the settings says what `poppler-utils`, `pandoc-cli` and `bat` now also do for previews.
