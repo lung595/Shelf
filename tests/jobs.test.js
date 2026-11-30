@@ -35,6 +35,8 @@ eq("compare: MD5 by its length", Jobs.compare("2d".repeat(16), hashes).verdict, 
 eq("compare: nothing to compare", ["", null, "hello", "0f".repeat(31), "zz".repeat(32), "0f".repeat(32) + "g"].map(c => Jobs.compare(c, hashes)),
    [null, null, null, null, null, null]);
 eq("compare: a length the job did not print", Jobs.compare("0f".repeat(32), { "md5": "2d".repeat(16) }), null);
+eq("compare: 128 hex digits are SHA-512", [Jobs.compare("3c".repeat(64), Object.assign({ "sha512": "3c".repeat(64) }, hashes)), Jobs.compare("4b".repeat(64), Object.assign({ "sha512": "3c".repeat(64) }, hashes))],
+   [{ "algo": "sha512", "verdict": "identical" }, { "algo": "sha512", "verdict": "different" }]);
 
 const base = "/home/u/.cache/dms-shelf";
 eq("cache: a job folder may go", Jobs.inCache(base + "/jobs/abc", base), true);

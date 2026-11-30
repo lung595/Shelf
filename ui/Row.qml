@@ -298,6 +298,8 @@ Item {
             text: line.secret && !model.revealed ? Actions.mask(model.plain, model.kind) : line.secret ? model.plain : model.title
             isMonospace: Actions.mono.includes(model.kind)
             wrapMode: Text.NoWrap
+            // A copied snippet's preview holds line breaks: only its first line, or it spills over the rows below
+            maximumLineCount: 1
             elide: Text.ElideRight
             font.pixelSize: Theme.fontSizeMedium
             color: line.gone ? Theme.onSurface_38 : Theme.surfaceText

@@ -68,14 +68,17 @@ eq("checksum is the same action on every kind that has it", ["doc", "iso", "arch
 // --- iso --------------------------------------------------------------------------
 const mount = pick("iso", "mount");
 eq("iso mount sets up a read-only loop device", argv("iso", "mount", "", "/h/Fedora.iso"), ["udisksctl", "loop-setup", "-r", "-f", "/h/Fedora.iso", "--no-user-interaction"]);
-eq("then mounts the device loop-setup named", [mount.next("Mapped file /h/Fedora.iso as /dev/loop3.\n"), mount.next("Error setting up loop device")],
-   [["udisksctl", "mount", "-b", "/dev/loop3", "--no-user-interaction"], null]);
+eq("then mounts the device loop-setup named, else its first partition (a hybrid image)", [mount.next("Mapped file /h/Fedora.iso as /dev/loop3.\n"), mount.next("Error setting up loop device")],
+   [[["udisksctl", "mount", "-b", "/dev/loop3", "--no-user-interaction"], ["udisksctl", "mount", "-b", "/dev/loop3p1", "--no-user-interaction"]], null]);
+eq("a device nothing mounted is let go", [mount.undo("Mapped file /h/Fedora.iso as /dev/loop3.\n"), mount.undo("")],
+   [["udisksctl", "loop-delete", "-b", "/dev/loop3", "--no-user-interaction"], null]);
+eq("the card's measure reads headers only, as JSON", Cat.measure("a b.png"), ["ffprobe", "-v", "error", "-show_entries", "stream=width,height:format=size,duration", "-of", "json", "./a b.png"]);
 eq("iso reveal in the file manager, the URI encoded", argv("iso", "reveal", "", "/h/my disk's #1.iso"),
    ["gdbus", "call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path", "/org/freedesktop/FileManager1",
     "--method", "org.freedesktop.FileManager1.ShowItems", "['file:///h/my%20disk%27s%20%231.iso']", ""]);
 
 // --- archive ----------------------------------------------------------------------
-eq("archive extract into a new folder", argv("archive", "extract", "", "/h/sources.tar.gz"), ["7z", "x", "-bsp1", "-bso0", "-y", "-o/c/job/sources.tar", "/h/sources.tar.gz"]);
+eq("archive extract into a new folder", argv("archive", "extract", "", "/h/sources.tar.gz"), ["7z", "x", "-bsp1", "-bso1", "-y", "-o/c/job/sources.tar", "/h/sources.tar.gz"]);
 eq("archive list", argv("archive", "list", "", "/h/a.zip"), ["7z", "l", "-slt", "-ba", "/h/a.zip"]);
 eq("7z parsers", [pick("archive", "extract").parser, pick("archive", "list").parser, pick("doc", "zip").parser], ["7z", null, "7z"]);
 

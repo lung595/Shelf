@@ -9,6 +9,7 @@ import "core/Catalogue.js" as Catalogue
 import "core/Code.js" as Code
 import "core/Cloud.js" as CloudRules
 import "core/Detect.js" as Detect
+import "core/Details.js" as Details
 import "core/Drag.js" as Outgoing
 import "core/Feed.js" as Feed
 import "core/Host.js" as Host
@@ -102,8 +103,12 @@ Item {
     // What the face shows: with mock on, only made-up rows, so a grab never pictures real data
     readonly property var shelfItems: mock ? mockShelf : store.items
     readonly property var clipItems: mock ? mockClips : feed.rows
-    // Shelf row id -> { job, quiet }: the job running on it, and what an opening says once done
+    // Shelf row id -> { job }: the job running on it
     property var jobOf: ({})
+    // Shelf row id -> the record of the last action on it (run/Jobs.qml, core/Details.js), under
+    // the item's id and its result's: what the pane's action card shows. Memory only; a record goes
+    // with the ids that leave the shelf. Replaced whole, like jobOf.
+    property var details: ({})
     // A drop on a tile, { id, action, choice }: the action starts once that row is on the shelf
     property var waiting: null
     // Shelf row id -> { id }: the cloud send on it (cloud.items), kept while it runs or failed;
@@ -211,6 +216,7 @@ Item {
 
         tools: tools
         onFinished: (id, ok, out, error) => root.finish(id, ok, out, error)
+        onNoted: root.details = Object.assign({}, root.details)
     }
 
     // The accounts are listed on the first aim at the Cloud tile or the first send, never at load
@@ -507,6 +513,7 @@ Item {
             "kind": row.kind,
             "action": found.id,
             label,
+            "title": found.label,
             "against": clipText(),
             "quality": settings.quality
         });
@@ -516,10 +523,10 @@ Item {
         const j = jobs.items.get(jobs.indexOf(job));
         jobOf = Object.assign({}, jobOf, {
             [row.id]: {
-                job,
-                "quiet": ["open", "reveal", "mount"].includes(found.id) ? I18n.trFor("shelf", action.done) : ""
+                job
             }
         });
+        details = Details.put(details, [row.id], jobs.records[job]);
         if (j.done)
             finish(job, j.ok, j.out, j.error);
     }
@@ -639,52 +646,68 @@ Item {
             store.items.setProperty(at, "done", "");
     }
 
-    // A job ended: its result file goes on the shelf, a printed result to the clipboard
-    // (a checksum is compared with the copied hash first), an opening says so
+    // A job ended: its result file goes on the shelf, a printed result to the clipboard (a checksum
+    // is compared with the copied hash first). The row and the card say the outcome (Details.said),
+    // a toast too when no face is open.
     function finish(job, ok, out, error) {
         const id = Object.keys(jobOf).find(k => jobOf[k].job === job);
         const j = jobs.items.get(jobs.indexOf(job));
         if (id === undefined || !j)
             return;
-        const quiet = jobOf[id].quiet;
         const rest = Object.assign({}, jobOf);
         delete rest[id];
         jobOf = rest;
-        let said = error;
+        const rec = jobs.records[job];
+        const line = Details.said(rec);
+        const said = !ok ? error : line.length > 1 ? I18n.trFor("shelf", line[0]).arg(line[1]) : I18n.trFor("shelf", line[0]);
+        const good = ok && j.verdict !== "different";
         // "Where results go": next to the original when it is the user's own file (not a
         // private copy of Shelf's, not a folder of pages), never over another file
-        const src = String(job.input ?? "");
+        const src = String(rec.input ?? "");
         const home = src.startsWith("/") && !src.startsWith(store.cacheRoot + "/") ? src.slice(0, src.lastIndexOf("/")) : "";
-        if (ok && out !== "" && settings.results === "beside" && home !== "" && out !== job.dir) {
-            files.place(out, home, src, path => store.addFile(path));
-            said = I18n.trFor("shelf", "Result next to the original");
-        } else if (ok && out !== "") {
-            store.addFile(out);
-            said = I18n.trFor("shelf", "Result on the shelf");
-        } else if (ok && j.verdict !== "") {
-            said = j.verdict === "identical" ? I18n.trFor("shelf", "Matches the copied hash") : I18n.trFor("shelf", "Does not match the copied hash");
-        } else if (ok && j.text !== "" && !quiet) {
-            feed.put(j.text);
-            said = I18n.trFor("shelf", "Text copied");
-        } else if (ok) {
-            said = quiet || I18n.trFor("shelf", "Done");
+        // The result's row finds the same record as its original's
+        const arrive = path => {
+            details = Details.put(details, [store.addFile(path)], rec);
+            jobs.measure(rec, src, path);
+        };
+        if (ok && out !== "" && settings.results === "beside" && home !== "" && out !== jobs.cache + "/jobs/" + job)
+            files.place(out, home, src, arrive);
+        else if (ok && out !== "")
+            arrive(out);
+        else if (ok) {
+            if (j.text !== "" && Details.copies(rec))
+                feed.put(j.text);
+            jobs.measure(rec, src, "");
         }
-        const verdict = j.verdict;
         jobs.forget(job);
+        details = Details.put(details, [id], rec);
         const at = store.indexOf(id);
         if (at >= 0)
             store.items.set(at, {
                 "op": "",
                 "progress": 0,
                 "done": said,
-                "ok": ok && verdict !== "different"
+                "ok": good
             });
         if (acted && acted.model === store.items && acted.id === id) {
             actedProgress = 1;
             actedDone = said;
-            actedOk = ok && verdict !== "different";
+            actedOk = good;
             settle.restart();
         }
+        // shortcut: DMS's toast takes no click action, so it cannot open the panel on the item
+        if (faces.length === 0) {
+            const name = at >= 0 ? store.items.get(at).name : "";
+            const text = name !== "" ? I18n.trFor("shelf", "%1: %2").arg(name).arg(said) : said;
+            good ? ToastService.showInfo(text) : ToastService.showError(text);
+        }
+    }
+
+    // The card's Copy: the hash goes the way every copy does, through DMS's clipboard
+    function copyHash(id) {
+        const hash = details[id]?.hash ?? "";
+        if (hash !== "")
+            feed.put(hash, () => ToastService.showInfo(I18n.trFor("shelf", "Copied")));
     }
 
     // The dominant colour of a dropped picture becomes its row's colour, kept with the item.
@@ -1018,15 +1041,16 @@ Item {
         // No action: a stack's choice is not remembered for the kind of its first row
         const job = jobs.start(j.choice, j.input, Object.assign({
             "kind": "stack",
-            label
+            label,
+            "title": action.label
         }, j.opts));
         const ran = jobs.items.get(jobs.indexOf(job));
         jobOf = Object.assign({}, jobOf, {
             [anchor.id]: {
-                job,
-                "quiet": ""
+                job
             }
         });
+        details = Details.put(details, [anchor.id], jobs.records[job]);
         if (ran.done)
             finish(job, ran.ok, ran.out, ran.error);
     }
@@ -1795,6 +1819,13 @@ Item {
 
         function onCountChanged() {
             root.landed();
+        }
+        // An item leaving the shelf takes its action record along
+        function onRowsAboutToBeRemoved(parent, first, last) {
+            const gone = [];
+            for (let i = first; i <= last; i++)
+                gone.push(store.items.get(i).id);
+            root.details = Details.drop(root.details, gone);
         }
     }
 

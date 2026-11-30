@@ -4,7 +4,8 @@
 // tool each choice needs, its Fedora package, its command line, where its result goes and
 // how its progress is read. Pure, so tests/catalogue.test.js checks every command line.
 //
-// A choice is { id, label, tool, pkg, parser, probe, out(input, outDir, opts), argv(input, outDir, opts) }.
+// A choice is { id, label, tool, pkg, parser, probe, out(input, outDir, opts), argv(input, outDir, opts) },
+// and for a second step next(stdout), the commands tried in turn until one works, and undo(stdout).
 // argv is always an array for Process, never a shell string. out is the result's path, always
 // a new name inside outDir ("" when the result is the tool's stdout or nothing). The caller
 // gives each job a fresh outDir, so a result never lands on a file the shelf already holds.
@@ -86,6 +87,12 @@ const ocr = action("ocr", "document_scanner", "Text", [
 
 const open = action("open", "open_in_new", "Open", [choice("open", "Open", "xdg-open", stdout, i => [safe(i)])]);
 
+// The loop device loop-setup's line names, "" for none
+function loopOf(out) {
+    const m = out.match(/\/dev\/loop\d+/);
+    return m ? m[0] : "";
+}
+
 // The file manager selects the file; the URI is quoted for the GVariant string array
 function reveal(path) {
     return "['file://" + path.split("/").map(encodeURIComponent).join("/").replace(/'/g, "%27") + "']";
@@ -121,15 +128,20 @@ const quick = {
               choice("pdf", "To PDF", "soffice", (i, d) => d + "/" + stem(i) + ".pdf", (i, out) => ["--headless", "--convert-to", "pdf", "--outdir", safe(out.slice(0, out.lastIndexOf("/"))), safe(i)])]),
           zip, checksum],
     iso: [checksum,
-          // Read-only loop device; next() turns loop-setup's "Mapped file X as /dev/loopN." into the mount
+          // Read-only loop device; next() turns loop-setup's "Mapped file X as /dev/loopN." into the
+          // mounts to try in turn: the whole device, then its first partition, where a hybrid image
+          // (Fedora's, with a partition table at sector 0) keeps its filesystem. undo() lets the
+          // device go when neither mounts.
           action("mount", "hard_drive", "Mount", [Object.assign(
               choice("mount", "Mount", "udisksctl", stdout, i => ["loop-setup", "-r", "-f", safe(i), "--no-user-interaction"]),
-              { "next": out => { const m = out.match(/\/dev\/loop\d+/); return m ? ["udisksctl", "mount", "-b", m[0], "--no-user-interaction"] : null; } })]),
+              { "next": out => { const d = loopOf(out); return d ? [d, d + "p1"].map(b => ["udisksctl", "mount", "-b", b, "--no-user-interaction"]) : null; },
+                "undo": out => { const d = loopOf(out); return d ? ["udisksctl", "loop-delete", "-b", d, "--no-user-interaction"] : null; } })]),
           action("reveal", "folder_open", "Folder", [
               choice("reveal", "Folder", "gdbus", stdout, i => ["call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path",
                      "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems", reveal(i), ""])])],
     archive: [action("extract", "unarchive", "Extract", [
-                  choice("extract", "Extract", "7z", (i, d) => named(i, d, ""), (i, out) => ["x", "-bsp1", "-bso0", "-y", "-o" + out, safe(i)], "7z")]),
+                  // -bso1: its summary ("Files: 12") says how many came out
+                  choice("extract", "Extract", "7z", (i, d) => named(i, d, ""), (i, out) => ["x", "-bsp1", "-bso1", "-y", "-o" + out, safe(i)], "7z")]),
               action("list", "list", "Contents", [choice("list", "Contents", "7z", stdout, i => ["l", "-slt", "-ba", safe(i)])]),
               checksum],
     video: [action("gif", "gif_box", "To GIF", [
@@ -185,6 +197,11 @@ function lacks(kind, action, choice, has) {
         if (!tools.includes(tool) && !has(tool))
             tools.push(tool);
     return tools.length > 0 ? { tools, "pkg": pkgs[tools[0]] } : null;
+}
+
+// What the card shows of a picture, a video or a sound before and after: its size, pixels and length
+function measure(path) {
+    return ["ffprobe", "-v", "error", "-show_entries", "stream=width,height:format=size,duration", "-of", "json", safe(path)];
 }
 
 function probe(input) {
