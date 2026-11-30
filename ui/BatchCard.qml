@@ -11,6 +11,8 @@ import "../core/Batch.js" as Batch
 Column {
     id: card
 
+    objectName: "batchCard"
+
     required property var face
     readonly property var batch: card.face.daemon.batch
     readonly property bool running: batch !== null && !Batch.over(batch)

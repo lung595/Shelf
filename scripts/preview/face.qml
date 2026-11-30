@@ -4,6 +4,7 @@ import qs.Common
 import "../.."
 import "../../ui"
 import "../../core/Actions.js" as Actions
+import "../../core/Batch.js" as Batch
 import "../../core/Diff.js" as Diff
 import "../../core/Queue.js" as Queue
 
@@ -42,6 +43,10 @@ import "../../core/Queue.js" as Queue
 // private (private mode on: the header's minutes left, the hint at the foot), diff and diff-wide
 // (two made-up texts ticked and compared, in the pane then after Space), identical (two texts
 // that differ only by their line endings).
+// batch-running (eight made-up pictures on the real shelf in one Convert batch: one done, one
+// failed, two running, the card's "3 of 8", its bar, Cancel and Details open on the failed name),
+// ready-share (a made-up picture on the real shelf, exiftool and rclone missing: the Menu key,
+// then More ›, with Ready to share greyed and its two Install entries).
 // "light" and "still" are read by the stub Theme.
 Window {
     id: win
@@ -332,7 +337,56 @@ Window {
         usbFake.held.stderr("4194304 bytes (4.2 MB, 4.0 MiB) copied, 1 s, 4.2 MB/s");
     }
 
+    // Made-up pictures on the real shelf (made-up rows have no Catalogue actions), the first current
+    function pictures(names) {
+        daemon.mock = false;
+        daemon.tab = "shelf";
+        // Each one drawn as a small SVG sky over a sea, its hue turned a little per picture (Qt's
+        // SVG reader takes no hsl(), so Qt.hsla() gives the hex)
+        const hue = (h, s, l) => Qt.hsla((h % 360) / 360, s, l, 1).toString();
+        const svg = i => "data:image/svg+xml;charset=utf-8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='320' height='200'><defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='" + hue(200 + i * 18, 0.7, 0.62) + "'/><stop offset='1' stop-color='" + hue(30 + i * 9, 0.85, 0.7) + "'/></linearGradient></defs><rect width='320' height='200' fill='url(#s)'/><circle cx='230' cy='118' r='26' fill='#fff6d5'/><rect y='130' width='320' height='70' fill='" + hue(205 + i * 6, 0.55, 0.38) + "'/></svg>");
+        names.forEach((n, i) => daemon.store.items.append(Object.assign(daemon.store.row("p" + i, "image", n, "/made/up/" + n, 2400000 + i * 91000, Date.now() - i * 60000, false, ""), {
+                "src": svg(i)
+            })));
+        face.select(0);
+    }
+
     readonly property var steps: ({
+            // The batch is set by hand: its jobs would need real tools
+            "batch-running": [() => {
+                    const names = ["vacances-01.jpg", "vacances-02.jpg", "vacances-03.jpg", "vacances-04.jpg", "plage-coucher-de-soleil-panorama.jpg", "vacances-06.jpg", "vacances-07.jpg", "vacances-08.jpg"];
+                    pictures(names);
+                    let b = Batch.make(names.map((n, i) => ({
+                                "id": "p" + i,
+                                "name": n
+                            })), 2);
+                    b = Batch.ended(Batch.started(b, "p0"), "p0", true);
+                    b = Batch.ended(Batch.started(b, "p1"), "p1", false);
+                    b = Batch.moved(Batch.started(b, "p2"), "p2", 0.6);
+                    b = Batch.moved(Batch.started(b, "p3"), "p3", 0.25);
+                    [2, 3].forEach(i => daemon.store.items.set(i, {
+                            "op": "Convert · WebP",
+                            "progress": i === 2 ? 0.6 : 0.25
+                        }));
+                    daemon.batch = Object.assign(b, {
+                        "label": "Convert · WebP",
+                        "said": "",
+                        "ok": true,
+                        "started": 1
+                    });
+                    face.select(2);
+                }, () => find(face, "batchCard").open = true, () => {}],
+            "ready-share": [() => {
+                    daemon.tools.present = {
+                        "ffmpeg": true,
+                        "python3": true,
+                        "7z": true
+                    };
+                    pictures(["capture-ecran.png"]);
+                }, () => face.key({
+                        "key": Qt.Key_Menu,
+                        "modifiers": Qt.NoModifier
+                    }), () => sub("more"), () => {}],
             "ocr": [() => scanned(shot().tsv, true), () => {
                     daemon.ocr.anchor = 4;
                     daemon.ocr.head = 12;
