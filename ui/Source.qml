@@ -128,8 +128,15 @@ Item {
         }));
     }
 
-    onAtChanged: Qt.callLater(paint)
-    onBatChanged: Qt.callLater(paint)
+    // A Timer, not Qt.callLater: a call queued while the face closes would land on a destroyed view
+    Timer {
+        id: repaint
+
+        interval: 0
+        onTriggered: view.paint()
+    }
+    onAtChanged: repaint.restart()
+    onBatChanged: repaint.restart()
     Component.onDestruction: stop()
 
     component Pill: Rectangle {
