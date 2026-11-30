@@ -84,7 +84,8 @@ const checksum = action("checksum", "fingerprint", "Checksum", [["sha256", "SHA-
     choice(id, label, "python3", stdout, (i, out, o) => [o.script, safe(i)], "hash")));
 
 const zip = action("zip", "folder_zip", "ZIP", [
-    choice("zip", "ZIP", "7z", (i, d) => named(i, d, "zip"), (i, out) => ["a", "-bsp1", "-bso0", "-tzip", "-spd", safe(out), safe(i)], "7z")]);
+    // A folder's dot is part of its name ("photos.2024"), as the rename field keeps it (Files.stem)
+    choice("zip", "ZIP", "7z", (i, d, o) => o.kind === "folder" ? d + "/" + i.slice(i.lastIndexOf("/") + 1) + ".zip" : named(i, d, "zip"),(i, out) => ["a", "-bsp1", "-bso0", "-tzip", "-spd", safe(out), safe(i)], "7z")]);
 
 const ocr = action("ocr", "document_scanner", "Text", [
     choice("ocr", "Text", "tesseract", stdout, i => [safe(i), "stdout", "-l", "fra+eng"])]);

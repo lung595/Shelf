@@ -182,6 +182,8 @@ eq("a text action or an unknown kind runs no tool", [Cat.lacks("text", Actions.t
    [null, null]);
 eq("a folder opens and zips as a file does", [argv("folder", "open", "", "/h/proj"), argv("folder", "zip", "", "/h/proj")],
    [["xdg-open", "/h/proj"], ["7z", "a", "-bsp1", "-bso0", "-tzip", "-spd", "/c/job/proj.zip", "/h/proj"]]);
+eq("a folder's ZIP keeps its whole name, dots and all", [argv("folder", "zip", "", "/h/photos.2024", { "kind": "folder" }).slice(-2), argv("file", "zip", "", "/h/notes.txt", { "kind": "file" }).slice(-2)],
+   [["/c/job/photos.2024.zip", "/h/photos.2024"], ["/c/job/notes.zip", "/h/notes.txt"]]);
 
 // --- the face's action to the catalogue's, and the choice it runs ---------------------
 eq("find: a tile by its icon and label", Cat.find("image", Actions.tiles("image")[0]).id, "convert");
