@@ -42,7 +42,8 @@ eq("a held secret: not sensitive, the QR code from its own menu, delete; no pin"
 eq("a held secret never goes to a device: its QR code stands in", [ids({ "kind": "secret", "held": true }, Object.assign({}, clip, { "devices": [phone] })), ids({ "kind": "text", "held": true }, Object.assign({}, shelf, { "devices": [phone] })).includes("send")],
    [["Not sensitive", "|", "qr", "|", "delete"], false]);
 eq("an OTP is never marked sensitive again", ids({ "kind": "otp", "held": true }, clip), ["qr", "|", "delete"]);
-eq("a clipboard picture: no text action, no QR code", ids({ "kind": "image", "pinned": false }, clip), ["pin", "|", "delete"]);
+eq("a clipboard picture: Convert and Shrink, no text action, no QR code", ids({ "kind": "image", "pinned": false }, clip),
+   ["pin", "|", ["Convert", ["Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF"]], "Shrink", "|", "delete"]);
 eq("the clipboard deletes", Menu.entries({ "kind": "text" }, clip).pop().label, "Delete");
 
 // --- the shelf tab -------------------------------------------------------------------

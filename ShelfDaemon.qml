@@ -18,6 +18,7 @@ import "core/Feed.js" as Feed
 import "core/Flash.js" as FlashRules
 import "core/Host.js" as Host
 import "core/Menu.js" as Menu
+import "core/Ocr.js" as OcrRules
 import "core/Peek.js" as Peek
 import "core/Private.js" as Private
 import "core/Queue.js" as Queue
@@ -509,6 +510,8 @@ Item {
             return; // held, not clicked: the face reveals while the button is down
         if (action.icon === "lock_open" && held(model, row))
             return secrets.notSensitive(heldId(row.id));
+        if (model === feed.rows && action.copied)
+            return fromCopied(index, action, choice);
         // A missing tool: the action installs its package instead (pkexec asks), one install at a
         // time. A made-up row only shows it greyed: nothing is installed from a preview.
         const need = lacking(model, row.kind, action, choice);
@@ -545,6 +548,26 @@ Item {
         if (!fromTile)
             return;
         show(model, row.id, action.icon, choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.run));
+    }
+
+    // A copied picture's Convert or Shrink: its bytes go to a private copy on the shelf (0600 in the
+    // cache), the action runs on that copy once it landed, then the copy leaves (temps) and only
+    // the result stays. A missing tool installs first, as on the shelf.
+    function fromCopied(index, action, choice) {
+        const need = lacking(shelfItems, "image", action, choice);
+        if (need)
+            return tools.install(need.pkg);
+        const src = String(feed.rows.get(index).src ?? "");
+        const id = store.addData(OcrRules.payload(src), src.slice(5, Math.max(5, src.indexOf(";"))));
+        if (id === "")
+            return ToastService.showError(I18n.trFor("shelf", "The picture could not be read"));
+        waiting = waiting.concat([{
+                "ids": [id],
+                action,
+                choice,
+                "fromTile": false,
+                "temp": true
+            }]);
     }
 
     // What an action lacks on a shelf row (Catalogue.lacks): { tools, pkg }, or null when nothing is
@@ -810,7 +833,8 @@ Item {
         if (faces.length === 0) {
             const name = at >= 0 ? store.items.get(at).name : "";
             const text = name !== "" ? I18n.trFor("shelf", "%1: %2").arg(name).arg(said) : said;
-            if (!batched)
+            // A copied picture's copy says it below, without its private name
+            if (!batched && !temps.includes(id))
                 good ? ToastService.showInfo(text) : ToastService.showError(text);
         }
         // A copied picture's private copy leaves: only the result stays

@@ -131,7 +131,9 @@ The Clipboard tab is your DMS clipboard history, pinned entries first, 100 at a 
 | Timestamp | | To a date |
 | Base64 | Size | Decode (Base64 or URL) |
 | Text | Words, characters | Paste without formatting, change case, trim, sort lines, URL or Base64 encode |
-| Picture | Size, pixels | None yet: the picture actions work on the Shelf tab only. Its text can be selected on it: see [Text in pictures](#text-in-pictures) |
+| Picture | Size, pixels | Convert (WebP, PNG, JPG, AVIF), Shrink: the result lands on the shelf. Its text can be selected on it: see [Text in pictures](#text-in-pictures) |
+
+A copied picture's *Convert* or *Shrink* (pane buttons, row menu, or a drag of the row onto a tile) first writes the picture to a private file in `~/.cache/dms-shelf/` (0600), runs the action on that file, then deletes it: only the result stays on the shelf, and a toast says *Result on the shelf*. The history entry is never changed. A missing tool installs first, as on the Shelf tab.
 
 **Name a pinned entry**: <kbd>F2</kbd> on a pinned entry (or *Name…* in its menu) gives it a name, such as *address* or *signature*. The name becomes the row's title, with the content under it, and the search finds it. <kbd>Enter</kbd> keeps the name, <kbd>Esc</kbd> cancels, an empty name removes it; unpinning or deleting the entry removes it too. An entry that is not pinned says *Pin it first (Ctrl+S)*; a secret cannot be named.
 

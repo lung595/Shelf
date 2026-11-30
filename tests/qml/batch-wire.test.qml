@@ -7,7 +7,9 @@ import "core/Catalogue.js" as Catalogue
 // Lot actions11 wired in the daemon, with a fake DMSService, file system and tools: a drop on a
 // tile waits for its rows, and a drop that never lands stops the wait (store.failed names it);
 // several files on a tile, or "Apply to all…", run one batch (core/Batch.js): two jobs at a time,
-// one card that counts, failures by name, Cancel, and a checksum batch's copied hash read once.
+// one card that counts, failures by name, Cancel, and a checksum batch's copied hash read once;
+// Ready to share sends its cleaned copy; a copied picture's Convert or Shrink goes through a
+// private copy.
 // Every process is written down by a fake runner and ended by hand. Made-up paths only.
 // Run with tests/qml/run.sh.
 Item {
@@ -15,6 +17,7 @@ Item {
 
     property var ids: []
     property int ran: 0
+    property int count: 0
     readonly property string hash: "ab".repeat(32)
 
     function idOf(name) {
@@ -200,7 +203,8 @@ Item {
                 "id": "c1",
                 "kind": "text",
                 "plain": h.hash,
-                "time": 1
+                "time": 1,
+                "src": ""
             });
             face.aimed = {
                 "action": h.sum(),
@@ -250,6 +254,27 @@ Item {
         }, () => {
             h.waitingOf(h.job("rclone")).forEach(c => fake.play(c, ["https://drive.example/made-up"], 0));
             tally.check("the send ends the file in its batch", [daemon.batch.files.map(f => f.state), daemon.batch.said, daemon.sharing], [["done", "failed"], "1 of 2 failed", {}]);
+            // A copied picture's Shrink: a private copy on the shelf, the action on it, then only
+            // the result stays
+            daemon.feed.rows.append({
+                "id": "c2",
+                "kind": "image",
+                "plain": "",
+                "time": 2,
+                "src": "data:image/png;base64,iVBORw0KGgo="
+            });
+            h.count = daemon.store.items.count;
+            h.ran = fake.calls.length;
+            const shrink = Actions.actions("image", true).find(a => a.label === "Shrink");
+            daemon.run(daemon.feed.rows, daemon.feed.rows.count - 1, shrink, "", false);
+            tally.check("a copied picture waits for its private copy", daemon.waiting.map(w => w.temp), [true]);
+        }, () => {
+            h.go();
+            const mine = h.job("ffmpeg").filter(c => fake.calls.indexOf(c) >= h.ran);
+            tally.check("the action runs on the copy in the cache", [daemon.temps.length, mine.length, String(mine[0]?.argv[mine[0].argv.indexOf("-i") + 1]).startsWith(daemon.store.cacheRoot + "/")], [1, 1, true]);
+            fake.play(mine[0], [], 0);
+        }, () => {
+            tally.check("the copy leaves, the result stays and says so", [daemon.temps, daemon.store.items.count, ToastService.said.some(t => t.startsWith("Result on the shelf"))], [[], h.count + 1, true]);
         }]
 
     Timer {

@@ -80,8 +80,10 @@ eq("each kind the feed can give has a name and an icon", ["text", "link", "color
    .filter(k => !Actions.named[k] || !Actions.glyph[k]), []);
 
 // --- actions of a real row ----------------------------------------------------------------
-eq("a real row only gets real actions", ["image", "text", "link", "command"].map(k => Actions.actions(k, true).map(a => a.key)),
-   [[], ["plain", "case", "trim", "sort", "encode", "qr"], ["open", "clean", "qr"], ["run"]]);
+eq("a real row only gets real actions", ["text", "link", "command"].map(k => Actions.actions(k, true).map(a => a.key)),
+   [["plain", "case", "trim", "sort", "encode", "qr"], ["open", "clean", "qr"], ["run"]]);
+eq("a copied picture gets Convert and Shrink, run on a private copy", Actions.actions("image", true).map(a => [a.label, a.copied, a.choices.length]),
+   [["Convert", true, 4], ["Shrink", true, 0]]);
 eq("made-up rows keep every action", Actions.actions("image").length, 4);
 eq("a held secret keeps its eye and not sensitive on the real tab", [Actions.actions("secret", true).map(a => a.icon), Actions.actions("otp", true).map(a => a.icon)],
    [["visibility", "lock_open"], ["visibility"]]);
