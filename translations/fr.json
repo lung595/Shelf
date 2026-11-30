@@ -1633,5 +1633,8 @@
   },
   "Could not pause the clipboard history": {
     "Could not pause the clipboard history": "Impossible de mettre l'historique du presse-papiers en pause"
+  },
+  "Ready to share": {
+    "Ready to share": "Prêt à partager"
   }
 }

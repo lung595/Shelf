@@ -47,8 +47,10 @@ QtObject {
         records[id] = rec;
         const job = { id, choice, input, rec, "opts": o, "dir": cache + "/jobs/" + id, "state": { "duration": null, "total": 0, "hashes": {} }, "stdout": "", "tail": "", "proc": null, "cancelled": false, "ended": false };
         live[id] = job;
-        if (choice.tool && !tools.has(choice.tool)) {
-            end(job, false, I18n.trFor("shelf", "%1 is not installed.").arg(choice.tool));
+        // A recipe (Ready to share) names its other tools in choice.tools: each one must be there
+        const missing = [choice.tool].concat(choice.tools ?? []).find(t => t && !tools.has(t));
+        if (missing) {
+            end(job, false, I18n.trFor("shelf", "%1 is not installed.").arg(missing));
             return id;
         }
         // The unique id makes the last folder new; -m applies to each folder created here
@@ -158,6 +160,8 @@ QtObject {
             const next = code === 0 && c.next ? c.next(job.stdout) : null;
             if (next)
                 then(job, next, 0, job.stdout);
+            else if (code === 0 && c.after)
+                chain(job, c.after(job.input, out, job.opts), 0, out);
             else
                 // pdftoppm's out is a name prefix: its pages are the folder
                 end(job, code === 0, code === 0 ? "" : failure(job, code), c.tool === "pdftoppm" ? job.dir : out);
@@ -184,6 +188,15 @@ QtObject {
             job.rec.commands = job.rec.commands.concat([undo]);
             run(job, undo, () => end(job, false, failure(job, code)));
         }, { "stdout": t => job.stdout += t + "\n" });
+    }
+
+    // The rest of a recipe: each step works on the job's own result, in turn, and the first that
+    // fails ends the job; once all worked, the result is out
+    function chain(job, steps, k, out) {
+        if (k >= steps.length)
+            return end(job, true, "", out);
+        job.rec.commands = job.rec.commands.concat([steps[k]]);
+        run(job, steps[k], code => code === 0 ? chain(job, steps, k + 1, out) : end(job, false, failure(job, code)));
     }
 
     // One plain sentence from the exit code and what the tool printed on stderr

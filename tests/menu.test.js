@@ -47,7 +47,7 @@ eq("the clipboard deletes", Menu.entries({ "kind": "text" }, clip).pop().label, 
 
 // --- the shelf tab -------------------------------------------------------------------
 eq("a shelf picture: save, rename, show, open with, copy as, its tiles, the menu-only ones", ids({ "kind": "image", "pinned": false }, shelf),
-   ["pin", "save", "rename", "reveal", ["Open with", []], ["Copy as", ["copy path", "copy name", "copy image"]], "|", ["Convert", ["Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF"]], "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "|", "delete"]);
+   ["pin", "save", "rename", "reveal", ["Open with", []], ["Copy as", ["copy path", "copy name", "copy image"]], "|", ["Convert", ["Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF"]], "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "Ready to share", "|", "delete"]);
 eq("a shelf PDF: no Merge (the stack does it)", acts({ "kind": "pdf" }, shelf).filter(id => id.startsWith("Merge")), []);
 eq("a shelf document: a Pandoc submenu, one entry per format", ids({ "kind": "doc" }, shelf).find(e => Array.isArray(e) && e[0] === "Pandoc"), ["Pandoc", ["Pandoc MD", "Pandoc HTML", "Pandoc DOCX"]]);
 eq("a menu-only action is the Catalogue's, with its choice label", flat(Menu.entries({ "kind": "doc" }, shelf)).find(e => e.id === "act" && e.label === "Pandoc").action.id, "pandoc");
@@ -73,7 +73,7 @@ const lacking = (kind, has, installing) => Object.assign({}, shelf, { "lacks": (
 const only7z = tool => tool === "7z" || tool === "rclone";
 const greyed = (kind, on) => flat(Menu.entries({ "kind": kind }, on)).filter(e => e.enabled === false && (e.id === "act" || e.id === "install")).map(e => e.id === "act" ? e.label : e.label + " " + e.pkg);
 eq("an image without ffmpeg or tesseract: those greyed, then their packages", [ids({ "kind": "image" }, lacking("image", only7z)).slice(6), greyed("image", lacking("image", only7z))],
-   [["|", ["Convert", ["Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF"]], "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "|", "install", "install", "install", "|", "delete"], ["Convert", "Convert", "Convert", "Convert", "Text", "Shrink", "Clean metadata", "Resize"]]);
+   [["|", ["Convert", ["Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF"]], "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "Ready to share", "|", "install", "install", "install", "|", "delete"], ["Convert", "Convert", "Convert", "Convert", "Text", "Shrink", "Clean metadata", "Resize", "Ready to share"]]);
 eq("a submenu with nothing it can do is greyed; one with an action left is not", [subOf({ "kind": "image" }, lacking("image", only7z), "act:transform:Convert").enabled, subOf({ "kind": "image" }, lacking("image", () => true), "act:transform:Convert").enabled], [false, true]);
 eq("the install entries name their packages, once each", Menu.entries({ "kind": "image" }, lacking("image", only7z)).filter(e => e.id === "install").map(e => [e.label, e.pkg, e.enabled]),
    [["Install %1", "ffmpeg-free", true], ["Install %1", "tesseract", true], ["Install %1", "perl-Image-ExifTool", true]]);
@@ -109,7 +109,7 @@ eq("the height of a level: padding, rows, lines, gaps", Menu.height([{ "id": "pi
 eq("a level that fits is shown whole", Menu.fit(big, 10000, size, null), big);
 const cut = Menu.fit(big, 400, size, null);
 eq("past the room, the last entries go into More; Remove stays last and the level fits", [tree(cut), Menu.height(cut, size) <= 400],
-   [["pin", "save", "rename", "reveal", ["Open with", []], ["Copy as", ["copy path", "copy name", "copy image"]], ["Copy to", ["copyto", "copyto"]], ["More", [["Convert", ["Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF"]], "Text", "Shrink", "Cloud", "Clean metadata", "Resize"]], "|", "delete"], true]);
+   [["pin", "save", "rename", "reveal", ["Open with", []], ["Copy as", ["copy path", "copy name", "copy image"]], ["Copy to", ["copyto", "copyto"]], ["More", [["Convert", ["Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF"]], "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "Ready to share"]], "|", "delete"], true]);
 eq("a submenu's level starts with its back row, named after it", tree(Menu.fit(subOf({ "kind": "image" }, faved, "copyto").items, 400, size, subOf({ "kind": "image" }, faved, "copyto"))), ["back", "copyto", "copyto"]);
 eq("the back row keeps a submenu's own text", Menu.fit([], 400, size, { "label": "Send to", "text": "Pixel 8" })[0], { "id": "back", "icon": "arrow_back", "label": "Send to", "text": "Pixel 8" });
 eq("a trail of keys leads into nested submenus, More's too", [tree(Menu.level(big, ["more", "act:transform:Convert"], 400, size).items), Menu.level(big, ["more", "act:transform:Convert"], 400, size).trail],

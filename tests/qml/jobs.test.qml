@@ -271,5 +271,27 @@ Item {
         tally.check("then its volume date", argv(), ["dd", "if=/made/up/disk.iso", "bs=1", "skip=33581", "count=16", "status=none"]);
         fake.play(["2026103112051500"], 0);
         tally.check("label, date, bootable", disc.iso, { "label": "MADE_UP", "bootable": true, "date": "2026-10-31 12:05" });
+
+        // "Ready to share": every tool it names must be there, then the shrink and the clean in turn
+        const share = Catalogue.menu("image").find(a => a.id === "share").choices[0];
+        const lack = jobs.start(share, "/made/up/photo.png", { "kind": "image" });
+        tally.check("a recipe ends at once on its first missing tool", [row(lack).done, row(lack).error], [true, "exiftool is not installed."]);
+        fake.play([], 1);
+        tools.probe();
+        fake.play(["ffmpeg", "exiftool", "rclone"], 0);
+        const sh = jobs.start(share, "/made/up/photo.png", { "kind": "image" });
+        const out = h.base + "/jobs/" + sh + "/photo-share.jpg";
+        fake.play([], 0);
+        tally.check("the shrink first, into the job's folder", argv().slice(-1), [out]);
+        fake.play([], 0);
+        tally.check("then exiftool on that result only", argv(), ["exiftool", "-all=", "-overwrite_original", out]);
+        tally.check("not done before the last step", row(sh).done, false);
+        fake.play([], 0);
+        tally.check("both steps worked: the result is out", [row(sh).ok, row(sh).out, jobs.records[sh].commands.length], [true, out, 2]);
+        const broken = jobs.start(share, "/made/up/photo.png", { "kind": "image" });
+        fake.play([], 0);
+        fake.play([], 0);
+        fake.play(["Error: bad"], 1, "stderr");
+        tally.check("a failed clean fails the job, nothing kept", [row(broken).ok, row(broken).out, argv()[0]], [false, "", "realpath"]);
     }
 }
