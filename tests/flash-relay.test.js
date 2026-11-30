@@ -47,7 +47,7 @@ eq("a read-back that failed prints no hash", [r.out, r.code], ["", 126]);
 // The guard (as root after the password, in real use): the disk behind the name is the confirmed one
 function matches(text, size, serial) {
     const code = "import importlib.util as u, sys\ns = u.spec_from_file_location('flash', sys.argv[1]); m = u.module_from_spec(s); s.loader.exec_module(m)\nprint(m.matches(sys.argv[2], int(sys.argv[3]), sys.argv[4]))";
-    const [, out] = GLib.spawn_sync(null, ["python3", "-I", "-c", code, relay, text, String(size), serial], null, GLib.SpawnFlags.SEARCH_PATH, null);
+    const [, out] = GLib.spawn_sync(null, ["python3", "-I", "-B", "-c", code, relay, text, String(size), serial], null, GLib.SpawnFlags.SEARCH_PATH, null);
     return new TextDecoder().decode(out).trim();
 }
 const one = (size, serial) => JSON.stringify({ "blockdevices": [{ size, serial }] });
