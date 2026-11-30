@@ -244,4 +244,4 @@ The grid of actions you drop onto is inspired by Dropzone for macOS (the idea on
 
 [MIT](LICENSE) © lung595
 
-The wallpaper in the hero GIF at the top is third-party art: it is not covered by the MIT licence. The other pictures come from Shelf's offscreen previews, with made-up rows.
+The wallpaper in the hero GIF at the top (and in `docs/media/registry.png`, the plugin browser's picture) is third-party art: it is not covered by the MIT licence. The other pictures come from Shelf's offscreen previews, with made-up rows.
