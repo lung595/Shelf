@@ -30,7 +30,10 @@ Shelf replaces the clipboard view of DMS's Island while it is enabled. The panel
 
 - The pane follows the current row: rest the pointer on a row for a moment, or move with <kbd>↑</kbd> <kbd>↓</kbd>. <kbd>Space</kbd> widens the preview over the list.
 - The kind's actions sit at the top right of the pane; its figures (size, pages, duration, pixels...) and any running action at the bottom.
-- A line of key hints sits at the foot of the panel.
+- A line of key hints sits at the foot of the panel. It follows what you do: renaming, a missing file, the paste queue, a pinned clipboard entry (*F2 name*); <kbd>F1</kbd> opens a sheet of every key over the list, <kbd>↑</kbd> <kbd>↓</kbd> scroll it, <kbd>F1</kbd> or <kbd>Esc</kbd> hide it.
+- On the Shelf tab the list takes 44 % of the width and the preview the rest; on the Clipboard tab the list takes 55 %, for longer texts.
+- An empty tab says how to fill it, under a Material shape: drop or **+** on the Shelf tab, copy something on the Clipboard tab, and *Nothing for “…”* when the search finds nothing (<kbd>Esc</kbd> clears it). The shape turns into the next one every few seconds, only while the panel shows, DMS's animations are on and *Reduce motion* is off.
+- **Undo**: a removal (<kbd>Delete</kbd>, *Remove*, *Clear all*) takes the rows away at once and the foot says *Removed · Ctrl+Z undo* for 5 seconds. <kbd>Ctrl</kbd>+<kbd>Z</kbd> or a click on those words puts them back in their place. Nothing is deleted before the time is over: a cache copy stays on disk, DMS's history is not told. A second removal ends the first one's wait.
 - The panel's size is DMS's *clipboard size* setting (micro, compact, medium, large); Shelf lays out at all four.
 - Colours, sizes and motion follow your DMS theme, light or dark. With DMS's animations off, nothing moves.
 
@@ -41,16 +44,16 @@ Shelf replaces the clipboard view of DMS's Island while it is enabled. The panel
 The shelf holds what you put aside for a moment: files, folders, links, text and pictures.
 
 - **Drop** anything on the Island; dropping outside the tiles puts it on the shelf.
-- **+** opens DMS's file picker; pick one file or several.
+- **+** opens DMS's file picker; pick one file or several. It shows on the Shelf tab only.
 - <kbd>Ctrl</kbd>+<kbd>V</kbd> while the Shelf tab is open will add what the clipboard holds. Not built yet: today the key goes to the search field.
 - Shelf points at your original file. It makes a private copy in `~/.cache/dms-shelf/` only when there is no stable file: a picture dragged from a browser, a file under `/tmp` or `/run`.
-- A file that was moved or deleted since shows greyed, *File not found*: it cannot be opened, copied, renamed or dragged, its actions are greyed, and its menu keeps only *Remove from the shelf*. Shelf checks each time the panel opens, never in the background.
+- A file that was moved or deleted since shows greyed, *File not found*: it cannot be opened, copied, renamed or dragged, its actions are greyed, and its menu keeps only *Remove from the shelf*. Its pane says where the file was last and offers *Find…*, DMS's file picker: the file you pick takes the row's place, pin and lifetime kept. *Remove* there takes the row off. Shelf checks each time the panel opens, never in the background.
 - A click selects a row and holds the preview on it until the pointer leaves the list. A double-click or <kbd>Enter</kbd> opens the file in its default app, a dropped link in your browser; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> shows it in its folder; <kbd>Ctrl</kbd>+<kbd>C</kbd> copies the file, so a file manager can paste it (a link or a text is copied as text).
 - <kbd>F2</kbd> renames the file: the name without its extension comes selected, <kbd>Enter</kbd> renames, <kbd>Esc</kbd> keeps the old name. The new name stays in the same folder and never replaces another file: *A file with that name already exists* says so.
 - <kbd>F2</kbd> with several rows ticked (or *Rename…* in the bar) renames them together: type one name and each file gets it with a number, in row order, keeping its own extension. `x` gives `x1`, `x2`, `x3` (`x01`... once there are ten); a number typed at the end is the first one (`trip 05` gives `trip 05`, `trip 06`); `#` puts the number elsewhere (`# - trip`), `##` asks for two digits.
   The line under the field shows the first names and the last before anything moves. A name that already exists is said there and nothing is renamed; an empty field or <kbd>Esc</kbd> keeps every name. A ticked row without a file (missing, or busy with an action) is skipped. If one file cannot be renamed, the others are, and that one stays ticked.
 - A folder or an archive lists its entries in the preview, folders and files by name, hidden ones last, 500 at most with the total. Past 20 000 entries the rest are only counted, so the 500 are the first by name among the first 20 000 read. <kbd>Space</kbd> shows them all with their sizes; a double-click opens a folder's entry. An archive's entries are only listed.
-- **Clear the shelf**: press the sweep icon in the header, then *Clear all?* within 4 seconds. Pinned items stay. Only the rows go: your files stay where they are, and only Shelf's private copies in the cache are deleted.
+- **Clear the shelf**: press the sweep icon in the header, then *Clear all?* within 4 seconds. Pinned items stay. Only the rows go: your files stay where they are, and only Shelf's private copies in the cache are deleted, once the 5 seconds of <kbd>Ctrl</kbd>+<kbd>Z</kbd> are over.
 - Previews show the item itself: the picture, the first lines of a text or code file, a PDF's first page and page count, a video frame and its duration, audio duration and tags, an archive's listing, a folder's item count.
 - **Several at once**: see [Ticking several rows](#ticking-several-rows).
 
@@ -108,6 +111,8 @@ Select a picture row, on the Shelf tab or the Clipboard tab, and Shelf reads the
 ### How long items stay
 
 By default an item stays 24 hours and the shelf empties when the session ends. A pinned item stays until you remove it, also across reboots. Settings: the lifetime, *empty an item once it is dropped elsewhere* (off), *keep everything across reboots* (off). Private copies in the cache go with their items.
+
+In its last 2 hours an unpinned row says so under its name: *expires in 2 h*, then *expires in 1 h* (hours rounded up). A click on those words pins it. The line is worked out when the panel opens or the row redraws, so it can lag by up to an hour while the panel stays open. Only the lifetime counts: the end of the session has no clock.
 
 ## The Clipboard tab
 
@@ -170,7 +175,7 @@ Tick a row with the check on its icon (it shows on hover, and on every row once 
 
 | Action | When | What it does |
 | --- | --- | --- |
-| *Drag all* | Always | Drag the bar's button into another app: the files go as one list, the texts as one text, in tick order |
+| *Drag all* | Always | Drag the bar's button into another app: the files go as one list, the texts as one text, in tick order. A plain click only says *Drag me to an app* |
 | *ZIP* | Files and folders only | One ZIP on the shelf (`Shelf.zip` for several items) |
 | *Merge PDFs* | Two PDFs or more | One PDF on the shelf, pages in tick order |
 | *Join texts* | Clipboard tab, two texts or more | One new clipboard entry, one text per line; never a secret |
@@ -227,10 +232,10 @@ The card lives in memory only: nothing is written to disk, and it goes when the 
 
 Shelf checks which programs are installed when it loads, and again after each install. Until that first check answers, nothing is greyed.
 
-- An action whose program is missing is greyed out, in DMS's disabled look: its tile and choices while you drag, its button in the pane, its entry in the row menu. The tile says *Install <package>* with the Fedora package it needs.
+- An action whose program is missing is greyed out, in DMS's disabled look: its tile and choices while you drag, its button in the pane, its entry in the row menu. The tile says *Install*; the line under the tiles names the Fedora package it needs (*Install ffmpeg-free*).
 - Dropping on that tile, or pressing its pane button, installs the package instead of running the action. The row menu adds one *Install <package>* entry per missing package, after the actions.
 - `pkexec dnf install` asks for your password, then Shelf checks again: the action comes back if the program is now there. Run it again yourself; the drop is not replayed.
-- While a package installs, its tile and its button say *Installing <package>…*, and no second install starts.
+- While a package installs, its tile says *Installing…* and its button *Installing <package>…*, and no second install starts.
 - Refusing the password, or a failed install, gives one toast and changes nothing.
 - Settings, Tools greys a package with a missing program and offers *Install* next to it, the same way.
 - The [preview of a file](#previews-of-files) that needs `pdftoppm` or `pandoc` shows a greyed button with *Preview needs <package>*; pressing it installs that package the same way.
