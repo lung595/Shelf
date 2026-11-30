@@ -693,13 +693,13 @@
     "Untick all (Esc)": "Tout décocher (Échap)"
   },
   "Drag the ticked items into another app": {
-    "Drag the ticked items into another app": "Glissez les éléments cochés dans une autre application"
+    "Drag the ticked items into another app": "Glisse les éléments cochés dans une autre application"
   },
   "Wait for the running action to end": {
-    "Wait for the running action to end": "Attendez la fin de l'action en cours"
+    "Wait for the running action to end": "Attends la fin de l'action en cours"
   },
   "Paste queue: copy several things, then each paste gives the next one": {
-    "Paste queue: copy several things, then each paste gives the next one": "File de collage : copiez plusieurs choses, chaque collage donne la suivante"
+    "Paste queue: copy several things, then each paste gives the next one": "File de collage : copie plusieurs choses, chaque collage donne la suivante"
   },
   "Queue on": {
     "Queue on": "File active"
@@ -714,10 +714,10 @@
     "Send to %1 and share": "Envoyer vers %1 et partager"
   },
   "rclone is not installed: install it to send files to the cloud.": {
-    "rclone is not installed: install it to send files to the cloud.": "rclone n'est pas installé : installez-le pour envoyer des fichiers dans le cloud."
+    "rclone is not installed: install it to send files to the cloud.": "rclone n'est pas installé : installe-le pour envoyer des fichiers dans le cloud."
   },
   "rclone has no cloud account yet: set one up in a terminal.": {
-    "rclone has no cloud account yet: set one up in a terminal.": "rclone n'a encore aucun compte cloud : configurez-en un dans un terminal."
+    "rclone has no cloud account yet: set one up in a terminal.": "rclone n'a encore aucun compte cloud : configures-en un dans un terminal."
   },
   "The upload failed.": {
     "The upload failed.": "L'envoi a échoué."
@@ -729,7 +729,7 @@
     "A file of that name is already in Shelf/ on this account: nothing was replaced.": "Un fichier de ce nom est déjà dans Shelf/ sur ce compte : rien n'a été remplacé."
   },
   "Looking for your accounts…": {
-    "Looking for your accounts…": "Recherche de vos comptes…"
+    "Looking for your accounts…": "Recherche de tes comptes…"
   },
   "Install %1": {
     "Install %1": "Installer %1"
@@ -1221,7 +1221,7 @@
     "%1 of %2 renamed. The others stay ticked.": "%1 sur %2 renommés. Les autres restent cochés."
   },
   "Pin it first (Ctrl+S), then name it": {
-    "Pin it first (Ctrl+S), then name it": "Épinglez-le d'abord (Ctrl+S), puis nommez-le"
+    "Pin it first (Ctrl+S), then name it": "Épingle-le d'abord (Ctrl+S), puis nomme-le"
   },
   "Skipped, no file: %1": {
     "Skipped, no file: %1": "Ignorés, sans fichier : %1"
@@ -1458,10 +1458,10 @@
     "Looking for USB drives…": "Recherche des lecteurs USB…"
   },
   "No USB stick to write to. Plug one in, then look again.": {
-    "No USB stick to write to. Plug one in, then look again.": "Aucune clé USB sur laquelle écrire. Branchez-en une, puis cherchez à nouveau."
+    "No USB stick to write to. Plug one in, then look again.": "Aucune clé USB sur laquelle écrire. Branches-en une, puis cherche à nouveau."
   },
   "This is a large drive — make sure it is the USB stick.": {
-    "This is a large drive — make sure it is the USB stick.": "Ce lecteur est grand : vérifiez qu'il s'agit bien de la clé USB."
+    "This is a large drive — make sure it is the USB stick.": "Ce lecteur est grand : vérifie qu'il s'agit bien de la clé USB."
   },
   "Flash…": {
     "Flash…": "Écrire…"
@@ -1506,7 +1506,7 @@
     "The list of drives could not be read.": "La liste des lecteurs n'a pas pu être lue."
   },
   "Shelf could not tell which drive holds this image. Copy it to your home folder first.": {
-    "Shelf could not tell which drive holds this image. Copy it to your home folder first.": "Shelf n'a pas pu savoir quel lecteur contient cette image. Copiez-la d'abord dans votre dossier personnel."
+    "Shelf could not tell which drive holds this image. Copy it to your home folder first.": "Shelf n'a pas pu savoir quel lecteur contient cette image. Copie-la d'abord dans ton dossier personnel."
   },
   "The image changed since you chose the drive.": {
     "The image changed since you chose the drive.": "L'image a changé depuis le choix du lecteur."
@@ -1521,7 +1521,7 @@
     "Shelf refused to touch this drive.": "Shelf a refusé de toucher à ce lecteur."
   },
   "The drive could not be unmounted: close what uses it, then try again.": {
-    "The drive could not be unmounted: close what uses it, then try again.": "Le lecteur n'a pas pu être démonté : fermez ce qui l'utilise, puis réessayez."
+    "The drive could not be unmounted: close what uses it, then try again.": "Le lecteur n'a pas pu être démonté : ferme ce qui l'utilise, puis réessaie."
   },
   "The image could not be read.": {
     "The image could not be read.": "L'image n'a pas pu être lue."
@@ -1536,7 +1536,7 @@
     "It holds this image": "Il contient cette image"
   },
   "It is read-only (check its write-protect switch)": {
-    "It is read-only (check its write-protect switch)": "Il est en lecture seule (vérifiez son verrou d'écriture)"
+    "It is read-only (check its write-protect switch)": "Il est en lecture seule (vérifie son verrou d'écriture)"
   },
   "No card or medium in it": {
     "No card or medium in it": "Aucune carte ni support dedans"
