@@ -79,6 +79,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - *Pandoc* conversions run with `--sandbox`, like the preview: a downloaded document can no longer pull your local files, or a remote picture, into the result.
 - *Flash to USB* refuses an image whose name holds a newline, and keeps a trailing space in the name: either could make it write and verify another file than the one shown.
 - `dms ipc call shelf grab` takes a bare `NAME.png` and saves only into `~/.cache/dms-shelf/`, printing the path: a path given to it could overwrite any of your files.
+- *Run* hands a copied command to your terminal through its environment, not its command line: other accounts on the computer could read a terminal's command line, with any token in the command, while its window stayed open.
 
 ### Fixed
 

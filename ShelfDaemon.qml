@@ -105,9 +105,9 @@ Item {
     property var dms: typeof DMSService !== "undefined" ? DMSService : null
     property var clipboard: typeof ClipboardService !== "undefined" ? ClipboardService : null
     property var session: typeof SessionService !== "undefined" ? SessionService : null
-    // Asks for confirmation in the terminal when the command looks risky ($2), then runs it ($1)
-    // and leaves a shell open on its output
-    readonly property string runScript: 'printf "$ %s\\n" "$1"; if [ -n "$2" ]; then printf "%s " "$2"; read -r a; case "$a" in [yYoO]*) ;; *) exec "${SHELL:-sh}" ;; esac; fi; eval "$1"; exec "${SHELL:-sh}"'
+    // Asks for confirmation in the terminal when the command looks risky ($1), then runs the command
+    // ($SHELF_RUN, dropped from the shell left open) and leaves a shell open on its output
+    readonly property string runScript: 'c=$SHELF_RUN; unset SHELF_RUN; printf "$ %s\\n" "$c"; if [ -n "$1" ]; then printf "%s " "$1"; read -r a; case "$a" in [yYoO]*) ;; *) exec "${SHELL:-sh}" ;; esac; fi; eval "$c"; exec "${SHELL:-sh}"'
     readonly property alias feed: feed
     readonly property alias store: store
     readonly property alias secrets: secrets
@@ -2147,7 +2147,14 @@ Item {
         const command = text.trim().replace(/^\$\s+/, "");
         const ask = Detect.risk(command).length > 0 ? I18n.trFor("shelf", "This command may be dangerous. Run it? [y/N]") : "";
         close();
-        Quickshell.execDetached([SessionData.resolveTerminal() || "xterm", "-e", "sh", "-c", runScript, "sh", command, ask]);
+        // In the environment, not argv: the terminal's argv stays readable by every local account
+        // (/proc/<pid>/cmdline) while its window is open, its environment only by the user
+        Quickshell.execDetached({
+            "command": [SessionData.resolveTerminal() || "xterm", "-e", "sh", "-c", runScript, "sh", ask],
+            "environment": {
+                "SHELF_RUN": command
+            }
+        });
     }
 
     // Takes a drop, or the file picker's choice: files, web links (kept as text), then plain text.

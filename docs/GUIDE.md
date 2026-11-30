@@ -139,7 +139,7 @@ A copied picture's *Convert* or *Shrink* (pane buttons, row menu, or a drag of t
 
 To clear the history, press the sweep icon in the header, then *Clear all?* within 4 seconds. Pinned entries stay. The same thing from a terminal: `dms clipboard clear`.
 
-A command is marked risky when it holds `rm -rf`, `sudo`, `curl | sh`, `dd`, `mkfs`, `--force`, or hidden or bidirectional characters. Shelf never runs a command by itself: *Run* opens your terminal with it.
+A command is marked risky when it holds `rm -rf`, `sudo`, `curl | sh`, `dd`, `mkfs`, `--force`, or hidden or bidirectional characters (a carriage return counts). Shelf never runs a command by itself: *Run* opens your terminal with it, handing the command over in the environment, never on the command line other accounts can read.
 
 ### Copied code
 
