@@ -878,8 +878,8 @@
   "Ctrl+F or /": {
     "Ctrl+F or /": "Ctrl+F ou /"
   },
-  "Document formats": {
-    "Document formats": "Formats de document"
+  "Document formats and previews": {
+    "Document formats and previews": "Formats et aperçus de documents"
   },
   "Documents to PDF": {
     "Documents to PDF": "Documents en PDF"
@@ -950,8 +950,8 @@
   "Otherwise only pinned items stay when the session ends": {
     "Otherwise only pinned items stay when the session ends": "Sinon, seuls les éléments épinglés restent à la fin de la session"
   },
-  "PDF pages and text": {
-    "PDF pages and text": "Pages et texte des PDF"
+  "PDF pages, text and previews": {
+    "PDF pages, text and previews": "Pages, texte et aperçus des PDF"
   },
   "PEM blocks, such as SSH and TLS private keys": {
     "PEM blocks, such as SSH and TLS private keys": "Blocs PEM, comme les clés privées SSH et TLS"
@@ -1127,8 +1127,8 @@
   "Close the QR code": {
     "Close the QR code": "Fermer le QR code"
   },
-  "Colours in copied code": {
-    "Colours in copied code": "Couleurs du code copié"
+  "Colours in copied code and text files": {
+    "Colours in copied code and text files": "Couleurs du code copié et des fichiers texte"
   },
   "1 line": {
     "1 line": "1 ligne"

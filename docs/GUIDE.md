@@ -8,7 +8,7 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 ## Contents
 
 - [The panel](#the-panel)
-- [The Shelf tab](#the-shelf-tab) · [How long items stay](#how-long-items-stay)
+- [The Shelf tab](#the-shelf-tab) · [Previews of files](#previews-of-files) · [How long items stay](#how-long-items-stay)
 - [The Clipboard tab](#the-clipboard-tab) · [Copied code](#copied-code) · [The paste queue](#the-paste-queue)
 - [Ticking several rows](#ticking-several-rows)
 - [Dropping onto the Island](#dropping-onto-the-island) · [Actions by kind](#actions-by-kind) · [The action card](#the-action-card) · [Missing tools](#missing-tools)
@@ -36,7 +36,7 @@ Shelf replaces the clipboard view of DMS's Island while it is enabled. The panel
 
 ## The Shelf tab
 
-**Status:** drops, **+**, dragging out, opening, renaming, copying, the listings of folders and archives, private copies, how long items stay and the greyed *file not found* row work on `dev`, newest first. The other real previews and <kbd>Ctrl</kbd>+<kbd>V</kbd> are not built yet.
+**Status:** drops, **+**, dragging out, opening, renaming, copying, the listings of folders and archives, private copies, how long items stay and the greyed *file not found* row and the [previews of files](#previews-of-files) work on `dev`, newest first. <kbd>Ctrl</kbd>+<kbd>V</kbd> is not built yet.
 
 The shelf holds what you put aside for a moment: files, folders, links, text and pictures.
 
@@ -51,6 +51,28 @@ The shelf holds what you put aside for a moment: files, folders, links, text and
 - **Clear the shelf**: press the sweep icon in the header, then *Clear all?* within 4 seconds. Pinned items stay. Only the rows go: your files stay where they are, and only Shelf's private copies in the cache are deleted.
 - Previews show the item itself: the picture, the first lines of a text or code file, a PDF's first page and page count, a video frame and its duration, audio duration and tags, an archive's listing, a folder's item count.
 - **Several at once**: see [Ticking several rows](#ticking-several-rows).
+
+### Previews of files
+
+**Status:** works on `dev`. PDF pages and office documents are tried only with stand-ins for `pdftoppm` and `pandoc` so far.
+
+Select a file row and its preview is read then, never before and never in the background. Move to another row and whatever still runs for the last one stops.
+
+| File | Preview |
+| --- | --- |
+| Markdown (`.md`, `.markdown`) | Rendered, with headings, lists, tables and code, scrollable |
+| Text and code (`.txt`, `.log`, `.conf`, `.py`, `.sh`, `.json`, `Makefile`...) | The dark card of [Copied code](#copied-code), coloured by `bat`, line numbers and language |
+| PDF | One page as a picture, with **‹** and **›** and *page / pages* |
+| DOCX, ODT, RTF, EPUB | Its text through `pandoc`, shown as Markdown |
+
+- Shelf reads at most the first 64 KiB of a file, and `bat` its first 500 lines. A longer file says so: *First 64 KiB* under a document, *First N lines* in the card's header.
+- The language of a code file comes from its extension, else Shelf guesses it from the text, as for copied code. A file in no language Shelf knows still shows in the card, uncoloured, with its extension as the badge.
+- A rendered document shows its HTML and its pictures as text: nothing is loaded from the network or from disk. A link opens only when you click it, and only a web (`http`, `https`) or mail (`mailto`) link, in its app; a link to a file or a script does nothing.
+- A PDF page is drawn at 96 dpi by `pdftoppm` into `~/.cache/dms-shelf/preview/`, one folder per row. The page count comes from `pdfinfo`; without it the arrows go on until the last page. The pages go when the row leaves the shelf.
+- XLSX and PPTX need `pandoc` 3.8.3 or newer. Fedora's is older: the pane then says *pandoc cannot read this file*, greyed, and keeps its usual preview.
+- Without `pdftoppm` (`poppler-utils`) or `pandoc` (`pandoc-cli`), the usual preview stays, with a greyed button and *Preview needs <package>*. Pressing it installs the package, as for [missing tools](#missing-tools); the preview comes once the install is done.
+- The last 20 previews stay in memory, so a row selected again shows at once, unless its file changed.
+- Folders and archives keep their listing, pictures their picture, and a file gone missing shows no preview.
 
 ### How long items stay
 
@@ -90,6 +112,8 @@ Above the card:
 - for JSON: *Valid JSON*, or the line where it breaks and why (*Line 4: Expected a comma*);
 - for YAML, when `python3` and PyYAML (`python3-pyyaml`) are installed: *Valid YAML*, or the line PyYAML stops at;
 - *Format*, on valid JSON or YAML: a tidy copy goes on the clipboard as a new entry, as a text action does. JSON gets a 2-space indent. YAML is rewritten by PyYAML, which drops comments and may change quotes.
+
+A JSON entry (its kind pill says *JSON*) has its *Valid JSON* pill and its *Format* button at the pane's top, so the card's header leaves them out, and it keeps its count of keys under the card. Other code says *Code* in the kind pill, and the words and characters under the card give way to the header's own figures.
 
 A text longer than 500 lines or 64 KiB shows its first lines, and says so. Without `bat`, the card shows the same text in monospace, uncoloured. A [secret](#secrets), a 2FA code or an entry marked sensitive never gets this view: its pane stays masked and no program sees it.
 
@@ -175,6 +199,7 @@ Shelf checks which programs are installed when it loads, and again after each in
 - While a package installs, its tile and its button say *Installing <package>…*, and no second install starts.
 - Refusing the password, or a failed install, gives one toast and changes nothing.
 - Settings, Tools greys a package with a missing program and offers *Install* next to it, the same way.
+- The [preview of a file](#previews-of-files) that needs `pdftoppm` or `pandoc` shows a greyed button with *Preview needs <package>*; pressing it installs that package the same way.
 
 The tools and their packages are listed in the [README](../README.md#requirements).
 
@@ -324,9 +349,10 @@ This is the 1.0 design. On `dev` today, all of it is in place; the full list of 
   - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on the Cloud tile or send a file, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
   - when you press *Install*: `pkexec dnf install -y` with that tool's package;
   - at load and after an install: a check of which tools exist;
-  - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `gdbus call` to your file manager's `org.freedesktop.FileManager1.ShowItems` for <kbd>Ctrl</kbd>+<kbd>Enter</kbd> and *Show in folder*; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview.
+  - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `gdbus call` to your file manager's `org.freedesktop.FileManager1.ShowItems` for <kbd>Ctrl</kbd>+<kbd>Enter</kbd> and *Show in folder*; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview;
+  - on the Shelf tab, when you select a Markdown, text, code, PDF or office file, and only then ([Previews of files](#previews-of-files)): `stat -L` for its date and size, then `head -c 65536` (Markdown and text), `bat` with the file's path (its first 500 lines), `pandoc --sandbox` (office documents, its answer cut at 64 KiB), or `pdfinfo` and `pdftoppm` (one PDF page). What still runs stops when you select another row.
 - **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Each new entry is also read once when it arrives, to catch a secret; a picture, a pinned entry or one over 64 KiB is never read. Shelf keeps no copy of it.
 - **Secrets**: kept in memory only, never in the state file, the settings, a toast or a log, and gone when the session ends. An entry of DMS's history that is detected as a secret is deleted from that history a moment after it arrives (a setting, on by default): it sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never an older one and never a pinned one. An entry you mark sensitive from its menu is deleted from that history the same way.
-- **Files**: Shelf points at your original file and copies it only when there is no stable one, into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder. Shelf deletes or overwrites files only inside it. The one change to an original is your own <kbd>F2</kbd> rename: same folder, never over another file.
+- **Files**: Shelf points at your original file and copies it only when there is no stable one, into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder. A PDF preview's pages are PNG files in its `preview/` folder, deleted when the row leaves the shelf, when they fall out of the 20 last previews, and at each load. Shelf deletes or overwrites files only inside it. The one change to an original is your own <kbd>F2</kbd> rename: same folder, never over another file.
 - **Written to disk** by DMS, on this machine only: your settings, the names and places of the shelf's items, and the choice each action used last, in `~/.local/state/dms/plugins/shelf_state.json`. Never the content of a row.
 - **Toasts and logs** never hold the content of a row.
