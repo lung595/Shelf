@@ -10,7 +10,8 @@ import "../core/Files.js" as Files
 // a click pastes; on the shelf tab a click selects and a double-click opens the file.
 // A drag hands the row to the daemon, which carries it (never Drag.* here: the row
 // can be unloaded before the drag ends). F2 turns the title into a rename field.
-// A check on the leading visual ticks the row into the selection stack; Ctrl+click too.
+// A check on the leading visual ticks the row into the selection stack; Ctrl+click too, and a
+// press held still 400 ms sweeps ticks over the rows the pointer then reaches (ShelfFace.sweepTo).
 // A right click opens the row menu (ui/RowMenu.qml).
 Item {
     id: line
@@ -26,7 +27,9 @@ Item {
     readonly property bool shown: line.face.remote || line.face.search.text === "" || model.title.toLowerCase().includes(line.face.search.text.toLowerCase())
     readonly property bool secret: model.kind === "secret" || model.kind === "otp"
     readonly property bool busy: model.op !== ""
-    readonly property color accent: line.face.accentOf(model)
+    // Its file went missing (store.refresh): greyed as DMS greys a disabled control, only Remove left
+    readonly property bool gone: model.missing === true
+    readonly property color accent: gone ? Theme.onSurface_38 : line.face.accentOf(model)
     // F2 was pressed on this row: its title is a field
     readonly property bool editing: line.face.renaming !== null && line.face.renaming === model.id
     // In the selection stack (core/Stack.js)
@@ -73,10 +76,34 @@ Item {
 
         // This press became a drag: its release must leave the portal job alone
         property bool dragged: false
+        // Held still 400 ms: this press sweeps ticks over the rows (ShelfFace.sweepTo), never drags
+        property bool sweeping: false
+
+        function unsweep() {
+            if (!sweeping)
+                return;
+            sweeping = false;
+            line.face.sweepEnd();
+        }
 
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        drag.target: ghost
+        drag.target: line.gone || sweeping ? null : ghost
+        // The list must not take the press for a scroll while it sweeps
+        preventStealing: sweeping
+        pressAndHoldInterval: 400
+        // Qt sends no click after it, so a hold released in place only ticks this row
+        onPressAndHold: mouse => {
+            sweeping = true;
+            line.face.sweepFrom(line.at, mapToItem(line.ListView.view, mouse.x, mouse.y).y);
+        }
+        onPositionChanged: mouse => {
+            if (sweeping)
+                line.face.sweepTo(mapToItem(line.ListView.view, mouse.x, mouse.y).y);
+        }
+        onCanceled: unsweep()
+        // A row scrolled far enough away unloads, and its press with it
+        Component.onDestruction: unsweep()
         onPressed: {
             dragged = false;
             line.grabToImage(result => line.shot = result);
@@ -85,6 +112,7 @@ Item {
             line.face.daemon.prepare(line.face.items, line.at);
         }
         onReleased: {
+            unsweep();
             if (!dragged)
                 line.face.daemon.unprepare();
         }
@@ -178,8 +206,9 @@ Item {
 
             Image {
                 anchors.fill: parent
-                visible: model.src !== ""
-                source: model.src
+                // A vanished file is never read: its kind's icon stands in
+                visible: model.src !== "" && !line.gone
+                source: line.gone ? "" : model.src
                 sourceSize: Qt.size(80, 80)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
@@ -187,7 +216,7 @@ Item {
 
             DIcon {
                 anchors.centerIn: parent
-                visible: model.tint === "" && model.src === ""
+                visible: model.tint === "" && (model.src === "" || line.gone)
                 name: Actions.glyph[model.kind] ?? "draft"
                 size: Theme.iconSize - 4
                 color: line.accent
@@ -200,6 +229,7 @@ Item {
         anchors.margins: -2
         visible: line.busy
         progress: model.progress
+        indeterminate: model.progress < 0
         color: line.accent
     }
 
@@ -270,7 +300,7 @@ Item {
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
             font.pixelSize: Theme.fontSizeMedium
-            color: Theme.surfaceText
+            color: line.gone ? Theme.onSurface_38 : Theme.surfaceText
         }
 
         StyledText {
@@ -278,8 +308,8 @@ Item {
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
             font.pixelSize: Theme.fontSizeSmall
-            text: line.busy ? model.op + "  ·  " + Math.round(model.progress * 100) + " %" : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.face.remote ? line.status() : model.sub
-            color: line.busy ? line.accent : model.done === "" ? Theme.surfaceVariantText : model.ok ? Theme.success : Theme.error
+            text: line.busy ? model.op + (model.progress < 0 ? "" : "  ·  " + Math.round(model.progress * 100) + " %") : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.face.remote ? line.status() : model.sub
+            color: line.busy || line.gone ? line.accent : model.done === "" ? Theme.surfaceVariantText : model.ok ? Theme.success : Theme.error
         }
     }
 

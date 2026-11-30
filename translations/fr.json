@@ -167,6 +167,9 @@
   "File": {
     "File": "Fichier"
   },
+  "File not found": {
+    "File not found": "Fichier introuvable"
+  },
   "files": {
     "files": "fichiers"
   },

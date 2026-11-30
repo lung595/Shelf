@@ -294,7 +294,7 @@ Item {
         readonly property bool over: tiles.face.daemon.actedDone !== ""
         readonly property color tone: !over ? Theme.primary : tiles.face.daemon.actedOk ? Theme.success : Theme.error
         // Progress arrives in steps; this glides between them
-        property real shown: over ? 1 : tiles.face.daemon.actedProgress
+        property real shown: over ? 1 : Math.max(0, tiles.face.daemon.actedProgress)
         // The front of the fill is liquid while the work runs, and settles flat when it ends
         property real slosh: over ? 0 : 1
         property real phase: 0
@@ -422,7 +422,7 @@ Item {
 
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
-                text: live.over ? tiles.face.daemon.actedDone : (tiles.face.daemon.acted?.label ?? "") + "  " + Math.round(live.shown * 100) + " %"
+                text: live.over ? tiles.face.daemon.actedDone : (tiles.face.daemon.acted?.label ?? "") + (tiles.face.daemon.actedProgress < 0 ? "" : "  " + Math.round(live.shown * 100) + " %")
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.Medium
                 color: Theme.surfaceText

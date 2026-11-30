@@ -41,9 +41,12 @@ Item {
         property var entries: []
         property var texts: ({})
         property var calls: []
+        property bool refuse: false
         function sendRequest(method, params, callback) {
             calls = calls.concat([{ method, params }]);
-            if (method === "clipboard.getState")
+            if (method === "clipboard.deleteEntry" && refuse)
+                callback({ error: "made-up failure" });
+            else if (method === "clipboard.getState")
                 callback({ result: { revision } });
             else if (method === "clipboard.search")
                 callback({ result: { entries: entries.slice(params.offset, params.offset + params.limit), total: entries.length, hasMore: false } });
@@ -67,7 +70,9 @@ Item {
     Secrets {
         id: followed
         service: live
+        onReleased: h.released++
     }
+    property int released: 0
     // DMS's socket, down when the plugin loads; once up, its backend restarts and counts from 0 again
     QtObject {
         id: down
@@ -230,6 +235,19 @@ Item {
             tally.check("Never on disk off: the held secret's echo still leaves, a new secret stays", [live.deleted(), followed.items.count], [[9, 12, 15, 16], 1]);
             followed.neverOnDisk = true;
             followed.clear();
+
+            // What the feed leaves out, judged on the preview before the full text is read
+            const fresh = text => ({ id: 18, pinned: false, isImage: false, size: text.length, preview: text });
+            tally.check("a new secret not read yet is left out of the feed", followed.claims(fresh(h.token)), true);
+            tally.check("a new plain text is shown", followed.claims(fresh("made up words")), false);
+            tally.check("a new pinned secret is shown", followed.claims(Object.assign(fresh(h.token), { pinned: true })), false);
+            tally.check("an entry read and kept is shown", followed.claims({ id: 17, pinned: false, isImage: false, size: 40, preview: h.token }), false);
+            live.refuse = true;
+            live.copied(18, h.token, { preview: h.token });
+            tally.check("its delete refused: kept in the history, shown again", [followed.items.count, followed.claims(live.entries[0]), h.released], [0, false, 1]);
+            live.refuse = false;
+            live.copied(19, "made up words", { preview: "made up words" });
+            tally.check("a plain text read changes nothing", h.released, 1);
         }]
 
     Timer {

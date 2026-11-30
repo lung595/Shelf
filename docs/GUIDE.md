@@ -36,7 +36,7 @@ Shelf replaces the clipboard view of DMS's Island while it is enabled. The panel
 
 ## The Shelf tab
 
-**Status:** drops, **+**, dragging out, opening, renaming, copying, the listings of folders and archives, private copies and how long items stay work on `dev`, newest first. The other real previews, the greyed *file not found* row and <kbd>Ctrl</kbd>+<kbd>V</kbd> are not built yet.
+**Status:** drops, **+**, dragging out, opening, renaming, copying, the listings of folders and archives, private copies, how long items stay and the greyed *file not found* row work on `dev`, newest first. The other real previews and <kbd>Ctrl</kbd>+<kbd>V</kbd> are not built yet.
 
 The shelf holds what you put aside for a moment: files, folders, links, text and pictures.
 
@@ -44,7 +44,7 @@ The shelf holds what you put aside for a moment: files, folders, links, text and
 - **+** opens DMS's file picker; pick one file or several.
 - <kbd>Ctrl</kbd>+<kbd>V</kbd> while the Shelf tab is open will add what the clipboard holds. Not built yet: today the key goes to the search field.
 - Shelf points at your original file. It makes a private copy in `~/.cache/dms-shelf/` only when there is no stable file: a picture dragged from a browser, a file under `/tmp` or `/run`.
-- A file that was moved or deleted since shows greyed, *file not found*, without actions.
+- A file that was moved or deleted since shows greyed, *File not found*: it cannot be opened, copied, renamed or dragged, its actions are greyed, and its menu keeps only *Remove from the shelf*. Shelf checks each time the panel opens, never in the background.
 - A click selects a row and holds the preview on it until the pointer leaves the list. A double-click or <kbd>Enter</kbd> opens the file in its default app, a dropped link in your browser; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> shows it in its folder; <kbd>Ctrl</kbd>+<kbd>C</kbd> copies the file, so a file manager can paste it (a link or a text is copied as text).
 - <kbd>F2</kbd> renames the file: the name without its extension comes selected, <kbd>Enter</kbd> renames, <kbd>Esc</kbd> keeps the old name. The new name stays in the same folder and never replaces another file: *A file with that name already exists* says so.
 - A folder or an archive lists its entries in the preview, folders and files by name, hidden ones last, 500 at most with the total. Past 20 000 entries the rest are only counted, so the 500 are the first by name among the first 20 000 read. <kbd>Space</kbd> shows them all with their sizes; a double-click opens a folder's entry. An archive's entries are only listed.
@@ -109,7 +109,7 @@ Copy several things, then paste them one after the other. Press the queue button
 
 **Status:** works on `dev`, on both tabs.
 
-Tick a row with the check on its icon (it shows on hover, and on every row once one is ticked), with <kbd>Ctrl</kbd>+click or with <kbd>Ctrl</kbd>+<kbd>Space</kbd>. A plain click still selects (Shelf tab) or pastes (Clipboard tab). While rows are ticked, a bar at the foot of the panel says how many and offers what they can do together:
+Tick a row with the check on its icon (it shows on hover, and on every row once one is ticked), with <kbd>Ctrl</kbd>+click or with <kbd>Ctrl</kbd>+<kbd>Space</kbd>. To tick a run of rows, sweep: hold the button on a row without moving for about 0.4 s, until it lights up as ticked, then move up or down. Every row from it to the pointer is ticked, on top of the rows ticked before; moving back unticks only the rows the sweep added. Near the top or bottom edge the list scrolls on. Release to stop; a hold released in place ticks only that row. Pressing and moving at once still drags the row out. A plain click still selects (Shelf tab) or pastes (Clipboard tab). While rows are ticked, a bar at the foot of the panel says how many and offers what they can do together:
 
 | Action | When | What it does |
 | --- | --- | --- |
@@ -130,7 +130,7 @@ While something is dragged over the Island, the panel opens on the Shelf tab and
 - **Rest on a tile** (about half a second): its other choices open as a second row under the tiles (formats, cloud accounts). Drop on one.
 - **Drop anywhere else**: a plain deposit on the shelf, marked by a light dashed outline.
 
-Only the result lands on the shelf; your original stays where it was and is never changed. A failed action gets a red seal and one plain sentence. Actions keep running when the Island closes.
+Only the result lands on the shelf; your original stays where it was and is never changed. An action whose tool tells how far it is shows a percent; one that does not (a mount, a still picture) shows a spinning ring and no percent. A failed action gets a red seal and one plain sentence. Actions keep running when the Island closes.
 
 ### Actions by kind
 
@@ -206,10 +206,10 @@ There is no guess from how random a text looks: too many false alarms.
 - **Masked**: a row shows `gh********3f`; a 2FA code is fully masked. Hold the eye to reveal it; it hides again when you let go.
 - **Deleted by itself**: a countdown ring runs down, 60 s for a 2FA code and 5 minutes for the rest (both settings), then the secret is gone.
 - **Memory only**: never in the state file, the settings, a toast, the search or a log; gone when the session ends.
-- **Never on disk** (on by default): DMS saves its clipboard history to its database. When a new entry turns out to be a secret, Shelf deletes it from DMS's history and keeps it in memory instead. It sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never one that was already there and never a pinned one.
+- **Never on disk** (on by default): DMS saves its clipboard history to its database. When a new entry turns out to be a secret, Shelf deletes it from DMS's history and keeps it in memory instead. It sat in DMS's database for that moment, but the Clipboard tab never lists it unmasked: it shows once held. Only entries that arrive while Shelf runs are deleted, never one that was already there and never a pinned one.
 - **Not sensitive** puts a false alarm back into DMS's history; **Mark sensitive**, in a text row's [menu](#the-row-menu), does the opposite.
 - A secret pastes and drags like any text. Pasting it does not leave it in DMS's history: the new entry is moved out again.
-- Held secrets sit on top of the Clipboard tab, newest first, each with its countdown ring.
+- Held secrets sit on top of the Clipboard tab, newest first, each with its countdown ring. A search keeps only those whose text holds its words, matched in memory.
 - A secret text dropped on the shelf is held the same way, never kept as a file.
 
 ## Cloud
@@ -241,6 +241,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>F2</kbd> | Shelf tab: rename the file; <kbd>Enter</kbd> renames, <kbd>Esc</kbd> cancels |
 | <kbd>Space</kbd> | Widen or narrow the preview |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
+| Hold still 0.4 s, then move up or down | Sweep: tick the row and every row up to the pointer (see [Ticking several rows](#ticking-several-rows)) |
 | <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> or right click | Open the [row menu](#the-row-menu); <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks |
 | <kbd>Tab</kbd> | Switch tabs |
 | <kbd>Delete</kbd> | Remove the row |

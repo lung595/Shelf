@@ -36,7 +36,8 @@ Item {
 
     readonly property string kind: it?.kind ?? ""
     readonly property bool sensitive: kind === "secret" || kind === "otp"
-    readonly property string src: it?.src ?? ""
+    // A vanished file is never read: the kind's shape stands in
+    readonly property string src: it?.missing === true ? "" : it?.src ?? ""
     readonly property string form: src !== "" ? "picture" : listing ? "listing" : Actions.form[kind] ?? "shape"
     // A page is light in a dark theme and dark in a light one: it reads as paper either way
     readonly property color sheet: Theme.surfaceText

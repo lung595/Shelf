@@ -24,6 +24,10 @@ Item {
     // Texts the store wrote into its cache, by path: they read back with cat
     property var written: ({})
     property var opens: []
+    // Every row the clipboard tab was handed, as it was painted first
+    property var painted: []
+    property var queued: []
+    property bool stall: false
 
     function entry(id, text, more) {
         return Object.assign({
@@ -148,6 +152,11 @@ Item {
         id: bench
 
         function spawn(argv, on) {
+            // A mount that never ends, to watch it run
+            if (argv[0] === "udisksctl" && h.stall)
+                return {
+                    "kill": () => {}
+                };
             Qt.callLater(() => {
                 if (argv[0] === "python3")
                     ["P 50", "sha256 " + h.sha, "sha1 " + "cd".repeat(20), "md5 " + "ef".repeat(16)].forEach(line => on.stdout(line));
@@ -172,6 +181,13 @@ Item {
         property var qr: null
         function showQr(id, text) {
             qr = [id, text];
+        }
+    }
+    Connections {
+        target: daemon.feed.rows
+        function onRowsInserted(parent, first, last) {
+            for (let i = first; i <= last; i++)
+                h.painted.push(daemon.feed.rows.get(i).title);
         }
     }
     Tally {
@@ -294,6 +310,7 @@ Item {
             h.copied(h.entry(11, h.token));
         }, () => {
             tally.check("pasted back, it leaves the history again and is held once", [h.sent("clipboard.deleteEntry").pop(), daemon.secrets.items.count, daemon.feed.top], ['clipboard.deleteEntry {"id":11}', 1, 1]);
+            tally.check("with the face open, it was never painted in the clear", h.painted.some(t => t.includes(h.token)), false);
             daemon.run(daemon.feed.rows, 0, {
                 "icon": "lock_open",
                 "label": "Not sensitive"
@@ -324,6 +341,30 @@ Item {
             tally.check("closing the face masks it again", [daemon.feed.rows.get(0).revealed, daemon.feed.rows.get(0).plain === h.password], [false, false]);
             const leaked = plugins.saved.filter(s => [h.token, h.oldToken, h.token2, h.password, "made up words"].some(t => s.includes(t)));
             tally.check("the plugin's state got no secret and no dropped text", [plugins.saved.length > 0, leaked.length], [true, 0]);
+            // A search filters the held secrets as it filters the history; the queue keeps what it hides
+            daemon.secrets.items.setProperty(0, "added", Date.now() - 60000);
+            daemon.startQueue();
+            daemon.secrets.hold(h.token2);
+        }, () => {
+            h.queued = daemon.queue.items.map(it => it.id);
+            tally.check("a secret held after the queue started joins it", h.queued, [daemon.feed.rows.get(0).id]);
+            daemon.feed.query = "PASS phrase";
+            tally.check("a search keeps only the held secret it matches, case aside", [daemon.feed.top, daemon.feed.rows.get(0).sub], [1, "Password"]);
+            tally.check("the queue keeps the one it hides", daemon.queue.items.map(it => it.id), h.queued);
+            daemon.feed.query = "";
+        }, () => {
+            tally.check("cleared, both are back, newest first", [daemon.feed.top, daemon.feed.rows.get(0).sub, daemon.feed.rows.get(1).sub], [2, "GitHub token", "Password"]);
+            tally.check("the secret held before the queue does not join it", daemon.queue.items.map(it => it.id), h.queued);
+            daemon.stopQueue();
+            // A job whose tool tells no progress (a mount), started from its tile
+            h.stall = true;
+            daemon.tools.present = Object.assign({
+                "udisksctl": true
+            }, daemon.tools.present);
+            daemon.run(daemon.shelfItems, daemon.store.indexOf(h.isoId), Actions.quick.iso[1], "", true);
+        }, () => {
+            const iso = daemon.shelfItems.get(daemon.store.indexOf(h.isoId));
+            tally.check("a job that tells no progress stays indeterminate on its row and its tile", [iso.op, iso.progress, daemon.actedProgress], ["Mount", -1, -1]);
         }]
 
     Timer {

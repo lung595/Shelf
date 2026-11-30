@@ -15,12 +15,18 @@ Item {
     required property var face
     // The current row's index in the face's list
     required property int current
-    // A real clipboard row's figures and pill, worked out from its whole text (Actions.facts)
-    readonly property var facts: pane.face.remote && pane.face.it ? Actions.facts(pane.face.it, pane.face.full) : null
+    // The current row's figures and pill: a real row's own (Actions.facts), never the mockup's
+    // made-up tables, which only made-up rows (mock on) wear
+    readonly property var facts: !pane.face.it ? null : pane.face.daemon.mock ? {
+        "stats": Actions.stats[pane.face.kind] ?? [],
+        "badge": Actions.badge[pane.face.kind] ?? ["", ""]
+    } : Actions.facts(pane.face.it, pane.face.full)
     // Each button has its place; those that do not fit wait for the overflow menu
     readonly property real button: Theme.buttonHeightS - Theme.spacingXS
     // The cloud send on this shelf row, { id }: running or failed; id "" when no account was found
     readonly property var sending: pane.face.onShelf && pane.face.it ? pane.face.daemon.cloudOf[pane.face.it.id] ?? null : null
+    // Its file went missing (store.refresh): its actions are greyed, the menu keeps Remove
+    readonly property bool gone: pane.face.it?.missing === true
     // The three dots: the face opens the row menu under them from the keyboard too
     readonly property alias more: more
     readonly property var deeds: {
@@ -82,7 +88,7 @@ Item {
         Rectangle {
             id: mark
 
-            readonly property var said: pane.facts?.badge ?? Actions.badge[pane.face.kind] ?? ["", ""]
+            readonly property var said: pane.facts?.badge ?? ["", ""]
             readonly property color tone: said[1] === "error" ? Theme.error : said[1] === "warning" ? Theme.warning : said[1] === "success" ? Theme.success : pane.face.accent
 
             anchors.verticalCenter: parent.verticalCenter
@@ -117,7 +123,8 @@ Item {
         Repeater {
             model: pane.deeds
 
-            // A missing tool greys the icon as DMS greys a disabled one; a click installs its package
+            // A missing tool greys the icon as DMS greys a disabled one; a click installs its package.
+            // A missing file greys them all, and no click does anything.
             DActionButton {
                 required property var modelData
                 readonly property var need: pane.face.daemon.lacking(pane.face.items, pane.face.kind, modelData, "")
@@ -127,9 +134,9 @@ Item {
                 buttonSize: pane.button
                 iconSize: Theme.iconSize - 4
                 iconName: installing ? "downloading" : modelData.icon
-                iconColor: need ? Theme.onSurface_38 : Theme.surfaceText
+                iconColor: need || pane.gone ? Theme.onSurface_38 : Theme.surfaceText
                 tooltipText: need ? (installing ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(need.pkg) : I18n.trFor("shelf", modelData.label)
-                enabled: !pane.face.busy && !installing
+                enabled: !pane.face.busy && !installing && !pane.gone
                 // A job leaves "" to the daemon: the choice used last, else the setting's first one
                 onClicked: pane.face.daemon.run(pane.face.items, pane.current, modelData, modelData.key ? (modelData.choices[0] ?? "") : "")
                 onPressedChanged: {
@@ -307,7 +314,7 @@ Item {
 
             Repeater {
                 // A folder or an archive read for real says how many entries it holds
-                model: pane.face.listing ? pane.face.listing.error === undefined ? [[String(pane.face.listing.total), "items"]] : [] : pane.facts?.stats ?? Actions.stats[pane.face.kind] ?? []
+                model: pane.face.listing ? pane.face.listing.error === undefined ? [[String(pane.face.listing.total), "items"]] : [] : pane.facts?.stats ?? []
 
                 Figure {
                     required property var modelData
@@ -327,7 +334,7 @@ Item {
             spacing: Theme.spacingXS
 
             StyledText {
-                text: (pane.face.it?.op ?? "") + "  ·  " + Math.round((pane.face.it?.progress ?? 0) * 100) + " %"
+                text: (pane.face.it?.op ?? "") + ((pane.face.it?.progress ?? 0) < 0 ? "" : "  ·  " + Math.round((pane.face.it?.progress ?? 0) * 100) + " %")
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.surfaceVariantText
             }
@@ -340,7 +347,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - (stop.visible ? stop.width + parent.spacing : 0)
                     height: Theme.spacingM
-                    value: pane.face.it?.progress ?? 0
+                    value: Math.max(0, pane.face.it?.progress ?? 0)
                     isPlaying: pane.face.busy
                     fillColor: pane.face.accent
                     playheadColor: pane.face.accent

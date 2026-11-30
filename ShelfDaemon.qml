@@ -51,6 +51,7 @@ Item {
     property var grabbed: null
     // The action a tile just started, { model, id, icon, label }: the tiles show it running
     property var acted: null
+    // How far it is, 0..1; -1 while its tool tells none
     property real actedProgress: 0
     property string actedDone: ""
     property bool actedOk: true
@@ -159,6 +160,7 @@ Item {
         service: root.dms
         // The queue hears new copies with the face closed too
         active: (root.face !== null || root.queue.on) && !root.mock
+        hides: entry => secrets.claims(entry)
         onFailed: reason => ToastService.showError(reason)
     }
 
@@ -183,6 +185,7 @@ Item {
         otherSeconds: root.settings.otherSeconds
         neverOnDisk: root.settings.neverOnDisk
         detects: type => Keys.detects(root.settings, type)
+        onReleased: feed.refetch()
     }
 
     // A password manager's copy never reaches DMS's history: it is held as a secret straight away
@@ -255,7 +258,8 @@ Item {
             "nextOk": true,
             "done": "",
             "ok": true,
-            "revealed": false
+            "revealed": false,
+            "missing": false
         }, fields);
     }
 
@@ -346,24 +350,32 @@ Item {
         return -1 - Number(secretId.slice(1));
     }
 
-    // The held secrets sit above the history (feed.top rows), masked, each with its countdown
+    // The held secrets sit above the history (feed.top rows), masked, each with its countdown.
+    // A search keeps only those whose text holds its words, as it does for the history
     function mirror() {
         const rows = feed.rows;
-        for (let i = feed.top - 1; i >= 0; i--)
-            if (secrets.indexOf(heldId(rows.get(i).id)) < 0) {
+        for (let i = feed.top - 1; i >= 0; i--) {
+            const sid = heldId(rows.get(i).id);
+            if (secrets.indexOf(sid) < 0 || !secrets.matches(sid, feed.query)) {
                 feed.top--;
                 rows.remove(i);
             }
+        }
         for (let i = 0; i < secrets.items.count; i++) {
             const s = secrets.items.get(i);
             const id = rowIdOf(s.id);
-            if (feed.indexOf(id) >= 0)
+            if (feed.indexOf(id) >= 0 || !secrets.matches(s.id, feed.query))
                 continue;
+            // Newest first: a newer secret has a lower id
+            let at = 0;
+            while (at < feed.top && rows.get(at).id < id)
+                at++;
             const ttl = s.type === "otp" ? secrets.otpSeconds : secrets.otherSeconds;
-            rows.insert(0, Object.assign(Feed.row({
+            rows.insert(at, Object.assign(Feed.row({
                 "id": id,
                 "preview": s.masked,
-                "size": 0
+                "size": 0,
+                "timestamp": s.added
             }), {
                 "kind": s.type === "otp" ? "otp" : "secret",
                 "title": s.masked,
@@ -397,6 +409,8 @@ Item {
 
     function run(model, index, action, choice, fromTile) {
         const row = model.get(index);
+        if (gone(model, index))
+            return;
         if (action.key)
             return use(model, index, action, choice);
         if (action.icon === "visibility")
@@ -477,14 +491,18 @@ Item {
         if (!picked)
             return ToastService.showInfo(I18n.trFor("shelf", "Not available yet"));
         const label = choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.run || action.label);
+        // -1: a tool with no progress reader tells none (as Jobs keeps it)
+        const progress = picked.parser ? 0 : -1;
         store.items.set(index, {
             "op": label,
-            "progress": 0,
+            progress,
             "done": ""
         });
         working = true;
-        if (fromTile)
+        if (fromTile) {
             show(store.items, row.id, action.icon, label);
+            actedProgress = progress;
+        }
         const job = jobs.start(picked, row.path, {
             "kind": row.kind,
             "action": found.id,
@@ -776,7 +794,8 @@ Item {
     // Copied in short from quickCapture's portal_transfer.py (same author).
     function prepare(model, index) {
         const url = model.get(index)?.url ?? "";
-        const path = Outgoing.pathOf(url);
+        // A vanished file is never dragged: nothing goes to the portal
+        const path = model.get(index)?.missing === true ? "" : Outgoing.pathOf(url);
         hand(url, path === "" ? [] : [path]);
     }
 
@@ -949,6 +968,8 @@ Item {
     // A held secret has no pin: it leaves on its deadline
     function togglePin(model, index) {
         const row = model.get(index);
+        if (gone(model, index))
+            return;
         if (model === store.items)
             store.pin(row.id, !row.pinned);
         else if (model === feed.rows && !held(model, row))
@@ -1077,9 +1098,9 @@ Item {
     // held secret pasted back (Secrets takes that entry away again).
     function enqueue() {
         const now = Date.now();
-        const rows = fresh.map(id => feed.indexOf(id)).filter(i => i >= 0).map(i => feed.rows.get(i)).filter(r => r.id < 0 || Actions.msOf(r.time) >= queueSince);
+        const rows = fresh.map(id => feed.indexOf(id)).filter(i => i >= 0).map(i => feed.rows.get(i)).filter(r => Actions.msOf(r.time) >= queueSince);
         fresh = [];
-        // Held rows have no time: they came last
+        // A held row came after its copy: last
         rows.sort((a, b) => (a.id < 0) - (b.id < 0) || Actions.msOf(a.time) - Actions.msOf(b.time) || a.id - b.id);
         for (const row of rows) {
             if (Queue.echo(gave, row, now)) {
@@ -1260,9 +1281,19 @@ Item {
         Qt.openUrlExternally(url);
     }
 
+    // A shelf row whose file went missing (store.refresh) can only be removed: anything else says so
+    function gone(model, index) {
+        if (model.get(index)?.missing !== true)
+            return false;
+        ToastService.showInfo(I18n.trFor("shelf", "File not found"));
+        return true;
+    }
+
     // Double-click or Enter on a shelf row: its file in its default app, a dropped link in the browser
     function launch(model, index) {
         const row = model.get(index);
+        if (gone(model, index))
+            return;
         if (dropped(model, row) && row.kind === "link")
             return droppedText(row.id, text => {
                 close();
@@ -1283,6 +1314,8 @@ Item {
 
     // Ctrl+Enter on a shelf row: its file, selected in its folder
     function locate(model, index) {
+        if (gone(model, index))
+            return;
         const path = Outgoing.pathOf(model.get(index).url);
         if (path === "")
             return ToastService.showInfo(I18n.trFor("shelf", "This item has no file to show"));
@@ -1293,6 +1326,8 @@ Item {
     // (never the private cache file that holds it)
     function copy(model, index) {
         const row = model.get(index);
+        if (gone(model, index))
+            return;
         const path = Outgoing.pathOf(row.url);
         const said = () => ToastService.showInfo(I18n.trFor("shelf", "Copied"));
         if (dropped(model, row))
@@ -1683,8 +1718,8 @@ Item {
                         // A cloud send, or one waiting for the accounts, ends through cloudTo() or sent()
                         const sending = model === store.items && root.cloudOf[row.id] !== undefined;
                         const up = sending ? root.cloud.indexOf(root.cloudOf[row.id].id) : -1;
-                        // -1: the tool tells no progress
-                        const progress = at >= 0 ? Math.max(0, root.jobs.items.get(at).progress) : sending ? (up >= 0 ? root.cloud.items.get(up).progress : 0) : row.progress + interval / 3000;
+                        // -1: the tool tells no progress, and the row says so
+                        const progress = at >= 0 ? root.jobs.items.get(at).progress : sending ? (up >= 0 ? root.cloud.items.get(up).progress : 0) : row.progress + interval / 3000;
                         const mine = root.acted && root.acted.model === model && root.acted.id === row.id;
                         if (mine)
                             root.actedProgress = Math.min(1, progress);
@@ -1740,6 +1775,14 @@ Item {
     }
 
     Connections {
+        target: feed
+
+        function onQueryChanged() {
+            root.mirror();
+        }
+    }
+
+    Connections {
         target: feed.rows
 
         function onDataChanged() {
@@ -1768,8 +1811,8 @@ Item {
     }
 
     // While the queue is on: a new entry joins it, one that leaves before its paste goes. A held
-    // secret leaves when its time is up; a history row leaves the model on a search too, so it
-    // is let go only when no search is on.
+    // secret leaves when its time is up; any row leaves the model on a search too, so it is let
+    // go only when no search is on or its secret is gone.
     Connections {
         target: feed.rows
         enabled: root.queue.on
@@ -1784,7 +1827,7 @@ Item {
         function onRowsAboutToBeRemoved(parent, first, last) {
             for (let i = first; i <= last; i++) {
                 const id = feed.rows.get(i).id;
-                if (id < 0 || feed.query === "")
+                if (feed.query === "" || id < 0 && secrets.indexOf(root.heldId(id)) < 0)
                     root.queue = Queue.drop(root.queue, id);
             }
         }

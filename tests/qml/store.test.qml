@@ -56,6 +56,9 @@ Item {
                 put(last, { size: files[argv[5]].size });
                 return done(0, "");
             case "sh":
+                // refresh's batch: one size per path, "-" for a gone one
+                if (argv[1] === "-c")
+                    return done(0, argv.slice(4).map(p => files[real(p)] ? (files[real(p)].dir ? 4096 : files[real(p)].size) : "-").join("\n") + "\n");
                 put(argv[2] + "/" + argv[3], { size: input.length });
                 return done(0, "");
             case "stat": {
@@ -207,6 +210,11 @@ Item {
             fs.put("/fake/home/Pictures/a b.png", { size: 301 });
             store.refresh();
             tally.check("and clears it when it is back", [row(h.ids.ref).missing, row(h.ids.ref).size], [false, 301]);
+            fs.calls = [];
+            store.refresh();
+            tally.check("refresh is one stat batch for every row, the paths as arguments, nothing on stdin",
+                [fs.calls.length, fs.calls[0].argv.slice(0, 2).concat(fs.calls[0].argv[3]), fs.calls[0].argv.slice(4), fs.calls[0].input],
+                [1, ["sh", "-c", "sh"], Array.from({ length: store.items.count }, (_, i) => store.items.get(i).path), null]);
 
             fs.calls = [];
             tally.check("moved() of an unknown item or a bad path does nothing", [store.moved("nope", "/fake/home/x.png"), store.moved(h.ids.ref, "relative.png"), row(h.ids.ref).path], [false, false, "/fake/home/Pictures/a b.png"]);
