@@ -15,7 +15,7 @@ const GB = 1e9;
 const iso = 2.1 * GB;
 
 function node(name, size, more) {
-    return Object.assign({ name, "path": "/dev/" + name, size, "model": null, "vendor": null, "tran": null, "rm": false, "hotplug": false, "type": "disk", "mountpoints": [null], "pkname": null, "ro": false, "serial": null }, more);
+    return Object.assign({ name, "path": "/dev/" + name, size, "model": null, "vendor": null, "tran": null, "rm": false, "hotplug": false, "type": "disk", "mountpoints": [null], "pkname": null, "ro": false, "serial": null, "id-link": null }, more);
 }
 function part(disk, n, size, mounts, more) {
     return node(disk.name + n, size, Object.assign({ "type": "part", "tran": disk.tran, "rm": disk.rm, "hotplug": disk.hotplug, "mountpoints": mounts ?? [null], "pkname": disk.name }, more));
@@ -39,7 +39,7 @@ function laptop() {
 }
 const usb = { "tran": "usb", "rm": true, "hotplug": true };
 function stick() {
-    return disk("sda", 30.8 * GB, Object.assign({ "model": "Ultra", "vendor": "SanDisk ", "serial": "4C530001" }, usb), [d => part(d, "1", 30.8 * GB, ["/run/media/me/STICK"])]);
+    return disk("sda", 30.8 * GB, Object.assign({ "model": "Ultra", "vendor": "SanDisk ", "serial": "4C530001", "id-link": "usb-SanDisk_Ultra_4C530001-0:0" }, usb), [d => part(d, "1", 30.8 * GB, ["/run/media/me/STICK"])]);
 }
 function ssd() {
     return disk("sdb", 1000.2 * GB, { "model": "PSSD T7", "vendor": "Samsung", "serial": "S5SXNS0R", "tran": "usb", "rm": false, "hotplug": true }, [d => part(d, "1", 1000.2 * GB, ["/run/media/me/T7"])]);
@@ -86,7 +86,7 @@ eq("each USB drive left out says why", why(out), [
     ["/dev/sdg", "In use by encryption, LVM or RAID"],
     ["/dev/sdh", "Too small for this image"]]);
 eq("the laptop's disks, its swap and the built-in reader are not even listed", why(out).concat(paths(out.drives)).filter(([p]) => /nvme|zram|mmcblk/.test(p)), []);
-eq("a drive as the picker shows it", out.drives[0], { "path": "/dev/sda", "name": "SanDisk Ultra", "model": "Ultra", "vendor": "SanDisk", "serial": "4C530001", "tran": "usb", "size": 30.8 * GB, "large": false, "parts": ["/dev/sda1"] });
+eq("a drive as the picker shows it", out.drives[0], { "path": "/dev/sda", "name": "SanDisk Ultra", "model": "Ultra", "vendor": "SanDisk", "serial": "4C530001", "id": "usb-SanDisk_Ultra_4C530001-0:0", "tran": "usb", "size": 30.8 * GB, "large": false, "parts": ["/dev/sda1"] });
 eq("only the 1 TB SSD warns it is large", out.drives.map(d => d.large), [false, true, false]);
 eq("a disk with no partition table unmounts itself", Flash.drive(disk("sdk", 8 * GB, Object.assign({ "mountpoints": ["/run/media/me/RAW"] }, usb))).parts, ["/dev/sdk"]);
 eq("a hotplugged USB disk that is not marked removable is offered", paths(Flash.eligible([ssd()], image, []).drives), ["/dev/sdb"]);
@@ -169,19 +169,25 @@ eq("realpath's answer must be a plain absolute path", ["/home/me/Fedora.iso\n", 
 const chosen = out.drives[0];
 eq("the same drive passes", Flash.same(chosen, Flash.drive(stick())), true);
 eq("another stick at the same path, or the same one changed, is refused", [
-    { "serial": "4C530002" }, { "model": "Ultra Fit" }, { "vendor": "Kingston" }, { "size": 30.7 * GB }, { "tran": "sata" }, { "path": "/dev/sdb" }]
-    .map(change => Flash.same(chosen, Object.assign({}, Flash.drive(stick()), change))), [false, false, false, false, false, false]);
+    { "serial": "4C530002" }, { "model": "Ultra Fit" }, { "vendor": "Kingston" }, { "size": 30.7 * GB }, { "tran": "sata" }, { "path": "/dev/sdb" }, { "id": "usb-SanDisk_Ultra_4C530002-0:0" }]
+    .map(change => Flash.same(chosen, Object.assign({}, Flash.drive(stick()), change))), [false, false, false, false, false, false, false]);
 eq("a drive gone is refused", [Flash.same(chosen, undefined), Flash.same(null, chosen)], [false, false]);
 
 // --- the only commands that touch a drive -------------------------------------------
 const relay = "/made/up/shelf/scripts/flash.py";
-eq("the write: dd as root through the relay, argv only", Flash.write(relay, "/home/me/Fedora.iso", "/dev/sda", out.drives),
-   ["python3", "-I", relay, "--", "pkexec", "/usr/bin/dd", "if=/home/me/Fedora.iso", "of=/dev/sda", "bs=4M", "conv=fsync,nocreat", "oflag=direct", "status=progress"]);
+eq("the write: dd as root through the relay's guard, onto the stick's by-id name, argv only", Flash.write(relay, "/home/me/Fedora.iso", "/dev/sda", out.drives),
+   ["python3", "-I", relay, "--", "pkexec", "/usr/bin/python3", "-I", relay, "--guard", "/dev/disk/by-id/usb-SanDisk_Ultra_4C530001-0:0", "30800000000", "4C530001", "--", "/usr/bin/dd", "if=/home/me/Fedora.iso", "of=/dev/disk/by-id/usb-SanDisk_Ultra_4C530001-0:0", "bs=4M", "conv=fsync,nocreat", "oflag=direct", "status=progress"]);
+// A stick swapped during the password prompt can take the same /dev/sdX, never the same by-id name
+const listed = id => [Object.assign({}, out.drives[0], { id })];
+eq("a drive lsblk gave no by-id name, or a name that is not one plain link, is refused", [null, undefined, "", "../sda", "usb-a/../../sdb", "-usb-x", ".hidden", "usb x", "usb-x\n"].map(id => Flash.write(relay, "/i.iso", "/dev/sda", listed(id))), [null, null, null, null, null, null, null, null, null]);
+eq("a by-id name with udev's escapes is kept as it is", Flash.write(relay, "/i.iso", "/dev/sda", listed("usb-Generic\\x20Disk_0819-0:0"))?.[9], "/dev/disk/by-id/usb-Generic\\x20Disk_0819-0:0");
+eq("a drive of unknown size, or no serial field, is refused", [{ "size": -1 }, { "size": 1.5 }, { "serial": undefined }].map(c => Flash.write(relay, "/i.iso", "/dev/sda", [Object.assign({}, out.drives[0], c)])), [null, null, null]);
+eq("a stick with no serial still goes by its by-id name, the guard checking an empty serial", Flash.write(relay, "/i.iso", "/dev/sda", [Object.assign({}, out.drives[0], { "serial": "", "id": "usb-Generic_Disk-0:0" })])?.slice(9, 12), ["/dev/disk/by-id/usb-Generic_Disk-0:0", "30800000000", ""]);
 const bad = ["/dev/nvme0n1", "/dev/sda1", "/dev/sde", "/dev/zram0", "/dev/mapper/luks-7c1e", "/dev/disk/by-id/usb-SanDisk", "/dev/sda/../nvme0n1", "/dev/sdA", "/dev/sd", "/dev/mmcblk0p1", "dev/sda", " /dev/sda", "/dev/sda ", "/dev/sda\n", "-/dev/sda", "/dev/loop0", "/home/me/file", "", null, undefined, 3];
 eq("any other device, or one not in the list just made, is refused", bad.map(p => Flash.write(relay, "/home/me/Fedora.iso", p, out.drives)), bad.map(() => null));
 eq("a listed shape that is not in the list is refused", ["/dev/sdz", "/dev/mmcblk0"].map(p => Flash.write(relay, "/home/me/Fedora.iso", p, out.drives)), [null, null]);
 eq("a forged list entry of the wrong shape is still refused", Flash.write(relay, "/home/me/Fedora.iso", "/dev/nvme0n1", [{ "path": "/dev/nvme0n1" }]), null);
-eq("an mmcblk card in the list is allowed", Flash.write(relay, "/i.iso", "/dev/mmcblk0", [{ "path": "/dev/mmcblk0" }])?.[7], "of=/dev/mmcblk0");
+eq("an mmcblk card in the list is allowed", Flash.write(relay, "/i.iso", "/dev/mmcblk0", [{ "path": "/dev/mmcblk0", "id": "mmc-SD32G_0x1a2b3c4d", "size": 31900000000, "serial": "0x1a2b3c4d" }])?.[15], "of=/dev/disk/by-id/mmc-SD32G_0x1a2b3c4d");
 eq("no list, no write", [Flash.write(relay, "/i.iso", "/dev/sda", []), Flash.write(relay, "/i.iso", "/dev/sda", null)], [null, null]);
 eq("the image must be an absolute path off /dev", ["Fedora.iso", "-rf", "/dev/sdb", "/dev/zero", "", "/proc/self/fd/0"].map(i => Flash.write(relay, i, "/dev/sda", out.drives)), [null, null, null, null, null, null]);
 eq("the read-back: exactly the image's bytes, hashed by the relay", Flash.readBack(relay, "/dev/sda", 2100000000, out.drives),
@@ -206,8 +212,9 @@ eq("a busy drive before a byte was written", Flash.failure(1, ["dd: failed to op
 eq("an I/O error midway leaves the stick unusable", Flash.failure(1, ["dd: error writing '/dev/sda': Input/output error"], true), ["The drive reported an I/O error: it may be faulty or was unplugged.", "The stick is unusable until it is flashed again."]);
 eq("write-protected, no card, gone, full", [["dd: failed to open '/dev/sda': Read-only file system"], ["dd: failed to open '/dev/sdd': No medium found"], ["dd: failed to open '/dev/sda': No such file or directory"], ["dd: error writing '/dev/sda': No space left on device"]].map(l => Flash.failure(1, l, false)[0]),
    ["The drive refused the write: it may be write-protected.", "There is no card in the drive.", "The image or the drive is no longer there.", "The image does not fit on the drive."]);
+eq("the guard found another drive behind the name: nothing written", Flash.failure(3, ["flash.py: the drive is not the one confirmed; nothing was written"], false), ["The drive is not the one you chose any more: it was unplugged, swapped or changed.", "Nothing was written."]);
 eq("anything else is a plain error", Flash.failure(2, ["dd: something odd"], true), ["Writing stopped with an error.", "The stick is unusable until it is flashed again."]);
-eq("lsblk is asked for the serial too, as argv", Flash.lsblk, ["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,MODEL,VENDOR,TRAN,RM,HOTPLUG,TYPE,MOUNTPOINTS,PKNAME,RO,SERIAL"]);
+eq("lsblk is asked for the serial too, as argv", Flash.lsblk, ["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,MODEL,VENDOR,TRAN,RM,HOTPLUG,TYPE,MOUNTPOINTS,PKNAME,RO,SERIAL,ID-LINK"]);
 
 eq("the pace: from dd's first line, the password prompt left out", [Flash.pace(4e6, 1000, 4e6, 1000, 2e9), Flash.pace(4e6, 1000, 44e6, 3000, 2e9), Flash.pace(4e6, 1000, 2e9, 50000, 2e9), Flash.pace(4e6, 1000, 4e6, 9000, 2e9)],
    [{ speed: "", left: -1 }, { speed: "20 MB/s", left: 98 }, { speed: "40.7 MB/s", left: 0 }, { speed: "", left: -1 }]);

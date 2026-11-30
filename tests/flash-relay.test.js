@@ -2,7 +2,9 @@
 // commands (short python3 programs that print what dd prints): progress redrawn with "\r" comes
 // out as lines, dd's messages stay in English, pkexec's 126/127 pass through, Verify prints a
 // hash only when exactly the asked bytes came out, and Cancel stops the command even when it
-// cannot be signalled (dd as root): it dies of SIGPIPE on its next line. Never runs pkexec or dd.
+// cannot be signalled (dd as root): it dies of SIGPIPE on its next line. The write's root guard
+// refuses a by-id name that leads nowhere or to another disk (matches() on made-up lsblk JSON) and
+// any command but dd onto that name. Never runs pkexec or dd: every guard call here is refused.
 // Run from the plugin root: gjs tests/flash-relay.test.js (or every file: sh tests/run.sh)
 imports.searchPath.unshift(imports.system.programPath ? imports.system.programPath.replace(/\/[^\/]*$/, "") : "tests");
 const { eq, done } = imports.lib;
@@ -41,6 +43,50 @@ r = run(["--hash", String(bytes + 1)], write);
 eq("fewer bytes than asked: no hash, an error", [r.out, r.err.trim(), r.code], ["", "flash.py: read " + bytes + " of " + (bytes + 1) + " bytes", 1]);
 r = run(["--hash", String(bytes)], write + "; sys.exit(126)");
 eq("a read-back that failed prints no hash", [r.out, r.code], ["", 126]);
+
+// The guard (as root after the password, in real use): the disk behind the name is the confirmed one
+function matches(text, size, serial) {
+    const code = "import importlib.util as u, sys\ns = u.spec_from_file_location('flash', sys.argv[1]); m = u.module_from_spec(s); s.loader.exec_module(m)\nprint(m.matches(sys.argv[2], int(sys.argv[3]), sys.argv[4]))";
+    const [, out] = GLib.spawn_sync(null, ["python3", "-I", "-c", code, relay, text, String(size), serial], null, GLib.SpawnFlags.SEARCH_PATH, null);
+    return new TextDecoder().decode(out).trim();
+}
+const one = (size, serial) => JSON.stringify({ "blockdevices": [{ size, serial }] });
+eq("the guard: the confirmed size and serial pass", [matches(one(30800000000, "4C530001"), 30800000000, "4C530001"), matches(one("30800000000", "4C530001 "), 30800000000, "4C530001"), matches(one(8000000000, null), 8000000000, "")], ["True", "True", "True"]);
+eq("the guard: another stick behind the same name is refused", [
+    matches(one(30800000000, "4C530002"), 30800000000, "4C530001"),
+    matches(one(30700000000, "4C530001"), 30800000000, "4C530001"),
+    matches(one(30800000000, null), 30800000000, "4C530001"),
+    matches(JSON.stringify({ "blockdevices": [{ "size": 30800000000, "serial": "4C530001" }, { "size": 1, "serial": "x" }] }), 30800000000, "4C530001"),
+    matches(JSON.stringify({ "blockdevices": [] }), 30800000000, "4C530001"),
+    matches("lsblk: /dev/sda: not a block device", 30800000000, "4C530001"),
+    matches("{}", 30800000000, "4C530001")], ["False", "False", "False", "False", "False", "False", "False"]);
+// A by-id name that leads nowhere: refused (3) before anything starts. The command is a dd that
+// could do nothing anyway (no input, no block, no create), and a stand-in that leaves a mark.
+const tmp = GLib.dir_make_tmp("shelf-guard-XXXXXX");
+const mark = tmp + "/ran";
+const gone = "/dev/disk/by-id/usb-Made_Up_Shelf_Test_0000-0:0";
+const inert = ["/usr/bin/dd", "if=/dev/null", "of=" + gone, "count=0", "conv=nocreat"];
+function guard(args) {
+    return run(["--guard"].concat(args));
+}
+r = guard([gone, "100", "X", "--"].concat(inert));
+eq("the guard: a name gone (stick pulled or swapped) is refused, nothing runs", [r.code, r.err.trim(), r.out], [3, "flash.py: the drive is not the one confirmed; nothing was written", ""]);
+// A temp file's link stands in for any name outside /dev/disk/by-id
+const outside = tmp + "/link";
+GLib.file_set_contents(mark + "-target", "");
+imports.gi.Gio.File.new_for_path(outside).make_symbolic_link(mark + "-target", null);
+eq("the guard: only a /dev/disk/by-id name", guard([outside, "100", "X", "--", "/usr/bin/dd", "if=/dev/null", "of=" + outside, "count=0", "conv=nocreat"]).code, 1);
+const stand = ["python3", "-I", "-c", "open(" + JSON.stringify(mark) + ", 'w')", "of=" + gone];
+eq("the guard: only dd, onto that same name once, with a size", [
+    guard([gone, "100", "X", "--"].concat(stand)).code,
+    guard([gone, "100", "X", "--", "/usr/bin/dd", "if=/dev/null", "count=0"]).code,
+    guard([gone, "100", "X", "--", "/usr/bin/dd", "of=" + gone, "of=" + gone, "count=0"]).code,
+    guard(["/dev/disk/by-id/../sda", "100", "X", "--"].concat(inert.slice(0, 1), ["of=/dev/disk/by-id/../sda", "count=0"])).code,
+    guard([gone, "-1", "X", "--"].concat(inert)).code,
+    guard([gone, "100", "X"].concat(inert)).code,
+    GLib.file_test(mark, GLib.FileTest.EXISTS)], [1, 1, 1, 1, 1, 1, false]);
+[outside, mark + "-target"].forEach(f => GLib.unlink(f));
+GLib.rmdir(tmp);
 
 // Cancel. The stand-in prints its pid, then a progress line every 50 ms, ignoring SIGTERM when
 // asked to (dd as root cannot be signalled by the user)

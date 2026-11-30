@@ -88,6 +88,7 @@ Item {
                     "model": "Ultra",
                     "vendor": "SanDisk ",
                     "serial": h.serial,
+                    "id-link": "usb-SanDisk_Ultra_" + h.serial + "-0:0",
                     "children": [n("sda1", 30.8e9, Object.assign({
                                 "type": "part",
                                 "mountpoints": [h.mounted ? "/run/media/me/STICK" : null],
@@ -196,7 +197,7 @@ Item {
         }, () => {
             const found = daemon.usb.found;
             tally.check("the menu entry opens the picker, it starts nothing", [daemon.usb.picking, daemon.jobOf[h.isoId] === undefined], [h.isoId, true]);
-            tally.check("the picker looks: where the image really is, its size, its filesystem, then every drive", h.ran(h.mark), [["realpath", "-e", "--", "/data/disk.iso"], ["stat", "-L", "-c", "%s %F", "--", "/run/media/me/ISOS/disk.iso"], ["findmnt", "-n", "-v", "-o", "SOURCE", "-T", "/run/media/me/ISOS/disk.iso"], ["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,MODEL,VENDOR,TRAN,RM,HOTPLUG,TYPE,MOUNTPOINTS,PKNAME,RO,SERIAL"]]);
+            tally.check("the picker looks: where the image really is, its size, its filesystem, then every drive", h.ran(h.mark), [["realpath", "-e", "--", "/data/disk.iso"], ["stat", "-L", "-c", "%s %F", "--", "/run/media/me/ISOS/disk.iso"], ["findmnt", "-n", "-v", "-o", "SOURCE", "-T", "/run/media/me/ISOS/disk.iso"], ["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,MODEL,VENDOR,TRAN,RM,HOTPLUG,TYPE,MOUNTPOINTS,PKNAME,RO,SERIAL,ID-LINK"]]);
             tally.check("it shows in the pane, for the ISO", [h.named("flashRefresh").length, daemon.usb.picking === h.isoId], [1, true]);
             tally.check("the stick and the USB SSD are offered, never the system's NVMe nor the stick holding the image", found.drives.map(d => d.path), ["/dev/sda", "/dev/sdb"]);
             tally.check("the image's own stick stays listed with why", found.skipped.map(s => [s.drive.path, s.why]), [["/dev/sde", "It holds this image"]]);
@@ -215,7 +216,7 @@ Item {
             c._activate(1);
         }, () => {
             tally.check("confirmed: looked at again, unmounted, looked at once more, then the write", h.heads(h.mark), ["realpath", "stat", "findmnt", "lsblk", "udisksctl unmount -b /dev/sda1", "realpath", "stat", "findmnt", "lsblk", "python3"]);
-            tally.check("the write: pkexec dd on the confirmed device only, argv only", h.ran(h.mark).pop().slice(3), ["--", "pkexec", "/usr/bin/dd", "if=/run/media/me/ISOS/disk.iso", "of=/dev/sda", "bs=4M", "conv=fsync,nocreat", "oflag=direct", "status=progress"]);
+            tally.check("the write: pkexec, the relay's guard, then dd on the confirmed stick's by-id name only, argv only", h.ran(h.mark).pop().slice(3).map((a, i) => i === 4 ? a.endsWith("/scripts/flash.py") : a), ["--", "pkexec", "/usr/bin/python3", "-I", true, "--guard", "/dev/disk/by-id/usb-SanDisk_Ultra_4C530001-0:0", "30800000000", "4C530001", "--", "/usr/bin/dd", "if=/run/media/me/ISOS/disk.iso", "of=/dev/disk/by-id/usb-SanDisk_Ultra_4C530001-0:0", "bs=4M", "conv=fsync,nocreat", "oflag=direct", "status=progress"]);
             tally.check("the relay is scripts/flash.py, isolated", h.ran(h.mark).pop().slice(0, 3).map((a, i) => i === 2 ? a.endsWith("/scripts/flash.py") : a), ["python3", "-I", true]);
             tally.check("the picker closed, the row works", [daemon.usb.picking, h.row().op], ["", "Flash to USB"]);
             h.held.stderr("840000000 bytes (840 MB, 801 MiB) copied, 10 s, 84 MB/s");
