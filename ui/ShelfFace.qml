@@ -6,6 +6,8 @@ import qs.DCommon.Widgets
 import qs.Services
 import "../core/Actions.js" as Actions
 import "../core/Drag.js" as Outgoing
+import "../core/Help.js" as Help
+import "../core/Queue.js" as Queue
 import "../core/Qr.js" as Qr
 import "../core/Stack.js" as Stack
 // ui/Row.qml is shadowed by QtQuick's Row positioner: reach it by this name
@@ -49,6 +51,17 @@ FocusScope {
     // The search field stays folded into its icon until it is asked for or typed in
     property bool wantSearch: false
     readonly property bool searching: wantSearch || search.text !== ""
+    // The rows the search keeps (Row.shown): the backend's answer as it is, else the titles that match
+    readonly property int found: {
+        const q = search.text.toLowerCase();
+        if (remote || q === "")
+            return list.count;
+        let n = 0;
+        for (let i = 0; i < items.count; i++)
+            if (items.get(i).title.toLowerCase().includes(q))
+                n++;
+        return n;
+    }
     // The search field, kept in the header
     readonly property alias search: head.search
     // Where the drag is, in this item's coordinates
@@ -60,9 +73,14 @@ FocusScope {
     // A sweep (ui/Row.qml: hold a row, then move): the row it started on, the ticks it started
     // from, the ids it can tick, the pointer's height in the list then and now; null when none runs
     property var sweep: null
+    // F1: the sheet of every key covers the body until F1 or Esc
+    property bool keysShown: false
+    // A removal on this tab waits 5 s for Ctrl+Z (daemon.undo): the hint line says so
+    readonly property bool undoing: daemon.undo !== null && daemon.undo.tab === daemon.tab
 
     // The row the pane describes, read through its delegate so every change shows
-    readonly property var it: list.currentItem?.entry ?? null
+    // null too when the search kept no row: the current one is hidden then
+    readonly property var it: found > 0 ? list.currentItem?.entry ?? null : null
     readonly property string kind: it?.kind ?? ""
     readonly property bool busy: (it?.op ?? "") !== ""
     readonly property color accent: accentOf(it)
@@ -191,6 +209,14 @@ FocusScope {
         list.currentIndex = index;
     }
 
+    // Ctrl+Z or a click on "Removed": the rows come back and the first one is current again
+    function undoRemoval() {
+        const id = daemon.restore();
+        for (let i = 0; i < items.count; i++)
+            if (items.get(i).id === id)
+                return show(i);
+    }
+
     // A row the pointer rests on becomes the current one, unless it moves on first
     function rest(at) {
         if (pinned)
@@ -307,6 +333,15 @@ FocusScope {
                 menu.hide();
             return;
         }
+        // The key sheet covers the body: its arrows scroll it, Esc or F1 closes it, other keys wait
+        if (keysShown) {
+            event.accepted = true;
+            if (k === Qt.Key_Escape || k === Qt.Key_F1)
+                keysShown = false;
+            else if (k === Qt.Key_Down || k === Qt.Key_Up)
+                sheet.scroll(k === Qt.Key_Down ? 1 : -1);
+            return;
+        }
         // The rename field has the keyboard: what it lets through is for no row, and Esc only
         // ends the rename, never the Island
         if (renaming !== null) {
@@ -340,7 +375,11 @@ FocusScope {
         else if ((k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)) && root.it) {
             const at = pane.more.mapToItem(root, 0, pane.more.height);
             root.menuAt(list.currentIndex, at.x, at.y, true);
-        } else if (k === Qt.Key_Escape && root.qr)
+        } else if (k === Qt.Key_Z && ctrl && root.undoing)
+            root.undoRemoval();
+        else if (k === Qt.Key_F1)
+            root.keysShown = true;
+        else if (k === Qt.Key_Escape && root.qr)
             root.qr = null;
         else if (k === Qt.Key_Escape && root.previewing)
             root.previewing = false;
@@ -434,6 +473,7 @@ FocusScope {
             root.pinned = false;
             root.renaming = null;
             root.qr = null;
+            root.keysShown = false;
             search.text = "";
             list.currentIndex = 0;
             Qt.callLater(root.focusFace);
@@ -498,9 +538,13 @@ FocusScope {
     Item {
         id: body
 
-        // Where the list ends and the pane starts; the pane takes it all while previewing
-        readonly property real split: Math.round(width * 0.44)
+        // Where the list ends and the pane starts; the pane takes it all while previewing. A clipboard
+        // row is a line of text: its list gets more room than the shelf's names and icons
+        readonly property real split: Math.round(width * (root.onShelf ? 0.44 : 0.55))
         property real edge: root.previewing ? 0 : split
+        // The list's width: it moves with the edge when a tab switch moves the split, so no row
+        // runs under the pane meanwhile; previewing leaves it as it is (the list only fades)
+        property real cut: split
         // Top of the current row, as far as it shows
         property real tab: list.currentItem ? Math.max(0, Math.min(height - root.rowHeight, list.currentItem.y - list.contentY)) : 0
 
@@ -516,6 +560,9 @@ FocusScope {
             Motion.Spatial {}
         }
         Behavior on tab {
+            Motion.Spatial {}
+        }
+        Behavior on cut {
             Motion.Spatial {}
         }
 
@@ -545,7 +592,7 @@ FocusScope {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.left: parent.left
-            width: body.split
+            width: body.cut
             opacity: root.previewing ? 0 : 1
             enabled: !root.previewing
             clip: true
@@ -615,6 +662,19 @@ FocusScope {
             current: list.currentIndex
         }
 
+        // No row: how to fill the shelf, the empty history, or a search that found nothing
+        Empty {
+            anchors.fill: parent
+            visible: root.found === 0 && !root.dropHot && !(root.remote && root.daemon.feed.loading)
+            face: root
+        }
+
+        KeySheet {
+            id: sheet
+
+            anchors.fill: parent
+            face: root
+        }
 
         // Says where a drag lands when it is not on a tile. Light on purpose.
         Item {
@@ -732,15 +792,16 @@ FocusScope {
         }
 
         Repeater {
-            model: {
-                const done = root.onShelf ? I18n.trFor("shelf", "open") : I18n.trFor("shelf", "paste");
-                if (root.previewing)
-                    return [[I18n.trFor("shelf", "Space"), I18n.trFor("shelf", "back")], ["↑↓", I18n.trFor("shelf", "next")], ["↵", done]];
-                // No Tab here: the French words would not fit the narrowest Island
-                if (root.onShelf)
-                    return [["↵", done], ["F2", I18n.trFor("shelf", "rename")], [I18n.trFor("shelf", "Space"), I18n.trFor("shelf", "expand")], ["Ctrl+C", I18n.trFor("shelf", "copy")]];
-                return [[I18n.trFor("shelf", "Space"), I18n.trFor("shelf", "expand")], ["↵", done], ["Tab", I18n.trFor("shelf", "tab")]];
-            }
+            // What the keys do now (core/Help.js): renaming, a missing file, the paste queue, a removal to undo
+            model: Help.hints({
+                "shelf": root.onShelf,
+                "empty": root.found === 0,
+                "previewing": root.previewing,
+                "renaming": root.renaming !== null,
+                "gone": root.it?.missing === true,
+                "undo": root.undoing,
+                "queue": root.onShelf ? null : Queue.counter(root.daemon.queue)
+            }, s => I18n.trFor("shelf", s))
 
             Row {
                 required property var modelData
@@ -749,6 +810,7 @@ FocusScope {
 
                 DKeycap {
                     anchors.verticalCenter: parent.verticalCenter
+                    visible: parent.modelData[0] !== ""
                     text: parent.modelData[0]
                 }
 
@@ -760,6 +822,15 @@ FocusScope {
                 }
             }
         }
+    }
+
+    // "Removed · Ctrl+Z undo" takes a click too
+    MouseArea {
+        objectName: "undo"
+        anchors.fill: hint
+        visible: root.undoing && hint.visible
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.undoRemoval()
     }
 
     // What flies from the pointer to the list when something is dropped

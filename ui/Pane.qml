@@ -188,7 +188,7 @@ Item {
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
         anchors.topMargin: 0
-        visible: !code.visible && !source.shows && !peek.shows
+        visible: !code.visible && !source.shows && !peek.shows && !pane.gone
         it: pane.face.it
         // Enough to fill the pane: a whole book would only slow the layout down
         full: pane.face.full.slice(0, 4000)
@@ -279,6 +279,50 @@ Item {
         onClicked: pane.face.qr = null
     }
 
+    // A missing file: where it was last, then find it elsewhere or let it go. No figures, no shape
+    Column {
+        anchors.left: hero.left
+        anchors.right: hero.right
+        anchors.verticalCenter: hero.verticalCenter
+        visible: pane.gone
+        spacing: Theme.spacingS
+
+        StyledText {
+            text: I18n.trFor("shelf", "Last known place")
+            font.pixelSize: Theme.fontSizeSmall
+            color: Theme.surfaceVariantText
+        }
+
+        StyledText {
+            width: parent.width
+            text: pane.face.it?.path ?? ""
+            wrapMode: Text.WrapAnywhere
+            maximumLineCount: 4
+            elide: Text.ElideRight
+            color: Theme.surfaceText
+        }
+
+        Row {
+            topPadding: Theme.spacingS
+            spacing: Theme.spacingS
+
+            DButton {
+                variant: "tonal"
+                iconName: "search"
+                text: I18n.trFor("shelf", "Find…")
+                tooltipText: I18n.trFor("shelf", "Pick the file where it is now; the row keeps its place")
+                onClicked: pane.face.daemon.findFile(pane.face.it.id)
+            }
+
+            DButton {
+                variant: "tonal"
+                iconName: "delete"
+                text: I18n.trFor("shelf", "Remove")
+                onClicked: pane.face.daemon.remove(pane.face.items, pane.current)
+            }
+        }
+    }
+
     // Figures first, the Depot way: a large value, a small word under it
     Column {
         id: foot
@@ -290,6 +334,8 @@ Item {
         spacing: Theme.spacingS
         // The landing label takes this place while something is dragged
         opacity: pane.face.dropHot ? 0 : 1
+        // A missing file has no figures to give
+        visible: !pane.gone
 
         Row {
             spacing: Theme.spacingL

@@ -21,7 +21,9 @@ import "../../core/Queue.js" as Queue
 // choices open, the pointer on the second; the pane's buttons greyed under it), missing-menu
 // (the same probe, the Menu key on the first shelf row: greyed actions and their Install entries),
 // gone (the first shelf row's file went missing: the row and the pane's buttons greyed),
-// code (a copied Python snippet in the pane's terminal view, coloured by a stand-in for bat).
+// code (a copied Python snippet in the pane's terminal view, coloured by a stand-in for bat),
+// shelf-empty, clip-empty and search-empty (no row: how to fill the tab, or a search that found
+// nothing), keys (the F1 sheet), undo (Delete on the first shelf row: the hint offers Ctrl+Z).
 // "light" and "still" are read by the stub Theme.
 Window {
     id: win
@@ -133,6 +135,11 @@ Window {
                         "modifiers": Qt.NoModifier
                     })],
             "gone": [() => daemon.tab = "shelf", () => daemon.shelfItems.setProperty(0, "missing", true)],
+            "shelf-empty": [() => daemon.tab = "shelf", () => daemon.shelfItems.clear()],
+            "clip-empty": [() => daemon.tab = "clipboard", () => daemon.clipItems.clear()],
+            "search-empty": [() => daemon.tab = "shelf", () => face.search.text = "invoice 2025"],
+            "keys": [() => daemon.tab = "shelf", () => face.keysShown = true],
+            "undo": [() => daemon.tab = "shelf", () => daemon.remove(daemon.shelfItems, 0)],
             "running": [() => {
                     daemon.run(daemon.shelfItems, 0, tile(), tile().choices[0] ?? "", true);
                     daemon.shelfItems.setProperty(0, "progress", 0.5);

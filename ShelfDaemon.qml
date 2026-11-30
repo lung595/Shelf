@@ -59,6 +59,12 @@ Item {
     // A row has a running action or a countdown: the tick runs. Set by whatever starts one,
     // cleared by the tick once a pass finds none.
     property bool working: false
+    // The last removal, held 5 s so Ctrl+Z (restore()) can bring it back: null, or { tab, rows, ids, floor }.
+    // rows: the shelf's (or a made-up tab's) rows taken out, { model, at, row }; ids: the clipboard rows
+    // hidden meanwhile (a held secret's negative id, or a history entry's); floor: after Clear all, every
+    // unpinned history entry up to that id is hidden too. A cache copy is erased, a secret forgotten and a
+    // history entry deleted only at commit(): undo sends nothing, and an entry keeps its pin, picture and place
+    property var undo: null
     // The last row id given out; every row of the shelf's own models gets the next one
     property int serial: 0
     // One entry per Island: { host, content, original, drop, controller }
@@ -150,6 +156,8 @@ Item {
     property var devices: []
     // The file the row menu's "Save a copy…" copies once its folder is picked
     property string saving: ""
+    // The shelf row whose missing file the pane's "Find…" looks for, while the picker is open
+    property string finding: ""
     readonly property alias saver: saver
 
     ListModel {
@@ -165,7 +173,7 @@ Item {
         service: root.dms
         // The queue hears new copies with the face closed too
         active: (root.face !== null || root.queue.on) && !root.mock
-        hides: entry => secrets.claims(entry)
+        hides: entry => secrets.claims(entry) || root.holds(entry)
         onFailed: reason => ToastService.showError(reason)
     }
 
@@ -362,7 +370,7 @@ Item {
         const rows = feed.rows;
         for (let i = feed.top - 1; i >= 0; i--) {
             const sid = heldId(rows.get(i).id);
-            if (secrets.indexOf(sid) < 0 || !secrets.matches(sid, feed.query)) {
+            if (secrets.indexOf(sid) < 0 || !secrets.matches(sid, feed.query) || undo?.ids.includes(rows.get(i).id)) {
                 feed.top--;
                 rows.remove(i);
             }
@@ -370,7 +378,7 @@ Item {
         for (let i = 0; i < secrets.items.count; i++) {
             const s = secrets.items.get(i);
             const id = rowIdOf(s.id);
-            if (feed.indexOf(id) >= 0 || !secrets.matches(s.id, feed.query))
+            if (feed.indexOf(id) >= 0 || !secrets.matches(s.id, feed.query) || undo?.ids.includes(id))
                 continue;
             // Newest first: a newer secret has a lower id
             let at = 0;
@@ -956,36 +964,116 @@ Item {
         clipboard ? clipboard.pasteClipboard(close) : close();
     }
 
+    // Delete or the menu's Remove: the row leaves at once, its end waits 5 s for undo (hold())
     function remove(model, index) {
-        const row = model.get(index);
-        if (held(model, row))
-            secrets.forget(heldId(row.id));
-        else if (model === feed.rows)
-            feed.remove(row.id);
-        else if (model === store.items) {
+        commit();
+        hold(model === shelfItems ? "shelf" : "clipboard", [takeOut(model, index)]);
+    }
+
+    // Every unpinned row of the open tab, held as one removal. The clipboard lets the held secrets
+    // go and, at commit, asks DMS to clear (feed.clear() keeps the pinned entries and a copy made
+    // meanwhile); the shelf drops only Shelf's own cache copies, never a file of the user's
+    function clearTab() {
+        commit();
+        if (tab === "clipboard" && !mock) {
+            const ids = [];
+            for (let i = 0; i < secrets.items.count; i++)
+                ids.push(rowIdOf(secrets.items.get(i).id));
+            return feed.newest(top => hold("clipboard", ids.map(id => ({
+                        "model": feed.rows,
+                        "row": {
+                            id
+                        }
+                    })), top));
+        }
+        const model = tab === "shelf" ? shelfItems : mockClips;
+        const rows = [];
+        for (let i = model.count - 1; i >= 0; i--)
+            if (!model.get(i).pinned)
+                rows.unshift(takeOut(model, i));
+        if (rows.length > 0)
+            hold(tab, rows);
+    }
+
+    // Takes one row out for hold(): { model, at, row }. A clipboard row stays in the feed and is
+    // hidden (holds()); a running job or send on a shelf row stops now, undo brings the row back idle
+    function takeOut(model, index) {
+        const row = Object.assign({}, model.get(index));
+        if (model === store.items) {
             if (jobOf[row.id])
                 jobs.cancel(jobOf[row.id].job);
             // A running send ends cancelled and is forgotten then (sent())
             if (cloudOf[row.id] && !cloudCancel(row.id))
                 cloudForget(row.id);
-            store.remove(row.id);
-        } else
+            const taken = store.take(row.id);
+            return {
+                model,
+                "at": taken.at,
+                "row": Object.assign(taken.row, {
+                    "op": "",
+                    "progress": 0
+                })
+            };
+        }
+        if (model !== feed.rows)
             model.remove(index);
+        return {
+            model,
+            "at": index,
+            row
+        };
     }
 
-    // Every unpinned row of the open tab. The clipboard asks DMS (one request, it keeps
-    // the pinned entries) and lets the held secrets go; the shelf drops its rows through
-    // remove(), which deletes only Shelf's own cache copies, never a file of the user's
-    function clearTab() {
-        if (tab === "clipboard" && !mock) {
-            for (let i = secrets.items.count - 1; i >= 0; i--)
-                secrets.forget(secrets.items.get(i).id);
-            return feed.clear();
-        }
-        const model = tab === "shelf" ? shelfItems : mockClips;
-        for (let i = model.count - 1; i >= 0; i--)
-            if (!model.get(i).pinned)
-                remove(model, i);
+    function hold(tabName, rows, floor) {
+        undo = {
+            "tab": tabName,
+            rows,
+            "ids": rows.filter(r => r.model === feed.rows).map(r => r.row.id),
+            "floor": floor ?? -Infinity
+        };
+        undoTimer.restart();
+        mirror();
+        feed.refilter();
+    }
+
+    // A history entry hidden by the removal held for undo
+    function holds(entry) {
+        return undo !== null && (undo.ids.includes(entry.id) || entry.pinned !== true && entry.id <= undo.floor);
+    }
+
+    // Ctrl+Z, or a click on "Removed": the held rows come back where they were
+    // Puts the held rows back where they were; returns the first one's id for the face to select, or null
+    function restore() {
+        const u = undo;
+        if (u === null)
+            return null;
+        undo = null;
+        undoTimer.stop();
+        for (const r of u.rows)
+            if (r.model === store.items)
+                store.put(r.at, r.row);
+            else if (r.model !== feed.rows)
+                r.model.insert(Math.min(r.at, r.model.count), r.row);
+        mirror();
+        feed.refilter();
+        return u.rows[0]?.row.id ?? null;
+    }
+
+    // The held removal for good: after 5 s, or when another removal comes. The rows are off screen
+    // already; a history entry deleted stays hidden until the backend's next update refetches
+    function commit() {
+        const u = undo;
+        if (u === null)
+            return;
+        undoTimer.stop();
+        for (const r of u.rows)
+            if (r.model === store.items)
+                store.drop(r.row);
+        for (const id of u.ids)
+            id < 0 ? secrets.forget(heldId(id)) : feed.remove(id);
+        if (u.floor > -Infinity)
+            feed.clear(u.floor);
+        undo = null;
     }
 
     // A held secret has no pin: it leaves on its deadline
@@ -1246,6 +1334,20 @@ Item {
             return;
         files.save(saving, path, to => to === "" ? ToastService.showError(I18n.trFor("shelf", "The copy could not be saved")) : ToastService.showInfo(I18n.trFor("shelf", "Copy saved")));
         saving = "";
+    }
+
+    // The pane's "Find…" on a row whose file went missing: one file from DMS's picker
+    function findFile(id) {
+        finding = id;
+        finder.open();
+    }
+
+    // The picked file takes the missing one's place: same row, same spot; one stat ungreys it
+    function foundFile(picked) {
+        const path = Outgoing.pathOf(String(picked ?? ""));
+        if (finding !== "" && path !== "" && store.moved(finding, path))
+            store.refresh();
+        finding = "";
     }
 
     // "Mark sensitive": a history entry is held like a caught secret; a text dropped on the shelf
@@ -1599,6 +1701,18 @@ Item {
         }
     }
 
+    // The pane's "Find…": the file a missing row stands for, now somewhere else (foundFile())
+    FileBrowserModal {
+        id: finder
+
+        browserTitle: I18n.trFor("shelf", "Find the missing file")
+        bucket: "shelf"
+        onAccepted: paths => {
+            root.foundFile(paths[0] ?? "");
+            root.open("shelf", false);
+        }
+    }
+
     // Lives as long as the daemon, so the drag of a shelf row outlives the face
     Item {
         id: carrier
@@ -1700,6 +1814,14 @@ Item {
             if (root.grabbed)
                 carrier.Drag.active = true;
         }
+    }
+
+    // How long a removal waits for Ctrl+Z
+    Timer {
+        id: undoTimer
+
+        interval: 5000
+        onTriggered: root.commit()
     }
 
     // Leaves the finished tile on screen long enough to be read

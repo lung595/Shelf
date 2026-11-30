@@ -272,7 +272,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Mod</kbd>+<kbd>S</kbd> / <kbd>Mod</kbd>+<kbd>V</kbd> | Open the Shelf or Clipboard tab; the other key switches tabs, the same key again closes (once bound, see the [README](../README.md#3-bind-the-keys)) |
 | <kbd>↑</kbd> <kbd>↓</kbd> | Move between rows |
 | <kbd>Enter</kbd> or click | Clipboard tab: paste into the app you were in; while the [paste queue](#the-paste-queue) waits, <kbd>Enter</kbd> pastes its next entry |
-| <kbd>Shift</kbd>+click | Clipboard tab: copy only |
+| <kbd>Shift</kbd>+<kbd>Enter</kbd> or <kbd>Shift</kbd>+click | Clipboard tab: copy only |
 | Click | Shelf tab: select the row and hold its preview |
 | <kbd>Enter</kbd> or double-click | Shelf tab: open the file in its default app |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Shelf tab: show the file in its folder |
@@ -284,8 +284,10 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> or right click | Open the [row menu](#the-row-menu); <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks |
 | <kbd>Tab</kbd> | Switch tabs |
 | <kbd>Delete</kbd> | Remove the row |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Bring back the row, or the rows of *Clear all*, removed in the last 5 seconds |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Pin or unpin the row |
-| <kbd>Esc</kbd> | Close the row menu, then the QR code, then the preview, then the search, then untick the rows, then close the Island |
+| <kbd>Esc</kbd> | Close the key sheet, then the row menu, then the QR code, then the preview, then the search, then untick the rows, then close the Island |
+| <kbd>F1</kbd> | Show or hide every key of the panel; <kbd>Esc</kbd> hides it too |
 
 ```sh
 dms ipc call shelf toggle shelf       # open the Shelf tab, or close it if it is shown
