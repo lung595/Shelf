@@ -53,6 +53,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 
 ### Fixed
 
+- A copied snippet of several lines shows its first line on its row, no longer every line spilling over the rows below.
 - <kbd>Mod</kbd>+<kbd>S</kbd> and <kbd>Mod</kbd>+<kbd>V</kbd> in turn only switch tabs, also on DMS's own clipboard (when the focused screen has no Island) and while an Island on another screen shows the panel. The README's <kbd>Mod</kbd>+<kbd>V</kbd> bind now falls back to DMS's clipboard only when Shelf is missing, so a slow answer no longer closes the panel: bind it again as the README shows.
 - A dropped link opens in your browser with <kbd>Enter</kbd>. <kbd>Ctrl</kbd>+<kbd>C</kbd> and the text actions on a dropped link or text use its text, never its private cache file.
 - <kbd>F2</kbd> on an item whose file went away says *This item has no file to rename*, instead of pointing the row at another file that has the new name.
