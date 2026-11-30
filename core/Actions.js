@@ -103,6 +103,19 @@ function tiles(kind, real, clouds) {
     return actions(kind, real, clouds).filter(action => action.icon !== "visibility");
 }
 
+// The tiles a narrow strip holds with every label whole: while fits(list) is false, a spare tile
+// goes, "Folder" first (Ctrl+Enter shows a file in its folder), then "Copy to" (the row menu has
+// it). The kind's own actions always stay.
+function roomy(list, fits) {
+    let out = list;
+    for (const spare of ["Folder", "Copy to"]) {
+        if (fits(out))
+            break;
+        out = out.filter(tile => tile.label !== spare);
+    }
+    return out;
+}
+
 // What the pane says about an item, the Depot way: one or two figures with a small
 // caption, and a pill for the one thing worth a warning. Made up in the mockup.
 const stats = {

@@ -26,19 +26,19 @@ eq("stdin: both texts as JSON", JSON.parse(Diff.input("a\n", "b")), { "a": "a\n"
 
 // --- identical --------------------------------------------------------------------------
 const same = diff("one\ntwo\n", "one\ntwo\n");
-eq("identical: no line differs", [same.identical, same.removed, same.added, same.first], [true, 0, 0, -1]);
+eq("identical: no line differs", [same.identical, same.removed, same.added], [true, 0, 0]);
 eq("identical: every line once, both numbers", short(same.unified), [["same", 1, 1, "one"], ["same", 2, 2, "two"]]);
 
 // --- one line changed -------------------------------------------------------------------
 const one = diff("const a = 1;\nkeep\n", "const a = 2;\nkeep\n");
-eq("one line changed: −1 +1", [one.identical, one.removed, one.added, one.first], [false, 1, 1, 0]);
+eq("one line changed: −1 +1", [one.identical, one.removed, one.added], [false, 1, 1]);
 eq("one line changed: removed, then added, then the rest", short(one.unified), [["del", 1, 0, "const a = 1;"], ["add", 0, 1, "const a = 2;"], ["same", 2, 2, "keep"]]);
 eq("one line changed: only the changed word is marked", [one.unified[0].spans, one.unified[1].spans], [[[10, 11]], [[10, 11]]]);
 eq("one line changed: side by side on one row", [one.split.length, one.split[0].left.type, one.split[0].right.type, one.split[0].left.n, one.split[0].right.n], [2, "del", "add", 1, 1]);
 
 // --- added at the end -------------------------------------------------------------------
 const end = diff("a\nb", "a\nb\nc\nd");
-eq("added at the end: +2", [end.removed, end.added, end.first, end.firstSplit], [0, 2, 2, 2]);
+eq("added at the end: +2", [end.removed, end.added], [0, 2]);
 eq("added at the end: new numbers only", short(end.unified).slice(2), [["add", 0, 3, "c"], ["add", 0, 4, "d"]]);
 eq("added at the end: nothing on the left", end.split.slice(2).map(r => [r.left, r.right.n]), [[null, 3], [null, 4]]);
 
@@ -68,6 +68,24 @@ const block = diff("x\nold one\nold two\ny\n", "x\nnew one\nnew two\nnew three\n
 eq("a changed block: removed lines before added ones", short(block.unified).map(r => r[0]), ["same", "del", "del", "add", "add", "add", "same"]);
 eq("a changed block side by side: paired, then alone", block.split.map(r => [r.left?.type ?? null, r.right?.type ?? null]),
    [["same", "same"], ["del", "add"], ["del", "add"], [null, "add"], ["same", "same"]]);
+
+// --- long runs of unchanged lines fold, GitHub-style ---------------------------------------
+const many = n => Array.from({ "length": n }, (_, k) => "line " + (k + 1)).join("\n") + "\n";
+const middle = diff(many(30), many(30).replace("line 15\n", "line fifteen\n"));
+const shape = rows => rows.map(r => r.type === "fold" ? "fold " + r.count : r.type ?? (r.left?.type ?? "-") + "/" + (r.right?.type ?? "-"));
+eq("fold: a change in the middle keeps 3 lines each side", shape(Diff.fold(middle.unified, {})),
+   ["fold 11", "same", "same", "same", "del", "add", "same", "same", "same", "fold 12"]);
+eq("fold: side by side folds the same runs", shape(Diff.fold(middle.split, {})),
+   ["fold 11", "same/same", "same/same", "same/same", "del/add", "same/same", "same/same", "same/same", "fold 12"]);
+eq("fold: its key is the first hidden line, in the old text", Diff.fold(middle.unified, {}).filter(r => r.type === "fold").map(r => r.key), [1, 19]);
+eq("fold: the same key in both layouts", Diff.fold(middle.split, {}).filter(r => r.type === "fold").map(r => r.key), [1, 19]);
+const opened = Diff.fold(middle.unified, { "19": true });
+eq("fold: an opened fold shows its lines again", [shape(opened).slice(-2), opened.length], [["same", "same"], 21]);
+const gap = diff(many(20), many(20).replace("line 2\n", "line two\n").replace("line 10\n", "line ten\n").replace("line 19\n", "line nineteen\n"));
+eq("fold: a gap of 7 keeps its lines (one would fold), a gap of 8 folds 2",
+   shape(Diff.fold(gap.unified, {})), ["same", "del", "add", "same", "same", "same", "same", "same", "same", "same", "del", "add", "same", "same", "same", "fold 2", "same", "same", "same", "del", "add", "same"]);
+eq("fold: identical texts are not folded", Diff.fold(diff(many(30), many(30)).unified, {}).length, 30);
+eq("fold: a lone hidden line is shown, not folded", shape(Diff.fold(diff(many(5), many(5).replace("line 5\n", "five\n")).unified, {})), ["same", "same", "same", "same", "del", "add"]);
 
 // --- the cap ------------------------------------------------------------------------------
 const big = "x".repeat(Diff.most + 10);

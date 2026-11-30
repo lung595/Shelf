@@ -19,12 +19,13 @@ Item {
 
     // A real clipboard row being dragged gets only its real actions; Cloud gets the daemon's accounts.
     // A shelf file (not a folder) dragged from its row gets "Copy to" last, with the favourite
-    // folders as its choices, when the settings name some.
+    // folders as its choices, when the settings name some. A strip too narrow for every label
+    // drops a spare tile instead of cutting one (Actions.roomy).
     readonly property var base: {
         const d = tiles.face.daemon;
         const list = Actions.tiles(d.dragKind, d.grabbed?.model === d.feed.rows, d.clouds);
         const copy = d.grabbed?.model === d.shelfItems && Actions.files.includes(d.dragKind) && d.dragKind !== "folder" ? Menu.copyTile(Menu.folders(d.settings.favourites).map(f => f.name)) : null;
-        return copy ? list.concat([copy]) : list;
+        return Actions.roomy(copy ? list.concat([copy]) : list, fits);
     }
     // Where the drop acts: the grabbed row's tab, else the shelf a new drop lands on
     readonly property var model: tiles.face.daemon.grabbed?.model ?? tiles.face.daemon.shelfItems
@@ -38,6 +39,14 @@ Item {
     readonly property point at: mapFromItem(tiles.face, tiles.face.dragPos.x, tiles.face.dragPos.y)
     // The tile, then the choice, under the dragged pointer; -1 for none
     property int hot: -1
+
+    // Whether each tile shows its icon, the gap and its label whole, even beside a lit tile that
+    // took some room (the line under the label elides by design)
+    function fits(list) {
+        const n = list.length;
+        const share = (width - strip.spacing * (n - 1)) / n - Theme.spacingL / Math.max(1, n - 1);
+        return list.every(tile => Theme.iconSize + Theme.spacingS + metrics.advanceWidth(I18n.trFor("shelf", tile.label)) <= share);
+    }
     property int hotChoice: -1
     readonly property bool aimed: hot >= 0 || hotChoice >= 0
     readonly property bool offering: tiles.face.dropHot && base.length > 0
@@ -103,6 +112,20 @@ Item {
             if (tiles.hot >= 0 && tiles.base[tiles.hot].choices.length > 1)
                 tiles.spread = tiles.hot;
         }
+    }
+
+    // A tile label's font, measured by fits()
+    StyledText {
+        id: probe
+
+        visible: false
+        font.pixelSize: Theme.fontSizeMedium
+        font.weight: Font.Medium
+    }
+    FontMetrics {
+        id: metrics
+
+        font: probe.font
     }
 
     Row {

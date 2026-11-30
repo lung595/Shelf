@@ -62,8 +62,10 @@ CategoryPage {
                     // Once the probe answered: a command of this package is not there
                     readonly property bool missing: page.tools !== null && page.tools.present !== null && modelData.tools.some(tool => !page.tools.has(tool))
                     width: list.width
-                    height: 44
+                    // A long use (tesseract's language packs) wraps instead of being cut by Install
+                    height: Math.max(44, about.implicitHeight + Theme.spacingS)
                     Column {
+                        id: about
                         anchors.left: parent.left
                         anchors.right: pkg.left
                         anchors.rightMargin: Theme.spacingS
@@ -79,7 +81,7 @@ CategoryPage {
                         StyledText {
                             width: parent.width
                             text: modelData.use
-                            wrapMode: Text.NoWrap
+                            wrapMode: Text.Wrap
                             font.pixelSize: Theme.fontSizeSmall
                             color: Theme.surfaceVariantText
                         }

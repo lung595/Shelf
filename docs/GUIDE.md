@@ -191,7 +191,7 @@ Tick a row with the check on its icon (it shows on hover, and on every row once 
 | *ZIP* | Files and folders only | One ZIP on the shelf (`Shelf.zip` for several items) |
 | *Merge PDFs* | Two PDFs or more | One PDF on the shelf, pages in tick order |
 | *Join texts* | Clipboard tab, two texts or more | One new clipboard entry, one text per line; never a secret |
-| *Compare* | Two texts (a shelf text file counts) | A diff as on GitHub in the pane: removed lines in red, added in green, both line numbers, changed words marked, *−N +M lines* on top; side by side after <kbd>Space</kbd>. Each text is cut past about 1 MB; never a secret. Also in the row menu |
+| *Compare* | Two texts (a shelf text file counts) | A diff as on GitHub in the pane: removed lines in red, added in green, both line numbers, changed words marked, *−N +M lines* on top; side by side after <kbd>Space</kbd>. Long runs of unchanged lines fold to *⋯ N unchanged lines* (3 lines kept around each change); a click opens one. Each text is cut past about 1 MB; never a secret. Also in the row menu |
 | *Rename…* | Shelf tab, two rows or more, one with a file | One name for all, numbered (as <kbd>F2</kbd>, see [The Shelf tab](#the-shelf-tab)) |
 
 Ticks belong to the open tab: switching tabs clears them, <kbd>Esc</kbd> or the bar's cross too, and a row that leaves loses its tick. On a narrow panel the bar's buttons keep only their icons; their names show as tooltips.
@@ -206,7 +206,7 @@ While something is dragged over the Island, the panel opens on the Shelf tab and
 - **Rest on a tile** (about half a second): its other choices open as a second row under the tiles (formats, cloud accounts). Drop on one.
 - **Drop anywhere else**: a plain deposit on the shelf, marked by a light dashed outline.
 
-A shelf file dragged from its own row (not a folder) also gets a **Copy to** tile last, when you have favourite folders ([Settings](#settings), General): rest on it to pick the folder, or drop on it for the first one. It copies, as the menu's *Copy to ›* does.
+A shelf file dragged from its own row (not a folder) also gets a **Copy to** tile last, when you have favourite folders ([Settings](#settings), General): rest on it to pick the folder, or drop on it for the first one. It copies, as the menu's *Copy to ›* does. When the panel is too narrow to show every tile's name whole, a tile goes rather than a cut name: *Folder* first (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> does it), then *Copy to* (still in the row menu).
 
 Only the result lands on the shelf; your original stays where it was and is never changed. An action whose tool tells how far it is shows a percent; one that does not (a mount, a still picture) shows a spinning ring and no percent. A failed action gets a red seal and one plain sentence. Actions keep running when the Island closes.
 
@@ -417,7 +417,7 @@ Open DMS's Settings, then Plugins, then Shelf. A rail on the left lists six cate
 - **Secrets**: one switch per kind of secret (API keys and tokens, private keys, web tokens, payment cards, IBANs, 2FA codes, password-manager copies; all on), how long a 2FA code (1 min) and the other secrets (5 min) stay, and *never on disk* (on).
 - **Actions**: what a quick drop does before you pick a choice: the picture format (WebP), the audio format (MP3), the hash (SHA-256), the quality (balanced; *smaller* or *better* changes the WebP, JPG, AVIF, MP3 and Ogg settings, the video and PDF shrink), and where results go (on the shelf, or next to the original file: `photo.webp`, else `photo-2.webp`, never over another file; a private copy's result and a PDF's pages stay on the shelf).
 - **Cloud**: share by default (off), and where your accounts come from: Shelf uses your rclone remotes.
-- **Tools**: the programs behind the actions and the Fedora package of each. A package with a missing program has an *Install* button next to it (`pkexec dnf install`, which asks for your password); its action's tile and pane button install it too.
+- **Tools**: the programs behind the actions and the Fedora package of each. A package with a missing program has an *Install* button next to it (`pkexec dnf install`, which asks for your password); its action's tile and pane button install it too. Live Text also needs `tesseract-langpack-fra` and `tesseract-langpack-eng`, which *Install* brings with `tesseract`.
 - **Advanced**: where Shelf opens (automatic, the Island or a window) and a **Reset** button that puts every setting back to its default.
 
 The panel's size is not a Shelf setting: it is DMS's *clipboard size*, in Settings, Clipboard, Appearance.

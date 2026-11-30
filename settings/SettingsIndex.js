@@ -68,7 +68,7 @@ var TOOL_USES = {
     "ffmpeg-free": "Pictures, sound and video",
     "7zip": "ZIP and other archives",
     "python3": "Checksums, YAML checks",
-    "tesseract": "Text from a picture",
+    "tesseract": "Live Text, also needs tesseract-langpack-fra / -eng",
     "ghostscript": "Shrinking a PDF",
     "poppler-utils": "PDF pages, text and previews",
     "qpdf": "Merging PDFs",
