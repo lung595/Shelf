@@ -2,6 +2,7 @@ import QtQuick
 import "../core/Catalogue.js" as Catalogue
 import "../core/Ocr.js" as Rules
 import "../core/Peek.js" as Peek
+import "../core/PdfText.js" as PdfText
 
 // Reads the text of the selected picture with tesseract, for ui/LiveText.qml to lay over it.
 // The face aims it at the current row (aim); 300 ms later, if the row is still the one, one
@@ -92,11 +93,14 @@ QtObject {
 
     function read() {
         const want = target;
-        if (!want || !tools.has("tesseract"))
+        if (!want || !tools.has(want.page ? "pdftotext" : "tesseract"))
             return;
         const mine = ticket = {};
         reading = true;
         guard.restart();
+        // A PDF page (ui/FilePreview.qml): the words the PDF holds, from pdftotext; no tesseract
+        if (want.page)
+            return scan(mine, want.key, want.path, "", want.page);
         if (want.path !== "")
             return scan(mine, want.key, want.path, "");
         // A copied picture: its bytes are a QML string, so cache.sh writes them to a file of the
@@ -124,9 +128,9 @@ QtObject {
     }
 
     // temp: the private file to delete once tesseract ended, however it ended
-    function scan(mine, key, path, temp) {
+    function scan(mine, key, path, temp, page) {
         let out = "", over = false;
-        step(Rules.argv(path, langs), {
+        step(page ? PdfText.argv(path, page) : Rules.argv(path, langs), {
             "chunks": true,
             "stdout": chunk => {
                 out += chunk;
@@ -145,7 +149,7 @@ QtObject {
             guard.stop();
             ticket = null;
             reading = false;
-            const read = Rules.parse(out);
+            const read = page ? PdfText.parse(out) : Rules.parse(out);
             Peek.put(kept, key, read);
             done = { "key": key, "scan": read };
         });

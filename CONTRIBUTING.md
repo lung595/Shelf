@@ -50,6 +50,7 @@ Shelf is a composite plugin with a single daemon. The daemon holds every bit of 
 | Row | `ui/Row.qml` | One row of the list, drawn as one surface with the pane |
 | Pane | `ui/Pane.qml` | The current row's actions, preview and figures |
 | Preview | `ui/Preview.qml` | Picture, page, terminal, link card, code, swatch, shape |
+| Zoom | `ui/Zoomable.qml` | The zooming stage of a picture and of a PDF page, with the Live Text overlay |
 | Tiles | `ui/Tiles.qml` | The four tiles while dragging, and the second row of choices |
 | Motion | `ui/Motion.qml` | Spatial, effect and tint motions from DMS's expressive theme tokens |
 | Kinds and secrets | `core/Detect.js` | Kind of an entry, secret shapes (Luhn, mod 97), mask, link trackers, risky commands |

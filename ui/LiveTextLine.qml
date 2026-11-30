@@ -18,16 +18,20 @@ Row {
     readonly property var live: daemon.ocr
     readonly property var tools: daemon.tools
     readonly property string tab: face.items === daemon.store.items ? "shelf" : face.items === daemon.feed.rows ? "clip" : ""
+    // The PDF page the pane shows instead of a picture (ui/FilePreview.qml's words): its text
+    // is the PDF's own, read with pdftotext, which came with the program that drew the page
+    property var page: null
+    readonly property string tool: page ? "pdftotext" : "tesseract"
     // The picture this pane shows, as the reader names it; null for any other row
-    readonly property var subject: Ocr.wants(tab, face.it)
+    readonly property var subject: page ?? Ocr.wants(tab, face.it)
     readonly property string key: subject?.key ?? ""
     // Nothing is greyed before Shelf knows which programs are there
-    readonly property bool lacking: tools.present !== null && !tools.has("tesseract")
+    readonly property bool lacking: tools.present !== null && !page && !tools.has("tesseract")
     readonly property bool fetching: lacking && tools.installing === live.pkg
     // One face tells the reader what to read: the last one built (the preview harness has none)
     readonly property bool leads: daemon.face === face || daemon.face === null
     // A hidden face reads nothing
-    readonly property var want: leads && face.visible && live.on && tools.has("tesseract") ? subject : null
+    readonly property var want: leads && face.visible && live.on && tools.has(tool) ? subject : null
     readonly property var scan: live.done && live.done.key === key ? live.done.scan : null
     readonly property bool found: scan !== null && scan.words.length > 0
     readonly property bool mine: live.target !== null && live.target.key === key
@@ -79,9 +83,9 @@ Row {
         color: Theme.surfaceVariantText
         text: line.lacking ? I18n.trFor("shelf", "Text selection needs %1").arg(line.live.pkg)
               : line.found ? (line.live.picked ? I18n.trFor("shelf", "Ctrl+C copies the selection") : line.count)
-              : line.scan !== null ? I18n.trFor("shelf", "No text in this picture")
+              : line.scan !== null ? (line.page ? I18n.trFor("shelf", "No text on this page") : I18n.trFor("shelf", "No text in this picture"))
               : !line.mine ? ""
-              : line.live.failed ? I18n.trFor("shelf", "tesseract cannot read this picture")
+              : line.live.failed ? (line.page ? I18n.trFor("shelf", "pdftotext cannot read this page") : I18n.trFor("shelf", "tesseract cannot read this picture"))
               : line.live.reading ? I18n.trFor("shelf", "Reading the text…") : ""
     }
 }

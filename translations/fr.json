@@ -1256,6 +1256,12 @@
   "tesseract cannot read this picture": {
     "tesseract cannot read this picture": "tesseract ne sait pas lire cette image"
   },
+  "No text on this page": {
+    "No text on this page": "Aucun texte sur cette page"
+  },
+  "pdftotext cannot read this page": {
+    "pdftotext cannot read this page": "pdftotext ne sait pas lire cette page"
+  },
   "Reading the text…": {
     "Reading the text…": "Lecture du texte…"
   },

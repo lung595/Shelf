@@ -4,10 +4,12 @@ import qs.DCommon.Widgets
 import "../core/Actions.js" as Actions
 import "../core/Catalogue.js" as Catalogue
 import "../core/Peek.js" as Peek
+import "../core/PdfText.js" as PdfText
 
 // The real preview of the selected shelf file, over the pane's plain one: Markdown rendered,
-// a text or code file in Source's terminal card, a PDF page as an image with ‹ n / N ›, an
-// office document through pandoc as Markdown. It reads only the selected row, once selected:
+// a text or code file in Source's terminal card, a PDF page as an image with ‹ n / N ›, which
+// zooms as a picture does and whose own text is selectable on it (ui/Zoomable.qml), an office
+// document through pandoc as Markdown. It reads only the selected row, once selected:
 // stat for its mtime, then head (its first 64 KiB), bat, pandoc, pdfinfo or pdftoppm, every
 // path after "--". A run still going when the selection moves is killed. The last 20 previews
 // stay in memory; a PDF page stays as a PNG under the cache's preview/<row id>/, which goes
@@ -41,6 +43,9 @@ Item {
     property string fault: ""
     // Another page of the same PDF: the last one stays until the next is drawn
     readonly property bool ready: done !== null && done.path === path && done.form === form
+    // The PDF page shown, as the Live Text reader names it (run/Ocr.qml reads its words with
+    // pdftotext); null for anything else
+    readonly property var words: ready && form === "pdf" ? PdfText.wants(done) : null
     // The pane hides its plain preview under a made one
     readonly property bool shows: ready
     property var runs: []
@@ -256,23 +261,25 @@ Item {
         }
     }
 
-    // A PDF page, with its arrows
+    // A PDF page, with its arrows. It zooms as a picture does, and the text the PDF holds lies
+    // over it; another page starts fitted
     Item {
         id: sheetPdf
 
         anchors.fill: parent
         visible: peek.ready && peek.form === "pdf"
 
-        Image {
+        Zoomable {
             anchors.top: parent.top
             anchors.bottom: turn.top
             anchors.bottomMargin: Theme.spacingS
             anchors.left: parent.left
             anchors.right: parent.right
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
             cache: false
             source: sheetPdf.visible ? peek.done.png : ""
+            moving: peek.face.moving
+            live: peek.daemon.ocr
+            liveKey: peek.words?.key ?? ""
         }
 
         Row {

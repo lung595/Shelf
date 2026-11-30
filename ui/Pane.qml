@@ -430,6 +430,7 @@ Item {
 
             width: parent.width
             face: pane.face
+            page: peek.words
         }
 
         // One action over several files (ui/BatchCard.qml): it takes the place of the cards below

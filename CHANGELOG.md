@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 - **Zoom into a picture.** The wheel (or two fingers) zooms about the pointer, up to the picture's own pixels; a double click goes there at once, and back. Zoomed in, a drag moves the picture, and a pill shows the percent: a click on it fits the picture again. The text found in the picture zooms with it. A new picture starts fitted.
+- **Zoom into a PDF page.** A shelf PDF's page zooms as a picture does: the wheel about the pointer, a double click, a drag, the percent pill, the <kbd>Alt</kbd> loupe. Another page starts fitted.
+- **Text of a PDF, selectable on its page.** The words a PDF holds lie over its page, read with `pdftotext` (no OCR, no `tesseract` needed): click a block, click again for all the text, drag from word to word, <kbd>Ctrl</kbd>+<kbd>C</kbd> to copy, or the button under the page. Only the page shown is read; a scanned PDF, which holds no text, says *No text on this page*. The *Live Text* switch turns it off too. Built and tested with a stand-in for `pdftotext`; not run on a real PDF yet.
 - **A loupe.** With <kbd>Alt</kbd> held over a picture, a round loupe shows it twice as large; its pointer goes half as far as yours, so a small thing is easy to aim at.
 - **A picture seen wide reaches the edge.** After <kbd>Space</kbd> a picture takes the pane down to its edge; its figures, in one line, lie over its foot.
 - **Live Text shows its work.** While `tesseract` reads a picture, a band of light sweeps it; the lines found then light up in reading order and stay faintly tinted, and the line under the picture counts them (*2 blocks · 84 words*).
