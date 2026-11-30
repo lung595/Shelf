@@ -1,12 +1,14 @@
 .pragma library
 
 .import "Catalogue.js" as Catalogue
+.import "Detect.js" as Detect
 
 // The text in a picture, laid over it where it is drawn (ui/LiveText.qml): which rows are read,
 // tesseract's fixed argv, its TSV answer turned into words and lines in reading order, where a
 // word box lands on the picture as drawn, which word the pointer is on or nearest to, and the
 // text and highlight of a selection. Pure functions so gjs tests cover them; run/Ocr.qml runs
-// tesseract, only for the selected row.
+// tesseract, only for the selected row. Also here: the links, addresses and phone numbers among
+// the words (entities), and the words a search finds (matches).
 
 // What one read takes or keeps at most: the picture's bytes, tesseract's answer, the words laid
 // out, how long it may run, how many pictures' words stay in memory, and the least confidence
@@ -206,6 +208,105 @@ function mark(scan, line, lo, hi) {
     const a = scan.words[from], b = scan.words[to];
     const x = Math.min(a.x, b.x);
     return { "x": x, "y": line.y, "w": Math.max(a.x + a.w, b.x + b.w) - x, "h": line.h };
+}
+
+// --- what the words hold -----------------------------------------------------------------
+// A word without the punctuation a sentence puts around it: an opening bracket or quote, a
+// closing one, a full stop. A closing parenthesis stays when the word opens it itself (a
+// link's path may hold a pair).
+function bare(word) {
+    let s = String(word).replace(/^[(\[<"'«“]+/, "");
+    for (;;) {
+        let cut = s.replace(/[.,;:!?"'»”>\]]+$/, "");
+        if (cut.endsWith(")") && cut.split(")").length > cut.split("(").length)
+            cut = cut.slice(0, -1);
+        if (cut === s)
+            return s;
+        s = cut;
+    }
+}
+
+// The endings a link without http:// may have. Any ending would turn "notes.md", or two
+// sentences read without their space ("done.It"), into a link.
+// shortcut: a bare domain of another ending needs its http:// or www. to count, add endings here when one is missed
+const endings = ["com", "org", "net", "edu", "gov", "io", "dev", "app", "fr", "de", "uk", "es", "nl", "ch", "ca", "eu", "info", "co"];
+
+// The address a word opens, "" when it is no link: http or https, a dotted host of plain
+// letters, digits and hyphens, and only the characters a URL may hold after it. A misread
+// character, a host without a dot or a user@host makes it no link: nothing half-read opens.
+function linkOf(word) {
+    const m = /^(https?:\/\/)?((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+)([a-z]{2,})(?::\d{1,5})?(?:[\/?#][a-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]*)?$/i.exec(word);
+    if (!m)
+        return "";
+    if (m[1])
+        return word;
+    return /^www\.[^.]+\./i.test(m[2]) || endings.includes(m[3]) ? "https://" + word : "";
+}
+
+// The links, e-mail addresses and phone numbers among the words, in reading order: [{ kind:
+// "link" | "email" | "phone", from, to, value }], from and to its first and last word, value
+// what opens or is copied (a link with its https://, an address without mailto:). A link or an
+// address is one word; a phone number may be several words of one line.
+function entities(scan) {
+    const out = [];
+    // A word of a phone number; a decimal ("0.50") and a date ("01.02.2024") are digits too, and are not
+    const digits = t => /^[+(]?\d[\d().-]*$/.test(t) && !/^\d+\.\d+\.?$/.test(t) && !/^\d{1,2}([.\/-])\d{1,2}\1\d{2,4}\.?$/.test(t);
+    const open = t => t.replace(/[,;:!?]$/, "");
+    for (const line of scan?.lines ?? []) {
+        for (let i = line.from; i <= line.to; i++) {
+            const raw = scan.words[i].text, word = bare(raw);
+            if (digits(open(raw))) {
+                // The longest run of digit words from here that reads as a phone number
+                // (Detect.kind), 15 digits at most; a word that ends a clause ends the run
+                let last = i;
+                const count = to => scan.words.slice(i, to + 1).map(o => o.text).join("").replace(/\D/g, "").length;
+                while (last < line.to && digits(scan.words[last].text) && digits(open(scan.words[last + 1].text)) && count(last + 1) <= 15)
+                    last++;
+                for (let to = last; to >= i; to--) {
+                    const value = scan.words.slice(i, to + 1).map(o => o.text).join(" ").replace(/[.,;:!?-]+$/, "");
+                    if (Detect.kind(value) === "phone") {
+                        out.push({ "kind": "phone", "from": i, "to": to, "value": value });
+                        i = to;
+                        break;
+                    }
+                }
+                continue;
+            }
+            const link = linkOf(word);
+            if (link !== "")
+                out.push({ "kind": "link", "from": i, "to": i, "value": link });
+            else if (Detect.kind(word) === "email")
+                out.push({ "kind": "email", "from": i, "to": i, "value": word.replace(/^mailto:/i, "") });
+            else if (/^(?:https?:|www\.)/i.test(word))
+                // A link cut at a space: the word after it is its other half, never a link of its own
+                i++;
+        }
+    }
+    return out;
+}
+
+// The entity that is exactly the selection [lo, hi], null when there is none
+function entityOf(list, lo, hi) {
+    return list.find(e => e.from === lo && e.to === hi) ?? null;
+}
+
+// The entity word i belongs to, null for none
+function entityAt(list, i) {
+    return list.find(e => i >= e.from && i <= e.to) ?? null;
+}
+
+// Lower case, accents off: "Été" is found by "ete"
+function fold(s) {
+    return String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+// The words a search finds, by index: those that hold any of the typed words, case and
+// accents aside
+function matches(scan, query) {
+    const terms = fold(query).split(/\s+/).filter(t => t !== "");
+    if (!scan || terms.length === 0)
+        return [];
+    return scan.words.map((o, i) => terms.some(t => fold(o.text).includes(t)) ? i : -1).filter(i => i >= 0);
 }
 
 // Lets a kept value go (the LRU is Peek.js's)

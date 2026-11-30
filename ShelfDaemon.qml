@@ -330,6 +330,11 @@ Item {
         on: root.settings.liveText
         langs: root.settings.ocrLangs
         onCopied: text => feed.put(text, () => ToastService.showInfo(I18n.trFor("shelf", "Text copied")))
+        // A link or an address read in a picture, clicked there: in its app, as a dropped link
+        onOpened: url => {
+            root.close();
+            files.open(url);
+        }
     }
 
     // The Shelf tab's file keys: open, copy as a file, rename, and the folder and archive listings

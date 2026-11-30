@@ -5,7 +5,10 @@ import "../core/Ocr.js" as Ocr
 // The text tesseract read in a picture (run/Ocr.qml), laid over it where each word is drawn.
 // While tesseract reads, a band of light sweeps down the picture; when its words arrive, the
 // lines light up one after the other in reading order (once per picture), then stay faintly
-// tinted, so what was found shows (no sweep and no cascade when DMS's motion is off). A click
+// tinted, so what was found shows (no sweep and no cascade when DMS's motion is off). A link,
+// an e-mail address or a phone number is underlined: a click takes it alone, and the line under
+// the picture (ui/LiveTextLine.qml) offers to open or copy it. The words the face's search
+// finds are tinted more than anything else. A click
 // on a word takes its block, a click on a block already taken takes all the text, a click
 // beside the text lets it go; the block under the pointer is tinted more. A drag still selects
 // from word to word in reading order, and Shift with a click stretches the selection. A double
@@ -140,6 +143,45 @@ Item {
         }
     }
 
+    readonly property var none: ({ "x": 0, "y": 0, "w": 0, "h": 0 })
+
+    // The words the search finds, each tinted more than a selection
+    Repeater {
+        model: text.has ? text.live.hits : []
+
+        Rectangle {
+            required property int modelData
+            readonly property int hit: modelData
+            // The words may leave before this box does
+            readonly property var at: Ocr.place(text.scan?.words[modelData] ?? text.none, text.box)
+
+            x: at.x - Theme.spacingXS / 2
+            y: at.y - Theme.spacingXS / 2
+            width: at.w + Theme.spacingXS
+            height: at.h + Theme.spacingXS
+            radius: Math.min(height / 4, Theme.cornerRadiusS)
+            color: Theme.withAlpha(text.ink, 0.6)
+        }
+    }
+
+    // A link, an address or a phone number: a line under its words
+    Repeater {
+        model: text.has ? text.live.entities : []
+
+        Rectangle {
+            required property var modelData
+            readonly property var entity: modelData
+            readonly property var first: text.scan?.words[modelData.from]
+            readonly property var at: Ocr.place(first ? Ocr.mark(text.scan, text.scan.lines[first.line], modelData.from, modelData.to) : text.none, text.box)
+
+            x: at.x
+            y: at.y + at.h
+            width: at.w
+            height: Math.max(1, Theme.spacingXS / 2)
+            color: text.ink
+        }
+    }
+
     // Where the last press was, and whether the pointer moved far enough from it to select
     property point from: Qt.point(0, 0)
     property bool dragging: false
@@ -191,8 +233,9 @@ Item {
         live.head = nearest(x, y);
     }
 
-    // A click (a release that was no drag): the word's block, all the text when that block is
-    // what is selected already, nothing beside the text
+    // A click (a release that was no drag): the link, address or number the word is part of,
+    // else the word's block, all the text when that block is what is selected already, nothing
+    // beside the text
     function release(x, y) {
         const dragged = dragging;
         dragging = false;
@@ -208,10 +251,15 @@ Item {
         if (on < 0)
             return live.clear();
         const block = Ocr.blockOf(scan, on);
-        if (pick !== null && pick[0] === block[0] && pick[1] === block[1])
+        const same = to => pick !== null && pick[0] === to[0] && pick[1] === to[1];
+        if (same(block))
             return live.selectAll();
-        live.anchor = block[0];
-        live.head = block[1];
+        // A link, an address or a number is taken alone first; a click on it again takes its
+        // block, as a click on any word does
+        const item = Ocr.entityAt(live.entities, on);
+        const take = item !== null && !same([item.from, item.to]) ? [item.from, item.to] : block;
+        live.anchor = take[0];
+        live.head = take[1];
     }
 
     MouseArea {

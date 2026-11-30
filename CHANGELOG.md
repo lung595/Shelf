@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **Links, addresses and numbers in a picture.** A link, an e-mail address or a phone number that `tesseract` read in a picture is underlined. Click it: the line under the picture shows it and offers to open the link, write to the address, or copy it. A link read with a doubtful character, or cut at a space, is left as plain text and never opens.
+- **Search in the picture.** While a picture shows its text, the words that hold what you type in the search are tinted on it, case and accents aside, and the line under the picture counts them.
 - **Zoom into a picture.** The wheel (or two fingers) zooms about the pointer, up to the picture's own pixels; a double click goes there at once, and back. Zoomed in, a drag moves the picture, and a pill shows the percent: a click on it fits the picture again. The text found in the picture zooms with it. A new picture starts fitted.
 - **Zoom into a PDF page.** A shelf PDF's page zooms as a picture does: the wheel about the pointer, a double click, a drag, the percent pill, the <kbd>Alt</kbd> loupe. Another page starts fitted.
 - **Text of a PDF, selectable on its page.** The words a PDF holds lie over its page, read with `pdftotext` (no OCR, no `tesseract` needed): click a block, click again for all the text, drag from word to word, <kbd>Ctrl</kbd>+<kbd>C</kbd> to copy, or the button under the page. Only the page shown is read; a scanned PDF, which holds no text, says *No text on this page*. The *Live Text* switch turns it off too. Built and tested with a stand-in for `pdftotext`; not run on a real PDF yet.
