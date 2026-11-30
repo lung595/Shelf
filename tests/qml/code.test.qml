@@ -238,6 +238,16 @@ Item {
             fetched();
         }, () => {
             tally.check("an entry shown again needs no new run", [h.take().length, view.lines[0]], [0, "<span style=\"color:#8AB4F8;\">def</span> add(a, b):"]);
+            tally.check("short lines: no fade at the card's right edge", find(view, o => o.gradient !== undefined && o.gradient !== null && o.width === Theme.spacingXL)?.visible, false);
+            Theme.isLightMode = true;
+        }, () => {
+            const runs = h.take();
+            tally.check("a theme switch runs bat again", runs.map(r => r.argv[0]), ["bat"]);
+            h.finish(runs[0], "\x1b[34mdef\x1b[0m add(a, b):\n");
+            tally.check("the light card gets bat's darker inks", view.lines[0], "<span style=\"color:#1A58C9;\">def</span> add(a, b):");
+            Theme.isLightMode = false;
+        }, () => {
+            tally.check("back to dark: the kept colours, no new run", [h.take().length, view.lines[0]], [0, "<span style=\"color:#8AB4F8;\">def</span> add(a, b):"]);
             show(4);
         }, () => {
             fetched();

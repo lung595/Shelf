@@ -283,6 +283,10 @@ Item {
             face.menuAt(h.at("report.pdf"), 40, 40, false);
             tally.check("and no Copy to in the menu", h.texts().includes("Copy to"), false);
             face.menu.hide();
+            // Opened by the dots at the panel's right edge: the menu moves left to end inside it
+            face.menuAt(h.at("report.pdf"), h.width - 20, 40, false);
+            tally.check("near the right edge the level ends inside the panel", [face.menu.anchorX + face.menu.naturalMenuWidth <= h.width - Theme.spacingM, face.menu.anchorX >= Theme.spacingM], [true, true]);
+            face.menu.hide();
             h.height = 320;
         }, () => {
             // A short panel: the level ends inside it, its end in More, Remove still there
