@@ -33,6 +33,9 @@ eq("a saved string comes back in the default's type", [Keys.value("lifetime", "7
 eq("a value outside the choices is the default", [Keys.value("lifetime", "25"), Keys.value("host", "moon"), Keys.value("checksum", "SHA256")], [24, "auto", "sha256"]);
 eq("junk is the default", [Keys.value("lifetime", ""), Keys.value("lifetime", "abc"), Keys.value("lifetime", null), Keys.value("neverOnDisk", "yes"), Keys.value("neverOnDisk", 1), Keys.value("host", 3), Keys.value("host", {})], [24, 24, 24, true, true, "auto", "auto"]);
 eq("an unknown key is undefined", Keys.value("nope", "x"), undefined);
+eq("favourite folders: absolute paths, each once, five at most; anything else none", [Keys.value("favourites", ["/a", "b", 3, "/a", "/c"]), Keys.value("favourites", ["/1", "/2", "/3", "/4", "/5", "/6"]).length, Keys.value("favourites", "/a"), Keys.value("favourites", null), Keys.DEFAULTS.favourites],
+   [["/a", "/c"], 5, [], [], []]);
+eq("the default list is never handed out to be changed", Keys.value("favourites", null) === Keys.DEFAULTS.favourites, false);
 eq("read without a loader is every default", Keys.read(), Keys.DEFAULTS);
 const saved = { "lifetime": "168", "detectCards": false, "host": "island", "otpSeconds": "999" };
 eq("read takes what was saved and keeps the defaults for the rest", Keys.read((k, d) => k in saved ? saved[k] : d), Object.assign({}, Keys.DEFAULTS, { "lifetime": 168, "detectCards": false, "host": "island" }));

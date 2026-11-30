@@ -1,10 +1,13 @@
 // The overflow menu of a row (its three dots, a right click, Menu or Shift+F10): what it offers
-// for a kind and a tab, and the kdeconnect-cli lines that send to a device (lot 6).
-// Pure, so tests/menu.test.js covers it; ui/RowMenu.qml draws it and the daemon does each entry.
+// for a kind and a tab, as a tree of submenus; how one level fits the panel; the apps of "Open
+// with", the favourite folders of "Copy to" and the drag's tile for them, "Copy image"'s type; the kdeconnect-cli
+// lines that send to a device (lot 6, menu11).
+// Pure, so tests/menu.test.js covers it; ui/RowMenu.qml draws one level and the daemon does each entry.
 .pragma library
 
 .import "Actions.js" as Actions
 .import "Catalogue.js" as Catalogue
+.import "Peek.js" as Peek
 
 // Marks a string the face translates later (I18n.trFor), so tests/i18n.test.js finds it
 function tr(s) {
@@ -19,16 +22,33 @@ function item(id, icon, label, more) {
     }, more);
 }
 
-// row: a plain copy (kind, pinned, held, missing). on: { shelf, real (a real clipboard row), clouds, devices,
-// lacks(action, choice) (Catalogue.lacks for this row: { pkg } or null), installing (the package
-// being installed, "" when idle) }. An entry is { id, icon, label }, plus what it acts with: action
-// and choice, device, or pkg; id "" is a line. An action whose tool is missing is greyed
-// (enabled false), and one "Install %1" per missing package follows the actions. A row whose file
-// went missing keeps only its delete entry enabled.
-// The pane's QR code stands in for the devices when none is reachable; a secret gets it only here.
-// A secret never goes to a device: --share-text puts it in kdeconnect-cli's arguments, which every
-// local account can read while it runs. Its QR code stands in.
-// An action with choices gets one line per choice (Case · ABC, Convert · PNG).
+// A submenu ("Convert ›"): key names it in the trail of open submenus, items are its entries
+function sub(key, icon, label, items) {
+    return item("sub", icon, label, {
+        key,
+        items
+    });
+}
+
+// Every entry, those inside submenus too
+function walk(list, each) {
+    for (const e of list) {
+        each(e);
+        if (e.id === "sub")
+            walk(e.items, each);
+    }
+}
+
+// A submenu is greyed when nothing inside it can be done
+function settle(list) {
+    for (const e of list)
+        if (e.id === "sub") {
+            settle(e.items);
+            e.enabled = e.enabled !== false && e.items.some(c => c.id !== "" && c.enabled !== false);
+        }
+    return list;
+}
+
 function entries(row, on) {
     const file = Actions.files.includes(row.kind);
     const secret = row.kind === "secret" || row.kind === "otp";
@@ -43,31 +63,58 @@ function entries(row, on) {
     // A pinned entry of the real history can be named (F2); a secret never
     if (!on.shelf && on.real && row.pinned && !secret && !row.held)
         out.push(item("rename", "label", tr("Name…")));
-    if (on.shelf && file)
+    if (on.shelf && file) {
         out.push(item("reveal", "folder_open", tr("Show in folder")));
+        out.push(sub("with", "apps", tr("Open with"), (on.apps ?? []).map(a => item("with", a.icon, a.name, {
+            "app": a,
+            "text": a.name
+        }))));
+        const copies = [item("copy", "route", tr("Copy path"), {
+                "what": "path"
+            }), item("copy", "label", tr("Copy name"), {
+                "what": "name"
+            })];
+        if (row.kind !== "folder" && ["code", "md"].includes(Peek.form(row.name ?? "")))
+            copies.push(item("copy", "article", tr("Copy contents"), {
+                "what": "contents"
+            }));
+        if (row.kind === "image")
+            copies.push(item("copy", "image", tr("Copy image"), {
+                "what": "image"
+            }));
+        out.push(sub("copy", "content_copy", tr("Copy as"), copies));
+        if (row.kind !== "folder" && (on.folders ?? []).length > 0)
+            out.push(sub("copyto", "folder_copy", tr("Copy to"), on.folders.map(f => item("copyto", "folder", f.name, {
+                "folder": f.path,
+                "text": f.name
+            }))));
+    }
     if (!file && !secret && !row.held)
         out.push(item("sensitive", "lock", tr("Mark sensitive")));
 
     const acts = [];
-    Actions.tiles(row.kind, on.real, on.clouds).filter(a => devices.length > 0 || a.key !== "qr").forEach(a => (a.choices.length > 1 ? a.choices : [a.choices[0] ?? ""]).forEach(c => acts.push(item("act", a.icon, a.label, {
+    // One line, or a submenu of its choices; each choice's line acts with it
+    const add = (a, choices) => acts.push(choices.length > 1 ? sub("act:" + a.icon + ":" + a.label, a.icon, a.label, choices.map(c => item("act", a.icon, a.label, {
         "action": a,
-        "choice": c
-    }))));
+        "choice": c,
+        "text": c
+    }))) : item("act", a.icon, a.label, {
+        "action": a,
+        "choice": choices[0] ?? ""
+    }));
+    Actions.tiles(row.kind, on.real, on.clouds).filter(a => devices.length > 0 || a.key !== "qr").forEach(a => add(a, a.choices));
     // Merge needs the other PDFs: the stack's "Merge PDFs" does it
     if (on.shelf && file)
-        Catalogue.menu(row.kind).filter(a => a.id !== "merge").forEach(a => a.choices.forEach(c => acts.push(item("act", a.icon, a.label, {
-            "action": a,
-            "choice": a.choices.length > 1 ? c.label : ""
-        }))));
+        Catalogue.menu(row.kind).filter(a => a.id !== "merge").forEach(a => add(a, a.choices.length > 1 ? a.choices.map(c => c.label) : [""]));
     const pkgs = [];
-    for (const e of acts) {
-        const need = on.lacks ? on.lacks(e.action, e.choice) : null;
+    walk(acts, e => {
+        const need = e.id === "act" && on.lacks ? on.lacks(e.action, e.choice) : null;
         if (need) {
             e.enabled = false;
             if (!pkgs.includes(need.pkg))
                 pkgs.push(need.pkg);
         }
-    }
+    });
     const installs = pkgs.map(pkg => on.installing === pkg ? item("install", "downloading", tr("Installing %1…"), {
         pkg,
         "enabled": false
@@ -75,9 +122,12 @@ function entries(row, on) {
         pkg,
         "enabled": !on.installing
     }));
-    const sends = devices.map(d => item("send", "phonelink", tr("Send to %1"), {
-        "device": d
-    }));
+    const sends = devices.length > 1 ? [sub("send", "phonelink", tr("Send to"), devices.map(d => item("send", "phonelink", tr("Send to %1"), {
+                "device": d,
+                "text": d.name
+            })))] : devices.map(d => item("send", "phonelink", tr("Send to %1"), {
+            "device": d
+        }));
     if (devices.length === 0 && !file)
         sends.push(item("qr", "qr_code_2", tr("QR code")));
 
@@ -88,8 +138,121 @@ function entries(row, on) {
         "danger": true
     }));
     if (row.missing)
-        out.forEach(e => e.enabled = e.id === "delete");
-    return out.filter((e, i) => e.id !== "" || i > 0);
+        walk(out, e => e.enabled = e.id === "delete");
+    return settle(out.filter((e, i) => e.id !== "" || i > 0));
+}
+
+// The height a level takes in DContextMenu: its rows, its lines, the gaps between them and its
+// padding. size: { row, line, gap, pad }, the menu's own (ui/RowMenu.qml reads them)
+function height(list, size) {
+    return size.pad * 2 + list.reduce((h, e) => h + (e.id === "" ? size.line : size.row), 0) + Math.max(0, list.length - 1) * size.gap;
+}
+
+// No line first, last or twice in a row
+function trim(list) {
+    return list.filter((e, i) => e.id !== "" || (i > 0 && i < list.length - 1 && list[i + 1].id !== ""));
+}
+
+// What one level shows in `room` pixels: a submenu's (from) starts with its back row. Past the
+// room, its last entries go into a "More ›" submenu, so the panel never hides the end of a level:
+// the shelf's Remove stays last and in view.
+function fit(list, room, size, from) {
+    const head = from ? [item("back", "arrow_back", from.label, from.text !== undefined ? {
+            "text": from.text
+        } : {})] : [];
+    const tail = list.length > 1 && list[list.length - 1].id === "delete" ? list.slice(-2) : [];
+    const body = list.slice(0, list.length - tail.length);
+    if (height(head.concat(body, tail), size) <= room)
+        return head.concat(body, tail);
+    const moved = [];
+    const more = () => settle([sub("more", "more_horiz", tr("More"), trim(moved))])[0];
+    while (body.length > 0 && height(head.concat(trim(body), [more()], tail), size) > room)
+        moved.unshift(body.pop());
+    return head.concat(trim(body), [more()], tail);
+}
+
+// The level a trail of submenu keys leads to, fitted to the room: { items, trail }, the trail cut
+// where its submenu is gone (a device left) or greyed
+function level(list, trail, room, size) {
+    let items = fit(list, room, size, null);
+    const kept = [];
+    for (const key of trail) {
+        const next = items.find(e => e.id === "sub" && e.key === key && e.enabled !== false);
+        if (!next)
+            break;
+        kept.push(key);
+        items = fit(next.items, room, size, next);
+    }
+    return {
+        items,
+        "trail": kept
+    };
+}
+
+// "Open with"'s apps from DMS's mime.handlersForMime ([{ id, name, icon }]): each once (with or
+// without ".desktop"), none without an id or a name, the default one (mime.getDefault's
+// desktopId) first, the others by name
+function apps(list, def) {
+    const bare = id => String(id ?? "").replace(/\.desktop$/, "");
+    const out = [];
+    for (const a of Array.isArray(list) ? list : []) {
+        const id = String(a?.id ?? "");
+        const name = String(a?.name ?? "").trim();
+        if (bare(id) !== "" && name !== "" && !out.some(o => bare(o.id) === bare(id)))
+            out.push({
+                id,
+                name,
+                "icon": String(a.icon ?? "")
+            });
+    }
+    const first = out.filter(a => bare(a.id) === bare(def) && bare(def) !== "");
+    return first.concat(out.filter(a => !first.includes(a)).sort((a, b) => a.name.localeCompare(b.name)));
+}
+
+// The favourite folders of "Copy to" (the setting's absolute paths): { path, name } each, named by
+// the folder, with its parent's name too when two share a name
+function folders(paths) {
+    const list = (Array.isArray(paths) ? paths : []).filter(p => typeof p === "string" && p.startsWith("/")).map(p => p.length > 1 ? p.replace(/\/+$/, "") || "/" : p);
+    const base = p => p.slice(p.lastIndexOf("/") + 1) || "/";
+    return list.map(p => {
+        const name = base(p);
+        const parent = p.slice(0, p.lastIndexOf("/"));
+        return {
+            "path": p,
+            "name": list.some(q => q !== p && base(q) === name) && parent !== "" ? base(parent) + "/" + name : name
+        };
+    });
+}
+
+// "Copy image"'s MIME type, from the file's extension; "" when it is not a picture a page takes
+function imageMime(name) {
+    const n = String(name ?? "").toLowerCase();
+    const dot = n.lastIndexOf(".");
+    const ext = dot < 0 || dot < n.lastIndexOf("/") ? "" : n.slice(dot + 1);
+    return {
+        "png": "image/png",
+        "jpg": "image/jpeg",
+        "jpeg": "image/jpeg",
+        "gif": "image/gif",
+        "webp": "image/webp",
+        "avif": "image/avif",
+        "bmp": "image/bmp",
+        "svg": "image/svg+xml"
+    }[ext] ?? "";
+}
+
+// The drag's "Copy to" tile, the favourite folders' names its choices; null with none. Only for a
+// shelf file that is not a folder: ui/Tiles.qml asks
+function copyTile(names) {
+    return names.length === 0 ? null : {
+        "icon": "folder_copy",
+        "label": tr("Copy to"),
+        "key": "copyto",
+        "run": "",
+        "done": "",
+        "ok": true,
+        "choices": names
+    };
 }
 
 // "kdeconnect-cli -a --id-name-only" prints "id name" for each reachable device

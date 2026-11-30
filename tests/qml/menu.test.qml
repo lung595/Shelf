@@ -4,7 +4,7 @@ import qs.Services
 import "ui"
 import "core/Actions.js" as Actions
 
-// The row menu (lot 6). On the made-up rows: Menu and Shift+F10 open it on the current row
+// The row menu (lot 6, its submenus menu11). On the made-up rows: Menu and Shift+F10 open it on the current row
 // with its first entry selected, it takes every key while open, Enter does the selected
 // entry, Esc closes it, a shelf file and a clipboard text get their own entries, Rename and
 // the QR code are the face's, Esc lets the QR code go. On a real daemon with fake services:
@@ -74,7 +74,8 @@ Item {
             const id = face.it.id;
             face.key(h.ev(Qt.Key_Menu));
             tally.check("Menu opens the menu on the current row, first entry selected", [face.menu.renderActive, face.menu.row.id, face.menu.selectedMenuIndex], [true, id, 0]);
-            tally.check("a shelf picture: pin, save, rename, reveal, its actions, the menu-only ones, remove", h.texts(), ["Pin", "Save a copy…", "Rename", "Show in folder", "Convert · WebP", "Convert · PNG", "Convert · JPG", "Convert · AVIF", "Text", "Shrink", "Cloud · Send to Proton Drive", "Cloud · Send to Google Drive", "Cloud · Send to Google Drive and share", "Cloud · Send to Dropbox", "Clean metadata", "Resize", "Remove from the shelf"]);
+            tally.check("a shelf picture: pin, save, rename, reveal, Open with and Copy as, its actions (one line each, a submenu for their choices), More past the panel's room, remove", h.texts(), ["Pin", "Save a copy…", "Rename", "Show in folder", "Open with", "Copy as", "Convert", "Text", "Shrink", "Cloud", "More", "Remove from the shelf"]);
+            tally.check("Convert and Cloud are submenus, Text one line", ["Convert", "Cloud", "Text"].map(t => h.entry(t).trailingIcon), ["chevron_right", "chevron_right", ""]);
             const typed = h.ev(Qt.Key_A);
             face.key(typed);
             tally.check("an open menu takes every key, the search gets none", [typed.accepted, face.search.text], [true, ""]);
@@ -85,7 +86,7 @@ Item {
             face.finishRename(null);
             face.key(h.ev(Qt.Key_F10, Qt.ShiftModifier));
             face.key(h.ev(Qt.Key_Up));
-            tally.check("Shift+F10 opens it too; Up wraps to the last entry", [face.menu.renderActive, face.menu.selectedMenuIndex], [true, 16]);
+            tally.check("Shift+F10 opens it too; Up wraps to the last entry", [face.menu.renderActive, face.menu.selectedMenuIndex], [true, 11]);
             face.key(h.ev(Qt.Key_Escape));
             tally.check("Esc closes the menu only", [face.menu.renderActive, daemon.shelfItems.count], [false, 6]);
             face.menuAt(1, 40, 40, false);
@@ -93,7 +94,12 @@ Item {
             face.menu.activate(h.entry("Rename"));
             tally.check("Rename turns the row into its field", face.renaming, daemon.shelfItems.get(1).id);
             face.finishRename(null);
-            face.menuAt(1, 40, 40, false);
+            face.menuAt(0, 40, 40, false);
+            face.menu.activate(h.entry("Convert"));
+            tally.check("a click on Convert opens its formats after its back row", h.texts(), ["Convert", "WebP", "PNG", "JPG", "AVIF"]);
+            face.menu.activate(h.entry("Convert"));
+            face.menu.activate(h.entry("More"));
+            tally.check("More holds the last actions", h.texts(), ["More", "Clean metadata", "Resize"]);
             const before = ToastService.shown;
             face.menu.activate(h.entry("Clean metadata"));
             tally.check("a menu-only action on a made-up row: not available", [ToastService.shown, ToastService.said[ToastService.said.length - 1].trim()], [before + 1, "Not available yet"]);

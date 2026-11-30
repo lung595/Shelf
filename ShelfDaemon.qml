@@ -14,6 +14,7 @@ import "core/Drag.js" as Outgoing
 import "core/Feed.js" as Feed
 import "core/Host.js" as Host
 import "core/Menu.js" as Menu
+import "core/Peek.js" as Peek
 import "core/Queue.js" as Queue
 import "core/Rename.js" as Rename
 import "core/Stack.js" as Stack
@@ -97,6 +98,7 @@ Item {
     // DMS's services, or the fakes a test hands; the preview stand-ins have none, hence typeof
     property var dms: typeof DMSService !== "undefined" ? DMSService : null
     property var clipboard: typeof ClipboardService !== "undefined" ? ClipboardService : null
+    property var session: typeof SessionService !== "undefined" ? SessionService : null
     // Asks for confirmation in the terminal when the command looks risky ($2), then runs it ($1)
     // and leaves a shell open on its output
     readonly property string runScript: 'printf "$ %s\\n" "$1"; if [ -n "$2" ]; then printf "%s " "$2"; read -r a; case "$a" in [yYoO]*) ;; *) exec "${SHELL:-sh}" ;; esac; fi; eval "$1"; exec "${SHELL:-sh}"'
@@ -445,6 +447,8 @@ Item {
         const row = model.get(index);
         if (gone(model, index))
             return;
+        if (action.key === "copyto")
+            return copyTo(model, index, Menu.folders(settings.favourites).find(f => f.name === choice)?.path ?? "");
         if (action.key)
             return use(model, index, action, choice);
         if (action.icon === "visibility")
@@ -1336,6 +1340,12 @@ Item {
             remove(model, at);
         else if (entry.id === "install" && model === store.items)
             tools.install(entry.pkg);
+        else if (entry.id === "with")
+            openWith(model, at, entry.app);
+        else if (entry.id === "copy")
+            copyAs(model, at, entry.what);
+        else if (entry.id === "copyto")
+            copyTo(model, at, entry.folder);
         else if (entry.id === "act" && entry.action.id && model !== store.items)
             ToastService.showInfo(I18n.trFor("shelf", "Not available yet")); // a Catalogue action on a made-up row
         else if (entry.id === "act")
@@ -1484,6 +1494,112 @@ Item {
         if (path !== "")
             return files.copyFile(path, said);
         feed.put(row.plain || row.title, said);
+    }
+
+    // The file of a shelf row, "" for a text, a link or a made-up row (which has none of its own)
+    function fileOf(model, index) {
+        const row = model.get(index);
+        return model === store.items && Actions.files.includes(row.kind) ? Outgoing.pathOf(row.url ?? "") : "";
+    }
+
+    // "Open with ›"'s apps for a shelf file, asked on each open of the row menu: DMS's handlers of
+    // its MIME type, the default one first (Menu.apps). done(apps), [] when DMS cannot tell; made-up
+    // apps for a made-up row, so the preview shows the level.
+    function appsFor(model, row, done) {
+        const at = indexOf(model, row.id);
+        if (at >= 0 && model === mockShelf)
+            return done(Menu.apps([{
+                    "id": "org.gnome.Loupe.desktop",
+                    "name": "Image Viewer",
+                    "icon": "org.gnome.Loupe"
+                }, {
+                    "id": "gimp.desktop",
+                    "name": "GIMP",
+                    "icon": "gimp"
+                }, {
+                    "id": "org.gnome.TextEditor.desktop",
+                    "name": "Text Editor",
+                    "icon": "org.gnome.TextEditor"
+                }], "org.gnome.Loupe.desktop"));
+        const path = at < 0 ? "" : fileOf(model, at);
+        if (path === "" || !dms)
+            return done([]);
+        dms.sendRequest("mime.getDefault", {
+            "path": path
+        }, r => {
+            const type = r?.error ? "" : r?.result?.mimeType ?? "";
+            if (type === "")
+                return done([]);
+            dms.sendRequest("mime.handlersForMime", {
+                "mimeType": type
+            }, h => done(h?.error ? [] : Menu.apps(h?.result?.apps, r.result.desktopId)));
+        });
+    }
+
+    // An app of "Open with ›": the file in it, launched by DMS as its own "Open with" does; the
+    // panel closes as Enter's open does
+    function openWith(model, index, app) {
+        if (gone(model, index))
+            return;
+        const path = fileOf(model, index);
+        if (path === "")
+            return ToastService.showInfo(model === store.items ? I18n.trFor("shelf", "This item has no file to open") : I18n.trFor("shelf", "Not available yet"));
+        const entry = session?.resolveDesktopId(app.id) ?? null;
+        if (!entry)
+            return ToastService.showError(I18n.trFor("shelf", "Could not open it with %1").arg(app.name));
+        close();
+        session.launchDesktopEntry(entry, false, [path]);
+    }
+
+    // "Copy as ›" and Ctrl+Alt+C: a shelf file's path or name as text; a text file's first 64 KiB,
+    // as the code view reads it (Peek); a picture as its data, so a web page takes the paste. A DMS
+    // without clipboard.copyFileContents, or a picture over its size limit, copies the file instead,
+    // which still offers its picture.
+    function copyAs(model, index, what) {
+        if (gone(model, index))
+            return;
+        const path = fileOf(model, index);
+        if (path === "")
+            return ToastService.showInfo(model === store.items ? I18n.trFor("shelf", "This item has no file to copy") : I18n.trFor("shelf", "Not available yet"));
+        const said = () => ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+        if (what === "path")
+            return feed.put(path, said);
+        if (what === "name")
+            return feed.put(path.slice(path.lastIndexOf("/") + 1), said);
+        if (what === "image") {
+            const type = Menu.imageMime(path);
+            const whole = () => files.copyFile(path, said);
+            if (type === "" || !dms)
+                return whole();
+            return dms.sendRequest("clipboard.copyFileContents", {
+                "filePath": path,
+                "mimeType": type
+            }, r => r?.error ? whole() : said());
+        }
+        const unread = () => ToastService.showError(I18n.trFor("shelf", "Could not read the file"));
+        files.run(Peek.statArgv(path), (code, out) => {
+            const st = code === 0 ? Peek.stamped(out) : null;
+            if (!st)
+                return unread();
+            files.run(Peek.headArgv(path), (read, text) => {
+                if (read !== 0)
+                    return unread();
+                const got = Peek.head(text, st.size);
+                feed.put(got.text, () => ToastService.showInfo(got.cut ? I18n.trFor("shelf", "Copied the first 64 KB") : I18n.trFor("shelf", "Copied")));
+            });
+        });
+    }
+
+    // "Copy to ›" and the drag's tile: a copy into a favourite folder, made as "Save a copy…" makes
+    // it (never over a file, numbered on a clash); the toast names the folder
+    function copyTo(model, index, folder) {
+        if (gone(model, index))
+            return;
+        const path = fileOf(model, index);
+        if (path === "" || folder === "")
+            return ToastService.showInfo(model === store.items ? I18n.trFor("shelf", "This item has no file to save") : I18n.trFor("shelf", "Not available yet"));
+        const name = Menu.folders(settings.favourites).find(f => f.path === folder)?.name ?? folder;
+        files.save(path, folder, to => to === "" ? ToastService.showError(I18n.trFor("shelf", "The copy could not be saved")) : ToastService.showInfo(I18n.trFor("shelf", "Copied to %1").arg(name)));
     }
 
     // F2's new name for a shelf row's file. By id: rows may move while mv runs. A made-up row

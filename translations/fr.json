@@ -1384,5 +1384,62 @@
   },
   "expires in %1 h": {
     "expires in %1 h": "expire dans %1 h"
+  },
+  "Open with": {
+    "Open with": "Ouvrir avec"
+  },
+  "Copy as": {
+    "Copy as": "Copier comme"
+  },
+  "Copy path": {
+    "Copy path": "Copier le chemin"
+  },
+  "Copy name": {
+    "Copy name": "Copier le nom"
+  },
+  "Copy contents": {
+    "Copy contents": "Copier le contenu"
+  },
+  "Copy image": {
+    "Copy image": "Copier l'image"
+  },
+  "Copy to": {
+    "Copy to": "Copier vers"
+  },
+  "Send to": {
+    "Send to": "Envoyer vers"
+  },
+  "More": {
+    "More": "Plus"
+  },
+  "Favourite folders": {
+    "Favourite folders": "Dossiers favoris"
+  },
+  "Up to five folders a shelf file can be copied to, from its menu or by a drag": {
+    "Up to five folders a shelf file can be copied to, from its menu or by a drag": "Jusqu'à cinq dossiers où copier un fichier de l'étagère, depuis son menu ou par glisser"
+  },
+  "Add a folder": {
+    "Add a folder": "Ajouter un dossier"
+  },
+  "Add a favourite folder": {
+    "Add a favourite folder": "Ajouter un dossier favori"
+  },
+  "Shelf: copy the file's path as text": {
+    "Shelf: copy the file's path as text": "Shelf : copier le chemin du fichier en texte"
+  },
+  "Copied to %1": {
+    "Copied to %1": "Copié dans %1"
+  },
+  "Could not open it with %1": {
+    "Could not open it with %1": "Impossible de l'ouvrir avec %1"
+  },
+  "Could not read the file": {
+    "Could not read the file": "Impossible de lire le fichier"
+  },
+  "This item has no file to copy": {
+    "This item has no file to copy": "Cet élément n'a pas de fichier à copier"
+  },
+  "Copied the first 64 KB": {
+    "Copied the first 64 KB": "Les 64 premiers Ko ont été copiés"
   }
 }
