@@ -112,18 +112,39 @@ QtObject {
     }
 
     function remove(id) {
+        const held = take(id);
+        if (held)
+            drop(held.row);
+    }
+
+    // Removal in two steps, so the daemon can hold one for undo: take() lifts the row out and keeps
+    // its files, { at, row } or null; put() sets it back at its place; drop() erases its files.
+    // A row taken and never put back nor dropped (a crash meanwhile) leaves an orphan the next load sweeps
+    function take(id) {
         const i = indexOf(id);
         if (i < 0)
-            return;
-        const path = items.get(i).path;
+            return null;
+        const row = Object.assign({}, items.get(i));
         items.remove(i);
-        // An original is never deleted; erase() would refuse it anyway
-        if (path.startsWith(cacheRoot + "/"))
-            erase(path);
-        // The PDF pages its preview drew (ui/FilePreview.qml)
-        erase(Peek.pagesDir(cacheRoot, id));
         save();
         aim();
+        return { "at": i, row };
+    }
+
+    function put(at, row) {
+        if (indexOf(row.id) >= 0)
+            return;
+        items.insert(Math.min(at, items.count), row);
+        save();
+        aim();
+    }
+
+    function drop(row) {
+        // An original is never deleted; erase() would refuse it anyway
+        if (row.path.startsWith(cacheRoot + "/"))
+            erase(row.path);
+        // The PDF pages its preview drew (ui/FilePreview.qml)
+        erase(Peek.pagesDir(cacheRoot, row.id));
     }
 
     function pin(id, on) {

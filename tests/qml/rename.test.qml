@@ -288,6 +288,12 @@ Item {
             daemon.feed.name(7, "signature");
             daemon.feed.name(9, "adresse");
             daemon.remove(daemon.feed.rows, daemon.feed.indexOf(9));
+            // Held 5 s for Ctrl+Z, the name with it; the time over sends the delete
+            tally.check("held for undo: the name stays meanwhile", plugins.state.names, {
+                "7": "signature",
+                "9": "adresse"
+            });
+            daemon.commit();
         }, () => {
             tally.check("deleted: the name goes with the entry", plugins.state.names, {
                 "7": "signature"

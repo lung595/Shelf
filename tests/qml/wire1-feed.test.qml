@@ -167,9 +167,14 @@ Item {
             tally.check("Shift+Enter only copies", dms.sent(), ['clipboard.copyEntry {"id":1,"textOnly":false}']);
             dms.answer("clipboard.copyEntry");
             tally.check("copying pastes nothing", clipboard.log.length, 1);
-            key(Qt.Key_Delete);
             key(Qt.Key_S, Qt.ControlModifier);
-            tally.check("Delete and Ctrl+S reach the backend", dms.sent(), ['clipboard.deleteEntry {"id":1}', 'clipboard.pinEntry {"id":1}']);
+            key(Qt.Key_Delete);
+            tally.check("Ctrl+S reaches the backend; Delete waits for its undo time", dms.sent(), ['clipboard.pinEntry {"id":1}']);
+            tally.check("the deleted row leaves the tab at once", daemon.feed.rows.get(0).id, 2);
+            key(Qt.Key_Z, Qt.ControlModifier);
+            tally.check("Ctrl+Z brings it back, current again, nothing deleted", [daemon.feed.rows.get(0).id, face.it.id, dms.sent().filter(s => !s.startsWith("clipboard.getEntry"))], [1, 1, []]);
+            // Back in the list, the row asked for its whole text again
+            while (dms.answer("clipboard.getEntry")) {}
             dms.pending = [];
         }, () => {
             const upper = Actions.actions("text", true).find(a => a.key === "case");

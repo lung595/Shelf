@@ -8,8 +8,8 @@ import "../core/Actions.js" as Actions
 // Only while something is dragged: the three handiest actions of its kind, then the
 // cloud. Resting on a tile that has choices opens them as a second row under it.
 // After a drop on a tile, that action runs here, in one wide tile. A tile or a choice whose
-// tool is missing is greyed as DMS greys a disabled control, and says which package a drop
-// installs (daemon.lacking); while that package installs, it says so.
+// tool is missing is greyed as DMS greys a disabled control and says Install; aimed, the note under
+// the tiles names the package a drop installs (daemon.lacking); while it installs, it says so.
 Item {
     id: tiles
 
@@ -183,7 +183,10 @@ Item {
                             StyledText {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.min(implicitWidth, tile.width - Theme.iconSize - Theme.fontSizeMedium - Theme.spacingS * 4)
-                                text: tile.need ? tiles.installText(tile.need) : tiles.face.daemon.chosen(tiles.face.daemon.dragKind, tile.modelData)
+                                // A greyed tile only says Install: the package's name, too long here
+                                // ("Install ffmpeg-f…"), comes in full in the note under the tiles
+                                // once aimed, as a tooltip would (a drag gets no hover)
+                                text: !tile.need ? tiles.face.daemon.chosen(tiles.face.daemon.dragKind, tile.modelData) : tiles.face.daemon.tools.installing === tile.need.pkg ? I18n.trFor("shelf", "Installing…") : I18n.trFor("shelf", "Install")
                                 wrapMode: Text.NoWrap
                                 elide: Text.ElideRight
                                 font.pixelSize: Theme.fontSizeSmall

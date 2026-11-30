@@ -14,7 +14,7 @@ Copy a token and it comes back masked, then goes away by itself.
 > [!IMPORTANT]
 > **Shelf is not released yet.** It is in development (version 0.0.1 on the `dev` branch). This README describes the 1.0 target; features land one step at a time, in the order of the [roadmap](ROADMAP.md). What works today is listed under `Unreleased` in the [changelog](CHANGELOG.md).
 
-**Status:** on `dev` today: the Island face and its two tabs, the clipboard history, held secrets, the shelf (private copies in `~/.cache/dms-shelf/` only when needed), the greyed *file not found* row, opening, revealing and renaming files, folder and archive contents, previews of shelf files (Markdown, text and code, PDF pages, office documents), the text of a picture selectable on it (built, not yet run with a real `tesseract`), file actions with their action card (progress, outcome, checksum verdict, details), cloud sending through rclone, ticking several rows, the paste queue, the row menu (save a copy, QR code, send to a phone), greyed actions with an *Install* button when their tool is missing, the settings page, and Shelf's own panel where no Island can host it.
+**Status:** on `dev` today: the Island face and its two tabs, the clipboard history, held secrets, the shelf (private copies in `~/.cache/dms-shelf/` only when needed), the greyed *file not found* row, opening, revealing and renaming files, folder and archive contents, previews of shelf files (Markdown, text and code, PDF pages, office documents), the text of a picture selectable on it (built, not yet run with a real `tesseract`), file actions with their action card (progress, outcome, checksum verdict, details), cloud sending through rclone, ticking several rows, the paste queue, the row menu (save a copy, QR code, send to a phone), greyed actions with an *Install* button when their tool is missing, a 5-second undo of every removal, key hints that follow what you do and the F1 sheet of keys, empty tabs that say how to fill them, a missing file's *Find…*, the settings page, and Shelf's own panel where no Island can host it.
 
 ## What it does
 
@@ -122,7 +122,8 @@ binds {
 | Hold still 0.4 s, then move up or down | Tick it and every row the pointer reaches, on top of the ticked ones; moving back unticks only those; near the list's edge it scrolls | Same |
 | Rest the pointer, or <kbd>↑</kbd> <kbd>↓</kbd> | Show it in the preview pane | Same |
 | Drag | Take it to another app | Take its text to another app (secrets too; a picture leaves as its preview text) |
-| <kbd>Delete</kbd> | Remove it from the shelf (your file stays) | Remove it from the history |
+| <kbd>Delete</kbd> | Remove it from the shelf (your file stays); <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings it back | Remove it from the history; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings it back |
+| A click on *expires in 1 h* | Pin it (an unpinned row says so in its last 2 hours) | |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Pin or unpin it | Same |
 | Right-click, <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd> | The row's menu: pin, save a copy, rename, show in folder, every action of its kind, send to a device | Pin, mark sensitive, the text actions, send to a device or show a QR code |
 
@@ -132,12 +133,13 @@ A setting swaps click and <kbd>Shift</kbd>+click on the Clipboard tab, for those
 | --- | --- |
 | Type | Search (the field unfolds from its icon) |
 | <kbd>Tab</kbd> | Switch tabs |
-| **+** | Add files with DMS's file picker |
+| **+** (Shelf tab) | Add files with DMS's file picker |
 | <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab | Put the clipboard's content on the shelf (not built yet) |
-| The sweep icon in the header | Clear the tab: press it, then *Clear all?* within 4 seconds. Pinned items stay, your files too |
+| The sweep icon in the header | Clear the tab: press it, then *Clear all?* within 4 seconds. Pinned items stay, your files too; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings the rows back |
 | The queue button (Clipboard tab) | Start or stop the paste queue |
-| With rows ticked | A bar offers *Drag all*, *ZIP*, *Merge PDFs* or *Join texts*, as the ticked rows allow |
-| <kbd>Esc</kbd> | Close the preview, the search, untick the rows, then close the Island |
+| With rows ticked | A bar offers *Drag all* (drag it, a click only says so), *ZIP*, *Merge PDFs* or *Join texts*, as the ticked rows allow |
+| <kbd>F1</kbd> | Show or hide every key of the panel |
+| <kbd>Esc</kbd> | Close the key sheet, the preview, the search, untick the rows, then close the Island |
 
 | Dragging onto the Island | Action |
 | --- | --- |

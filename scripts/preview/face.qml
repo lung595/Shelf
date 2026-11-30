@@ -28,7 +28,9 @@ import "../../core/Queue.js" as Queue
 // selection over two lines), ocr-dark (the same on a dark screenshot), ocr-wide (the same after
 // Space), ocr-hint (the one glow of its
 // lines, held at its peak), ocr-none (a picture without text), ocr-missing (no tesseract: the
-// greyed Install under the picture).
+// greyed Install under the picture), shelf-empty, clip-empty and search-empty (no row: how to
+// fill the tab, or a search that found nothing), keys (the F1 sheet), undo (Delete on the first
+// shelf row: the hint offers Ctrl+Z), expiry (store rows in their last 2 hours say when they go).
 // "light" and "still" are read by the stub Theme.
 Window {
     id: win
@@ -220,6 +222,11 @@ Window {
                         "modifiers": Qt.NoModifier
                     })],
             "gone": [() => daemon.tab = "shelf", () => daemon.shelfItems.setProperty(0, "missing", true)],
+            "shelf-empty": [() => daemon.tab = "shelf", () => daemon.shelfItems.clear()],
+            "clip-empty": [() => daemon.tab = "clipboard", () => daemon.clipItems.clear()],
+            "search-empty": [() => daemon.tab = "shelf", () => face.search.text = "invoice 2025"],
+            "keys": [() => daemon.tab = "shelf", () => face.keysShown = true],
+            "undo": [() => daemon.tab = "shelf", () => daemon.remove(daemon.shelfItems, 0)],
             "running": [() => {
                     daemon.run(daemon.shelfItems, 0, tile(), tile().choices[0] ?? "", true);
                     daemon.shelfItems.setProperty(0, "progress", 0.5);
@@ -268,6 +275,12 @@ Window {
                     const field = finder(face, n => n.fieldHeight !== undefined && n.parent.plan !== undefined);
                     field.text = "trip 08";
                 }],
+            // Store rows again: two unpinned ones in their last 2 hours, one fresh
+            "expiry": [() => {
+                    daemon.mock = false;
+                    daemon.tab = "shelf";
+                    [["pdf", "facture mars.pdf", 23.6], ["doc", "notes réunion.docx", 22.5], ["archive", "export.tar.gz", 1]].forEach((f, i) => daemon.store.items.append(daemon.store.row("e" + i, f[0], f[1], "/home/u/Documents/" + f[1], 348160, Date.now() - f[2] * 3600000, false, "")));
+                }, () => face.select(2)],
             "named": [() => daemon.tab = "clipboard", () => {
                     daemon.clipItems.setProperty(6, "label", "rendez-vous");
                     daemon.clipItems.setProperty(3, "label", "dépôt");

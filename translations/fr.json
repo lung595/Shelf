@@ -467,9 +467,6 @@
   "Space": {
     "Space": "Espace"
   },
-  "tab": {
-    "tab": "onglet"
-  },
   "Text": {
     "Text": "Texte"
   },
@@ -670,9 +667,6 @@
   },
   "This item has no file to show": {
     "This item has no file to show": "Cet élément n'a pas de fichier à montrer"
-  },
-  "copy": {
-    "copy": "copier"
   },
   "open": {
     "open": "ouvrir"
@@ -1261,5 +1255,134 @@
   },
   "Reading the text…": {
     "Reading the text…": "Lecture du texte…"
+  },
+  "Removed ·": {
+    "Removed ·": "Retiré ·"
+  },
+  "undo": {
+    "undo": "annuler"
+  },
+  "Esc": {
+    "Esc": "Échap"
+  },
+  "cancel": {
+    "cancel": "annuler"
+  },
+  "help": {
+    "help": "aide"
+  },
+  "Del": {
+    "Del": "Suppr"
+  },
+  "remove": {
+    "remove": "retirer"
+  },
+  "paste %1 of %2": {
+    "paste %1 of %2": "coller %1 sur %2"
+  },
+  "Move between rows": {
+    "Move between rows": "Passer d'une ligne à l'autre"
+  },
+  "Shelf: open the file · Clipboard: paste, or the paste queue's next entry": {
+    "Shelf: open the file · Clipboard: paste, or the paste queue's next entry": "Shelf : ouvrir le fichier · Clipboard : coller, ou l'entrée suivante de la file de collage"
+  },
+  "Clipboard: copy only": {
+    "Clipboard: copy only": "Clipboard : copier seulement"
+  },
+  "Shelf: show the file in its folder": {
+    "Shelf: show the file in its folder": "Shelf : montrer le fichier dans son dossier"
+  },
+  "Shelf: copy the file · Text selected on a picture: copy it": {
+    "Shelf: copy the file · Text selected on a picture: copy it": "Shelf : copier le fichier · Texte sélectionné sur une image : le copier"
+  },
+  "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry": {
+    "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry": "Shelf : renommer le fichier, ou les fichiers cochés d'un coup · Clipboard : nommer une entrée épinglée"
+  },
+  "Widen or narrow the preview": {
+    "Widen or narrow the preview": "Agrandir ou réduire l'aperçu"
+  },
+  "Ctrl+Space": {
+    "Ctrl+Space": "Ctrl+Espace"
+  },
+  "Tick or untick the row (or Ctrl+click)": {
+    "Tick or untick the row (or Ctrl+click)": "Cocher ou décocher la ligne (ou Ctrl+clic)"
+  },
+  "Open the row menu": {
+    "Open the row menu": "Ouvrir le menu de la ligne"
+  },
+  "Switch tabs": {
+    "Switch tabs": "Changer d'onglet"
+  },
+  "Remove the row": {
+    "Remove the row": "Retirer la ligne"
+  },
+  "Bring back what was just removed (5 s)": {
+    "Bring back what was just removed (5 s)": "Remettre ce qui vient d'être retiré (5 s)"
+  },
+  "Pin or unpin the row": {
+    "Pin or unpin the row": "Épingler ou désépingler la ligne"
+  },
+  "Close the menu, the picture's selection, the QR code, the preview, the search, the ticks, then the panel": {
+    "Close the menu, the picture's selection, the QR code, the preview, the search, the ticks, then the panel": "Fermer le menu, la sélection sur l'image, le code QR, l'aperçu, la recherche, les coches, puis le panneau"
+  },
+  "Show or hide these keys": {
+    "Show or hide these keys": "Afficher ou masquer ces touches"
+  },
+  "Open the Shelf or Clipboard tab, once bound in niri": {
+    "Open the Shelf or Clipboard tab, once bound in niri": "Ouvrir l'onglet Shelf ou Clipboard, une fois liés dans niri"
+  },
+  "Nothing for “%1”": {
+    "Nothing for “%1”": "Rien pour « %1 »"
+  },
+  "Drop files, links or text on the Island to keep them here a while.": {
+    "Drop files, links or text on the Island to keep them here a while.": "Dépose fichiers, liens ou texte sur l'Island pour les garder ici un moment."
+  },
+  "What you copy shows up here.": {
+    "What you copy shows up here.": "Ce que tu copies apparaît ici."
+  },
+  "clears the search": {
+    "clears the search": "efface la recherche"
+  },
+  "picks files": {
+    "picks files": "choisit des fichiers"
+  },
+  "Keys": {
+    "Keys": "Touches"
+  },
+  "Close": {
+    "Close": "Fermer"
+  },
+  "Shift+↵": {
+    "Shift+↵": "Maj+↵"
+  },
+  "Shift+F10": {
+    "Shift+F10": "Maj+F10"
+  },
+  "Find the missing file": {
+    "Find the missing file": "Retrouver le fichier manquant"
+  },
+  "Last known place": {
+    "Last known place": "Dernier emplacement connu"
+  },
+  "Find…": {
+    "Find…": "Retrouver…"
+  },
+  "Pick the file where it is now; the row keeps its place": {
+    "Pick the file where it is now; the row keeps its place": "Choisis le fichier là où il est maintenant ; la ligne garde sa place"
+  },
+  "Remove": {
+    "Remove": "Retirer"
+  },
+  "name": {
+    "name": "nommer"
+  },
+  "A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it": {
+    "A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it": "Le texte d'une image, recherche vide : tout sélectionner. Glisser, double, triple ou Maj+clic en sélectionne une partie"
+  },
+  "Drag me to an app": {
+    "Drag me to an app": "Glisse-moi vers une app"
+  },
+  "expires in %1 h": {
+    "expires in %1 h": "expire dans %1 h"
   }
 }

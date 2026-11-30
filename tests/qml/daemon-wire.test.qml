@@ -299,7 +299,9 @@ Item {
             tally.check("and takes an unpinned one", [daemon.shelfItems.count, daemon.shelfItems.get(0).id], [1, h.isoId]);
             // Back to the clipboard tab: the dropped secret goes, the first one pastes
             daemon.remove(daemon.feed.rows, 0);
-            tally.check("a held secret removed is forgotten", [daemon.feed.top, daemon.secrets.items.count, daemon.feed.rows.get(0).id], [1, 1, -1]);
+            tally.check("a held secret removed leaves the tab at once, kept for undo", [daemon.feed.top, daemon.secrets.items.count, daemon.feed.rows.get(0).id], [1, 2, -1]);
+            daemon.commit();
+            tally.check("once the undo time is over, it is forgotten", [daemon.feed.top, daemon.secrets.items.count, daemon.feed.rows.get(0).id], [1, 1, -1]);
             const before = dms.log.length;
             daemon.togglePin(daemon.feed.rows, 0);
             tally.check("a held secret has no pin", dms.log.length, before);

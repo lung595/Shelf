@@ -76,6 +76,12 @@ Item {
             const all = tiles();
             tally.check("the tiles of a missing tool are greyed and say which package installs it", all.map(t => t.need?.pkg ?? ""), ["ffmpeg-free", "tesseract", "ffmpeg-free", ""]);
             tally.check("a greyed tile wears DMS's disabled ink, the Cloud tile its own", [same(all[0].ink, Theme.onSurface_38), same(all[0].color, Theme.onSurface_10), same(all[3].ink, Theme.surfaceText)], [true, true, true]);
+            const line = walk(all[0], c => c.elide === Text.ElideRight && c.font?.pixelSize === Theme.fontSizeSmall, [])[0];
+            tally.check("its line says Install whole, never a cut package name", [line.text, line.truncated], ["Install", false]);
+            const strip = walk(face, c => c.aimedNeed !== undefined, [])[0];
+            strip.hot = 0;
+            tally.check("aimed, the note under the tiles names the package", strip.note, "Install ffmpeg-free");
+            strip.hot = -1;
             daemon.dragging = false;
         }, () => {
             // The made-up shelf opens on a picture

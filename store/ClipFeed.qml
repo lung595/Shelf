@@ -119,6 +119,11 @@ QtObject {
         hasMore = result.hasMore === true;
         // An entry seen unpinned loses its name
         keep(Feed.pruned(names, _entries, false));
+        refilter();
+    }
+
+    // The loaded entries again, once hides() changed its mind (a removal held for undo)
+    function refilter() {
         sync(Feed.order(_named.concat(_entries)).filter(e => !hides(e)));
     }
 
@@ -260,9 +265,25 @@ QtObject {
         }, r => r.error ? failed(I18n.trFor("shelf", "Could not delete the entry")) : name(id, ""));
     }
 
-    // DMS's clearHistory keeps pinned entries
-    function clear() {
-        send("clipboard.clearHistory", null, r => r.error ? failed(I18n.trFor("shelf", "Could not clear the history")) : refetch());
+    // The newest history entry's id, 0 for none: done(id), or failed() when the backend errs
+    function newest(done) {
+        send("clipboard.search", {
+            "query": "",
+            "limit": 1,
+            "offset": 0
+        }, r => r.error ? failed(I18n.trFor("shelf", "Could not clear the history")) : done(r.result?.entries?.[0]?.id ?? 0));
+    }
+
+    // Every unpinned entry up to `floor` (an id, the newest when Clear all was pressed). Nothing newer
+    // came since: DMS's clearHistory, one request, which keeps pinned entries. Else entry by entry,
+    // so a copy made meanwhile stays.
+    // shortcut: entry by entry deletes the loaded pages only; page the rest in if a long history needs it
+    function clear(floor) {
+        newest(top => {
+            if (top <= floor)
+                return send("clipboard.clearHistory", null, r => r.error ? failed(I18n.trFor("shelf", "Could not clear the history")) : refetch());
+            _entries.filter(e => !e.pinned && e.id <= floor).forEach(e => remove(e.id));
+        });
     }
 
     function pin(id) {

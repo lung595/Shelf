@@ -49,6 +49,14 @@ function deadline(item, lifetimeMs) {
     return item.pinned ? Infinity : item.added + lifetimeMs;
 }
 
+// The hours left, rounded up, once an unpinned item is in the last 2 h before its deadline; 0
+// before that, for a pinned item and for a row with no time (a made-up one). A session end has
+// no clock to count down to.
+function expiresIn(item, lifetimeMs, now) {
+    const left = deadline(item, lifetimeMs) - now;
+    return left > 0 && left <= 7200000 ? Math.ceil(left / 3600000) : 0;
+}
+
 // The saved items that come back at load: a pinned one always; the others only before their
 // deadline, and after a session end only when "keep across reboots" is on. Bad entries are dropped.
 function keep(items, now, lifetimeMs, newSession, acrossReboots) {

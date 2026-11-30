@@ -1,11 +1,14 @@
 import QtQuick
 import qs.Common
+import qs.Services
 import "ui"
 
 // The face loads with the daemon's made-up rows and no QML warning, takes its
 // place on the daemon, switches tabs, and answers a faked drag: no target at
 // rest, the tile under the pointer, the first choice of a tile on a quick drop,
-// the made-up accounts on Cloud, nothing once the drag ends. Run with tests/qml/run.sh.
+// the made-up accounts on Cloud, nothing once the drag ends. A plain click on Drag all says to
+// drag it; "+" is on the shelf tab only; a 2FA code keeps one line in the narrowest pane.
+// Run with tests/qml/run.sh.
 Item {
     id: h
     width: 650
@@ -87,12 +90,17 @@ Item {
             face.key(h.ev(Qt.Key_Space, Qt.ControlModifier));
             tally.check("Ctrl+Space ticks the current row", daemon.ticks, [face.it.id]);
             tally.check("the stack's bar is offered what one row can do", daemon.stackActions.map(a => a.id), ["drag"]);
+            const toasts = ToastService.shown;
+            walk(face, c => c.objectName === "carry", [])[0].released(null);
+            tally.check("a plain click on Drag all says to drag it", [ToastService.shown - toasts, ToastService.said[ToastService.said.length - 1].trim()], [1, "Drag me to an app"]);
+            tally.check("no + on the clipboard tab: nothing to add there", walk(face, c => c.objectName === "add", [])[0].visible, false);
             face.key(h.ev(Qt.Key_Escape));
             tally.check("Esc unticks", daemon.ticks, []);
             face.search.text = "zz";
             face.key(h.ev(Qt.Key_Escape));
             tally.check("Esc with words typed closes the search, not the face", [face.search.text, face.searching], ["", false]);
             daemon.tab = "shelf";
+            tally.check("the shelf tab's + adds files", walk(face, c => c.objectName === "add", [])[0].visible, true);
             h.other = faceC.createObject(h, {
                 "daemon": daemon,
                 "width": 650,
@@ -123,6 +131,14 @@ Item {
             const convert = walk(face, c => c.installing !== undefined && c.modelData?.label === "Convert", [])[0];
             convert.clicked();
             tally.check("a pane button leaves the choice to the daemon", [face.it.kind, face.it.op], ["image", "Converting"]);
+            // The narrowest panel's clipboard tab: the pane is narrow, its 2FA code first
+            h.width = 500;
+            h.height = 480;
+            daemon.tab = "clipboard";
+            face.show(0);
+        }, () => {
+            const code = walk(face, c => c.visible && c.wrapMode === Text.WrapAnywhere && /^\*+$/.test(c.text ?? ""), [])[0];
+            tally.check("a masked 2FA code stays on one line in the narrow pane", [face.it.kind, code?.lineCount], ["otp", 1]);
         }]
 
     Timer {

@@ -1,12 +1,14 @@
 import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
+import qs.Services
 
 // The selection stack's bar, at the foot of the face while rows are ticked: how many, and what
 // they can do together (core/Stack.js, through the daemon). "Drag all" is dragged, not clicked:
 // the daemon carries one drag of every ticked row, as it carries a row's (never Drag.* here: the
-// face can close before the drag ends). With no room for their words, the buttons keep their
-// icons and say their names in tooltips.
+// face can close before the drag ends). A plain click on it says so in a toast: an effect alone
+// would not tell where to drag. With no room for their words, the buttons keep their icons and
+// say their names in tooltips.
 Item {
     id: bar
 
@@ -104,6 +106,7 @@ Item {
 
                     property bool dragged: false
 
+                    objectName: "carry"
                     anchors.fill: parent
                     enabled: act.modelData.id === "drag"
                     cursorShape: Qt.OpenHandCursor
@@ -114,8 +117,10 @@ Item {
                         bar.daemon.prepareStack();
                     }
                     onReleased: {
-                        if (!dragged)
-                            bar.daemon.unprepare();
+                        if (dragged)
+                            return;
+                        bar.daemon.unprepare();
+                        ToastService.showInfo(I18n.trFor("shelf", "Drag me to an app"));
                     }
                     drag.onActiveChanged: {
                         if (!carry.drag.active) {
