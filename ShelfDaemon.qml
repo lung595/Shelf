@@ -2769,7 +2769,8 @@ Item {
 
         // Saves a picture of the shelf's own face, never of the screen, and only of made-up rows.
         // It takes a bare name and writes only into Shelf's cache folder, answering the path:
-        // a path from the command line could overwrite any file of the user's.
+        // a path from the command line could overwrite any file of the user's. The "grab-" prefix keeps
+        // it off a shelved file's copy, named <id>-<name> with an id starting with "i".
         function grab(name: string): string {
             if (!root.mock)
                 return "SHELF_MOCK_ONLY";
@@ -2777,7 +2778,7 @@ Item {
                 return "SHELF_USAGE: grab NAME.png";
             if (!root.face)
                 return "SHELF_CLOSED";
-            const path = root.store.cacheRoot + "/" + name;
+            const path = root.store.cacheRoot + "/grab-" + name;
             root.face.grabToImage(result => result.saveToFile(path));
             return path;
         }
