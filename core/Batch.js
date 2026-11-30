@@ -21,7 +21,7 @@ function shaped(kind, clouds) {
 // One result per file, or the file sent (Cloud) or checked (Checksum). Open, Mount, Text and the
 // like put nothing on the shelf; Merge needs the other files, the stack's "Merge PDFs" does it.
 function makes(kind, action) {
-    const found = Catalogue.tiles(kind).concat(Catalogue.menu(kind)).find(c => c.icon === action.icon && c.label === action.label);
+    const found = Catalogue.find(kind, action);
     if (!found || found.id === "merge")
         return false;
     return found.id === "cloud" || found.id === "checksum" || (found.choices.length > 0 && found.choices.every(c => c.out("/x/a.b", "/d", {}) !== ""));

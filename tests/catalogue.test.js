@@ -183,4 +183,15 @@ eq("a text action or an unknown kind runs no tool", [Cat.lacks("text", Actions.t
 eq("a folder opens and zips as a file does", [argv("folder", "open", "", "/h/proj"), argv("folder", "zip", "", "/h/proj")],
    [["xdg-open", "/h/proj"], ["7z", "a", "-bsp1", "-bso0", "-tzip", "-spd", "/c/job/proj.zip", "/h/proj"]]);
 
+// --- the face's action to the catalogue's, and the choice it runs ---------------------
+eq("find: a tile by its icon and label", Cat.find("image", Actions.tiles("image")[0]).id, "convert");
+eq("find: a menu-only action too", [Cat.find("image", { "icon": "ios_share", "label": "Ready to share" }).id, Cat.find("pdf", { "icon": "merge", "label": "Merge" }).id], ["share", "merge"]);
+eq("find: none for a kind without it", Cat.find("video", Actions.tiles("image")[0]), undefined);
+const convert = Cat.find("image", Actions.tiles("image")[0]).choices;
+eq("pick: the choice named by its label first", Cat.pick(convert, "PNG", "avif", "jpg").id, "png");
+eq("pick: else the one used last", Cat.pick(convert, "", "avif", "jpg").id, "avif");
+eq("pick: else the setting's first", Cat.pick(convert, "", "", "jpg").id, "jpg");
+eq("pick: a last choice it no longer has falls to the setting's", Cat.pick(convert, "", "heic", "jpg").id, "jpg");
+eq("pick: nothing it knows, none (the caller takes the first)", Cat.pick(convert, "", "", ""), undefined);
+
 done();

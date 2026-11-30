@@ -198,12 +198,23 @@ function menu(kind) {
     return extra[kind] || [];
 }
 
+// The action of a kind behind the face's (Actions.js) or a menu-only one: the same icon and label
+function find(kind, action) {
+    return tiles(kind).concat(menu(kind)).find(a => a.icon === action.icon && a.label === action.label);
+}
+
+// The choice an action runs: the one named by its label, else the one used last, else the
+// setting's first (both choice ids); undefined when it has none of them, the caller then decides
+function pick(choices, label, last, first) {
+    return choices.find(c => c.label === label) ?? choices.find(c => c.id === last) ?? choices.find(c => c.id === first);
+}
+
 // What an action (the face's from Actions.js, or one of these, found by icon and label) still
 // needs on a kind: { tools, pkg }, the tools has(tool) says are missing and the Fedora package to
 // install first; null when nothing is missing or the action runs no tool. choice is a choice's
 // label; "" or one it does not know (a cloud account) means any of the action's choices.
 function lacks(kind, action, choice, has) {
-    const found = tiles(kind).concat(menu(kind)).find(a => a.icon === action.icon && a.label === action.label);
+    const found = find(kind, action);
     if (!found)
         return null;
     const named = found.choices.filter(c => c.label === choice);
