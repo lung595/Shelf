@@ -16,7 +16,9 @@ import "../../core/Queue.js" as Queue
 // tile's action pinned at 50 %), cloud (the Cloud tile's made-up accounts open, the pointer on
 // the third), listing (a made-up folder row and its entries in the pane),
 // listing-wide (the same after Space), rename (F2 on the second row), menu (the Menu key on
-// the first shelf row, a made-up phone reachable), qr (the made-up link's QR code in the pane),
+// the first shelf row, a made-up phone reachable), menu-sub and menu-with (its Convert ›, or its
+// Open with › and made-up apps, opened with Right), copyto (two favourite folders: the first row
+// dragged, the Copy to tile's folders open), qr (the made-up link's QR code in the pane),
 // missing (only 7z, python3 and rclone found: the first row dragged over its first tile, its
 // choices open, the pointer on the second; the pane's buttons greyed under it), missing-menu
 // (the same probe, the Menu key on the first shelf row: greyed actions and their Install entries),
@@ -34,8 +36,8 @@ import "../../core/Queue.js" as Queue
 // flash-drives (Flash to USB… on a store ISO: the drives a stand-in lsblk lists, a large one
 // warned, a read-only one greyed with why), flash-confirm (the same, Flash… pressed: DMS's
 // confirmation), flash-running (confirmed, dd at 40 %: the drive, speed, time left, Cancel),
-// flash-verified (written, then Verify found the same hash), flash-drag (an ISO dragged over
-// its fourth tile, Flash to USB…).
+// flash-verified (written, then Verify found the same hash), flash-drag (an ISO dragged from
+// its row with a favourite folder, six tiles, over its fourth, Flash to USB…).
 // "light" and "still" are read by the stub Theme.
 Window {
     id: win
@@ -81,6 +83,14 @@ Window {
     }
 
     // x, y in the face of the middle of cell i of n in a band starting at top
+    // The open menu's submenu of that key, selected with the keys then opened with Right
+    function sub(key) {
+        face.menu.selectedMenuIndex = face.menu.usable.findIndex(e => e.key === key);
+        face.key({
+            "key": Qt.Key_Right,
+            "modifiers": Qt.NoModifier
+        });
+    }
     function aim(i, n, top, height) {
         face.dragAt(Theme.spacingM + tilesWidth / n * (i + 0.5), tilesTop + top + height / 2);
     }
@@ -373,10 +383,18 @@ Window {
                     usbFake.held.stdout("sha256 " + "5e".repeat(32));
                     usbFake.held.exit(0);
                 }, () => {}],
+            // The made-up ISO dragged from its row with a favourite folder: six tiles, the most
             "flash-drag": [() => {
+                    daemon.settings = Object.assign({}, daemon.settings, {
+                        "favourites": ["/home/u/ISOs"]
+                    });
+                    daemon.grabbed = {
+                        "model": daemon.shelfItems,
+                        "id": daemon.shelfItems.get(2).id
+                    };
                     daemon.dragKind = "iso";
                     daemon.dragging = true;
-                }, () => aim(3, Actions.tiles("iso").length, 0, Theme.buttonHeightM)],
+                }, () => aim(3, Actions.tiles("iso").length + 1, 0, Theme.buttonHeightM)],
             "listing": [() => folder()],
             "listing-wide": [() => folder(), () => face.previewing = true],
             "menu": [() => daemon.tab = "shelf", () => face.key({
@@ -386,6 +404,29 @@ Window {
                             "id": "a1",
                             "name": "Pixel 8"
                         }]],
+            // A submenu of the first shelf row's menu opened from the keys: Convert's formats, or
+            // Open with's made-up apps
+            "menu-sub": [() => daemon.tab = "shelf", () => face.key({
+                        "key": Qt.Key_Menu,
+                        "modifiers": Qt.NoModifier
+                    }), () => sub("act:transform:Convert")],
+            "menu-with": [() => daemon.tab = "shelf", () => face.key({
+                        "key": Qt.Key_Menu,
+                        "modifiers": Qt.NoModifier
+                    }), () => sub("with")],
+            // Two favourite folders: the first shelf row dragged from its row, resting on the Copy to
+            // tile, its folders open, the pointer on the second
+            "copyto": [() => {
+                    daemon.settings = Object.assign({}, daemon.settings, {
+                        "favourites": ["/home/u/Documents", "/home/u/Images"]
+                    });
+                    daemon.grabbed = {
+                        "model": daemon.shelfItems,
+                        "id": daemon.shelfItems.get(0).id
+                    };
+                    daemon.dragKind = daemon.shelfItems.get(0).kind;
+                    daemon.dragging = true;
+                }, () => aim(4, 5, 0, Theme.buttonHeightM), () => aim(1, 2, Theme.buttonHeightM + Theme.spacingXS, Theme.buttonHeightS)],
             "qr": [() => daemon.tab = "clipboard", () => face.show(3), () => face.picked(daemon.clipItems, daemon.clipItems.get(3).id, {
                         "id": "qr"
                     })],

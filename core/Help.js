@@ -40,8 +40,7 @@ function sheet(tr) {
         // The mouse's ways to select a picture's text ride on Ctrl+A's line: the sheet lists keys
         [["Ctrl+A"], tr("A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it")],
         [["F2"], tr("Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry")],
-        // Ctrl+Alt+C, the file's path (menu11), goes here with its docs/GUIDE.md row: tests/help.test.js
-        // fails while the guide lists a key this sheet does not
+        [["Ctrl+Alt+C"], tr("Shelf: copy the file's path as text")],
         [[tr("Space")], tr("Widen or narrow the preview")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
         [["Menu", tr("Shift+F10")], tr("Open the row menu")],

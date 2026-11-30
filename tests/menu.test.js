@@ -1,6 +1,8 @@
 // Menu.js: what the overflow menu offers on each tab and kind (the clipboard's subset, the
 // shelf's file entries, the menu-only actions), when the pane's QR code stands in for the
-// devices (a secret's own menu only), and the kdeconnect-cli lines.
+// devices (a secret's own menu only), the submenus (a choice each, the devices, Open with,
+// Copy as, Copy to), how a level fits the panel, the apps, the favourite folders, the drag's
+// Copy to tile, and the kdeconnect-cli lines.
 // Run from the plugin root: gjs tests/menu.test.js (or every file: sh tests/run.sh)
 imports.searchPath.unshift(imports.system.programPath ? imports.system.programPath.replace(/\/[^\/]*$/, "") : "tests");
 const { load, eq, done } = imports.lib;
@@ -8,14 +10,23 @@ const { load, eq, done } = imports.lib;
 const Menu = load("Menu.js");
 
 const phone = { "id": "a1b2_c3", "name": "Pixel 8" };
-const ids = (row, on) => Menu.entries(row, on).map(e => e.id === "act" ? e.label + (e.choice ? " " + e.choice : "") : e.id || "|");
+// A submenu is [label, its entries]; an action is its label and choice, a copy its id and what
+const tree = list => list.map(e => e.id === "act" ? e.label + (e.choice ? " " + e.choice : "") : e.id === "sub" ? [e.label, tree(e.items)] : (e.id || "|") + (e.what ? " " + e.what : ""));
+const ids = (row, on) => tree(Menu.entries(row, on));
+// Every entry, those of the submenus after their submenu
+const flat = list => list.reduce((all, e) => all.concat(e.id === "sub" ? [e].concat(flat(e.items)) : [e]), []);
+const acts = (row, on) => flat(Menu.entries(row, on)).filter(e => e.id === "act").map(e => e.label + (e.choice ? " " + e.choice : ""));
+const subOf = (row, on, key) => Menu.entries(row, on).find(e => e.id === "sub" && e.key === key);
 const shelf = { "shelf": true, "real": false, "devices": [] };
 const clip = { "shelf": false, "real": true, "devices": [] };
 
 // --- the clipboard tab -------------------------------------------------------------
-eq("a clipboard text: pin, sensitive, its actions one line per choice, the pane's QR code, delete", ids({ "kind": "text", "pinned": false }, clip),
-   ["pin", "sensitive", "|", "Plain text", "Case abc", "Case ABC", "Case Abc", "Trim", "Sort lines", "Encode URL", "Encode Base64", "|", "qr", "|", "delete"]);
-eq("a colour reaches each of its formats", ids({ "kind": "color" }, clip).filter(id => id.startsWith("Convert")), ["Convert RGB", "Convert HSL", "Convert HEX"]);
+eq("a clipboard text: pin, sensitive, its actions (a submenu of choices each), the pane's QR code, delete", ids({ "kind": "text", "pinned": false }, clip),
+   ["pin", "sensitive", "|", "Plain text", ["Case", ["Case abc", "Case ABC", "Case Abc"]], "Trim", "Sort lines", ["Encode", ["Encode URL", "Encode Base64"]], "|", "qr", "|", "delete"]);
+eq("a colour reaches each of its formats in its submenu", ids({ "kind": "color" }, clip).find(e => Array.isArray(e) && e[0] === "Convert"), ["Convert", ["Convert RGB", "Convert HSL", "Convert HEX"]]);
+const caseSub = subOf({ "kind": "text" }, clip, "act:match_case:Case");
+eq("a choice's line shows the choice as is and acts with it; the submenu keeps the action's icon", [caseSub.icon, caseSub.items.map(e => [e.text, e.choice, e.action.key])],
+   ["match_case", [["abc", "abc", "case"], ["ABC", "ABC", "case"], ["Abc", "Abc", "case"]]]);
 eq("a device reachable: send to it, the kind's own QR code comes back", ids({ "kind": "link", "pinned": true }, Object.assign({}, clip, { "devices": [phone] })),
    ["pin", "rename", "sensitive", "|", "Open", "Clean", "QR code", "|", "send", "|", "delete"]);
 eq("a pinned row offers to unpin", Menu.entries({ "kind": "text", "pinned": true }, clip)[0].label, "Unpin");
@@ -33,14 +44,17 @@ eq("a clipboard picture: no text action, no QR code", ids({ "kind": "image", "pi
 eq("the clipboard deletes", Menu.entries({ "kind": "text" }, clip).pop().label, "Delete");
 
 // --- the shelf tab -------------------------------------------------------------------
-eq("a shelf picture: save, rename, show, its tiles, the menu-only ones", ids({ "kind": "image", "pinned": false }, shelf),
-   ["pin", "save", "rename", "reveal", "|", "Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF", "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "|", "delete"]);
-eq("a shelf PDF: no Merge (the stack does it)", ids({ "kind": "pdf" }, shelf).filter(id => id.startsWith("Merge")), []);
-eq("a shelf document: one Pandoc entry per format", ids({ "kind": "doc" }, shelf).filter(id => id.startsWith("Pandoc")), ["Pandoc MD", "Pandoc HTML", "Pandoc DOCX"]);
-eq("a menu-only action is the Catalogue's, with its choice label", Menu.entries({ "kind": "doc" }, shelf).find(e => e.label === "Pandoc").action.id, "pandoc");
+eq("a shelf picture: save, rename, show, open with, copy as, its tiles, the menu-only ones", ids({ "kind": "image", "pinned": false }, shelf),
+   ["pin", "save", "rename", "reveal", ["Open with", []], ["Copy as", ["copy path", "copy name", "copy image"]], "|", ["Convert", ["Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF"]], "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "|", "delete"]);
+eq("a shelf PDF: no Merge (the stack does it)", acts({ "kind": "pdf" }, shelf).filter(id => id.startsWith("Merge")), []);
+eq("a shelf document: a Pandoc submenu, one entry per format", ids({ "kind": "doc" }, shelf).find(e => Array.isArray(e) && e[0] === "Pandoc"), ["Pandoc", ["Pandoc MD", "Pandoc HTML", "Pandoc DOCX"]]);
+eq("a menu-only action is the Catalogue's, with its choice label", flat(Menu.entries({ "kind": "doc" }, shelf)).find(e => e.id === "act" && e.label === "Pandoc").action.id, "pandoc");
+eq("an action with one choice or none stays one line", [ids({ "kind": "image" }, shelf).includes("Resize"), ids({ "kind": "text" }, clip).includes("Trim")], [true, true]);
 eq("a folder: no save", ids({ "kind": "folder" }, shelf).includes("save"), false);
 eq("a dropped text: rename, sensitive, the QR code", ids({ "kind": "text" }, shelf).filter(id => ["rename", "sensitive", "qr", "save", "reveal"].includes(id)), ["rename", "sensitive", "qr"]);
-eq("a shelf file to a device", ids({ "kind": "video" }, Object.assign({}, shelf, { "devices": [phone, { "id": "b", "name": "Tab" }] })).filter(id => id === "send").length, 2);
+const two = Object.assign({}, shelf, { "devices": [phone, { "id": "b", "name": "Tab" }] });
+eq("two devices: one Send to submenu, each named as is and carrying its device", [ids({ "kind": "video" }, two).includes("send"), subOf({ "kind": "video" }, two, "send").items.map(e => [e.id, e.text, e.device.id])],
+   [false, [["send", "Pixel 8", "a1b2_c3"], ["send", "Tab", "b"]]]);
 eq("the send entry carries its device", Menu.entries({ "kind": "video" }, Object.assign({}, shelf, { "devices": [phone] })).find(e => e.id === "send").device, phone);
 eq("a shelf file without a device: no QR code", ids({ "kind": "video" }, shelf).includes("qr"), false);
 eq("the shelf removes, in red", [Menu.entries({ "kind": "file" }, shelf).pop().label, Menu.entries({ "kind": "file" }, shelf).pop().danger], ["Remove from the shelf", true]);
@@ -55,15 +69,71 @@ eq("no line first or twice in a row", [clip, shelf].every(on => ["text", "secret
 const Cat = load("Catalogue.js");
 const lacking = (kind, has, installing) => Object.assign({}, shelf, { "lacks": (a, c) => Cat.lacks(kind, a, c, has), "installing": installing ?? "" });
 const only7z = tool => tool === "7z" || tool === "rclone";
-const greyed = (kind, on) => Menu.entries({ "kind": kind }, on).filter(e => e.enabled === false).map(e => e.id === "act" ? e.label : e.label + " " + e.pkg);
-eq("an image without ffmpeg or tesseract: those greyed, then their packages", [ids({ "kind": "image" }, lacking("image", only7z)).slice(4), greyed("image", lacking("image", only7z))],
-   [["|", "Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF", "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "|", "install", "install", "install", "|", "delete"], ["Convert", "Convert", "Convert", "Convert", "Text", "Shrink", "Clean metadata", "Resize"]]);
+const greyed = (kind, on) => flat(Menu.entries({ "kind": kind }, on)).filter(e => e.enabled === false && (e.id === "act" || e.id === "install")).map(e => e.id === "act" ? e.label : e.label + " " + e.pkg);
+eq("an image without ffmpeg or tesseract: those greyed, then their packages", [ids({ "kind": "image" }, lacking("image", only7z)).slice(6), greyed("image", lacking("image", only7z))],
+   [["|", ["Convert", ["Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF"]], "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "|", "install", "install", "install", "|", "delete"], ["Convert", "Convert", "Convert", "Convert", "Text", "Shrink", "Clean metadata", "Resize"]]);
+eq("a submenu with nothing it can do is greyed; one with an action left is not", [subOf({ "kind": "image" }, lacking("image", only7z), "act:transform:Convert").enabled, subOf({ "kind": "image" }, lacking("image", () => true), "act:transform:Convert").enabled], [false, true]);
 eq("the install entries name their packages, once each", Menu.entries({ "kind": "image" }, lacking("image", only7z)).filter(e => e.id === "install").map(e => [e.label, e.pkg, e.enabled]),
    [["Install %1", "ffmpeg-free", true], ["Install %1", "tesseract", true], ["Install %1", "perl-Image-ExifTool", true]]);
 eq("while one installs: it says so, no other install starts", Menu.entries({ "kind": "image" }, lacking("image", only7z, "tesseract")).filter(e => e.id === "install").map(e => [e.label, e.pkg, e.enabled, e.icon]),
    [["Install %1", "ffmpeg-free", false, "download"], ["Installing %1…", "tesseract", false, "downloading"], ["Install %1", "perl-Image-ExifTool", false, "download"]]);
 eq("everything there: nothing greyed, no install", [greyed("archive", lacking("archive", () => true)), ids({ "kind": "archive" }, lacking("archive", () => true)).includes("install")], [[], false]);
 eq("no lacks given (the clipboard tab): nothing greyed", greyed("text", clip), []);
+
+// --- Open with, Copy as, Copy to --------------------------------------------------------
+const gimp = { "id": "org.gimp.GIMP.desktop", "name": "GNU Image Manipulation Program", "icon": "org.gimp.GIMP" };
+const eog = { "id": "org.gnome.eog.desktop", "name": "Image Viewer", "icon": "org.gnome.eog" };
+const withApps = Object.assign({}, shelf, { "apps": [eog, gimp] });
+eq("Open with: each app named as is, with its icon, carrying it", subOf({ "kind": "image" }, withApps, "with").items.map(e => [e.id, e.text, e.icon, e.app.id]),
+   [["with", "Image Viewer", "org.gnome.eog", "org.gnome.eog.desktop"], ["with", "GNU Image Manipulation Program", "org.gimp.GIMP", "org.gimp.GIMP.desktop"]]);
+eq("Open with stays greyed until apps are known; a clipboard row has none", [subOf({ "kind": "image" }, shelf, "with").enabled, subOf({ "kind": "image" }, withApps, "with").enabled, subOf({ "kind": "text" }, clip, "with")], [false, true, undefined]);
+eq("Copy as: a text file's contents, a folder only its path and name; a dropped text nothing",
+   [tree(subOf({ "kind": "file", "name": "notes.md" }, shelf, "copy").items), tree(subOf({ "kind": "file", "name": "build.log" }, shelf, "copy").items), tree(subOf({ "kind": "folder", "name": "notes.txt" }, shelf, "copy").items), subOf({ "kind": "text" }, shelf, "copy")],
+   [["copy path", "copy name", "copy contents"], ["copy path", "copy name", "copy contents"], ["copy path", "copy name"], undefined]);
+eq("Copy as: a binary file no contents, a picture its image", [tree(subOf({ "kind": "archive", "name": "a.zip" }, shelf, "copy").items), tree(subOf({ "kind": "image", "name": "a.png" }, shelf, "copy").items)],
+   [["copy path", "copy name"], ["copy path", "copy name", "copy image"]]);
+const docs = [{ "path": "/home/u/Documents", "name": "Documents" }, { "path": "/srv/share", "name": "share" }];
+const faved = Object.assign({}, shelf, { "folders": docs });
+eq("Copy to: each favourite folder named as is, carrying its path", subOf({ "kind": "pdf" }, faved, "copyto").items.map(e => [e.id, e.text, e.folder]),
+   [["copyto", "Documents", "/home/u/Documents"], ["copyto", "share", "/srv/share"]]);
+eq("no Copy to without favourites, for a folder, a dropped text or the clipboard", [subOf({ "kind": "pdf" }, shelf, "copyto"), subOf({ "kind": "folder" }, faved, "copyto"), subOf({ "kind": "text" }, faved, "copyto"), subOf({ "kind": "text" }, Object.assign({}, clip, { "folders": docs }), "copyto")],
+   [undefined, undefined, undefined, undefined]);
+eq("a file gone missing: every submenu greyed too", flat(Menu.entries({ "kind": "pdf", "missing": true }, Object.assign({}, faved, { "apps": [eog], "devices": [phone, phone] }))).filter(e => e.id !== "" && e.enabled !== false).map(e => e.id), ["delete"]);
+
+// --- a level fitted to the panel ------------------------------------------------------------
+const size = { "row": 40, "line": 5, "gap": 2, "pad": 4 };
+const big = Menu.entries({ "kind": "image" }, faved);
+eq("the height of a level: padding, rows, lines, gaps", Menu.height([{ "id": "pin" }, { "id": "" }, { "id": "delete" }], size), 4 * 2 + 40 + 5 + 40 + 2 * 2);
+eq("a level that fits is shown whole", Menu.fit(big, 10000, size, null), big);
+const cut = Menu.fit(big, 400, size, null);
+eq("past the room, the last entries go into More; Remove stays last and the level fits", [tree(cut), Menu.height(cut, size) <= 400],
+   [["pin", "save", "rename", "reveal", ["Open with", []], ["Copy as", ["copy path", "copy name", "copy image"]], ["Copy to", ["copyto", "copyto"]], ["More", [["Convert", ["Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF"]], "Text", "Shrink", "Cloud", "Clean metadata", "Resize"]], "|", "delete"], true]);
+eq("a submenu's level starts with its back row, named after it", tree(Menu.fit(subOf({ "kind": "image" }, faved, "copyto").items, 400, size, subOf({ "kind": "image" }, faved, "copyto"))), ["back", "copyto", "copyto"]);
+eq("the back row keeps a submenu's own text", Menu.fit([], 400, size, { "label": "Send to", "text": "Pixel 8" })[0], { "id": "back", "icon": "arrow_back", "label": "Send to", "text": "Pixel 8" });
+eq("a trail of keys leads into nested submenus, More's too", [tree(Menu.level(big, ["more", "act:transform:Convert"], 400, size).items), Menu.level(big, ["more", "act:transform:Convert"], 400, size).trail],
+   [["back", "Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF"], ["more", "act:transform:Convert"]]);
+eq("a trail whose submenu is gone or greyed stops where it was", [Menu.level(big, ["send", "x"], 400, size).trail, Menu.level(big, ["with"], 400, size).trail, Menu.level(big, [], 400, size).items.length],
+   [[], [], cut.length]);
+const many = Array.from({ "length": 20 }, (_, i) => ({ "id": "with", "icon": "", "label": "App " + i }));
+const nested = Menu.fit(many, 300, size, { "label": "Open with" });
+eq("a long submenu nests its own More and fits", [nested[0].id, nested[nested.length - 1].key, Menu.height(nested, size) <= 300, flat(nested).filter(e => e.id === "with").length], ["back", "more", true, 20]);
+const dead = Array.from({ "length": 20 }, (_, i) => ({ "id": "act", "icon": "", "label": "Step " + i, "enabled": false })).concat([{ "id": "", "icon": "", "label": "" }, { "id": "delete", "icon": "", "label": "Remove" }]);
+eq("a More with nothing to do inside is greyed too", Menu.fit(dead, 300, size, null).filter(e => e.key === "more").map(e => e.enabled), [false]);
+
+// --- apps, favourite folders, the drag's tile -----------------------------------
+eq("apps: once each (with or without .desktop), none without an id or a name, the default first, then by name",
+   Menu.apps([gimp, eog, { "id": "org.gimp.GIMP", "name": "GIMP again" }, { "id": "", "name": "x" }, { "id": "y.desktop", "name": "  " }, { "id": "a.desktop", "name": "Ark", "icon": null }], "org.gnome.eog.desktop").map(a => [a.id, a.name, a.icon]),
+   [["org.gnome.eog.desktop", "Image Viewer", "org.gnome.eog"], ["a.desktop", "Ark", ""], ["org.gimp.GIMP.desktop", "GNU Image Manipulation Program", "org.gimp.GIMP"]]);
+eq("apps: no answer, no app", [Menu.apps(undefined, ""), Menu.apps("x", "")], [[], []]);
+eq("favourite folders: named by the folder, the parent too for twins, a trailing slash dropped, a relative path left out",
+   Menu.folders(["/home/u/Documents/", "/home/u/work/notes", "/srv/notes", "Pictures", 3, "/"]),
+   [{ "path": "/home/u/Documents", "name": "Documents" }, { "path": "/home/u/work/notes", "name": "work/notes" }, { "path": "/srv/notes", "name": "srv/notes" }, { "path": "/", "name": "/" }]);
+eq("no favourites, no tile; else the Copy to tile, the names its choices", [Menu.copyTile([]), Menu.copyTile(["Documents", "share"])],
+   [null, { "icon": "folder_copy", "label": "Copy to", "key": "copyto", "run": "", "done": "", "ok": true, "choices": ["Documents", "share"] }]);
+
+eq("Copy image's type: from the extension, any case; none for a name without one or a type a page does not take",
+   ["a.PNG", "b.jpeg", "/d/c.svg", "/d.x/png", "notes.tiff", ""].map(Menu.imageMime),
+   ["image/png", "image/jpeg", "image/svg+xml", "", "", ""]);
 
 // --- kdeconnect-cli ------------------------------------------------------------------
 eq("devices: id, then the name with its spaces", Menu.devices("a1b2_c3 Pixel 8\n\n  d4 Tab S9  \n"), [phone, { "id": "d4", "name": "Tab S9" }]);

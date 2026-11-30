@@ -4,9 +4,11 @@ import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
 import "../core/Actions.js" as Actions
+import "../core/Menu.js" as Menu
 
 // Only while something is dragged: the three handiest actions of its kind, then the
-// cloud. Resting on a tile that has choices opens them as a second row under it.
+// cloud, and "Copy to" the favourite folders for a shelf file. Resting on a tile that has
+// choices opens them as a second row under it.
 // After a drop on a tile, that action runs here, in one wide tile. A tile or a choice whose
 // tool is missing is greyed as DMS greys a disabled control and says Install; aimed, the note under
 // the tiles names the package a drop installs (daemon.lacking); while it installs, it says so.
@@ -15,8 +17,15 @@ Item {
 
     required property var face
 
-    // A real clipboard row being dragged gets only its real actions; Cloud gets the daemon's accounts
-    readonly property var base: Actions.tiles(tiles.face.daemon.dragKind, tiles.face.daemon.grabbed?.model === tiles.face.daemon.feed.rows, tiles.face.daemon.clouds)
+    // A real clipboard row being dragged gets only its real actions; Cloud gets the daemon's accounts.
+    // A shelf file (not a folder) dragged from its row gets "Copy to" last, with the favourite
+    // folders as its choices, when the settings name some.
+    readonly property var base: {
+        const d = tiles.face.daemon;
+        const list = Actions.tiles(d.dragKind, d.grabbed?.model === d.feed.rows, d.clouds);
+        const copy = d.grabbed?.model === d.shelfItems && Actions.files.includes(d.dragKind) && d.dragKind !== "folder" ? Menu.copyTile(Menu.folders(d.settings.favourites).map(f => f.name)) : null;
+        return copy ? list.concat([copy]) : list;
+    }
     // Where the drop acts: the grabbed row's tab, else the shelf a new drop lands on
     readonly property var model: tiles.face.daemon.grabbed?.model ?? tiles.face.daemon.shelfItems
     // The tile whose choices are open, or -1

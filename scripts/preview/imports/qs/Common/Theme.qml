@@ -33,6 +33,18 @@ QtObject {
     property color outline: light ? "#79747E" : "#938F99"
     property color surfaceText: light ? "#1D1B20" : "#E6E0E9"
     property color surfaceVariantText: light ? "#49454F" : "#CAC4D0"
+    // The context menu's: its selected row, its lines, a destructive row's states
+    property color tertiaryContainer: light ? "#FFD8E4" : "#633B48"
+    property color onTertiaryContainer: light ? "#31111D" : "#FFD8E4"
+    readonly property color outlineHeavy: withAlpha(outline, 0.2)
+    readonly property color errorHover: withAlpha(error, 0.12)
+    readonly property color errorSelected: withAlpha(error, 0.3)
+    readonly property real stateLayerHover: 0.08
+    readonly property real stateLayerPressed: 0.1
+    readonly property real outlineWidth: 1
+    readonly property real dividerWidth: 1
+    readonly property real menuItemHeight: 40
+    readonly property real fieldDefaultWidth: 200
     // DMS's disabled look: a control's ink at 38 %, its container at 10 %. From surfaceText: a
     // property named onSurface reads as a signal handler here and stayed black
     readonly property color onSurface_10: withAlpha(surfaceText, 0.1)
@@ -43,6 +55,7 @@ QtObject {
     property real fontSizeLarge: 16
     property real fontSizeXLarge: 20
     property real iconSize: 24
+    property real spacingXXS: 2
     property real spacingXS: 4
     property real spacingS: 8
     property real spacingM: 12
@@ -58,6 +71,7 @@ QtObject {
     property real buttonHeightS: 40
     property real buttonHeightM: 56
     property real listItemHeight: 56
+    readonly property real groupedListGap: spacingXXS
 
     // DMS's motion tokens, scaled by the animation speed as Theme.qml does
     readonly property var expressiveDurations: ({

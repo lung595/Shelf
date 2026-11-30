@@ -188,11 +188,13 @@ Ticks belong to the open tab: switching tabs clears them, <kbd>Esc</kbd> or the 
 
 **Status:** works on `dev`, except the *Install* button of a missing tool's tile. Of several files dropped on a tile, only the first gets the action.
 
-While something is dragged over the Island, the panel opens on the Shelf tab and a row of four flat tiles shows the three handiest actions for its kind, then **Cloud**. Each tile shows its icon, its name and its default choice.
+While something is dragged over the Island, the panel opens on the Shelf tab and a row of flat tiles shows the three handiest actions for its kind (four for an ISO), then **Cloud**. Each tile shows its icon, its name and its default choice.
 
 - **Drop on a tile**: that action runs with the choice you used last. One wide tile fills up, then turns into the result.
 - **Rest on a tile** (about half a second): its other choices open as a second row under the tiles (formats, cloud accounts). Drop on one.
 - **Drop anywhere else**: a plain deposit on the shelf, marked by a light dashed outline.
+
+A shelf file dragged from its own row (not a folder) also gets a **Copy to** tile last, when you have favourite folders ([Settings](#settings), General): rest on it to pick the folder, or drop on it for the first one. It copies, as the menu's *Copy to ›* does.
 
 Only the result lands on the shelf; your original stays where it was and is never changed. An action whose tool tells how far it is shows a percent; one that does not (a mount, a still picture) shows a spinning ring and no percent. A failed action gets a red seal and one plain sentence. Actions keep running when the Island closes.
 
@@ -209,7 +211,7 @@ Only the result lands on the shelf; your original stays where it was and is neve
 | Audio | Convert (MP3, FLAC, OGG, WAV), ZIP, Checksum | |
 | Other file | Checksum, ZIP, Open | |
 
-Every kind also gets **Cloud** as its fourth tile.
+Every kind also gets **Cloud** after its actions: the fourth tile, the fifth for an ISO.
 
 **Checksum** gives SHA-256, SHA-1, MD5 or SHA-512 with a progress bar. When the clipboard holds a hash, its length picks the algorithm (32 hex digits MD5, 40 SHA-1, 64 SHA-256, 128 SHA-512) and Shelf says *Checksum verified* in green or *Does not match* in red; otherwise it says *SHA-256 computed* and copies the hash. Shelf never looks for a `SHA256SUMS` file next to the image.
 
@@ -256,11 +258,16 @@ Any row can be dragged to another app: files, links, text, secrets too. The same
 
 ## The row menu
 
-**Status:** works on `dev`; sending to a device is not yet tried with a real phone.
+**Status:** works on `dev`; sending to a device is not yet tried with a real phone; *Open with ›*, *Copy as ›* and *Copy to ›* are tested with stand-ins for DMS, not yet in a live session.
 
 Every row has a menu. Open it with the three dots at the top right of the pane, a right click on the row, or <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd> on the current row. From the keyboard the first entry comes selected: <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks, <kbd>Esc</kbd> closes. While it is open it takes every key, so nothing reaches the search.
 
-- **Shelf tab**: *Pin* or *Unpin*; *Save a copy…* for a file (pick a folder; the copy keeps its name, or gets `-2`, `-3`..., and never replaces a file); *Rename* (as <kbd>F2</kbd>); *Show in folder* (as <kbd>Ctrl</kbd>+<kbd>Enter</kbd>); every action of the kind, including the ones that have no tile, one line per choice (*Pandoc · MD*); the devices; *Remove from the shelf*.
+An entry with several choices ends with **›** and opens a submenu in place of the menu, with a back row on top: *Convert ›* lists its formats, *Cloud ›* its accounts. <kbd>→</kbd> or <kbd>Enter</kbd> opens it, <kbd>←</kbd> or <kbd>Esc</kbd> goes back up; with the mouse, click it, then its back row. An action with one choice stays one line. When a level would run past the bottom of the panel, its last entries move into *More ›*, so *Remove from the shelf* always stays in view.
+
+- **Shelf tab**: *Pin* or *Unpin*; *Save a copy…* for a file (pick a folder; the copy keeps its name, or gets `-2`, `-3`..., and never replaces a file); *Rename* (as <kbd>F2</kbd>); *Show in folder* (as <kbd>Ctrl</kbd>+<kbd>Enter</kbd>); for a file, *Open with ›*, *Copy as ›* and *Copy to ›* (below); every action of the kind, including the ones that have no tile; the devices; *Remove from the shelf*.
+- **Open with ›** (a shelf file): the apps DMS knows for the file's type, read each time the menu opens, the default one first, each with its icon. Picking one opens the file in it and closes the panel, as <kbd>Enter</kbd> does.
+- **Copy as ›** (a shelf file): *Copy path* and *Copy name* as text (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> copies the path); *Copy contents* for a Markdown, text or code file, its first 64 KiB as the preview reads them (the toast says when it was cut); *Copy image* for a picture, as picture data, so a web page takes the paste. A DMS too old for that, or a picture too large for its clipboard, copies the file instead, which still offers its picture.
+- **Copy to ›** (a shelf file, not a folder): your favourite folders, set in [Settings](#settings), General. The file is copied there as *Save a copy…* does it: never a move, never over a file, `-2`, `-3`... on a name clash; the toast names the folder (*Copied to Documents*). With no favourites, the entry is not there.
 - **Clipboard tab**: *Pin* or *Unpin*; *Name…* on a pinned entry (as <kbd>F2</kbd>); *Mark sensitive*; the text actions; the devices, or the QR code; *Delete*.
 - **Mark sensitive** (a text, on either tab): the entry leaves DMS's history, or the shelf, and is held in memory as a [secret](#secrets), masked, with its countdown.
 
@@ -343,13 +350,14 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Enter</kbd> or double-click | Shelf tab: open the file in its default app |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Shelf tab: show the file in its folder |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> | Shelf tab: copy the file (a link or a text as text). With text selected on a picture, on both tabs: copy that text |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> | Shelf tab: copy the file's path as text (the row menu's *Copy as* has its name, its text and its picture too) |
 | <kbd>Ctrl</kbd>+<kbd>A</kbd> | On a picture with text, with nothing typed in the search: select all its text (see [Text in pictures](#text-in-pictures)) |
 | Drag, double click, triple click, <kbd>Shift</kbd>+click on a picture | Select its text: from word to word, a word, a line, up to a word |
 | <kbd>F2</kbd> | Shelf tab: rename the file, or the ticked files together with a number each. Clipboard tab: name a pinned entry. <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels |
 | <kbd>Space</kbd> | Widen or narrow the preview |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
 | Hold still 0.4 s, then move up or down | Sweep: tick the row and every row up to the pointer (see [Ticking several rows](#ticking-several-rows)) |
-| <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> or right click | Open the [row menu](#the-row-menu); <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks |
+| <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> or right click | Open the [row menu](#the-row-menu); <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks, <kbd>→</kbd> or <kbd>Enter</kbd> opens a submenu, <kbd>←</kbd> or <kbd>Esc</kbd> goes back |
 | <kbd>Tab</kbd> | Switch tabs |
 | <kbd>Delete</kbd> | Remove the row |
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Bring back the row, or the rows of *Clear all*, removed in the last 5 seconds |
@@ -392,7 +400,7 @@ Every setting applies as soon as it is saved.
 
 Open DMS's Settings, then Plugins, then Shelf. A rail on the left lists six categories; the search field above it (<kbd>Ctrl</kbd>+<kbd>F</kbd> or <kbd>/</kbd>, <kbd>Esc</kbd> clears) filters every page at once and the rail counts the matches.
 
-- **General**: how long an unpinned item stays (1 hour to 1 week, 1 day by default), removing an item once it is dropped elsewhere (off), keeping the shelf across reboots (off), and what a click on a clipboard row does (paste, or copy only; <kbd>Shift</kbd> does the other).
+- **General**: how long an unpinned item stays (1 hour to 1 week, 1 day by default), removing an item once it is dropped elsewhere (off), keeping the shelf across reboots (off), what a click on a clipboard row does (paste, or copy only; <kbd>Shift</kbd> does the other), and up to five **favourite folders** for *Copy to* (*Add a folder* opens DMS's folder picker; only the paths are saved).
 - **Secrets**: one switch per kind of secret (API keys and tokens, private keys, web tokens, payment cards, IBANs, 2FA codes, password-manager copies; all on), how long a 2FA code (1 min) and the other secrets (5 min) stay, and *never on disk* (on).
 - **Actions**: what a quick drop does before you pick a choice: the picture format (WebP), the audio format (MP3), the hash (SHA-256), the quality (balanced; *smaller* or *better* changes the WebP, JPG, AVIF, MP3 and Ogg settings, the video and PDF shrink), and where results go (on the shelf, or next to the original file: `photo.webp`, else `photo-2.webp`, never over another file; a private copy's result and a PDF's pages stay on the shelf).
 - **Cloud**: share by default (off), and where your accounts come from: Shelf uses your rclone remotes.
@@ -412,7 +420,7 @@ This is the 1.0 design. On `dev` today, all of it is in place; the full list of 
 - **No network access, no telemetry.** The network is used only by rclone, when you send to the cloud or ask for its remotes, and by KDE Connect, when you send to a device. Links open in your browser only when you click them. The QR code is made by Shelf itself.
 - **Programs Shelf starts**, each with a fixed list of arguments (never a shell string):
   - when you press a file row, in case you drag it: `python3 -I` with a short built-in script that hands the file to the document portal, so a Flatpak app can open it; it ends after 60 s;
-  - from a row's menu, when `kdeconnect-cli` is installed: `kdeconnect-cli -a --id-name-only` each time the menu opens, to list the reachable devices; `kdeconnect-cli --device=… --share=FILE` or `--share-text=TEXT` when you pick *Send to*. The text sent is in that program's arguments while it runs, where every account on this machine can read it, so a secret is never offered a device. *Save a copy…* runs `test -e`, then `cp -n -T`, never over a file;
+  - from a row's menu, when `kdeconnect-cli` is installed: `kdeconnect-cli -a --id-name-only` each time the menu opens, to list the reachable devices; `kdeconnect-cli --device=… --share=FILE` or `--share-text=TEXT` when you pick *Send to*. The text sent is in that program's arguments while it runs, where every account on this machine can read it, so a secret is never offered a device. *Save a copy…* and *Copy to ›* run `test -e`, then `cp -n -T`, never over a file; *Copy contents* runs `stat -L`, then `head -c 65536`; *Open with ›* asks DMS for the file's type and its apps, and DMS starts the app you pick, with the file;
   - when you run an action: that action's tool (`ffmpeg`, `ffprobe`, `7z`, `python3` with `scripts/hash.py`, `tesseract`, `gs`, `pdftoppm`, `pdftotext`, `qpdf`, `exiftool`, `soffice`, `pandoc`, `udisksctl`, `gdbus`, `xdg-open`, `kdeconnect-cli`);
   - when you run a copied command: your terminal, only after you press *Run*;
   - when the Clipboard tab's pane shows an entry that is [code](#copied-code): `bat` with fixed arguments and the entry's text on its standard input (its first 500 lines, 64 KiB at most), once per entry; for YAML also `python3 -I` with a short built-in script that checks it with PyYAML, the text on its standard input; the same script prints a tidy copy when you press *Format*. Never for a secret, a 2FA code or an entry marked sensitive;
