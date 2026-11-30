@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **Hold to peek.** <kbd>F1</kbd> or <kbd>Space</kbd> held down keeps the key sheet, or the wide preview, open for as long as the key is down, and letting go closes it. A short press still switches it on or off; a held key no longer opens and closes it without end.
 - **Live Text selects by letter.** A drag over a picture's text now cuts words where the pointer is, so one letter or a part of a word can be copied (a word's letters are taken as equally wide). A click still takes a block, then all.
 - **The selection shows under the picture.** The line under the picture shows the selected text on one line, its start and its end when it is long, and how many characters it holds.
 - **Links, addresses and numbers in a picture.** A link, an e-mail address or a phone number that `tesseract` read in a picture is underlined. Click it: the line under the picture shows it and offers to open the link, write to the address, or copy it. A link read with a doubtful character, or cut at a space, is left as plain text and never opens.
@@ -29,6 +30,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **Space after a tab switch.** A clicked tab kept the keyboard, so <kbd>Space</kbd> pressed the tab again instead of widening the preview: the keys now go back to the panel.
+- **The mouse wheel zooms a picture in the Island.** It did nothing there.
+- **A long title no longer wraps over the wide preview's buttons**: one line, cut in the middle.
+- **A row taken with the pointer shows whole**, so the pane's surface no longer looks cut at the list's edge.
 - **The first key no longer jumps to the top row.** A panel opened with the pointer takes the keyboard at its first key (<kbd>Space</kbd>, an arrow): the Island then started the session again, and Shelf went back to the first row and narrowed the preview. The row, the wide preview and the search now stay as they are.
 - **Opening the Clipboard tab no longer stutters with copied pictures.** Each picture row asked DMS for its whole picture at every opening, megabytes read on the interface's thread while the panel moved. A row now keeps a small copy of its picture in memory (the 120 last) and shows it at once; only the selected row's picture is read again, a quarter of a second after the panel opened.
 - Closing a diff no longer logs a TypeError from the diff view.

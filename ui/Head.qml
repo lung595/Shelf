@@ -36,6 +36,9 @@ Item {
         onSelectionChanged: (index, selected) => {
             if (selected)
                 head.face.daemon.tab = index === 0 ? "shelf" : "clipboard";
+            // A clicked tab keeps the keyboard, and Space would then press it again instead of
+            // widening the preview: the keys go back to the face
+            Qt.callLater(head.face.focusFace);
         }
 
         Binding on currentIndex {

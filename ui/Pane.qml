@@ -79,7 +79,10 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: pane.face.previewing
             width: Math.min(implicitWidth, pane.width - actions.width - mark.width - Theme.buttonHeightS * 2)
-            text: !pane.face.it ? "" : pane.face.it.title || pane.face.it.sub
+            // One line, however long the title is and whatever line breaks a copied text holds
+            text: !pane.face.it ? "" : String(pane.face.it.title || pane.face.it.sub).replace(/\s+/g, " ")
+            wrapMode: Text.NoWrap
+            maximumLineCount: 1
             elide: Text.ElideMiddle
             font.pixelSize: Theme.fontSizeLarge
             font.weight: Font.Medium

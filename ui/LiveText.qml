@@ -50,6 +50,8 @@ Item {
     // these keys held: the preview's loupe follows it.
     signal twice(real x, real y)
     signal hovered(real x, real y, int modifiers)
+    // The wheel turned over the words, so many notches: the preview zooms about that point
+    signal wheeled(real x, real y, real notches)
     // When and what the last press found, for a double click to give the selection back
     property real last: 0
     property bool second: false
@@ -336,6 +338,7 @@ Item {
         }
         onReleased: mouse => text.release(mouse.x, mouse.y)
         onCanceled: text.dragging = false
+        onWheel: wheel => text.wheeled(wheel.x, wheel.y, wheel.angleDelta.y / 120)
         onExited: {
             text.over = false;
             text.hot = null;

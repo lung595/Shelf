@@ -44,6 +44,11 @@ FocusScope {
     readonly property int rowHeight: Theme.listItemHeight
     // Space widens the pane over the list
     property bool previewing: false
+    // F1 and Space held down: the key sheet, or the wide preview, stays for as long as the key
+    // is down and goes when it is let go; a short press still switches it on or off. The key
+    // whose press opened something and when, null otherwise; a press shorter than holdMs is a tap.
+    property var heldKey: null
+    property int holdMs: 350
     // This face's session began: a second start while it shows is only the keyboard coming
     property bool started: false
     onVisibleChanged: visible || (started = false)
@@ -260,6 +265,14 @@ FocusScope {
         dwell.stop();
         pinned = true;
         list.currentIndex = at;
+        whole(at);
+    }
+
+    // A row taken with the pointer shows whole: half of it under the list's edge left its tab
+    // of the pane's surface cut by the edge's shade
+    function whole(at) {
+        if (at >= 0 && list.height > 0)
+            list.positionViewAtIndex(at, ListView.Contain);
     }
 
     // The held row lights up as ticked; moves then tick every row from it to the pointer
@@ -380,6 +393,12 @@ FocusScope {
                 menu.hide();
             return;
         }
+        // A held key repeats: F1 and Space would open and close without end
+        if (event.isAutoRepeat && (k === Qt.Key_F1 || (k === Qt.Key_Space && !ctrl && (previewing || search.text === "")))) {
+            event.accepted = true;
+            return;
+        }
+        heldKey = null;
         // The key sheet covers the body: its arrows scroll it, Esc or F1 closes it, other keys wait
         if (keysShown) {
             event.accepted = true;
@@ -431,8 +450,10 @@ FocusScope {
             root.menuAt(list.currentIndex, at.x, at.y, true);
         } else if (k === Qt.Key_Z && ctrl && root.undoing)
             root.undoRemoval();
-        else if (k === Qt.Key_F1)
+        else if (k === Qt.Key_F1) {
             root.keysShown = true;
+            root.heldKey = [k, Date.now()];
+        }
         else if (k === Qt.Key_Escape && root.qr)
             root.qr = null;
         else if (k === Qt.Key_Escape && root.previewing)
@@ -450,13 +471,31 @@ FocusScope {
             root.host ? root.host.close() : root.controller?.requestCollapse();
         else if (k === Qt.Key_Space && ctrl && root.it)
             root.daemon.tick(root.it.id);
-        else if (k === Qt.Key_Space && (root.previewing || search.text === ""))
+        else if (k === Qt.Key_Space && (root.previewing || search.text === "")) {
             root.previewing = !root.previewing && list.count > 0;
+            if (root.previewing)
+                root.heldKey = [k, Date.now()];
+        }
         else
             event.accepted = false;
     }
 
+    // The key that opened the sheet or the wide preview is let go after a hold: it closes again
+    function keyUp(event) {
+        if (event.isAutoRepeat || heldKey === null || event.key !== heldKey[0])
+            return;
+        const long = Date.now() - heldKey[1] > holdMs;
+        heldKey = null;
+        if (!long)
+            return;
+        if (event.key === Qt.Key_F1)
+            keysShown = false;
+        else
+            previewing = false;
+    }
+
     onOnShelfChanged: {
+        Qt.callLater(focusFace);
         previewing = false;
         pinned = false;
         renaming = null;
@@ -511,6 +550,7 @@ FocusScope {
     }
 
     Keys.onPressed: event => root.key(event)
+        Keys.onReleased: event => root.keyUp(event)
 
     // The search goes to the backend, which looks through the whole history
     Binding {
@@ -523,6 +563,7 @@ FocusScope {
         id: keys
 
         Keys.onPressed: event => root.key(event)
+        Keys.onReleased: event => root.keyUp(event)
     }
 
     Connections {
@@ -577,6 +618,7 @@ FocusScope {
         interval: 120
         onTriggered: {
             list.currentIndex = at;
+            root.whole(at);
             // A row the pointer rests on may be dragged next: its portal key starts now
             root.daemon.prepare(root.items, at);
         }

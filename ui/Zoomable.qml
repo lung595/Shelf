@@ -124,6 +124,9 @@ Item {
                 last = Qt.point(mouse.x, mouse.y);
             }
             onDoubleClicked: mouse => mouse.button === Qt.LeftButton && stage.smart(mouse.x, mouse.y)
+            // The wheel is taken here and on the words above, as the shell's own areas take it: a
+            // WheelHandler on the frame got nothing in the Island
+            onWheel: wheel => stage.zoomBy(wheel.angleDelta.y / 120, wheel.x, wheel.y)
             onExited: stage.peering = false
         }
 
@@ -166,16 +169,16 @@ Item {
                         const p = words.mapToItem(frame, x, y);
                         stage.smart(p.x, p.y);
                     }
+                    onWheeled: (x, y, notches) => {
+                        const p = words.mapToItem(frame, x, y);
+                        stage.zoomBy(notches, p.x, p.y);
+                    }
                     onHovered: (x, y, modifiers) => {
                         const p = words.mapToItem(frame, x, y);
                         stage.hover(p.x, p.y, modifiers);
                     }
                 }
             }
-        }
-
-        WheelHandler {
-            onWheel: event => stage.zoomBy(event.angleDelta.y / 120, point.position.x, point.position.y)
         }
 
         // How large the picture is shown, of its own pixels; a click fits it again

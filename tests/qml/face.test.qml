@@ -93,6 +93,34 @@ Item {
             tally.check("the drag ended: no target", face.target(), null);
             // The stack from the keyboard: Ctrl+Space ticks the current row, Esc lets the stack go
             // and leaves the face open
+            // F1 held: the sheet stays while the key is down, its repeats change nothing, letting
+            // go closes it; a short press still switches it on, and the next one off
+            const again = k => Object.assign(h.ev(k), {
+                "isAutoRepeat": true
+            });
+            face.key(h.ev(Qt.Key_F1));
+            face.key(again(Qt.Key_F1));
+            face.key(again(Qt.Key_F1));
+            const shown = face.keysShown;
+            face.holdMs = -1;
+            face.keyUp(again(Qt.Key_F1));
+            const still = face.keysShown;
+            face.keyUp(h.ev(Qt.Key_F1));
+            tally.check("F1 held: open through its repeats, closed when let go", [shown, still, face.keysShown], [true, true, false]);
+            face.holdMs = 100000;
+            face.key(h.ev(Qt.Key_F1));
+            face.keyUp(h.ev(Qt.Key_F1));
+            const tapped = face.keysShown;
+            face.key(h.ev(Qt.Key_F1));
+            face.keyUp(h.ev(Qt.Key_F1));
+            tally.check("F1 tapped: it stays, and the next tap closes it", [tapped, face.keysShown], [true, false]);
+            face.holdMs = -1;
+            face.key(h.ev(Qt.Key_Space));
+            face.key(again(Qt.Key_Space));
+            const wide = face.previewing;
+            face.keyUp(h.ev(Qt.Key_Space));
+            tally.check("Space held: the wide preview while it is down", [wide, face.previewing], [true, false]);
+            face.holdMs = 350;
             daemon.tab = "clipboard";
             face.key(h.ev(Qt.Key_Space, Qt.ControlModifier));
             tally.check("Ctrl+Space ticks the current row", daemon.ticks, [face.it.id]);
