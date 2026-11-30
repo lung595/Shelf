@@ -88,7 +88,8 @@ Item {
         Rectangle {
             id: mark
 
-            readonly property var said: pane.facts?.badge ?? ["", ""]
+            // Copied code says Code; its language is in Source's own pill
+            readonly property var said: source.shows && pane.face.kind === "text" ? ["%1", "", I18n.trFor("shelf", "Code")] : pane.facts?.badge ?? ["", ""]
             readonly property color tone: said[1] === "error" ? Theme.error : said[1] === "warning" ? Theme.warning : said[1] === "success" ? Theme.success : pane.face.accent
 
             anchors.verticalCenter: parent.verticalCenter
@@ -187,7 +188,7 @@ Item {
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
         anchors.topMargin: 0
-        visible: !code.visible && !source.shows
+        visible: !code.visible && !source.shows && !peek.shows
         it: pane.face.it
         // Enough to fill the pane: a whole book would only slow the layout down
         full: pane.face.full.slice(0, 4000)
@@ -223,6 +224,16 @@ Item {
 
         anchors.fill: hero
         visible: shows && !code.visible
+        face: pane.face
+        current: pane.current
+    }
+
+    // A shelf file's own preview over the plain one: Markdown, text, PDF page, office document
+    FilePreview {
+        id: peek
+
+        anchors.fill: hero
+        visible: !code.visible
         face: pane.face
         current: pane.current
     }
@@ -313,8 +324,9 @@ Item {
             }
 
             Repeater {
-                // A folder or an archive read for real says how many entries it holds
-                model: pane.face.listing ? pane.face.listing.error === undefined ? [[String(pane.face.listing.total), "items"]] : [] : pane.facts?.stats ?? []
+                // A folder or an archive read for real says how many entries it holds. Copied code
+                // has its figures in Source's header; a JSON row keeps its count of keys
+                model: source.shows && pane.face.kind !== "json" ? [] : pane.face.listing ? pane.face.listing.error === undefined ? [[String(pane.face.listing.total), "items"]] : [] : pane.facts?.stats ?? []
 
                 Figure {
                     required property var modelData

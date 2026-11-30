@@ -14,7 +14,7 @@ Copy a token and it comes back masked, then goes away by itself.
 > [!IMPORTANT]
 > **Shelf is not released yet.** It is in development (version 0.0.1 on the `dev` branch). This README describes the 1.0 target; features land one step at a time, in the order of the [roadmap](ROADMAP.md). What works today is listed under `Unreleased` in the [changelog](CHANGELOG.md).
 
-**Status:** on `dev` today: the Island face and its two tabs, the clipboard history, held secrets, the shelf (private copies in `~/.cache/dms-shelf/` only when needed), the greyed *file not found* row, opening, revealing and renaming files, folder and archive contents, file actions with their action card (progress, outcome, checksum verdict, details), cloud sending through rclone, ticking several rows, the paste queue, the row menu (save a copy, QR code, send to a phone), greyed actions with an *Install* button when their tool is missing, the settings page, and Shelf's own panel where no Island can host it.
+**Status:** on `dev` today: the Island face and its two tabs, the clipboard history, held secrets, the shelf (private copies in `~/.cache/dms-shelf/` only when needed), the greyed *file not found* row, opening, revealing and renaming files, folder and archive contents, previews of shelf files (Markdown, text and code, PDF pages, office documents), file actions with their action card (progress, outcome, checksum verdict, details), cloud sending through rclone, ticking several rows, the paste queue, the row menu (save a copy, QR code, send to a phone), greyed actions with an *Install* button when their tool is missing, the settings page, and Shelf's own panel where no Island can host it.
 
 ## What it does
 
@@ -29,6 +29,7 @@ Shelf lives in DMS's Island, in the place of its clipboard view. One panel, two 
 - **Secrets stay hidden.** API keys, private keys, JWTs, payment cards, IBANs and 2FA codes are shown masked (`gh********3f`), revealed only while you hold the eye, and deleted by themselves after a delay (2FA codes after 60 s, others after 5 min). They live in memory only.
 - **A file manager's gestures on the shelf.** Click selects, double-click opens, <kbd>F2</kbd> renames the real file (never over another one), <kbd>Space</kbd> shows what a folder or an archive holds.
 - **Copied code, as in a terminal.** A copied snippet shows on a dark card with line numbers and `bat`'s colours, its language, lines, characters and indentation, whether a JSON or YAML text holds together, and a *Format* button.
+- **Real previews of shelf files.** Select a Markdown file and read it rendered; a text or code file shows on the same dark card; a PDF shows a page at a time; a DOCX, ODT, RTF or EPUB file shows its text. Nothing is read until you select the row.
 - **Several at once.** Tick rows, then drag them all, ZIP them, merge PDFs or join texts. The paste queue gives your copies back one paste after another.
 - **Cloud through rclone.** Send a file to one of your rclone remotes, or send it and copy a public link, with a progress bar. The network is used only for these gestures.
 - **Nothing on screen at rest.** No bar pill, no widget: Shelf shows only when the Island opens. Where no Island can host it, the same panel opens just under the bar.
@@ -50,17 +51,17 @@ Every other tool is optional. A missing one only greys out the actions that need
 | `python3` | `python3` (and `python3-pyyaml` for YAML) | Checksums with progress; dragging a file into a Flatpak app; checking and formatting copied YAML |
 | `tesseract` | `tesseract`, `tesseract-langpack-eng` (and `-fra`...) | Text from a picture (OCR) |
 | `gs` | `ghostscript` | Shrink a PDF |
-| `pdftoppm`, `pdftotext` | `poppler-utils` | PDF pages to images, PDF text, the first page as preview |
+| `pdftoppm`, `pdftotext`, `pdfinfo` | `poppler-utils` | PDF pages to images, PDF text, the first page as preview, a shelf PDF's preview page by page |
 | `qpdf` | `qpdf` | Merge PDFs |
 | `exiftool` | `perl-Image-ExifTool` | Clean metadata from pictures and PDFs |
 | `soffice` | `libreoffice-writer`, `libreoffice-calc`, `libreoffice-impress` | Documents to PDF |
-| `pandoc` | `pandoc-cli` | Convert between Markdown, HTML and DOCX |
+| `pandoc` | `pandoc-cli` | Convert between Markdown, HTML and DOCX; the preview of a DOCX, ODT, RTF or EPUB file (XLSX and PPTX need pandoc 3.8.3 or newer) |
 | `udisksctl` | `udisks2` | Mount an ISO, read-only |
 | `gdbus` | `glib2` | Reveal a file in the file manager |
 | `xdg-open` | `xdg-utils` | Open a file or a link |
 | `rclone` | `rclone` | Cloud: send, and send and share |
 | `kdeconnect-cli` | `kde-connect` | Send to a device |
-| `bat` | `bat` | Colours in copied code |
+| `bat` | `bat` | Colours in copied code and in text files on the shelf |
 
 ### 1. Install
 
@@ -177,11 +178,12 @@ The `shelf` target has more commands, for working on Shelf only: see [Developer 
   - at load: `mkdir` of an empty `dms-shelf` folder in your session's runtime folder (`$XDG_RUNTIME_DIR`), which tells a new session from a plugin reload;
   - when you drop a file, and for the shelf's items each time the panel opens: `stat` reads its size and type, never its content;
   - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `gdbus call` to your file manager's `org.freedesktop.FileManager1.ShowItems` for <kbd>Ctrl</kbd>+<kbd>Enter</kbd> and *Show in folder*; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview;
+  - on the Shelf tab, when you select a Markdown, text, code, PDF or office file, and only then: `stat -L` for its date and size, then `head -c 65536` (Markdown and text), `bat` (code: the file's path, its first 500 lines), `pandoc --sandbox` (office documents, its answer cut at 64 KiB), or `pdfinfo` and `pdftoppm` (one PDF page at a time, as a PNG under `~/.cache/dms-shelf/preview/`). What still runs stops when you select another row. The 20 last previews stay in memory; a link in a rendered document opens only when you click it, and only a web or mail link;
   - when you pick *Save a copy…* in a row's menu: `test -e` then `cp -n -T` into the folder you chose, with a number added to the name when it is taken;
   - when *Where results go* is set to next to the original: `stat` reads the original's mode and `chmod` gives other accounts only the access they have to the original, then `mv -n -T` and `test -e` move the result beside its original, with a number added to its name when that name is taken.
 - **Clipboard history**: read through DMS's own backend, page by page, only while the panel is open. Each new entry is also read once when it arrives, to catch a secret; a picture, a pinned entry or one over 64 KiB is never read. Shelf keeps no copy of it.
 - **Secrets**: kept in memory only, never in the state file, the settings, a toast or a log, and gone when the session ends. An entry of DMS's history that is detected as a secret is deleted from that history a moment after it arrives (a setting, on by default): it sat in DMS's database for that moment. Only entries that arrive while Shelf runs are deleted, never an older one and never a pinned one. An entry you mark sensitive from its menu is deleted from that history the same way.
-- **Files**: Shelf points at your original file and copies it only when there is no stable one (a picture dragged from a browser, a file under `/tmp`), into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder, or moved next to its original when *Where results go* says so, never over a file. Shelf deletes or overwrites files only inside its folder. *Save a copy…* writes a new file in the folder you pick, never over one. The one change to an original is your own <kbd>F2</kbd> rename: same folder, never over another file.
+- **Files**: Shelf points at your original file and copies it only when there is no stable one (a picture dragged from a browser, a file under `/tmp`), into `~/.cache/dms-shelf/` (folder 0700, files 0600). Every result is written under a new name in that folder, or moved next to its original when *Where results go* says so, never over a file. A PDF preview's pages are PNG files in `~/.cache/dms-shelf/preview/`, one folder per row, deleted when the row leaves the shelf, when they fall out of the 20 last previews, and at each load. Shelf deletes or overwrites files only inside its folder. *Save a copy…* writes a new file in the folder you pick, never over one. The one change to an original is your own <kbd>F2</kbd> rename: same folder, never over another file.
 - **Written to disk** by DMS, on this machine only: your settings, the names and places of the shelf's items, and the choice each action used last, in `~/.local/state/dms/plugins/shelf_state.json`. Never the content of a row.
 - **Toasts and logs** never hold the content of a row.
 

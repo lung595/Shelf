@@ -42,6 +42,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - **The action card.** Selecting a shelf item an action ran on, or the result it made, shows a card in the pane: the action and its choice; while it runs, the percent and the time left (DMS's spinning ring and no percent when the tool tells none); once done, the outcome. A checksum shows a large check or cross against the hash you copied, the hash cut in the middle and a *Copy* button; with no hash copied, only the computed hash. An ISO image's checksum also shows its volume label, its creation date and whether it is bootable (`file -b` and the volume descriptor). Other actions show before and after: size and its change in percent, file type, pixels, length, only what is known. A failure says what went wrong in plain words. A *Details* fold, closed at first, holds the tool, each command as its list of arguments, the time taken and the last 10 lines the tool printed on stderr. Kept in memory only, at most a few KB per action, and gone with the item.
 - **SHA-512**: a copied hash of 128 hex digits is compared with the file's SHA-512.
 - **A toast when an action ends with the panel closed**, naming the item and the outcome (*report.zip: Extracted 12 files*). DMS's toasts take no click, so it cannot open the panel on the item.
+- **Real previews of shelf files**, read only when you select the row and stopped when you move on: Markdown rendered (its HTML and pictures shown as text, a link opened only on a click and only a web or mail one), text and code files on the dark card of copied code with `bat` reading the file itself (500 lines, 64 KiB at most), a PDF page by page through `pdftoppm` and `pdfinfo`, and DOCX, ODT, RTF and EPUB files through `pandoc --sandbox` (XLSX and PPTX with pandoc 3.8.3 or newer). The last 20 previews stay in memory; a PDF's pages live in `~/.cache/dms-shelf/preview/` and go with the row. Without `pdftoppm` or `pandoc`, the usual preview stays with a greyed *Install* of the package.
 
 ### Security
 
@@ -88,6 +89,8 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 ### Changed
 
 - Looping motions (the preview's glow, the tile icon, the sheen) stop when the panel is hidden and when DMS's animations are off, so an idle Shelf redraws nothing.
+- A copied JSON row says *Valid JSON* and offers *Format* once, at the pane's top, no longer again in the code card's header. Copied code says *Code* in the kind pill, and the words and characters under the card are hidden while the card shows its own figures; a JSON row keeps its count of keys.
+- The Tools page of the settings says what `poppler-utils`, `pandoc-cli` and `bat` now also do for previews.
 
 ### Known
 

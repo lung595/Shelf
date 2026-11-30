@@ -69,15 +69,15 @@ var TOOL_USES = {
     "python3": "Checksums, YAML checks",
     "tesseract": "Text from a picture",
     "ghostscript": "Shrinking a PDF",
-    "poppler-utils": "PDF pages and text",
+    "poppler-utils": "PDF pages, text and previews",
     "qpdf": "Merging PDFs",
     "perl-Image-ExifTool": "Cleaning metadata",
     "libreoffice-writer": "Documents to PDF",
-    "pandoc-cli": "Document formats",
+    "pandoc-cli": "Document formats and previews",
     "udisks2": "Mounting a disk image",
     "glib2": "Showing a file in its folder",
     "xdg-utils": "Opening with the default app",
     "rclone": "Cloud",
     "kde-connect": "Sending to a device",
-    "bat": "Colours in copied code"
+    "bat": "Colours in copied code and text files"
 };

@@ -15,4 +15,6 @@ QtObject {
     signal exited(int exitCode, int exitStatus)
 
     function write(data) {}
+    // A stopped run: run/Tools.qml's kill() sends it, the stand-in only takes it
+    function signal(sig) {}
 }

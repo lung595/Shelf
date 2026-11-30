@@ -167,6 +167,16 @@ Item {
     function format() {
         return find(view, o => o.iconName !== undefined && o.tooltipText === "Format");
     }
+    // The pane's own: its pill on top, its Format in the action row, its figures under the card
+    function mark() {
+        return find(face, o => o.said !== undefined && o.tone !== undefined);
+    }
+    function paneFormat() {
+        return walk(face, o => o.iconName === "data_object" && o.tooltipText === "Format" && o.visible, []).filter(o => !walk(view, k => k === o, []).length);
+    }
+    function figures() {
+        return walk(face, o => o.caption !== undefined && o.value !== undefined && o.ink !== undefined && o.visible, []).map(o => o.value + " " + o.caption);
+    }
     function show(id) {
         face.show(daemon.feed.indexOf(id));
     }
@@ -196,6 +206,7 @@ Item {
             tally.check("the header: language, figures, indentation", words(), ["Python", "4 lines · 49 characters", "4 spaces"]);
             h.finish(runs[0], "\x1b[34mdef\x1b[0m add(a, b):\n    \x1b[35mreturn\x1b[0m a + b\n\nprint(add(1, 2))\n");
             tally.check("bat's colours land as escaped rich text", view.lines.slice(0, 2), ["<span style=\"color:#8AB4F8;\">def</span> add(a, b):", "    <span style=\"color:#D7A6F5;\">return</span> a + b"]);
+            tally.check("copied code: the pill says Code, no words under the card", [mark().said, figures()], [["%1", "", "Code"], []]);
             show(2);
         }, () => {
             fetched();
@@ -232,6 +243,7 @@ Item {
             fetched();
         }, () => {
             tally.check("prose runs nothing and keeps the preview", [h.take().length, view.shows, hero.visible], [0, false, true]);
+            tally.check("prose keeps its Text pill and its figures", [mark().said, figures().length > 0], [["Text", ""], true]);
             daemon.secrets.hold("def leak():\n    return 'made-up-pass'\n\nprint(leak())");
         }, () => {
             const at = Array.from({
@@ -255,9 +267,11 @@ Item {
         }, () => {
             fetched();
         }, () => {
-            tally.check("valid JSON is said, and Format offered", [words().includes("Valid JSON"), format().visible], [true, true]);
+            tally.check("a JSON row says Valid JSON once: the pane's pill, not the header", [words().includes("Valid JSON"), mark().said], [false, ["Valid JSON", "success"]]);
+            tally.check("and Format once: the pane's action row, not the header", [format().visible, paneFormat().length], [false, 1]);
+            tally.check("its count of keys stays under the card", figures(), ["1 keys"]);
             dms.sent();
-            format().clicked();
+            paneFormat()[0].clicked();
             tally.check("JSON's Format indents by two, in JS", dms.sent(), ['clipboard.copy {"text":"{\\n  \\"a\\": [\\n    1,\\n    2\\n  ]\\n}"}']);
             dms.answer("clipboard.copy");
             h.take();
