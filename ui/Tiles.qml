@@ -40,12 +40,57 @@ Item {
     // The tile, then the choice, under the dragged pointer; -1 for none
     property int hot: -1
 
-    // Whether each tile shows its icon, the gap and its label whole, even beside a lit tile that
-    // took some room (the line under the label elides by design)
+    // What each tile needs to show its icon, the gap and its label whole, never touching its edges
+    // (the line under the label elides by design)
+    readonly property var needs: base.map(need)
+    // Each tile's width as shown now; a strip that cannot hold a label whole falls back to even
+    // shares, and one not laid out yet to nothing
+    readonly property var sizes: widths(needs, hot >= 0 ? hot : spread) ?? widths(needs.map(() => 0), hot >= 0 ? hot : spread) ?? []
+
+    function need(tile) {
+        return Theme.iconSize + Theme.spacingS + metrics.advanceWidth(I18n.trFor("shelf", tile.label)) + Theme.spacingS * 2;
+    }
+
+    // The tiles' widths with tile `lit` aimed (-1 for none): even shares, the lit tile a little wider
+    // as in M3 button groups, and a label longer than its share ("Flash to USB…") takes the room it
+    // needs from the shorter ones. null when some label cannot be shown whole.
+    function widths(needs, lit) {
+        const n = needs.length;
+        const room = width - strip.spacing * (n - 1);
+        const grow = n > 1 && lit >= 0 ? Theme.spacingL : 0;
+        const w = needs.map((_, i) => i === lit ? room / n + grow : room / n - grow / Math.max(1, n - 1));
+        const held = needs.map((_, i) => i === lit);
+        for (;;) {
+            const short = w.map((x, i) => x < needs[i] - 0.5);
+            if (!short.includes(true))
+                return w;
+            short.forEach((s, i) => {
+                if (s) {
+                    w[i] = needs[i];
+                    held[i] = true;
+                }
+            });
+            const free = held.filter(h => !h).length;
+            const left = room - w.reduce((sum, x, i) => held[i] ? sum + x : sum, 0);
+            if (free === 0)
+                return left >= -0.5 ? w : null;
+            w.forEach((x, i) => {
+                if (!held[i])
+                    w[i] = left / free;
+            });
+        }
+    }
+
+    // Whether every label shows whole, whichever tile is aimed
     function fits(list) {
-        const n = list.length;
-        const share = (width - strip.spacing * (n - 1)) / n - Theme.spacingL / Math.max(1, n - 1);
-        return list.every(tile => Theme.iconSize + Theme.spacingS + metrics.advanceWidth(I18n.trFor("shelf", tile.label)) <= share);
+        const all = list.map(need);
+        return [-1].concat(all.map((_, i) => i)).every(lit => widths(all, lit) !== null);
+    }
+
+    // The Cloud tile's choices all start with "Send to": the tile says Cloud already, so they name the account
+    function short(choice) {
+        const lead = I18n.trFor("shelf", "Send to %1").split("%1")[0];
+        return choice.startsWith(lead) ? choice.slice(lead.length) : choice;
     }
     property int hotChoice: -1
     readonly property bool aimed: hot >= 0 || hotChoice >= 0
@@ -147,11 +192,8 @@ Item {
                 readonly property var need: tiles.lack(modelData, "")
                 readonly property bool lit: index === tiles.hot || index === tiles.spread
                 readonly property color ink: need ? Theme.onSurface_38 : lit ? Theme.primaryText : Theme.surfaceText
-                // The lit tile takes a little room from the others, as M3 button groups do
-                readonly property real share: (tiles.width - strip.spacing * (tiles.base.length - 1)) / tiles.base.length
-                readonly property bool anyLit: tiles.hot >= 0 || tiles.spread >= 0
-
-                width: !anyLit ? share : lit ? share + Theme.spacingL : share - Theme.spacingL / Math.max(1, tiles.base.length - 1)
+                // The lit tile takes a little room from the others, as M3 button groups do (tiles.widths)
+                width: tiles.sizes[index] ?? 0
                 height: strip.height
                 radius: lit ? Math.min(height / 2, Theme.cornerRadiusFull) : Theme.cornerRadiusM
                 color: need ? Theme.onSurface_10 : lit ? Theme.primary : Theme.surfaceContainerHighest
@@ -213,17 +255,27 @@ Item {
                             spacing: 2
 
                             StyledText {
+                                id: choiceLine
+
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: Math.min(implicitWidth, tile.width - Theme.iconSize - Theme.fontSizeMedium - Theme.spacingS * 4)
-                                // A greyed tile only says Install: the package's name, too long here
-                                // ("Install ffmpeg-f…"), comes in full in the note under the tiles
-                                // once aimed, as a tooltip would (a drag gets no hover)
-                                text: !tile.need ? tiles.face.daemon.chosen(tiles.face.daemon.dragKind, tile.modelData) : tiles.face.daemon.tools.installing === tile.need.pkg ? I18n.trFor("shelf", "Installing…") : I18n.trFor("shelf", "Install")
+                                // Elided here, so a cut after a word drops its space: "Proton…", not "Proton …"
+                                text: cut.elidedText.replace(/\s+…$/, "…")
                                 wrapMode: Text.NoWrap
-                                elide: Text.ElideRight
                                 font.pixelSize: Theme.fontSizeSmall
                                 color: tile.ink
                                 opacity: 0.8
+
+                                TextMetrics {
+                                    id: cut
+
+                                    font: choiceLine.font
+                                    elide: Text.ElideRight
+                                    elideWidth: tile.width - Theme.iconSize - Theme.fontSizeMedium - Theme.spacingS * 3 - 2
+                                    // A greyed tile only says Install: the package's name, too long here
+                                    // ("Install ffmpeg-f…"), comes in full in the note under the tiles
+                                    // once aimed, as a tooltip would (a drag gets no hover)
+                                    text: !tile.need ? tiles.short(tiles.face.daemon.chosen(tiles.face.daemon.dragKind, tile.modelData)) : tiles.face.daemon.tools.installing === tile.need.pkg ? I18n.trFor("shelf", "Installing…") : I18n.trFor("shelf", "Install")
+                                }
                             }
 
                             DIcon {
@@ -310,8 +362,8 @@ Item {
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, choice.width - Theme.spacingM * 2 - (choice.index === 0 ? Theme.fontSizeLarge + Theme.spacingXS : 0))
-                        text: choice.modelData
-                        maximumLineCount: 2
+                        text: tiles.short(choice.modelData)
+                        wrapMode: Text.NoWrap
                         elide: Text.ElideRight
                         font.pixelSize: Theme.fontSizeMedium
                         font.weight: choice.lit ? Font.Medium : Font.Normal
@@ -457,7 +509,7 @@ Item {
 
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
-                text: live.over ? tiles.face.daemon.actedDone : (tiles.face.daemon.acted?.label ?? "") + (tiles.face.daemon.actedProgress < 0 ? "" : "  " + Math.round(live.shown * 100) + " %")
+                text: live.over ? tiles.face.daemon.actedDone : tiles.face.progressText(tiles.face.daemon.acted?.label ?? "", tiles.face.daemon.actedProgress)
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.Medium
                 color: Theme.surfaceText

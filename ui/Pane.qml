@@ -432,7 +432,7 @@ Item {
             spacing: Theme.spacingXS
 
             StyledText {
-                text: (pane.face.it?.op ?? "") + ((pane.face.it?.progress ?? 0) < 0 ? "" : "  ·  " + Math.round((pane.face.it?.progress ?? 0) * 100) + " %")
+                text: pane.face.progressText(pane.face.it?.op ?? "", pane.face.it?.progress ?? 0)
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.surfaceVariantText
             }

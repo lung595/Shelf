@@ -135,7 +135,7 @@ Item {
         show(run, 0.5);
         card.now = run.started + 10000;
         tally.check("running: the action and its choice", [card.visible, text("cardTitle")], [true, "Convert · WebP"]);
-        tally.check("running: percent and time left", [shows("cardProgress"), text("cardProgress"), shows("cardSpin")], [true, "50 %  ·  10 s left", false]);
+        tally.check("running: percent and time left", [shows("cardProgress"), text("cardProgress"), shows("cardSpin")], [true, "50 % · 10 s left", false]);
         tally.check("running: no outcome yet, no time taken", [shows("cardDone"), shows("cardError"), facts()], [false, false, []]);
 
         // Running, no share told: DMS's indeterminate ring, no percent, no time

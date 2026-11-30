@@ -77,6 +77,10 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 
 ### Fixed
 
+- **Tiles keep their names.** An ISO dragged with a favourite folder keeps five tiles at 650 px: each tile is as wide as its name needs, so *Flash to USB…* fits and only *Folder* goes. The Cloud tile and its choices name the account (*Proton Drive*), on one line, not *Send to Pro…*.
+- **One progress line.** The tiles' bar, the row, the pane and a running card write progress the same way (*Convert · JPG · 2 %*), from the same value.
+- **Cleaner motion.** <kbd>Space</kbd> hides the list at once while the diff widens, instead of showing it through; the *Leave the Island* note goes as soon as the drop lands, never over the progress line.
+- **Alignment.** A row with no subtitle centres its name; the private footer sits on its keys' line; a long file name is cut in the middle, so its extension stays.
 - In the light theme, a page preview is a light sheet with a thin edge, no longer a near-black slab, and the code card takes the theme's surface with darker `bat` colours instead of a black block.
 - Code lines longer than the card fade out at its right edge instead of stopping dead.
 - Added lines in a comparison are clearly green in the light theme, no longer grey.

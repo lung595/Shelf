@@ -96,7 +96,7 @@ Column {
     StyledText {
         objectName: "cardProgress"
         visible: card.running && card.progress >= 0
-        text: !visible ? "" : Math.round(card.progress * 100) + " %" + (card.remaining < 0 ? "" : "  ·  " + I18n.trFor("shelf", "%1 left").arg(Details.took(card.remaining * 1000)))
+        text: !visible ? "" : Math.round(card.progress * 100) + " %" + (card.remaining < 0 ? "" : " · " + I18n.trFor("shelf", "%1 left").arg(Details.took(card.remaining * 1000)))
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.surfaceVariantText
     }
