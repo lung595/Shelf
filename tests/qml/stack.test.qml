@@ -65,8 +65,8 @@ Item {
         const shelf = [{ "id": "a", "kind": "pdf", "path": "/made/up/a.pdf", "missing": false }, { "id": "b", "kind": "pdf", "path": "/made/up/b.pdf", "missing": false },
                        { "id": "d", "kind": "folder", "path": "/made/up/dir", "missing": false }];
         const ticks = Stack.toggle(Stack.toggle(Stack.toggle([], "b"), "a"), "d");
-        tally.check("actions of PDFs and a folder", Stack.actions(Stack.picked(ticks, shelf)).map(a => a.id), ["drag", "zip"]);
-        tally.check("actions of two PDFs", Stack.actions(Stack.picked(["b", "a"], shelf)).map(a => a.id), ["drag", "zip", "merge"]);
+        tally.check("actions of PDFs and a folder", Stack.actions(Stack.picked(ticks, shelf)).map(a => a.id), ["drag", "zip", "rename"]);
+        tally.check("actions of two PDFs", Stack.actions(Stack.picked(["b", "a"], shelf)).map(a => a.id), ["drag", "zip", "merge", "rename"]);
 
         // --- ZIP through Jobs, as the daemon will start it
         const z = Stack.job("zip", Stack.picked(ticks, shelf));

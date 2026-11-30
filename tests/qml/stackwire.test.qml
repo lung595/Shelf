@@ -170,7 +170,7 @@ Item {
             // The shelf: two PDFs ticked
             h.files.forEach(id => daemon.tick(id));
             tally.check("two shelf files ticked, in tick order", daemon.picked.map(r => r.id), h.files);
-            tally.check("two PDFs can be dragged, zipped or merged", daemon.stackActions.map(a => a.id), ["drag", "zip", "merge"]);
+            tally.check("two PDFs can be dragged, zipped, merged or renamed", daemon.stackActions.map(a => a.id), ["drag", "zip", "merge", "rename"]);
             daemon.tick(h.files[0]);
             tally.check("a second tick unticks", daemon.ticks, [h.files[1]]);
             daemon.tab = "clipboard";

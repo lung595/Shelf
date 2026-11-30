@@ -15,6 +15,7 @@ import "core/Feed.js" as Feed
 import "core/Host.js" as Host
 import "core/Menu.js" as Menu
 import "core/Queue.js" as Queue
+import "core/Rename.js" as Rename
 import "core/Stack.js" as Stack
 import "settings/Keys.js" as Keys
 import "run"
@@ -167,6 +168,11 @@ Item {
         active: (root.face !== null || root.queue.on) && !root.mock
         hides: entry => secrets.claims(entry)
         onFailed: reason => ToastService.showError(reason)
+        // Ids and typed names only, never an entry's content
+        onRenamed: {
+            if (typeof root.pluginService?.savePluginState === "function")
+                root.pluginService.savePluginState(root.pluginId, "names", names);
+        }
     }
 
     ShelfStore {
@@ -256,6 +262,7 @@ Item {
             "src": "",
             "url": "",
             "hue": "",
+            "label": "",
             "ttl": 0,
             "left": 0,
             "op": "",
@@ -1017,6 +1024,9 @@ Item {
     function stack(id) {
         const rows = picked;
         const action = Stack.all.find(a => a.id === id);
+        // The face asks for the name (ui/BatchName.qml), then batchRename() runs
+        if (id === "rename")
+            return face?.startBatch();
         if (id === "join") {
             const real = tabItems === feed.rows;
             textsOf(rows, texts => real ? feed.put(Stack.join(texts), () => ToastService.showInfo(I18n.trFor("shelf", "Text copied"))) : ToastService.showInfo(I18n.trFor("shelf", "Text copied")));
@@ -1373,6 +1383,47 @@ Item {
             else if (result.error !== "")
                 ToastService.showError(result.error);
         });
+    }
+
+    // The ticked shelf rows a batch rename moves, in row order: a real file that is still there,
+    // with no action running on it. The other ticked rows are skipped; a made-up row has no file.
+    function batchFiles() {
+        return tabItems !== store.items ? [] : rowsOf(store.items).filter(r => ticks.includes(r.id) && Stack.onDisk(r) && r.op === "").map(r => ({
+                    "id": r.id,
+                    "path": r.path,
+                    "folder": r.kind === "folder"
+                }));
+    }
+
+    // Enter in the batch field: the ticked files take the typed name and a number each
+    // (core/Rename.js). A row follows its file as soon as it moved, two rows of one file both.
+    // What could not move keeps its name and stays ticked. done(result): files.renameAll's,
+    // null when nothing was run.
+    function batchRename(typed, done) {
+        const plan = Rename.plan(typed, batchFiles());
+        if (!plan || plan.error !== "" || plan.moves.length === 0)
+            return done(null);
+        files.renameAll(plan.moves, m => rowsOf(store.items).filter(r => r.path === m.from).forEach(r => store.moved(r.id, m.to)), result => {
+            if (result.clash === "" && tabItems === store.items)
+                ticks = result.failed.map(m => m.id);
+            if (result.failed.length > 0)
+                ToastService.showError(I18n.trFor("shelf", "%1 of %2 renamed. The others stay ticked.").arg(plan.moves.length - result.failed.length).arg(plan.moves.length));
+            done(result);
+        });
+    }
+
+    // F2 on a clipboard row: whether it can take a name (store/ClipFeed.qml keeps it). A pinned
+    // entry can; one that is not is told how; a secret or a made-up row gets nothing.
+    function naming(model, row) {
+        if (model !== feed.rows || !Feed.nameable({
+            "id": row.id,
+            "kind": row.kind,
+            "pinned": true
+        }))
+            return false;
+        if (!row.pinned)
+            ToastService.showInfo(I18n.trFor("shelf", "Pin it first (Ctrl+S), then name it"));
+        return row.pinned === true;
     }
 
     // A shelf row's file has a new path: the store's row follows it (face fields and saved state).
@@ -1997,10 +2048,14 @@ Item {
         }
     }
 
-    // The choice each action used last, as the user left it
+    // The choice each action used last and the names of the pinned entries, as the user left them
     function recall() {
-        if (typeof pluginService?.loadPluginState === "function")
-            jobs.restore(pluginService.loadPluginState(pluginId, "lastChoices", {}));
+        if (typeof pluginService?.loadPluginState !== "function")
+            return;
+        jobs.restore(pluginService.loadPluginState(pluginId, "lastChoices", {}));
+        feed.names = Feed.names(pluginService.loadPluginState(pluginId, "names", {}));
+        // Rows read before the names came take them now
+        feed.refetch();
     }
 
     function readSettings() {

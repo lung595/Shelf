@@ -5,7 +5,8 @@ import "../core/Feed.js" as Feed
 // The clipboard history as rows for the face, read from DMS's clipboard backend. It calls
 // DMSService.sendRequest itself: ClipboardService's search, filter and selection are shared with
 // DMS's own modal and launcher, and its write calls show toasts. Lives in the daemon, since the
-// face is rebuilt on every open. Write paths only send their request: the backend's next
+// face is rebuilt on every open. A pinned entry can be given a name (F2), found by the search
+// too. Write paths only send their request: the backend's next
 // clipboardStateUpdate brings the change back through a refetch.
 QtObject {
     id: feed
@@ -19,6 +20,9 @@ QtObject {
     property int top: 0
     // Entries left out of the rows (a new secret on its way out of the history); paging still counts them
     property var hides: entry => false
+    // The names given to pinned entries (F2), { id: name }: the daemon loads and saves them. The
+    // state file gets these and nothing of an entry's content.
+    property var names: ({})
 
     readonly property ListModel rows: ListModel {}
     property int total: 0
@@ -27,9 +31,13 @@ QtObject {
 
     // Every error of a write path, already in the user's words
     signal failed(string reason)
+    // names changed: for the daemon to save
+    signal renamed
 
     readonly property int pageSize: 100
     property var _entries: []
+    // The pinned entries a search found by their name: the backend looks through contents only
+    property var _named: []
     property int _seq: 0
     property var _revision: undefined
     property var _thumbs: Feed.queue()
@@ -49,7 +57,7 @@ QtObject {
             return;
         const seq = ++_seq;
         loading = true;
-        send("clipboard.search", {
+        const go = () => send("clipboard.search", {
             "query": query.trim(),
             "limit": Math.max(pageSize, Math.ceil(_entries.length / pageSize) * pageSize),
             "offset": 0
@@ -57,6 +65,33 @@ QtObject {
             if (seq === _seq)
                 take(r, []);
         });
+        _named = [];
+        if (Object.keys(names).length === 0)
+            return go();
+        // While entries are named: the pinned entries, as DMS's own history asks for them. A name
+        // whose entry is no longer among them goes (unpinned or deleted elsewhere), and those
+        // named like the query join the rows. No pinned entry at all proves nothing: names stay.
+        send("clipboard.search", {
+            "query": "",
+            "pinned": true,
+            "limit": 5000,
+            "offset": 0
+        }, r => {
+            if (seq !== _seq)
+                return;
+            const pinned = r.error ? [] : (r.result?.entries || []).filter(e => e.pinned === true);
+            keep(Feed.pruned(names, pinned, pinned.length > 0));
+            const ids = Feed.byName(names, query);
+            _named = pinned.filter(e => ids.includes(e.id));
+            go();
+        });
+    }
+
+    function keep(next) {
+        if (next === names)
+            return;
+        names = next;
+        renamed();
     }
 
     function loadMore() {
@@ -82,7 +117,13 @@ QtObject {
         _entries = before.concat(result.entries || []);
         total = result.total || 0;
         hasMore = result.hasMore === true;
-        sync(Feed.order(_entries).filter(e => !hides(e)));
+        // An entry seen unpinned loses its name
+        keep(Feed.pruned(names, _entries, false));
+        sync(Feed.order(_named.concat(_entries)).filter(e => !hides(e)));
+    }
+
+    function labelOf(entry) {
+        return entry.pinned === true ? names[entry.id] ?? "" : "";
     }
 
     // Keyed on id: a row that stays keeps its delegate and its lazy fields, others move or go
@@ -92,13 +133,16 @@ QtObject {
             let j = i;
             while (j < rows.count && rows.get(j).id !== e.id)
                 j++;
+            const label = {
+                "label": labelOf(e)
+            };
             if (j === rows.count) {
-                rows.insert(i, Feed.row(e));
+                rows.insert(i, Object.assign(Feed.row(e), label));
                 return;
             }
             if (j !== i)
                 rows.move(j, i, 1);
-            rows.set(i, Feed.fields(e));
+            rows.set(i, Object.assign(Feed.fields(e), label));
         });
         if (rows.count > top + entries.length)
             rows.remove(top + entries.length, rows.count - top - entries.length);
@@ -199,10 +243,21 @@ QtObject {
         copy(id, then);
     }
 
+    // A name for a pinned entry, the row's title from then on; a blank one takes it away. Never
+    // for a secret or an entry that is not pinned (Feed.nameable)
+    function name(id, text) {
+        const i = indexOf(id);
+        const next = Feed.named(names, id, i >= 0 && Feed.nameable(rows.get(i)) ? text : "");
+        if (i >= 0)
+            rows.setProperty(i, "label", next[id] ?? "");
+        keep(next);
+    }
+
+    // A deleted or unpinned entry loses its name
     function remove(id) {
         send("clipboard.deleteEntry", {
             "id": id
-        }, r => r.error && failed(I18n.trFor("shelf", "Could not delete the entry")));
+        }, r => r.error ? failed(I18n.trFor("shelf", "Could not delete the entry")) : name(id, ""));
     }
 
     // DMS's clearHistory keeps pinned entries
@@ -225,7 +280,7 @@ QtObject {
     function unpin(id) {
         send("clipboard.unpinEntry", {
             "id": id
-        }, r => r.error && failed(I18n.trFor("shelf", "Could not unpin the entry")));
+        }, r => r.error ? failed(I18n.trFor("shelf", "Could not unpin the entry")) : name(id, ""));
     }
 
     onActiveChanged: {

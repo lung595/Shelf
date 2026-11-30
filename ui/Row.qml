@@ -9,7 +9,8 @@ import "../core/Files.js" as Files
 // and status line, and the check that lands when an action ends. On the clipboard tab
 // a click pastes; on the shelf tab a click selects and a double-click opens the file.
 // A drag hands the row to the daemon, which carries it (never Drag.* here: the row
-// can be unloaded before the drag ends). F2 turns the title into a rename field.
+// can be unloaded before the drag ends). F2 turns the title into a field: a shelf file's new
+// name, or the name of a pinned clipboard entry, which then is its title, its content under it.
 // A check on the leading visual ticks the row into the selection stack; Ctrl+click too, and a
 // press held still 400 ms sweeps ticks over the rows the pointer then reaches (ShelfFace.sweepTo).
 // A right click opens the row menu (ui/RowMenu.qml).
@@ -30,6 +31,8 @@ Item {
     // Its file went missing (store.refresh): greyed as DMS greys a disabled control, only Remove left
     readonly property bool gone: model.missing === true
     readonly property color accent: gone ? Theme.onSurface_38 : line.face.accentOf(model)
+    // The name given to a pinned clipboard entry (F2), its title then; a shelf row has none
+    readonly property string label: model.label ?? ""
     // F2 was pressed on this row: its title is a field
     readonly property bool editing: line.face.renaming !== null && line.face.renaming === model.id
     // In the selection stack (core/Stack.js)
@@ -160,9 +163,10 @@ Item {
     onEditingChanged: {
         if (!editing)
             return;
-        namer.text = model.title;
+        // A file's name, its extension left out of the selection; a clipboard entry's name, whole
+        namer.text = line.face.onShelf ? model.title : line.label;
         namer.forceActiveFocus();
-        namer.select(0, Files.stem(model.title, model.kind === "folder"));
+        namer.select(0, line.face.onShelf ? Files.stem(model.title, model.kind === "folder") : namer.text.length);
     }
 
     Component.onCompleted: {
@@ -295,8 +299,8 @@ Item {
 
         StyledText {
             width: parent.width
-            text: line.secret && !model.revealed ? Actions.mask(model.plain, model.kind) : line.secret ? model.plain : model.title
-            isMonospace: Actions.mono.includes(model.kind)
+            text: line.secret && !model.revealed ? Actions.mask(model.plain, model.kind) : line.secret ? model.plain : line.label !== "" ? line.label : model.title
+            isMonospace: line.label === "" && Actions.mono.includes(model.kind)
             wrapMode: Text.NoWrap
             // A copied snippet's preview holds line breaks: only its first line, or it spills over the rows below
             maximumLineCount: 1
@@ -310,13 +314,14 @@ Item {
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
             font.pixelSize: Theme.fontSizeSmall
-            text: line.busy ? model.op + (model.progress < 0 ? "" : "  ·  " + Math.round(model.progress * 100) + " %") : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.face.remote ? line.status() : model.sub
+            text: line.busy ? model.op + (model.progress < 0 ? "" : "  ·  " + Math.round(model.progress * 100) + " %") : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : model.sub
             color: line.busy || line.gone ? line.accent : model.done === "" ? Theme.surfaceVariantText : model.ok ? Theme.success : Theme.error
         }
     }
 
-    // The name without its extension comes selected. Enter renames, Esc leaves the name as it
-    // was; both stay here, or the face would take them (Esc closes the Island, Enter opens).
+    // The name without its extension comes selected. Enter renames (a pinned clipboard entry: names
+    // it, an empty name takes the name away), Esc leaves the name as it was; both stay here, or
+    // the face would take them (Esc closes the Island, Enter opens).
     DTextField {
         id: namer
 
