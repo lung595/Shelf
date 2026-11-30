@@ -1,9 +1,10 @@
 .pragma library
 .import "Catalogue.js" as Catalogue
 .import "Drag.js" as Drag
+.import "Peek.js" as Peek
 
 // The selection stack: rows ticked by id, and what the ticked rows can do together (drag them all,
-// ZIP them, merge PDFs, join texts, rename the files). Pure, so tests/stack.test.js pins every rule and command line.
+// ZIP them, merge PDFs, join texts, compare two texts, rename the files). Pure, so tests/stack.test.js pins every rule and command line.
 // ZIP and merge are choices in Catalogue's shape: run/Jobs.qml runs them as they are, with
 // start(job.choice, job.input, job.opts).
 //
@@ -52,6 +53,11 @@ function isText(row) {
     return !Catalogue.quick[row.kind] && row.kind !== "folder" && row.kind !== "secret" && row.kind !== "otp" && row.masked === undefined;
 }
 
+// A shelf file the code view reads as text (.txt, .md, .py...): Compare reads it from disk
+function textFile(row) {
+    return onDisk(row) && row.kind !== "folder" && ["code", "md"].includes(Peek.form(nameOf(row.path)));
+}
+
 function nameOf(path) {
     return path.slice(path.lastIndexOf("/") + 1);
 }
@@ -67,6 +73,7 @@ const all = [
     { "id": "zip", "icon": "folder_zip", "label": tr("ZIP") },
     { "id": "merge", "icon": "merge", "label": tr("Merge PDFs") },
     { "id": "join", "icon": "join", "label": tr("Join texts") },
+    { "id": "compare", "icon": "difference", "label": tr("Compare") },
     { "id": "rename", "icon": "edit", "label": tr("Rename…") }
 ];
 
@@ -80,6 +87,9 @@ function allowed(id, rows) {
         return rows.length >= 2 && files && rows.every(r => r.kind === "pdf");
     if (id === "join")
         return rows.length >= 2 && rows.every(isText);
+    // Two texts, the first ticked the old one (core/Diff.js); a secret's content is refused later
+    if (id === "compare")
+        return rows.length === 2 && rows.every(r => isText(r) || textFile(r));
     // One name for all, numbered (core/Rename.js): those without a file are skipped
     if (id === "rename")
         return rows.length >= 2 && rows.some(onDisk);

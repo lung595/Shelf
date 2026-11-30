@@ -37,7 +37,8 @@ DContextMenu {
         "lacks": (action, choice) => face.daemon.lacking(model, row.kind, action, choice),
         "installing": face.daemon.tools.installing,
         "apps": apps ?? [],
-        "folders": Entries.folders(face.daemon.settings.favourites)
+        "folders": Entries.folders(face.daemon.settings.favourites),
+        "compare": face.daemon.ticks.includes(row.id) && face.daemon.stackActions.some(a => a.id === "compare")
     })
     // The menu's own measures, for Entries.height
     readonly property var size: ({

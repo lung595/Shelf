@@ -7,7 +7,7 @@ const GLib = imports.gi.GLib;
 const Help = load("Help.js");
 const tr = s => s;
 const keys = list => list.map(h => h[0]);
-const base = { shelf: true, empty: false, previewing: false, renaming: false, gone: false, undo: false, queue: null, nameable: false };
+const base = { shelf: true, empty: false, previewing: false, renaming: false, gone: false, undo: false, queue: null, nameable: false, private: false };
 const at = more => Help.hints(Object.assign({}, base, more), tr);
 
 eq("the shelf at rest: open, expand, Tab names the clipboard, F1", at({}), [["↵", "open"], ["Space", "expand"], ["Tab", "Clipboard"], ["F1", "help"]]);
@@ -19,7 +19,9 @@ eq("a missing file: Delete removes it", keys(at({ gone: true })), ["Del", "Tab",
 eq("the paste queue: Enter says which entry it pastes", at({ shelf: false, queue: ["%1 of %2", 2, 3] })[0], ["↵", "paste 2 of 3"]);
 eq("previewing: back, next, open", keys(at({ previewing: true })), ["Space", "↑↓", "↵", "F1"]);
 eq("a removal held: the undo hint alone, no keycap before its word", at({ undo: true, renaming: true }), [["", "Removed ·"], ["Ctrl+Z", "undo"]]);
-eq("never more than four hints", [{}, { shelf: false }, { gone: true }, { previewing: true }, { shelf: false, queue: ["", 1, 2], nameable: true }].every(s => at(s).length <= 4), true);
+eq("private mode: the foot says nothing copied is kept, whatever the row", [at({ shelf: false, private: true }), keys(at({ shelf: false, private: true, previewing: true, empty: true }))], [[["", "Private · nothing copied is kept"], ["Tab", "Shelf"], ["F1", "help"]], ["", "Tab", "F1"]]);
+eq("private mode: a removal or a rename still comes first", [keys(at({ private: true, undo: true })), keys(at({ private: true, renaming: true }))], [["", "Ctrl+Z"], ["↵", "Esc"]]);
+eq("never more than four hints", [{}, { shelf: false }, { gone: true }, { previewing: true }, { shelf: false, queue: ["", 1, 2], nameable: true }, { shelf: false, private: true }].every(s => at(s).length <= 4), true);
 
 // Every key combination of docs/GUIDE.md's keys table is on the F1 sheet ("+click" is the mouse)
 const guide = new TextDecoder().decode(GLib.file_get_contents(root + "/docs/GUIDE.md")[1]);

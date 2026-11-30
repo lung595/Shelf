@@ -4,6 +4,7 @@ import qs.Common
 import "../.."
 import "../../ui"
 import "../../core/Actions.js" as Actions
+import "../../core/Diff.js" as Diff
 import "../../core/Queue.js" as Queue
 
 // Offscreen picture of the face with the daemon's made-up rows, no shell involved.
@@ -32,7 +33,10 @@ import "../../core/Queue.js" as Queue
 // lines, held at its peak), ocr-none (a picture without text), ocr-missing (no tesseract: the
 // greyed Install under the picture), shelf-empty, clip-empty and search-empty (no row: how to
 // fill the tab, or a search that found nothing), keys (the F1 sheet), undo (Delete on the first
-// shelf row: the hint offers Ctrl+Z), expiry (store rows in their last 2 hours say when they go).
+// shelf row: the hint offers Ctrl+Z), expiry (store rows in their last 2 hours say when they go),
+// private (private mode on: the header's minutes left, the hint at the foot), diff and diff-wide
+// (two made-up texts ticked and compared, in the pane then after Space), identical (two texts
+// that differ only by their line endings).
 // "light" and "still" are read by the stub Theme.
 Window {
     id: win
@@ -122,6 +126,46 @@ Window {
         function spawn(argv, on) {
             const out = argv[0] !== "bat" ? "" : on.input.replace(/\b(import|from|def|if|not|return|with|as|for|in)\b/g, "\x1b[35m$1\x1b[0m").replace(/("[^"\n]*")/g, "\x1b[32m$1\x1b[0m");
             on.stdout?.(out);
+            on.exit?.(0);
+            return {
+                "kill": () => {}
+            };
+        }
+    }
+
+    // Two made-up texts ticked and compared: python3 played by `differ`
+    function compared(a, b) {
+        daemon.tab = "clipboard";
+        daemon.tools.present = Object.assign({}, daemon.tools.present, {
+            "python3": true
+        });
+        daemon.tools.runner = differ;
+        [a, b].forEach(text => daemon.clipItems.append(daemon.item({
+                "title": text,
+                "sub": "Texte · à l'instant"
+            })));
+        [2, 1].forEach(k => daemon.tick(daemon.clipItems.get(daemon.clipItems.count - k).id));
+        daemon.stack("compare");
+    }
+    readonly property string trip: "[voyage]\ndestination = \"Lisbonne\"\ndépart = 2026-12-18\nretour = 2026-12-23\nbudget = 900\n\n[bagages]\nvalise = 1\nsac à dos = 1\n\n[à faire]\nréserver l'hôtel\nacheter les billets\n"
+    readonly property string trip2: "[voyage]\ndestination = \"Porto\"\ndépart = 2026-12-18\nretour = 2026-12-27\nbudget = 1200\n\n[bagages]\nsac à dos = 1\n\n[à faire]\nréserver l'hôtel près de la gare\nacheter les billets\nchanger des euros\n"
+
+    // A stand-in for the compare script: the stub Process runs nothing, so its answer for the
+    // two trips (printed once by the real script) is written here; equal lines match whole
+    QtObject {
+        id: differ
+
+        function spawn(argv, on) {
+            const d = JSON.parse(on.input);
+            const n = Diff.lines(d.a).length;
+            const same = Diff.lines(d.a).join("\n") === Diff.lines(d.b).join("\n");
+            on.stdout?.(JSON.stringify(same ? {
+                "ops": [["e", 0, n, 0, n]],
+                "marks": []
+            } : {
+                "ops": [["e", 0, 1, 0, 1], ["r", 1, 2, 1, 2], ["e", 2, 3, 2, 3], ["r", 3, 5, 3, 5], ["e", 5, 7, 5, 7], ["d", 7, 8, 7, 7], ["e", 8, 11, 7, 10], ["r", 11, 12, 10, 11], ["e", 12, 13, 11, 12], ["i", 13, 13, 12, 13]],
+                "marks": [[1, 1, [[15, 23]], [[15, 20]]], [3, 3, [[17, 19]], [[17, 19]]], [4, 4, [[9, 12]], [[9, 13]]], [11, 10, [], [[16, 32]]]]
+            }));
             on.exit?.(0);
             return {
                 "kill": () => {}
@@ -318,6 +362,10 @@ Window {
                     daemon.clipItems.setProperty(6, "label", "rendez-vous");
                     daemon.clipItems.setProperty(3, "label", "dépôt");
                 }],
+            "private": [() => daemon.tab = "clipboard", () => daemon.privateStart(), () => {}],
+            "diff": [() => compared(trip, trip2), () => {}],
+            "diff-wide": [() => compared(trip, trip2), () => face.previewing = true, () => {}],
+            "identical": [() => compared(trip, trip.replace(/\n/g, "\r\n")), () => {}],
             "rename": [() => face.key({
                         "key": Qt.Key_Down,
                         "modifiers": Qt.NoModifier

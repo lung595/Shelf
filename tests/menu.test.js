@@ -29,6 +29,8 @@ eq("a choice's line shows the choice as is and acts with it; the submenu keeps t
    ["match_case", [["abc", "abc", "case"], ["ABC", "ABC", "case"], ["Abc", "Abc", "case"]]]);
 eq("a device reachable: send to it, the kind's own QR code comes back", ids({ "kind": "link", "pinned": true }, Object.assign({}, clip, { "devices": [phone] })),
    ["pin", "rename", "sensitive", "|", "Open", "Clean", "QR code", "|", "send", "|", "delete"]);
+eq("two texts ticked, this one of them: Compare after the row's own entries", [ids({ "kind": "text" }, Object.assign({}, clip, { "compare": true })).slice(0, 4), ids({ "kind": "text" }, clip).includes("compare")],
+   [["pin", "sensitive", "compare", "|"], false]);
 eq("a pinned row offers to unpin", Menu.entries({ "kind": "text", "pinned": true }, clip)[0].label, "Unpin");
 const naming = (row, on) => Menu.entries(row, on).filter(e => e.id === "rename").map(e => e.label);
 eq("a pinned entry of the real history can be named; one not pinned, a secret, a held one, a made-up one cannot",

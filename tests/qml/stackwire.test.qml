@@ -178,7 +178,7 @@ Item {
             tally.check("the clipboard rows", h.ids(daemon.clipItems), [4, 3]);
             daemon.tick(4);
             daemon.tick(3);
-            tally.check("two texts can be dragged or joined", daemon.stackActions.map(a => a.id), ["drag", "join"]);
+            tally.check("two texts can be dragged, joined or compared", daemon.stackActions.map(a => a.id), ["drag", "join", "compare"]);
             daemon.stack("join");
             tally.check("the join clears the ticks", daemon.ticks, []);
         }, () => {

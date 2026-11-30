@@ -91,6 +91,9 @@ function entries(row, on) {
     }
     if (!file && !secret && !row.held)
         out.push(item("sensitive", "lock", tr("Mark sensitive")));
+    // Two texts ticked, this row one of them: the stack's Compare (core/Stack.js says when)
+    if (on.compare)
+        out.push(item("compare", "difference", tr("Compare")));
 
     const acts = [];
     // One line, or a submenu of its choices; each choice's line acts with it
