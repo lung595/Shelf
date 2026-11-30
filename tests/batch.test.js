@@ -67,7 +67,8 @@ eq("a Convert of pictures and of sounds shares no format: it goes", names(["imag
 eq("an ISO: Checksum and Cloud; Mount, Folder and Flash make nothing", names(["iso"]), ["Checksum SHA-256/SHA-1/MD5", "Cloud Send to gdrive"]);
 eq("an archive: Extract, not Contents", names(["archive"]).slice(0, 2), ["Extract", "Checksum SHA-256/SHA-1/MD5"]);
 eq("Merge needs the other files: never offered", names(["pdf"]).includes("Merge"), false);
-eq("a folder, a text or nothing: none", [names(["folder"]), names(["image", "text"]), names([])], [[], [], []]);
+eq("folders: ZIP and Cloud, as one folder's tiles; Open makes nothing", names(["folder", "folder"]), ["ZIP", "Cloud Send to gdrive"]);
+eq("a text or nothing: none", [names(["image", "text"]), names([])], [[], []]);
 eq("an offered action is face-shaped, the menu's too", Batch.offer(["image"]).filter(a => a.label === "Ready to share" || a.label === "Shrink").map(a => [a.icon, a.choices]),
    [["compress", []], ["ios_share", []]]);
 

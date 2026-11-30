@@ -608,34 +608,27 @@ Item {
     // The choice a quick drop on a tile applies to this kind: the one last used, else the setting's
     // first one, else the tile's first; "" for an action without choices
     function chosen(kind, action) {
-        const found = Catalogue.tiles(kind).find(a => a.icon === action.icon && a.label === action.label);
-        const id = jobs.lastChoice(kind, found?.id) || Keys.firstChoice(root.settings, kind, found?.id);
-        return found?.choices.find(c => c.id === id)?.label ?? action.choices[0] ?? "";
+        const found = Catalogue.find(kind, action);
+        return Catalogue.pick(found?.choices ?? [], "", jobs.lastChoice(kind, found?.id), Keys.firstChoice(root.settings, kind, found?.id))?.label ?? action.choices[0] ?? "";
     }
 
     // A shelf item's action, for real: the face's action (Actions.js), or a menu-only one of the row
     // menu, is the Catalogue's of the same icon and label; the choice named, else the one last used, else the first
     function work(index, action, choice, fromTile) {
         const row = store.items.get(index);
-        const found = Catalogue.tiles(row.kind).concat(Catalogue.menu(row.kind)).find(a => a.icon === action.icon && a.label === action.label);
+        const found = Catalogue.find(row.kind, action);
         const choices = found?.choices ?? [];
-        const picked = choices.find(c => c.label === choice) ?? choices.find(c => c.id === jobs.lastChoice(row.kind, found.id)) ?? choices.find(c => c.id === Keys.firstChoice(root.settings, row.kind, found.id)) ?? choices[0];
+        const picked = Catalogue.pick(choices, choice, jobs.lastChoice(row.kind, found?.id), Keys.firstChoice(root.settings, row.kind, found?.id)) ?? choices[0];
         if (!picked)
             return ToastService.showInfo(I18n.trFor("shelf", "Not available yet"));
         const label = choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.run || action.label);
         // -1: a tool with no progress reader tells none (as Jobs keeps it)
         const progress = picked.parser ? 0 : -1;
-        store.items.set(index, {
-            "op": label,
-            progress,
-            "done": ""
-        });
-        working = true;
         if (fromTile) {
             show(store.items, row.id, action.icon, label);
             actedProgress = progress;
         }
-        const job = jobs.start(picked, row.path, {
+        startJob(row.id, label, progress, picked, row.path, {
             "kind": row.kind,
             "action": found.id,
             label,
@@ -645,14 +638,26 @@ Item {
         });
         if (typeof pluginService?.savePluginState === "function")
             pluginService.savePluginState(pluginId, "lastChoices", jobs.remembered());
-        // A job can end before start() returns (its tool is missing): it is read back here
+    }
+
+    // A job on a shelf row (work, flashJob, a stack's ZIP or merge): the row shows it running, the
+    // tick follows it, the card reads its record. A job can end before start() returns (its tool
+    // is missing): it is read back and finished here.
+    function startJob(id, label, progress, choice, input, opts) {
+        store.items.set(store.indexOf(id), {
+            "op": label,
+            progress,
+            "done": ""
+        });
+        working = true;
+        const job = jobs.start(choice, input, opts);
         const j = jobs.items.get(jobs.indexOf(job));
         jobOf = Object.assign({}, jobOf, {
-            [row.id]: {
+            [id]: {
                 job
             }
         });
-        details = Details.put(details, [row.id], jobs.records[job]);
+        details = Details.put(details, [id], jobs.records[job]);
         if (j.done)
             finish(job, j.ok, j.out, j.error);
     }
@@ -701,7 +706,7 @@ Item {
                 }
             });
             ToastService.showError(why);
-            return cloudSaid(id, why, false);
+            return cloudSaid(id, why, false, false);
         }
         cloudOf = Object.assign({}, cloudOf, {
             [id]: {
@@ -731,24 +736,12 @@ Item {
         const said = !ok ? error : (c.share ? I18n.trFor("shelf", "Sent to %1, link copied") : I18n.trFor("shelf", "Sent to %1")).arg(c.remote);
         if (ok || store.indexOf(id) < 0)
             cloudForget(id);
-        cloudSaid(id, said, ok);
+        // A link copied says so in its own toast (Cloud.onLinked); a batch's sends, in the batch's
+        cloudSaid(id, said, ok, !(ok && c.share) && !inBatch(id) && sharing[id] === undefined);
     }
 
-    function cloudSaid(id, said, ok) {
-        const at = store.indexOf(id);
-        if (at >= 0)
-            store.items.set(at, {
-                "op": "",
-                "progress": 0,
-                "done": said,
-                ok
-            });
-        if (acted && acted.model === store.items && acted.id === id) {
-            actedProgress = 1;
-            actedDone = said;
-            actedOk = ok;
-            settle.restart();
-        }
+    function cloudSaid(id, said, ok, toast) {
+        ended(store.items, store.indexOf(id), id, said, ok, toast);
         if (sharing[id] !== undefined)
             shared(id, ok);
         else
@@ -774,6 +767,31 @@ Item {
         const at = store.indexOf(id);
         if (at >= 0 && store.items.get(at).op === "")
             store.items.setProperty(at, "done", "");
+    }
+
+    // An action on a row ended (at: its index in model, -1 when it has none or left): the row and
+    // the tile it started from say how, and so does a toast when no face is open and toast asks
+    // for one, with the item's name, never its content.
+    // shortcut: DMS's toast takes no click action, so it cannot open the panel on the item
+    function ended(model, at, id, said, ok, toast) {
+        const name = at >= 0 ? model.get(at).name ?? "" : "";
+        if (at >= 0)
+            model.set(at, {
+                "op": "",
+                "progress": 0,
+                "done": said,
+                ok
+            });
+        if (acted && acted.model === model && acted.id === id) {
+            actedProgress = 1;
+            actedDone = said;
+            actedOk = ok;
+            settle.restart();
+        }
+        if (!toast || faces.length > 0)
+            return;
+        const text = name !== "" ? I18n.trFor("shelf", "%1: %2").arg(name).arg(said) : said;
+        ok ? ToastService.showInfo(text) : ToastService.showError(text);
     }
 
     // A job ended: its result file goes on the shelf, a printed result to the clipboard (a checksum
@@ -829,28 +847,8 @@ Item {
         }
         jobs.forget(job);
         details = Details.put(details, [id], rec);
-        const at = store.indexOf(id);
-        if (at >= 0)
-            store.items.set(at, {
-                "op": "",
-                "progress": 0,
-                "done": said,
-                "ok": good
-            });
-        if (acted && acted.model === store.items && acted.id === id) {
-            actedProgress = 1;
-            actedDone = said;
-            actedOk = good;
-            settle.restart();
-        }
-        // shortcut: DMS's toast takes no click action, so it cannot open the panel on the item
-        if (faces.length === 0) {
-            const name = at >= 0 ? store.items.get(at).name : "";
-            const text = name !== "" ? I18n.trFor("shelf", "%1: %2").arg(name).arg(said) : said;
-            // A copied picture's copy says it below, without its private name
-            if (!batched && !temps.includes(id))
-                good ? ToastService.showInfo(text) : ToastService.showError(text);
-        }
+        // A copied picture's copy says it below, without its private name
+        ended(store.items, store.indexOf(id), id, said, good, !batched && !temps.includes(id));
         // A copied picture's private copy leaves: only the result stays
         if (temps.includes(id)) {
             temps = temps.filter(t => t !== id);
@@ -992,14 +990,7 @@ Item {
             said,
             ok
         });
-        if (acted && acted.id === "batch") {
-            actedProgress = 1;
-            actedDone = said;
-            actedOk = ok;
-            settle.restart();
-        }
-        if (faces.length === 0)
-            ok ? ToastService.showInfo(said) : ToastService.showError(said);
+        ended(store.items, -1, "batch", said, ok, true);
     }
 
     // "Flash to USB…" (the pane's button, the row menu, a drop on the tile): the pane shows that
@@ -1048,13 +1039,7 @@ Item {
         if (index < 0 || jobOf[id] || !drive || !image)
             return;
         const label = I18n.trFor("shelf", choice.label);
-        store.items.set(index, {
-            "op": label,
-            "progress": 0,
-            "done": ""
-        });
-        working = true;
-        const job = jobs.start(choice, store.items.get(index).path, {
+        startJob(id, label, 0, choice, store.items.get(index).path, {
             "kind": "iso",
             "action": choice.id,
             label,
@@ -1062,15 +1047,6 @@ Item {
             drive,
             image
         });
-        const j = jobs.items.get(jobs.indexOf(job));
-        jobOf = Object.assign({}, jobOf, {
-            [id]: {
-                job
-            }
-        });
-        details = Details.put(details, [id], jobs.records[job]);
-        if (j.done)
-            finish(job, j.ok, j.out, j.error);
     }
 
     // The card's Cancel: dd stops (scripts/flash.py), the card says what that left on the stick
@@ -1550,29 +1526,13 @@ Item {
         if (!anchor)
             return ToastService.showInfo(I18n.trFor("shelf", "Wait for the running action to end"));
         const label = I18n.trFor("shelf", action.label);
-        const at = store.indexOf(anchor.id);
-        store.items.set(at, {
-            "op": label,
-            "progress": 0,
-            "done": ""
-        });
-        working = true;
         ticks = [];
         // No action: a stack's choice is not remembered for the kind of its first row
-        const job = jobs.start(j.choice, j.input, Object.assign({
+        startJob(anchor.id, label, 0, j.choice, j.input, Object.assign({
             "kind": "stack",
             label,
             "title": action.label
         }, j.opts));
-        const ran = jobs.items.get(jobs.indexOf(job));
-        jobOf = Object.assign({}, jobOf, {
-            [anchor.id]: {
-                job
-            }
-        });
-        details = Details.put(details, [anchor.id], jobs.records[job]);
-        if (ran.done)
-            finish(job, ran.ok, ran.out, ran.error);
     }
 
     // The full texts of these rows in their order, read one at a time; a made-up row's text is
@@ -2589,21 +2549,11 @@ Item {
                             root.actedProgress = Math.min(1, progress);
                         if (model === store.items && root.inBatch(row.id))
                             root.batch = Batch.moved(root.batch, row.id, progress);
-                        if (at >= 0 || sending || progress < 1) {
+                        // A made-up row's action ends here, quietly: it ran nothing
+                        if (at >= 0 || sending || progress < 1)
                             model.setProperty(i, "progress", progress);
-                        } else {
-                            if (mine) {
-                                root.actedDone = row.next;
-                                root.actedOk = row.nextOk;
-                                settle.restart();
-                            }
-                            model.set(i, {
-                                "op": "",
-                                "progress": 0,
-                                "done": row.next,
-                                "ok": row.nextOk
-                            });
-                        }
+                        else
+                            root.ended(model, i, row.id, row.next, row.nextOk, false);
                     }
                     if (row.ttl > 0) {
                         if (row.left <= 0)

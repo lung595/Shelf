@@ -8,7 +8,8 @@ const { load, eq, done } = imports.lib;
 const Cat = load("Catalogue.js");
 const Actions = load("Actions.js");
 
-const kinds = ["image", "pdf", "doc", "iso", "archive", "video", "audio", "file"];
+// Every file kind the face offers tiles for, so a kind the catalogue lacks shows here
+const kinds = Actions.files;
 const D = "/c/job";
 const opts = { script: "/p/scripts/hash.py" };
 const find = (list, id) => list.find(a => a.id === id);
@@ -168,7 +169,7 @@ eq("a timed video choice needs ffprobe too", [Cat.lacks("video", Actions.tiles("
 eq("each kind's tiles name their own package", kinds.map(k => Actions.tiles(k).slice(0, 3).map(a => Cat.lacks(k, a, "", none).pkg)),
    [["ffmpeg-free", "tesseract", "ffmpeg-free"], ["ghostscript", "poppler-utils", "poppler-utils"], ["libreoffice-writer", "7zip", "python3"],
     ["python3", "udisks2", "glib2"], ["7zip", "7zip", "python3"], ["ffmpeg-free", "ffmpeg-free", "ffmpeg-free"],
-    ["ffmpeg-free", "7zip", "python3"], ["python3", "7zip", "xdg-utils"]]);
+    ["ffmpeg-free", "7zip", "python3"], ["python3", "7zip", "xdg-utils"], ["xdg-utils", "7zip", "rclone"]]);
 eq("the Cloud tile, whatever account is named, needs rclone", [Cat.lacks("pdf", Actions.tiles("pdf")[3], "gdrive", none), Cat.lacks("pdf", Actions.tiles("pdf")[3], "", only("rclone"))],
    [{ tools: ["rclone"], pkg: "rclone" }, null]);
 eq("a menu-only action, found by itself", [Cat.lacks("doc", Cat.menu("doc")[0], "HTML", none).pkg, Cat.lacks("image", Cat.menu("image")[0], "", none).pkg, Cat.lacks("pdf", Cat.menu("pdf")[1], "", none).pkg],
@@ -177,7 +178,22 @@ const ready = Cat.menu("image").find(a => a.id === "share");
 eq("ready to share greys on any of its three tools, ffmpeg's package first",
    [Cat.lacks("image", ready, "", none), Cat.lacks("image", ready, "", only("ffmpeg")), Cat.lacks("image", ready, "", only("ffmpeg", "exiftool", "rclone"))],
    [{ tools: ["ffmpeg", "exiftool", "rclone"], pkg: "ffmpeg-free" }, { tools: ["exiftool", "rclone"], pkg: "perl-Image-ExifTool" }, null]);
-eq("a text action or an unknown kind runs no tool", [Cat.lacks("text", Actions.tiles("text")[0], "", none), Cat.lacks("folder", Actions.tiles("folder")[0], "", none), Cat.lacks("", conv, "", none)],
-   [null, null, null]);
+eq("a text action or an unknown kind runs no tool", [Cat.lacks("text", Actions.tiles("text")[0], "", none), Cat.lacks("", conv, "", none)],
+   [null, null]);
+eq("a folder opens and zips as a file does", [argv("folder", "open", "", "/h/proj"), argv("folder", "zip", "", "/h/proj")],
+   [["xdg-open", "/h/proj"], ["7z", "a", "-bsp1", "-bso0", "-tzip", "-spd", "/c/job/proj.zip", "/h/proj"]]);
+eq("a folder's ZIP keeps its whole name, dots and all", [argv("folder", "zip", "", "/h/photos.2024", { "kind": "folder" }).slice(-2), argv("file", "zip", "", "/h/notes.txt", { "kind": "file" }).slice(-2)],
+   [["/c/job/photos.2024.zip", "/h/photos.2024"], ["/c/job/notes.zip", "/h/notes.txt"]]);
+
+// --- the face's action to the catalogue's, and the choice it runs ---------------------
+eq("find: a tile by its icon and label", Cat.find("image", Actions.tiles("image")[0]).id, "convert");
+eq("find: a menu-only action too", [Cat.find("image", { "icon": "ios_share", "label": "Ready to share" }).id, Cat.find("pdf", { "icon": "merge", "label": "Merge" }).id], ["share", "merge"]);
+eq("find: none for a kind without it", Cat.find("video", Actions.tiles("image")[0]), undefined);
+const convert = Cat.find("image", Actions.tiles("image")[0]).choices;
+eq("pick: the choice named by its label first", Cat.pick(convert, "PNG", "avif", "jpg").id, "png");
+eq("pick: else the one used last", Cat.pick(convert, "", "avif", "jpg").id, "avif");
+eq("pick: else the setting's first", Cat.pick(convert, "", "", "jpg").id, "jpg");
+eq("pick: a last choice it no longer has falls to the setting's", Cat.pick(convert, "", "heic", "jpg").id, "jpg");
+eq("pick: nothing it knows, none (the caller takes the first)", Cat.pick(convert, "", "", ""), undefined);
 
 done();

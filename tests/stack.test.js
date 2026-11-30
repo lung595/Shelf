@@ -101,4 +101,16 @@ eq("drag: texts as one text", Stack.mime(texts, ["one", "two"], ""), { "text/pla
 eq("drag: a missing file is left out", Object.keys(Stack.mime([file("m", "pdf", "/x/m.pdf", { "missing": true })], [], "")), []);
 eq("drag: the portal key rides along", Stack.mime([rows[0]], [], "k1")["application/vnd.portal.filetransfer"], "k1");
 
+// --- search: the rows the face shows, and where the arrows go among them
+const titles = ["capture-island.png", "devis-2026.pdf", "Rapport.docx", "notes.txt"];
+eq("kept: nothing typed, every row", Stack.kept(titles, "", false), [0, 1, 2, 3]);
+eq("kept: titles holding the words, case aside", Stack.kept(titles, "RAPP", false), [2]);
+eq("kept: the backend searched, every row it gave", Stack.kept(titles, "zz", true), [0, 1, 2, 3]);
+eq("kept: nothing matches", Stack.kept(titles, "zz", false), []);
+eq("step: down to the next kept row, over hidden ones", Stack.step([0, 2, 3], 0, 1), 2);
+eq("step: up to the kept row before", Stack.step([0, 2, 3], 3, -1), 2);
+eq("step: past the last kept row stays", Stack.step([0, 2], 2, 1), 2);
+eq("step: from a hidden row, the next kept one", Stack.step([2], 0, 1), 2);
+eq("step: no kept row stays", Stack.step([], 1, 1), 1);
+
 done();

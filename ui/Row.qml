@@ -4,6 +4,7 @@ import qs.Common
 import qs.DCommon.Widgets
 import "../core/Actions.js" as Actions
 import "../core/Files.js" as Files
+import "../core/Stack.js" as Stack
 import "../core/Store.js" as Store
 
 // One row of the face's list, the delegate of both tabs: its leading visual, title
@@ -27,7 +28,7 @@ Item {
     readonly property var entry: model
     readonly property int at: index
     // The clipboard's backend already searched its rows
-    readonly property bool shown: line.face.remote || line.face.search.text === "" || model.title.toLowerCase().includes(line.face.search.text.toLowerCase())
+    readonly property bool shown: Stack.shows(model.title, line.face.search.text, line.face.remote)
     readonly property bool secret: model.kind === "secret" || model.kind === "otp"
     readonly property bool busy: model.op !== ""
     // Its file went missing (store.refresh): greyed as DMS greys a disabled control, only Remove left

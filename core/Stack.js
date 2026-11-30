@@ -34,6 +34,24 @@ function sweep(before, ids, anchor, pointer) {
     return out;
 }
 
+// The rows a search keeps, by index, the one rule of the face's list (Row.shown), its count and
+// its sweep: every row when the backend searched them (remote) or nothing is typed, else the
+// titles that hold the words, case aside
+function shows(title, q, remote) {
+    return remote || q === "" || title.toLowerCase().includes(q.toLowerCase());
+}
+
+function kept(titles, q, remote) {
+    return titles.map((t, i) => shows(t, q, remote) ? i : -1).filter(i => i >= 0);
+}
+
+// Where Up (way -1) or Down (way 1) goes from the current row: the nearest kept row that way, so
+// the current row is never one the search hides; it stays put at the end
+function step(keptRows, from, way) {
+    const to = way > 0 ? keptRows.find(i => i > from) : keptRows.filter(i => i < from).pop();
+    return to ?? from;
+}
+
 // Ticks are ids, not indexes, so a reorder keeps them; an id no row has any more is dropped
 function prune(ticks, rows) {
     return ticks.filter(id => rows.some(r => r.id === id));

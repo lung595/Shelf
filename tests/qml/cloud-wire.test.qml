@@ -180,6 +180,20 @@ Item {
             daemon.remove(daemon.store.items, daemon.store.indexOf(h.photo));
             fake.play(upload, [], 143);
             tally.check("a row removed mid-send cancels and forgets it", [upload.killed, daemon.cloud.items.count, daemon.cloudOf, daemon.store.items.count], [true, 0, {}, 0]);
+            h.photo = daemon.accept({
+                "urls": ["file:///data/photo.webp"]
+            })[0];
+        }, () => {
+            // No face open (none in this test): a toast names the item and how its send ended
+            let toasts = ToastService.shown;
+            h.send("Send to proton", false);
+            fake.play(fake.last(), [], 1);
+            tally.check("no face: a failed send says so in a toast", [ToastService.shown - toasts, ToastService.said.slice(-1)[0].startsWith("photo.webp: ")], [1, true]);
+            daemon.cloudForget(h.photo);
+            toasts = ToastService.shown;
+            h.send("Send to proton", false);
+            fake.play(fake.last(), [], 0);
+            tally.check("no face: a send that worked says where it went", [ToastService.shown - toasts, ToastService.said.slice(-1)[0].trim()], [1, "photo.webp: Sent to proton"]);
         }]
 
     Timer {

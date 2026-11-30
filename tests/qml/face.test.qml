@@ -56,6 +56,12 @@ Item {
     property var eye: null
     property var spawned: []
     property var kept: null
+    // What gio is asked to open
+    property var opens: []
+    readonly property var opener: (argv, done) => {
+        h.opens.push(argv);
+        done(0, "");
+    }
 
     // Each step runs, then waits for the face's motion (500 ms at the stub's speed) to settle
     readonly property var steps: [() => {
@@ -148,6 +154,25 @@ Item {
             daemon.dragging = false;
             daemon.grabbed = null;
             daemon.settings = h.kept;
+        }, () => {
+            // A search hides rows: the current row is always one it keeps, so Enter, F2, Ctrl+S
+            // and Menu never act on a file the search hides
+            face.show(0);
+            const last = daemon.shelfItems.get(daemon.shelfItems.count - 1);
+            face.search.text = last.title.toUpperCase();
+            tally.check("a search makes the row it keeps the current one", [face.found, face.it?.id], [1, last.id]);
+            face.key(h.ev(Qt.Key_Up));
+            tally.check("Up stays on a row the search keeps", face.it?.id, last.id);
+            // A search that keeps no row: Enter and Ctrl+Alt+C have no row to act on
+            h.opens = [];
+            daemon.files.runner = Qt.binding(() => h.opener);
+            const toasts = ToastService.shown;
+            face.search.text = "zzqq";
+            face.key(h.ev(Qt.Key_Return));
+            face.key(h.ev(Qt.Key_C, Qt.ControlModifier | Qt.AltModifier));
+            tally.check("nothing kept: Enter and Ctrl+Alt+C do nothing", [h.opens, ToastService.shown - toasts, daemon.face === face], [[], 0, true]);
+            face.search.text = "";
+            face.show(0);
         }, () => {
             // The pane's Convert on the made-up picture hands no choice over: the daemon picks the
             // one used last, else the setting's first one

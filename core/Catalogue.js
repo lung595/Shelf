@@ -84,7 +84,8 @@ const checksum = action("checksum", "fingerprint", "Checksum", [["sha256", "SHA-
     choice(id, label, "python3", stdout, (i, out, o) => [o.script, safe(i)], "hash")));
 
 const zip = action("zip", "folder_zip", "ZIP", [
-    choice("zip", "ZIP", "7z", (i, d) => named(i, d, "zip"), (i, out) => ["a", "-bsp1", "-bso0", "-tzip", "-spd", safe(out), safe(i)], "7z")]);
+    // A folder's dot is part of its name ("photos.2024"), as the rename field keeps it (Files.stem)
+    choice("zip", "ZIP", "7z", (i, d, o) => o.kind === "folder" ? d + "/" + i.slice(i.lastIndexOf("/") + 1) + ".zip" : named(i, d, "zip"),(i, out) => ["a", "-bsp1", "-bso0", "-tzip", "-spd", safe(out), safe(i)], "7z")]);
 
 const ocr = action("ocr", "document_scanner", "Text", [
     choice("ocr", "Text", "tesseract", stdout, i => [safe(i), "stdout", "-l", "fra+eng"])]);
@@ -159,7 +160,9 @@ const quick = {
     audio: [action("convert", "transform", "Convert", ["mp3", "flac", "ogg", "wav"].map(ext =>
                 ff(ext, ext.toUpperCase(), ext, o => ["-vn"].concat(audioCodecs[ext](o)), "", true))),
             zip, checksum],
-    file: [checksum, zip, open]
+    file: [checksum, zip, open],
+    // The face shows a folder's Open with the folder icon; xdg-open and 7z take a folder as they take a file
+    folder: [action("open", "folder_open", "Open", open.choices), zip]
 };
 
 // Actions only the overflow menu offers
@@ -197,12 +200,23 @@ function menu(kind) {
     return extra[kind] || [];
 }
 
+// The action of a kind behind the face's (Actions.js) or a menu-only one: the same icon and label
+function find(kind, action) {
+    return tiles(kind).concat(menu(kind)).find(a => a.icon === action.icon && a.label === action.label);
+}
+
+// The choice an action runs: the one named by its label, else the one used last, else the
+// setting's first (both choice ids); undefined when it has none of them, the caller then decides
+function pick(choices, label, last, first) {
+    return choices.find(c => c.label === label) ?? choices.find(c => c.id === last) ?? choices.find(c => c.id === first);
+}
+
 // What an action (the face's from Actions.js, or one of these, found by icon and label) still
 // needs on a kind: { tools, pkg }, the tools has(tool) says are missing and the Fedora package to
 // install first; null when nothing is missing or the action runs no tool. choice is a choice's
 // label; "" or one it does not know (a cloud account) means any of the action's choices.
 function lacks(kind, action, choice, has) {
-    const found = tiles(kind).concat(menu(kind)).find(a => a.icon === action.icon && a.label === action.label);
+    const found = find(kind, action);
     if (!found)
         return null;
     const named = found.choices.filter(c => c.label === choice);

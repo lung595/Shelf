@@ -228,6 +228,7 @@ Only the result lands on the shelf; your original stays where it was and is neve
 | Video | GIF, Shrink, Audio | |
 | Audio | Convert (MP3, FLAC, OGG, WAV), ZIP, Checksum | |
 | Other file | Checksum, ZIP, Open | |
+| Folder | Open, ZIP | |
 
 Every kind also gets **Cloud** after its actions: the fourth tile, the fifth for an ISO.
 
@@ -361,6 +362,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 - The file keeps its name in `Shelf/`. A file of the same name already there is never replaced: the send stops and says so.
 - *Retry* sends the file again. When the file arrived but the link could not be made, it asks only for the link.
 - The link goes to the clipboard and nowhere else: not on the row, not in a log. The *Link copied* toast does not show it.
+- With the panel closed, a toast names the item and how its send ended (*photo.webp: Sent to proton*, or why it failed); a shared one says *Link copied* instead.
 - With no rclone, or no remote yet, the tile, the row and a toast say so, and the tile's choices and the pane offer *Install rclone* or *Set up in a terminal* (`rclone config`). Shelf never sets up an account for you. After the setup, the next open of the tile lists your remotes again.
 - Some remotes cannot make public links (Proton Drive, for example): they only offer *send*.
 - The network is used only for these gestures.
