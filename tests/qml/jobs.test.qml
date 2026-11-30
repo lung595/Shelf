@@ -201,6 +201,13 @@ Item {
         jobs.remove(h.base);
         resolve(h.base);
         tally.check("an original, a .. path, a symlink out and the cache itself: no rm", fake.calls.slice(before).map(c => c.argv[0]), ["realpath", "realpath", "realpath", "realpath"]);
+        // The same guard as the shelf's own delete (core/Store.js): a root not named dms-shelf is no cache
+        const odd = fake.calls.length;
+        jobs.cache = "/made/up/.cache/other";
+        jobs.remove("/made/up/.cache/other/f");
+        fake.play(["/made/up/.cache/other", "/made/up/.cache/other/f"], 0);
+        jobs.cache = h.base;
+        tally.check("a cache root not named dms-shelf: no rm", fake.calls.slice(odd).map(c => c.argv[0]), ["realpath"]);
 
         // --- Remembered choices
         tally.check("what to persist", jobs.remembered(), { "iso/checksum": "sha256", "file/checksum": "md5", "video/gif": "gif", "iso/mount": "mount" });

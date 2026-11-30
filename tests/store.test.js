@@ -11,7 +11,8 @@ const Store = load("Store.js");
 
 eq("a file:// URL becomes a path", Store.pathOf("file:///home/u/My%20Pics/a.png"), "/home/u/My Pics/a.png");
 eq("a plain path stays", Store.pathOf("/home/u/a.png"), "/home/u/a.png");
-eq("anything else is no path", [Store.pathOf("https://x.org/a.png"), Store.pathOf(""), Store.pathOf(null), Store.pathOf("file:///%E0")], ["", "", "", ""]);
+eq("anything else is no path", [Store.pathOf("https://x.org/a.png"), Store.pathOf(""), Store.pathOf(null)], ["", "", ""]);
+eq("a URL that does not decode is taken as it is", Store.pathOf("file:///%E0"), "/%E0");
 
 const home = "/home/u", cache = "/home/u/.cache/dms-shelf";
 eq("data without a file is copied", Store.needsCopy("", home, cache), true);
@@ -114,6 +115,9 @@ try {
 
 const src = new TextDecoder().decode(GLib.file_get_contents(root + "/store/ShelfStore.qml")[1]);
 eq("ShelfStore.qml logs and toasts nothing", src.match(/\b(?:console|ToastService|print)\b\s*[.(]/g), null);
+// One delete for the whole plugin: no QML file starts rm itself, run/Jobs.qml goes through Store.remove too
+const qmlFiles = ["ShelfDaemon.qml", "run/Jobs.qml", "run/Flash.qml", "run/Files.qml", "run/Cloud.qml", "run/Ocr.qml", "run/Tools.qml", "store/ShelfStore.qml"];
+eq("no QML file spawns rm", qmlFiles.filter(f => /"rm"|"unlink"|"rmdir"/.test(new TextDecoder().decode(GLib.file_get_contents(root + "/" + f)[1]))), []);
 eq("ShelfStore.qml deletes only through Store.remove", [src.match(/"rm"|"unlink"|"rmdir"/g), (src.match(/Store\.remove\(/g) ?? []).length], [null, 1]);
 
 done();

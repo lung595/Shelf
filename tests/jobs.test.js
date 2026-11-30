@@ -38,12 +38,5 @@ eq("compare: a length the job did not print", Jobs.compare("0f".repeat(32), { "m
 eq("compare: 128 hex digits are SHA-512", [Jobs.compare("3c".repeat(64), Object.assign({ "sha512": "3c".repeat(64) }, hashes)), Jobs.compare("4b".repeat(64), Object.assign({ "sha512": "3c".repeat(64) }, hashes))],
    [{ "algo": "sha512", "verdict": "identical" }, { "algo": "sha512", "verdict": "different" }]);
 
-const base = "/home/u/.cache/dms-shelf";
-eq("cache: a job folder may go", Jobs.inCache(base + "/jobs/abc", base), true);
-eq("cache: an original is refused", Jobs.inCache("/home/u/Pictures/photo.png", base), false);
-eq("cache: a .. path is refused", Jobs.inCache(base + "/../Documents", base), false);
-eq("cache: a symlink resolved out of the cache is refused", Jobs.inCache("/home/u/Documents/real", base), false);
-eq("cache: the cache itself and a look-alike are refused", [Jobs.inCache(base, base), Jobs.inCache(base + "-other/x", base)], [false, false]);
-eq("cache: an empty or relative base is refused", [Jobs.inCache("/x/y", ""), Jobs.inCache("a/b", "a"), Jobs.inCache("/x", "/")], [false, false, false]);
 
 done();

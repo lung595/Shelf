@@ -2,6 +2,7 @@ import QtQuick
 import qs.Common
 import "../core/Flash.js" as Rules
 import "../core/Parse.js" as Parse
+import "../core/Store.js" as Store
 
 // "Flash to USB": finds the drives an ISO may be written to, for the pane's picker, then runs the
 // write and Verify as jobs of their own steps (run/Jobs.qml, choice.flow). What a drive is and
@@ -14,7 +15,7 @@ QtObject {
 
     required property var tools                  // run/Tools.qml
     required property var jobs                   // run/Jobs.qml
-    readonly property string relay: decodeURIComponent(Qt.resolvedUrl("../scripts/flash.py").toString().replace(/^file:\/\//, ""))
+    readonly property string relay: Store.pathOf(Qt.resolvedUrl("../scripts/flash.py"))
     // The shelf row the picker is open for, "" when closed
     property string picking: ""
     property bool scanning: false

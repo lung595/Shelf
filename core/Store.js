@@ -4,17 +4,20 @@
 // what survives a restart, which cache files are orphans, and the one delete, which refuses
 // anything whose real path is not inside the cache folder.
 
-// A dropped file:// URL or a plain path, as a path; "" for anything else
+// A file:// URL or a plain path, as a path; "" for anything else. The plugin's only reader of
+// file URLs (core/Drag.js passes it on). QML prints a file URL half decoded (spaces and accents
+// plain, "%" still "%25"), so decoding it once gives the name on disk.
 function pathOf(url) {
     const s = String(url ?? "").trim();
     if (s.startsWith("/"))
         return s;
     if (!s.startsWith("file://"))
         return "";
+    const path = s.replace(/^file:\/\/(?:localhost)?/, "");
     try {
-        return decodeURIComponent(s.replace(/^file:\/\/(?:localhost)?/, ""));
+        return decodeURIComponent(path);
     } catch (e) {
-        return "";
+        return path; // a lone "%": the URL was never encoded
     }
 }
 
