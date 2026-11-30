@@ -4,6 +4,7 @@ import qs.Common
 import qs.DCommon.Widgets
 import "../core/Actions.js" as Actions
 import "../core/Files.js" as Files
+import "../core/Store.js" as Store
 
 // One row of the face's list, the delegate of both tabs: its leading visual, title
 // and status line, and the check that lands when an action ends. On the clipboard tab
@@ -13,7 +14,8 @@ import "../core/Files.js" as Files
 // name, or the name of a pinned clipboard entry, which then is its title, its content under it.
 // A check on the leading visual ticks the row into the selection stack; Ctrl+click too, and a
 // press held still 400 ms sweeps ticks over the rows the pointer then reaches (ShelfFace.sweepTo).
-// A right click opens the row menu (ui/RowMenu.qml).
+// A right click opens the row menu (ui/RowMenu.qml). In its last 2 h an unpinned shelf row says
+// when it leaves; a click on those words pins it.
 Item {
     id: line
 
@@ -37,6 +39,12 @@ Item {
     readonly property bool editing: line.face.renaming !== null && line.face.renaming === model.id
     // In the selection stack (core/Stack.js)
     readonly property bool ticked: line.face.daemon.ticks.includes(model.id)
+    // Hours before this shelf row leaves, in its last 2 h; 0 otherwise (core/Store.js)
+    // shortcut: read on each build, so it refreshes only when the face opens or the row repaints;
+    // give the row a minute Timer if the hour must turn while the panel stays open
+    readonly property int expiring: line.face.onShelf ? Store.expiresIn(model, line.face.daemon.store.lifetime * 3600000, Date.now()) : 0
+    // The status line shows it: nothing busier says something else there
+    readonly property bool soon: expiring > 0 && !busy && model.done === "" && !(model.ttl > 0) && !gone
     // The row's picture, grabbed on press; kept so its url still loads when the drag starts
     property var shot: null
     // The clipboard image whose thumbnail this row asked for, to cancel it when the row leaves
@@ -314,8 +322,18 @@ Item {
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
             font.pixelSize: Theme.fontSizeSmall
-            text: line.busy ? model.op + (model.progress < 0 ? "" : "  ·  " + Math.round(model.progress * 100) + " %") : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : model.sub
-            color: line.busy || line.gone ? line.accent : model.done === "" ? Theme.surfaceVariantText : model.ok ? Theme.success : Theme.error
+            text: line.busy ? model.op + (model.progress < 0 ? "" : "  ·  " + Math.round(model.progress * 100) + " %") : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.expiring > 0 ? I18n.trFor("shelf", "expires in %1 h").arg(line.expiring) : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : model.sub
+            color: line.busy || line.gone ? line.accent : model.done !== "" ? (model.ok ? Theme.success : Theme.error) : line.soon ? Theme.primary : Theme.surfaceVariantText
+
+            // "expires in 1 h" takes a click: the row is pinned and stays
+            MouseArea {
+                objectName: "keep"
+                width: Math.min(parent.width, parent.implicitWidth)
+                height: parent.height
+                visible: line.soon
+                cursorShape: Qt.PointingHandCursor
+                onClicked: line.face.daemon.togglePin(line.face.items, line.at)
+            }
         }
     }
 

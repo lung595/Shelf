@@ -1296,7 +1296,7 @@
     "Shelf: copy the file · Text selected on a picture: copy it": "Shelf : copier le fichier · Texte sélectionné sur une image : le copier"
   },
   "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry": {
-    "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry": "Shelf : renommer le fichier, ou les fichiers cochés d'un coup · Presse-papiers : nommer une entrée épinglée"
+    "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry": "Shelf : renommer le fichier, ou les fichiers cochés d'un coup · Clipboard : nommer une entrée épinglée"
   },
   "Widen or narrow the preview": {
     "Widen or narrow the preview": "Agrandir ou réduire l'aperçu"
@@ -1378,5 +1378,11 @@
   },
   "A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it": {
     "A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it": "Le texte d'une image, recherche vide : tout sélectionner. Glisser, double, triple ou Maj+clic en sélectionne une partie"
+  },
+  "Drag me to an app": {
+    "Drag me to an app": "Glisse-moi vers une app"
+  },
+  "expires in %1 h": {
+    "expires in %1 h": "expire dans %1 h"
   }
 }

@@ -52,7 +52,8 @@ Item {
             id: field
 
             anchors.verticalCenter: parent.verticalCenter
-            width: head.face.searching ? head.width - pill.width - Theme.buttonHeightS * 2 - Theme.spacingL - (line.visible ? line.width + Theme.spacingXS : 0) : 0
+            // The clipboard tab has no "+": the field takes its room
+            width: head.face.searching ? head.width - pill.width - Theme.buttonHeightS * 2 - Theme.spacingL + (head.face.onShelf ? 0 : Theme.buttonHeightS + Theme.spacingXS) - (line.visible ? line.width + Theme.spacingXS : 0) : 0
             fieldHeight: head.height
             opacity: head.face.searching ? 1 : 0
             clip: true
@@ -198,8 +199,11 @@ Item {
             }
         }
 
+        // Files go on the shelf only: the Clipboard tab has nothing to add
         DActionButton {
+            objectName: "add"
             anchors.verticalCenter: parent.verticalCenter
+            visible: head.face.onShelf
             buttonSize: Theme.buttonHeightS
             iconSize: Theme.iconSize
             iconName: "add"
