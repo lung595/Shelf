@@ -25,10 +25,13 @@ DContextMenu {
     property var apps: null
     // The keys of the open submenus, outermost first
     property var trail: []
-    // Where the face asked it to open, and the panel's top and bottom on its screen
+    // Where the face asked it to open, and the panel's edges on its screen
+    property real openX: 0
     property real openY: 0
     property real panelTop: 0
     property real panelBottom: 0
+    property real panelLeft: 0
+    property real panelRight: 0
 
     readonly property var tree: !row ? [] : row.batch ? Entries.batch(row.kinds, {
         "clouds": face.daemon.clouds,
@@ -58,13 +61,16 @@ DContextMenu {
     readonly property var usable: shown.items.filter(e => e.id !== "")
     readonly property bool appLevel: shown.items.some(e => e.id === "with")
 
-    // At the open point, raised as far as the level needs to end inside the panel
+    // At the open point, raised and moved left as far as the level needs to end inside the panel
     function show(screen, x, y, keyboard, from, to) {
         trail = [];
         apps = null;
+        openX = x;
         openY = y;
         panelTop = from;
         panelBottom = to;
+        panelLeft = face.surface?.()?.x ?? 0;
+        panelRight = panelLeft + (face.width ?? 0);
         open(screen, x, y, keyboard);
         place();
         const asked = row;
@@ -75,6 +81,8 @@ DContextMenu {
             });
     }
     function place() {
+        // The face's cards sit spacingM inside its edges; a level wider than the panel keeps its left edge
+        anchorX = panelRight > panelLeft ? Math.max(panelLeft + Theme.spacingM, Math.min(openX, panelRight - Theme.spacingM - naturalMenuWidth)) : openX;
         anchorY = panelBottom > panelTop ? Math.max(panelTop + menuMargin, Math.min(openY, panelBottom - menuMargin - Entries.height(shown.items, size))) : openY;
     }
     // A submenu's level; from the keys, its first entry past the back row is selected
@@ -124,6 +132,11 @@ DContextMenu {
     customContent: appLevel ? appRows : null
     customContentWidth: Math.max(minMenuWidth, metrics.width + Theme.iconSize + menuPadding * 2 + itemPadding * 2 + itemSpacing + (hasTrailingIcons ? itemIconSize + itemSpacing : 0))
     onMenuItemsChanged: {
+        if (renderActive)
+            place();
+    }
+    // A level's width follows its words, and "Open with"'s apps come after it opened
+    onNaturalMenuWidthChanged: {
         if (renderActive)
             place();
     }

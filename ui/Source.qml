@@ -6,8 +6,8 @@ import "../core/Detect.js" as Detect
 import "../core/Peek.js" as Peek
 
 // The pane's preview of a copied text that is code: a header with its language, its figures,
-// its indentation and, for JSON and YAML, whether it holds together; under it a dark card with
-// numbered lines that bat colours. bat starts only while this view shows an entry, once per
+// its indentation and, for JSON and YAML, whether it holds together; under it a card on the
+// theme's surface with numbered lines that bat colours. bat starts only while this view shows an entry, once per
 // entry (its answer is kept), with the text on stdin, and stops when the selection moves on.
 // A secret, a 2FA code or a held row never gets here: its pane stays as it was and no program
 // sees it. Without bat the same card shows the text uncoloured.
@@ -53,8 +53,9 @@ Item {
     // YAML: PyYAML's { ok, line, error } once it answered, null before or without it
     property var yaml: null
     readonly property var action: !shows || file || told ? null : lang.lang === "json" && broken === null ? Code.formats.json : lang.lang === "yaml" && yaml?.ok ? Code.formats.yaml : null
-    // The entry and language this view paints; a run that answers for another one is dropped
-    readonly property string at: !shows ? "" : file ? "f" + file.key + "|" + lang.lang : (face.remote ? "r" : "m") + it.id + "|" + lang.lang
+    // The entry, language and theme this view paints; a run that answers for another one is
+    // dropped. The theme is in it: bat's colours are picked for the card's light or dark surface
+    readonly property string at: !shows ? "" : (file ? "f" + file.key : (face.remote ? "r" : "m") + it.id) + "|" + lang.lang + (Theme.isLightMode ? "|l" : "|d")
     property var lines: []
     // at -> bat's lines, at -> PyYAML's answer: an entry shown again needs no new run
     property var painted: ({})
@@ -102,7 +103,8 @@ Item {
                 "exit": code => {
                     if (code !== 0 || over || ticket !== mine)
                         return;
-                    painted[at] = shown < 0 ? Code.ansi(out) : Code.ansi(out).slice(0, shown);
+                    const coloured = Code.ansi(out, at.endsWith("|l"));
+                    painted[at] = shown < 0 ? coloured : coloured.slice(0, shown);
                     lines = painted[at];
                 }
             }));
@@ -238,11 +240,11 @@ Item {
         }
     }
 
-    // Dark in both themes, as a terminal is; bat's ANSI palette (Code.palette) is made for it
+    // On the theme's surface; Code.ansi picks bat's inks for a light or a dark one
     Rectangle {
         id: sheet
 
-        readonly property color ink: Theme.isLightMode ? Theme.surface : Theme.surfaceText
+        readonly property color ink: Theme.surfaceText
 
         anchors.top: head.bottom
         anchors.topMargin: Theme.spacingS
@@ -250,7 +252,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         radius: Theme.cornerRadiusM
-        color: Theme.isLightMode ? Theme.surfaceText : Theme.surface
+        color: Theme.surface
         clip: true
 
         Flickable {
@@ -287,6 +289,27 @@ Item {
                 Lines {
                     color: sheet.ink
                     text: "<div style=\"white-space:pre\">" + view.lines.join("\n") + "</div>"
+                }
+            }
+        }
+
+        // Lines longer than the card fade out at its right edge: the rest is a scroll away
+        Rectangle {
+            anchors.top: card.top
+            anchors.bottom: card.bottom
+            anchors.right: card.right
+            width: Theme.spacingXL
+            visible: !card.atXEnd
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+
+                GradientStop {
+                    position: 0
+                    color: Theme.withAlpha(sheet.color, 0)
+                }
+                GradientStop {
+                    position: 1
+                    color: sheet.color
                 }
             }
         }

@@ -42,9 +42,9 @@ Item {
     // A vanished file is never read: the kind's shape stands in
     readonly property string src: it?.missing === true ? "" : it?.src ?? ""
     readonly property string form: src !== "" ? "picture" : listing ? "listing" : Actions.form[kind] ?? "shape"
-    // A page is light in a dark theme and dark in a light one: it reads as paper either way
-    readonly property color sheet: Theme.surfaceText
-    readonly property color type: Theme.surface
+    // Paper is light in both themes: the light theme's surface, the dark theme's ink, with dark type
+    readonly property color sheet: Theme.isLightMode ? Theme.surface : Theme.surfaceText
+    readonly property color type: Theme.isLightMode ? Theme.surfaceText : Theme.surface
 
     // Breathes slowly behind the content
     Shape {
@@ -154,7 +154,10 @@ Item {
                 height: parent.sheetHeight
                 radius: Theme.cornerRadiusS
                 rotation: 5
-                color: Theme.withAlpha(view.sheet, 0.45)
+                color: Theme.withAlpha(view.sheet, Theme.isLightMode ? 0.7 : 0.45)
+                // An edge so a near-white sheet still parts from a pale card
+                border.color: Theme.outlineHeavy
+                border.width: Theme.outlineWidth
                 visible: view.kind !== "text"
             }
 
@@ -165,6 +168,8 @@ Item {
                 radius: Theme.cornerRadiusS
                 rotation: view.kind === "text" ? 0 : -3
                 color: view.sheet
+                border.color: Theme.outlineHeavy
+                border.width: Theme.outlineWidth
 
                 // A written page shows its text; a document shows lines of a text it has not read
                 StyledText {
@@ -239,7 +244,9 @@ Item {
                     }
                 }
 
-                // The program in bold, its flags in the accent colour, as a shell would colour them
+                // The program in bold, its flags in the accent colour, as a shell would colour them.
+                // A word joiner after each hyphen: lines break at spaces, never inside a flag
+                // ("--force-with-" / "lease"); only a word wider than the card breaks anywhere
                 StyledText {
                     id: shell
 
@@ -252,7 +259,7 @@ Item {
                     wrapMode: Text.Wrap
                     font.pixelSize: Theme.fontSizeMedium
                     color: Theme.surfaceText
-                    text: `<font color="${view.accent}">❯</font> ` + view.body.replace(/&/g, "&amp;").replace(/</g, "&lt;").split(" ").map((word, i) => i === 0 ? `<b>${word}</b>` : word.startsWith("-") ? `<font color="${view.accent}">${word}</font>` : word).join(" ")
+                    text: `<font color="${view.accent}">❯</font> ` + view.body.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/-/g, "-\u2060").split(" ").map((word, i) => i === 0 ? `<b>${word}</b>` : word.startsWith("-") ? `<font color="${view.accent}">${word}</font>` : word).join(" ")
                 }
             }
         }

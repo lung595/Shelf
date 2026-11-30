@@ -67,7 +67,7 @@ Select a file row and its preview is read then, never before and never in the ba
 | File | Preview |
 | --- | --- |
 | Markdown (`.md`, `.markdown`) | Rendered, with headings, lists, tables and code, scrollable |
-| Text and code (`.txt`, `.log`, `.conf`, `.py`, `.sh`, `.json`, `Makefile`...) | The dark card of [Copied code](#copied-code), coloured by `bat`, line numbers and language |
+| Text and code (`.txt`, `.log`, `.conf`, `.py`, `.sh`, `.json`, `Makefile`...) | The code card of [Copied code](#copied-code), coloured by `bat`, line numbers and language |
 | PDF | One page as a picture, with **‹** and **›** and *page / pages* |
 | DOCX, ODT, RTF, EPUB | Its text through `pandoc`, shown as Markdown |
 
@@ -145,7 +145,7 @@ A command is marked risky when it holds `rm -rf`, `sudo`, `curl | sh`, `dd`, `mk
 
 **Status:** works on `dev`.
 
-When an entry is code, the pane shows it as a terminal would: a dark card with line numbers, coloured by [`bat`](https://github.com/sharkdp/bat). Shelf knows Python, shell, JavaScript, TypeScript, QML, C, C++, Rust, Go, Java, HTML, CSS, SQL, TOML, Lua, YAML, JSON and diffs. Prose, a link, a single word or a one-line command keep their usual preview.
+When an entry is code, the pane shows it as a terminal would: a card on the theme's surface with line numbers, coloured by [`bat`](https://github.com/sharkdp/bat), its long lines fading at the right edge (scroll sideways to read them). Shelf knows Python, shell, JavaScript, TypeScript, QML, C, C++, Rust, Go, Java, HTML, CSS, SQL, TOML, Lua, YAML, JSON and diffs. Prose, a link, a single word or a one-line command keep their usual preview.
 
 Above the card:
 
