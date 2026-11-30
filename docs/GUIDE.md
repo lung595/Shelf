@@ -11,7 +11,7 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 - [The Shelf tab](#the-shelf-tab) · [How long items stay](#how-long-items-stay)
 - [The Clipboard tab](#the-clipboard-tab) · [The paste queue](#the-paste-queue)
 - [Ticking several rows](#ticking-several-rows)
-- [Dropping onto the Island](#dropping-onto-the-island) · [Actions by kind](#actions-by-kind) · [Missing tools](#missing-tools)
+- [Dropping onto the Island](#dropping-onto-the-island) · [Actions by kind](#actions-by-kind) · [The action card](#the-action-card) · [Missing tools](#missing-tools)
 - [Dragging out](#dragging-out)
 - [The row menu](#the-row-menu) · [Send to a device](#send-to-a-device)
 - [Secrets](#secrets)
@@ -130,7 +130,21 @@ Only the result lands on the shelf; your original stays where it was and is neve
 
 Every kind also gets **Cloud** as its fourth tile.
 
-**Checksum** gives SHA-256, SHA-1 or MD5 with a progress bar. When the clipboard holds a hash of the same length, Shelf compares them and says *identical* in green or *different* in red; otherwise it copies the hash.
+**Checksum** gives SHA-256, SHA-1, MD5 or SHA-512 with a progress bar. When the clipboard holds a hash, its length picks the algorithm (32 hex digits MD5, 40 SHA-1, 64 SHA-256, 128 SHA-512) and Shelf says *Checksum verified* in green or *Does not match* in red; otherwise it says *SHA-256 computed* and copies the hash. Shelf never looks for a `SHA256SUMS` file next to the image.
+
+### The action card
+
+Select a shelf item an action ran on, or the result it made, and the pane shows a card for that action:
+
+- On top, the action and its choice (*Convert · WebP*, *Checksum · SHA-512*).
+- While it runs: the percent and the time left with a wavy bar. A tool that tells no progress gets DMS's spinning ring, no percent and no time.
+- Once done, the outcome:
+  - **Checksum**: a large check or cross against the copied hash, the hash cut in the middle (first and last 8 digits) and *Copy*. With no copied hash, only the hash. For an ISO image, its volume label, creation date and whether it is bootable.
+  - **Other actions**: before and after, each only when known: size and its change in percent, file type, pixels, length.
+  - **A failure**: what went wrong in plain words.
+- **Details**, closed at first: the tool, each command as its list of arguments, the time taken and the last 10 lines the tool printed on stderr.
+
+The card lives in memory only: nothing is written to disk, and it goes when the item leaves the shelf. When an action ends with the panel closed, a short toast names the item and the outcome; DMS's toasts take no click, so it cannot open the panel.
 
 ### Missing tools
 

@@ -2,6 +2,7 @@ import QtQuick
 import QtCore
 import qs.Common
 import "../core/Catalogue.js" as Catalogue
+import "../core/Details.js" as Details
 import "../core/Jobs.js" as Rules
 import "../core/Parse.js" as Parse
 
@@ -23,8 +24,13 @@ QtObject {
     // "<kind>/<action>" -> the id of the last choice started: what a quick drop applies
     property var last: ({})
     property int made: 0
+    // Job id -> what the pane's action card tells of it (core/Details.js): kept in memory until
+    // forget(), never on disk. Never holds the clipboard text a checksum compared with.
+    property var records: ({})
 
     signal finished(string id, bool ok, string out, string error)
+    // A record learned more after its job ended (measure())
+    signal noted(string id)
 
     // Running jobs by id, with what must not reach a row: the clipboard text a checksum compares with
     property var live: ({})
@@ -37,7 +43,9 @@ QtObject {
         items.append({ id, "kind": o.kind ?? "", "label": o.label ?? choice.label, "progress": choice.parser ? 0 : -1, "done": false, "ok": false, "out": "", "error": "", "text": "", "verdict": "" });
         if (o.action)
             last = Object.assign({}, last, { [(o.kind ?? "") + "/" + o.action]: choice.id });
-        const job = { id, choice, input, "opts": o, "dir": cache + "/jobs/" + id, "state": { "duration": null, "total": 0, "hashes": {} }, "stdout": "", "proc": null, "cancelled": false, "ended": false };
+        const rec = { id, input, "label": o.title ?? "", "action": o.action ?? "", "choiceId": choice.id, "choice": choice.label, "kind": o.kind ?? "", "tool": choice.tool ?? "", "commands": [], "started": Date.now(), "ended": 0, "log": [], "ok": false, "error": "", "hash": "", "algo": "", "verdict": "", "count": -1, "mounted": "", "before": {}, "after": {}, "iso": null };
+        records[id] = rec;
+        const job = { id, choice, input, rec, "opts": o, "dir": cache + "/jobs/" + id, "state": { "duration": null, "total": 0, "hashes": {} }, "stdout": "", "tail": "", "proc": null, "cancelled": false, "ended": false };
         live[id] = job;
         if (choice.tool && !tools.has(choice.tool)) {
             end(job, false, I18n.trFor("shelf", "%1 is not installed.").arg(choice.tool));
@@ -70,11 +78,14 @@ QtObject {
         return true;
     }
 
-    // A finished row leaves the list; its result folder stays with the shelf item it became
+    // A finished row leaves the list, and its record (the daemon keeps its own); its result folder
+    // stays with the shelf item it became
     function forget(id) {
         const i = indexOf(id);
-        if (i >= 0 && items.get(i).done)
+        if (i >= 0 && items.get(i).done) {
             items.remove(i);
+            delete records[id];
+        }
     }
 
     function indexOf(id) {
@@ -84,13 +95,17 @@ QtObject {
         return -1;
     }
 
-    // Runs one step of a job. Cancelling ends the job when the step exits, whatever its code
+    // Runs one step of a job. Cancelling ends the job when the step exits, whatever its code.
+    // Its last stderr lines go to the record, for the card's Details.
     function run(job, argv, exit, line) {
         const on = line || {};
         job.proc = tools.spawn(argv, {
             "chunks": !!on.chunks,
             "stdout": text => on.stdout && on.stdout(text),
-            "stderr": text => on.stderr && on.stderr(text),
+            "stderr": text => {
+                job.rec.log = Details.tail(job.rec.log, text);
+                on.stderr && on.stderr(text);
+            },
             "exit": code => {
                 job.proc = null;
                 job.cancelled ? end(job, false, I18n.trFor("shelf", "Cancelled.")) : exit(code);
@@ -122,16 +137,19 @@ QtObject {
             // shortcut: a printed result is cut at 1 MiB, enough for a page of OCR or a listing
             if (from === "stdout" && out === "" && job.stdout.length < 1048576)
                 job.stdout += text + "\n";
+            // A tool writing a file still sums up on stdout (7z's "Files: 12"): its end is kept
+            else if (from === "stdout")
+                job.tail = (job.tail + text + "\n").slice(-2048);
         };
-        run(job, c.argv(job.input, job.dir, job.opts), code => {
+        const argv = c.argv(job.input, job.dir, job.opts);
+        job.rec.commands = [argv];
+        run(job, argv, code => {
             const next = code === 0 && c.next ? c.next(job.stdout) : null;
-            if (next) {
-                job.stdout = "";
-                run(job, next, code => end(job, code === 0, code === 0 ? "" : failure(code)), { "stdout": t => job.stdout += t + "\n" });
-            } else {
+            if (next)
+                then(job, next, 0, job.stdout);
+            else
                 // pdftoppm's out is a name prefix: its pages are the folder
-                end(job, code === 0, code === 0 ? "" : failure(code), c.tool === "pdftoppm" ? job.dir : out);
-            }
+                end(job, code === 0, code === 0 ? "" : failure(job, code), c.tool === "pdftoppm" ? job.dir : out);
         }, {
             "chunks": c.parser === "7z",
             "stdout": t => read("stdout", t),
@@ -139,8 +157,27 @@ QtObject {
         });
     }
 
-    function failure(code) {
-        return code === 127 || code === -1 ? I18n.trFor("shelf", "The tool could not be started.") : I18n.trFor("shelf", "The action stopped with an error.");
+    // A second step: steps[k], else the next one when it fails; when none works, undo() lets go of
+    // what the first step made (a mount's loop device). first is the first step's stdout.
+    function then(job, steps, k, first) {
+        job.stdout = "";
+        job.rec.commands = job.rec.commands.concat([steps[k]]);
+        run(job, steps[k], code => {
+            if (code === 0)
+                return end(job, true, "");
+            if (k + 1 < steps.length)
+                return then(job, steps, k + 1, first);
+            const undo = job.choice.undo ? job.choice.undo(first) : null;
+            if (!undo)
+                return end(job, false, failure(job, code));
+            job.rec.commands = job.rec.commands.concat([undo]);
+            run(job, undo, () => end(job, false, failure(job, code)));
+        }, { "stdout": t => job.stdout += t + "\n" });
+    }
+
+    // One plain sentence from the exit code and what the tool printed on stderr
+    function failure(job, code) {
+        return I18n.trFor("shelf", Details.plain(code, job.rec.log));
     }
 
     function set(job, role, value) {
@@ -156,12 +193,22 @@ QtObject {
         delete live[job.id];
         let text = ok ? job.stdout.trim() : "";
         let verdict = "";
+        const rec = job.rec;
+        // The copied hash's length picks the algorithm; with none, the choice's hash is shown
         if (ok && job.choice.parser === "hash") {
             const seen = Rules.compare(job.opts.against, job.state.hashes);
-            text = job.state.hashes[seen ? seen.algo : job.choice.id] ?? "";
+            rec.algo = seen ? seen.algo : job.choice.id;
+            text = rec.hash = job.state.hashes[rec.algo] ?? "";
             verdict = seen ? seen.verdict : "";
         }
         const result = ok ? out ?? "" : "";
+        Object.assign(rec, { "ended": Date.now(), ok, error, verdict });
+        if (ok && rec.action === "extract")
+            rec.count = Details.extracted(job.tail);
+        if (ok && rec.action === "list")
+            rec.count = Parse.sevenZipList(text).length;
+        if (ok && rec.action === "mount")
+            rec.mounted = Details.mountPoint(text);
         const i = indexOf(job.id);
         if (i >= 0)
             items.set(i, { "progress": ok ? 1 : items.get(i).progress, "done": true, ok, "out": result, "error": error, text, verdict });
@@ -169,6 +216,50 @@ QtObject {
         if (!ok || result === "")
             remove(job.dir);
         finished(job.id, ok, result, error);
+    }
+
+    // What the card shows before and after, read once the result has its place (output, "" for
+    // none): the sizes, a picture's pixels and a video's or sound's length (ffprobe, headers only),
+    // an ISO's label, date and whether it boots (file -b, and the volume descriptor's date: file
+    // prints none). Never holds the job's end back; noted() tells when it is in.
+    function measure(rec, input, output) {
+        const read = (argv, done) => {
+            let text = "";
+            tools.spawn(argv, {
+                "stdout": t => text += t + "\n",
+                "exit": code => done(code === 0 ? text : "")
+            });
+        };
+        if (rec.kind === "iso" && rec.action === "checksum")
+            return read(["file", "-b", "--", input], kind => {
+                if (!kind.startsWith("ISO 9660"))
+                    return;
+                read(["dd", "if=" + input, "bs=1", "skip=33581", "count=16", "status=none"], stamp => {
+                    rec.iso = Details.iso(kind, stamp);
+                    noted(rec.id);
+                });
+            });
+        if (output === "")
+            return;
+        if (rec.kind !== "stack")
+            rec.before = Object.assign({}, rec.before, { "name": input.slice(input.lastIndexOf("/") + 1) });
+        rec.after = Object.assign({}, rec.after, { "name": output.slice(output.lastIndexOf("/") + 1) });
+        // A stack's input is only its first row: its result has no one "before"
+        const one = rec.kind !== "stack";
+        read(["stat", "-L", "-c", "%s %F", "--"].concat(one ? [input, output] : [output]), text => {
+            const sizes = Details.sizes(text);
+            if (one)
+                rec.before = Object.assign({}, rec.before, { "size": sizes[0] ?? -1 });
+            rec.after = Object.assign({}, rec.after, { "size": sizes[one ? 1 : 0] ?? -1 });
+            noted(rec.id);
+            if (["image", "video", "audio"].includes(rec.kind) && tools.has("ffprobe"))
+                read(Catalogue.measure(input), b => read(Catalogue.measure(output), a => {
+                    const timed = rec.kind !== "image";
+                    rec.before = Object.assign({}, rec.before, Details.probed(b, timed));
+                    rec.after = Object.assign({}, rec.after, Details.probed(a, timed));
+                    noted(rec.id);
+                }));
+        });
     }
 
     // The one delete: both paths resolved first, then only what lies strictly inside the cache

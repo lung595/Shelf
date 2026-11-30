@@ -19,8 +19,10 @@ Item {
     property var face: null
     property var fake: null
     property string zip: ""
-    // The made-up file system: a .zip is a file, anything else a folder
-    readonly property var disk: (argv, input, done) => done(0, argv[0] !== "stat" ? "" : argv[argv.length - 1].endsWith(".zip") ? "7 regular file\n" : "4096 directory\n")
+    property string pic: ""
+    property var moves: []
+    // The made-up file system: a .zip, .png or .webp is a file, anything else a folder
+    readonly property var disk: (argv, input, done) => done(0, argv[0] !== "stat" ? "" : /\.(zip|png|webp)$/.test(argv[argv.length - 1]) ? "7 regular file\n" : "4096 directory\n")
 
     Component {
         id: bare
@@ -197,9 +199,37 @@ Item {
             tally.check("an action starts the tick", [h.d.working, h.d.shelfItems.get(0).op], [true, "Extracting"]);
         }, () => {}, () => {}, () => {}, () => {}, () => {
             const zip = h.d.shelfItems.get(h.d.store.indexOf(h.zip));
-            tally.check("the action ended with no face open", [zip.op, zip.done, zip.ok], ["", "Result on the shelf", true]);
+            // The row names the outcome; with no face open, a toast says it too (DMS's takes no click)
+            tally.check("the action ended with no face open", [zip.op, zip.done, zip.ok], ["", "Archive extracted", true]);
+            tally.check("no face open: a toast names the item and the outcome", ToastService.said.slice(-1)[0].trim(), "src.zip: Archive extracted");
             tally.check("its result is a new shelf item on top", [h.d.shelfItems.count, h.d.shelfItems.get(0).kind], [2, "folder"]);
             tally.check("the tick stopped with nothing left", h.d.working, false);
+            tally.check("the card's record, from the item and from its result", [h.d.details[h.zip].action, h.d.details[h.zip] === h.d.details[h.d.shelfItems.get(0).id]], ["extract", true]);
+            // "Where results go": next to the user's own file. Made-up moves: mv leaves no source
+            h.d.settings = Object.assign({}, h.d.settings, {
+                "results": "beside"
+            });
+            h.moves = [];
+            h.d.files.runner = (argv, done) => {
+                h.moves.push(argv.join(" "));
+                done(argv[0] === "test" ? 1 : 0, argv[0] === "stat" ? "644\n" : "");
+            };
+            h.d.tools.present = {
+                "ffmpeg": true
+            };
+            h.d.accept({
+                "urls": ["/data/pic.png"]
+            });
+            h.pic = h.d.shelfItems.get(0).id;
+            h.d.run(h.d.shelfItems, 0, Actions.quick.image[0], "WebP");
+        }, () => {}, () => {
+            tally.check("beside: the result moves next to its original, never over a file", h.moves.filter(m => m.startsWith("mv ")).map(m => m.replace(/ \S+\/jobs\/\S+\//, " <job>/")), ["mv -n -T -- <job>/pic.webp /data/pic.webp"]);
+            const result = h.d.shelfItems.get(0);
+            tally.check("its row is the moved file, with its original's record", [result.path, h.d.details[result.id] === h.d.details[h.pic], h.d.details[result.id].action], ["/data/pic.webp", true, "convert"]);
+            tally.check("no face open: the toast names the outcome", ToastService.said.slice(-1)[0].trim(), "pic.png: Converted to WebP");
+            // An item leaving the shelf takes its record along; its result keeps it
+            h.d.remove(h.d.shelfItems, h.d.store.indexOf(h.pic));
+            tally.check("a removed item's record goes, its result's stays", [h.d.details[h.pic], h.d.details[result.id]?.action], [undefined, "convert"]);
             h.d.destroy();
             // A face unparented before it goes, as the Loader does, still tells its controller
             h.d = made.createObject(h);

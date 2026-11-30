@@ -264,7 +264,7 @@ Item {
             tally.check("the cleaned link and the words went to the app below", clipboard.log, ["pasteClipboard", "pasteClipboard"]);
             clipboard.log = [];
             const iso = daemon.shelfItems.get(daemon.store.indexOf(h.isoId));
-            tally.check("the checksum is compared with the copied hash", [iso.op, iso.done, iso.ok, daemon.jobs.items.count], ["", "Matches the copied hash", true, 0]);
+            tally.check("the checksum is compared with the copied hash", [iso.op, iso.done, iso.ok, daemon.jobs.items.count], ["", "Checksum verified", true, 0]);
             tally.check("no file came of it: no new item", daemon.shelfItems.count, 2);
             tally.check("the choice used is saved for next time", plugins.state.lastChoices, {
                 "iso/checksum": "md5"
@@ -276,7 +276,7 @@ Item {
                 "home": true
             };
             daemon.release(Qt.CopyAction);
-            tally.check("a drag back onto the Island is no drop", daemon.shelfItems.get(1).done, "Matches the copied hash");
+            tally.check("a drag back onto the Island is no drop", daemon.shelfItems.get(1).done, "Checksum verified");
             daemon.grabbed = {
                 "model": daemon.store.items,
                 "id": h.isoId

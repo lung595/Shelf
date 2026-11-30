@@ -42,7 +42,7 @@ function hashLine(line) {
     let m = line.match(/^P (\d+)$/);
     if (m)
         return { "pct": Number(m[1]) };
-    m = line.match(/^(sha256|sha1|md5) ([0-9a-f]+)$/);
+    m = line.match(/^(sha256|sha1|md5|sha512) ([0-9a-f]+)$/);
     return m ? { "algo": m[1], "hex": m[2] } : null;
 }
 
