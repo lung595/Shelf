@@ -141,6 +141,8 @@ eq("ansi: true colour and backgrounds ignored", Code.ansi("\x1b[38;2;1;2;3;41ma\
 eq("ansi: white is the card's ink", Code.ansi("\x1b[37mw\x1b[0m"), ["w"]);
 eq("ansi: a colour runs on across lines", Code.ansi("\x1b[32m# a\nb\x1b[0m\n"), ["<span style=\"color:#A8D58A;\"># a</span>", "<span style=\"color:#A8D58A;\">b</span>"]);
 eq("ansi: other escapes and control characters dropped", Code.ansi("\x1b[2Ka\x1b]x\rb\x07"), ["axb"]);
+eq("ansi: light card picks darker inks", Code.ansi("\x1b[31ma\x1b[92mb", true), ["<span style=\"color:#C5221F;\">a</span><span style=\"color:#116329;\">b</span>"]);
+eq("ansi: bright white is the light card's ink too", Code.ansi("\x1b[97mw", true), ["w"]);
 eq("ansi: empty lines kept, empty output none", [Code.ansi("a\n\nb"), Code.ansi("")], [["a", "", "b"], []]);
 
 eq("plain: escaped lines", Code.plain("<x>\n\ty\n"), ["&lt;x&gt;", "    y"]);

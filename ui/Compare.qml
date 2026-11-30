@@ -97,7 +97,8 @@ Item {
         property string numbers: ""
 
         implicitHeight: Math.max(gutter.implicitHeight, words.implicitHeight)
-        color: line?.type === "del" ? Theme.withAlpha(Theme.error, 0.15) : line?.type === "add" ? Theme.withAlpha(Theme.success, 0.15) : "transparent"
+        // A light card's tint greys a thin green: added lines tint the plain surface instead
+        color: line?.type === "del" ? Theme.withAlpha(Theme.error, 0.15) : line?.type === "add" ? (Theme.isLightMode ? Qt.tint(Theme.surface, Theme.withAlpha(Theme.success, 0.3)) : Theme.withAlpha(Theme.success, 0.15)) : "transparent"
 
         StyledText {
             id: gutter

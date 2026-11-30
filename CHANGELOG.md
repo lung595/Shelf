@@ -76,6 +76,11 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 
 ### Fixed
 
+- In the light theme, a page preview is a light sheet with a thin edge, no longer a near-black slab, and the code card takes the theme's surface with darker `bat` colours instead of a black block.
+- Code lines longer than the card fade out at its right edge instead of stopping dead.
+- Added lines in a comparison are clearly green in the light theme, no longer grey.
+- A command's preview wraps at spaces only: `--force-with-lease` no longer breaks at a hyphen.
+- The row menu ends inside the panel's card instead of running past its right edge.
 - Closing the panel while copied code is shown no longer leaves a TypeError in the journal.
 - A copied snippet of several lines shows its first line on its row, no longer every line spilling over the rows below.
 - <kbd>Mod</kbd>+<kbd>S</kbd> and <kbd>Mod</kbd>+<kbd>V</kbd> in turn only switch tabs, also on DMS's own clipboard (when the focused screen has no Island) and while an Island on another screen shows the panel. The README's <kbd>Mod</kbd>+<kbd>V</kbd> bind now falls back to DMS's clipboard only when Shelf is missing, so a slow answer no longer closes the panel: bind it again as the README shows.
