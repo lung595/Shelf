@@ -55,6 +55,7 @@ Item {
     property var other: null
     property var eye: null
     property var spawned: []
+    property var kept: null
 
     // Each step runs, then waits for the face's motion (500 ms at the stub's speed) to settle
     readonly property var steps: [() => {
@@ -125,6 +126,28 @@ Item {
         }, () => {
             tally.check("resting on it lists the accounts", h.spawned.map(a => a.slice(0, 2)), [["rclone", "listremotes"]]);
             daemon.dragging = false;
+            // An ISO with a favourite folder at 650 px: six tiles do not fit, five do once
+            // "Flash to USB…" takes the few pixels it needs from the shorter labels
+            h.kept = daemon.settings;
+            daemon.settings = Object.assign({}, daemon.settings, {
+                "favourites": ["/home/u/ISOs"]
+            });
+            daemon.grabbed = {
+                "model": daemon.shelfItems,
+                "id": daemon.shelfItems.get(2).id
+            };
+            daemon.dragKind = "iso";
+            daemon.dragging = true;
+            overTile(3, 5);
+        }, () => {
+            const strip = walk(face, c => c.sizes !== undefined && c.needs !== undefined, [])[0];
+            tally.check("an ISO with a favourite at 650 px drops only Folder", strip.base.map(t => t.label), ["Checksum", "Mount", "Flash to USB…", "Cloud", "Copy to"]);
+            tally.check("beside the aimed Cloud tile every label stays whole", [strip.hot, strip.sizes.every((w, i) => w >= strip.needs[i] - 0.5)], [3, true]);
+            tally.check("the widths fill the strip", Math.round(strip.sizes.reduce((a, b) => a + b, 0) + Theme.spacingXS * 4), Math.round(strip.width));
+            tally.check("the Cloud tile names the account, not \"Send to\" again", strip.short("Send to Proton Drive"), "Proton Drive");
+            daemon.dragging = false;
+            daemon.grabbed = null;
+            daemon.settings = h.kept;
         }, () => {
             // The pane's Convert on the made-up picture hands no choice over: the daemon picks the
             // one used last, else the setting's first one

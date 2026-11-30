@@ -124,6 +124,12 @@ FocusScope {
         return Qt.hsla(own.hslHue, Math.max(0.35, Math.min(0.8, own.hslSaturation)), Theme.isLightMode ? 0.38 : 0.8, 1);
     }
 
+    // A running action's line, the same on the tile, the row and the pane: "Convert · JPG · 40 %";
+    // progress -1 when the tool tells none
+    function progressText(op, progress) {
+        return op + (progress < 0 ? "" : " · " + Math.round(progress * 100) + " %");
+    }
+
     // The current row's whole text: from the backend, or a text dropped on the shelf from its cache file
     function fetchFull() {
         full = "";
@@ -649,6 +655,9 @@ FocusScope {
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             width: body.cut
+            // Gone at once on Space: the pane grows over it and its text would show through the
+            // pane's tint; it fades back in when the pane shrinks
+            visible: !root.previewing
             opacity: root.previewing ? 0 : 1
             enabled: !root.previewing
             clip: true
@@ -785,6 +794,8 @@ FocusScope {
                 height: Theme.buttonHeightS - Theme.spacingS
                 radius: Math.min(height / 2, Theme.cornerRadiusFull)
                 color: Theme.primary
+                // Gone as the drop lands: it would fade out over the progress the drop starts
+                visible: root.dropHot
                 opacity: land.here ? 1 : 0
 
                 Behavior on opacity {
@@ -881,6 +892,9 @@ FocusScope {
             Row {
                 required property var modelData
 
+                // A hint without a key ("Private · nothing copied is kept") is shorter: centred, it
+                // sits on the keys' line
+                anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.spacingXS
 
                 DKeycap {

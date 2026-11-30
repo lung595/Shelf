@@ -312,7 +312,8 @@ Item {
             wrapMode: Text.NoWrap
             // A copied snippet's preview holds line breaks: only its first line, or it spills over the rows below
             maximumLineCount: 1
-            elide: Text.ElideRight
+            // A file's version and extension sit at its end ("Fedora-…-x86_64-45.iso"): keep both ends
+            elide: line.label === "" && !line.secret && Actions.files.includes(model.kind) ? Text.ElideMiddle : Text.ElideRight
             font.pixelSize: Theme.fontSizeMedium
             color: line.gone ? Theme.onSurface_38 : Theme.surfaceText
         }
@@ -322,7 +323,9 @@ Item {
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
             font.pixelSize: Theme.fontSizeSmall
-            text: line.busy ? model.op + (model.progress < 0 ? "" : "  ·  " + Math.round(model.progress * 100) + " %") : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.expiring > 0 ? I18n.trFor("shelf", "expires in %1 h").arg(line.expiring) : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : model.sub
+            // Empty (a folder has no subtitle): it takes no room, so the title sits in the middle
+            visible: text !== ""
+            text: line.busy ? line.face.progressText(model.op, model.progress) : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.expiring > 0 ? I18n.trFor("shelf", "expires in %1 h").arg(line.expiring) : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : model.sub
             color: line.busy || line.gone ? line.accent : model.done !== "" ? (model.ok ? Theme.success : Theme.error) : line.soon ? Theme.primary : Theme.surfaceVariantText
 
             // "expires in 1 h" takes a click: the row is pinned and stays

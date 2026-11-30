@@ -203,7 +203,7 @@ Ticks belong to the open tab: switching tabs clears them, <kbd>Esc</kbd> or the 
 
 **Status:** works on `dev`, except the *Install* button of a missing tool's tile.
 
-While something is dragged over the Island, the panel opens on the Shelf tab and a row of flat tiles shows the three handiest actions for its kind (four for an ISO), then **Cloud**. Each tile shows its icon, its name and its default choice.
+While something is dragged over the Island, the panel opens on the Shelf tab and a row of flat tiles shows the three handiest actions for its kind (four for an ISO), then **Cloud**. Each tile shows its icon, its name and its default choice (for **Cloud**, the account's name).
 
 - **Drop on a tile**: that action runs with the choice you used last. One wide tile fills up, then turns into the result.
 - **Rest on a tile** (about half a second): its other choices open as a second row under the tiles (formats, cloud accounts). Drop on one.
