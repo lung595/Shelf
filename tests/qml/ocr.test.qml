@@ -15,7 +15,9 @@ import "core/Ocr.js" as Ocr
 // Ctrl+C copies the selection through DMS with a toast that never shows it, the button copies
 // it all, Esc lets the selection go first; a picture seen again is not read again, and a
 // removed row's words go; a copied picture goes to a private file first, deleted once read or
-// killed; without tesseract the greyed Install brings it with both languages.
+// killed; without tesseract the greyed Install brings it with both languages. A link, an address
+// or a phone number among the words is underlined, taken alone by a click, opened or copied
+// from the line; what is typed in the search is tinted on the picture and counted.
 // The TSV is hand-made and no picture is read. Run with tests/qml/run.sh.
 Item {
     id: h
@@ -62,6 +64,11 @@ Item {
     // What tesseract would print for a page of 400 x 200: two lines, then a block of one line;
     // an unsure word and an empty one, which are left out
     readonly property string tsv: [[1, 1, 0, 0, 0, 0, 0, 0, 400, 200, -1, ""], [5, 1, 1, 1, 1, 1, 20, 20, 60, 20, 96, "Hello"], [5, 1, 1, 1, 1, 2, 90, 20, 60, 20, 91, "world"], [5, 1, 1, 1, 2, 1, 20, 50, 70, 20, 88, "second"], [5, 1, 1, 1, 2, 2, 100, 50, 40, 20, 12, "l1ne"], [5, 1, 1, 1, 2, 3, 150, 50, 50, 20, 80, "here"], [5, 1, 1, 1, 2, 4, 210, 50, 10, 20, 95, " "], [5, 1, 2, 1, 1, 1, 20, 120, 60, 20, 90, "Total:"], [5, 1, 2, 1, 1, 2, 90, 120, 30, 20, 90, "42"]].map(r => r.join("\t")).join("\n") + "\n"
+
+    // A card: a word, a link with the comma after it, an address; a phone number in six words;
+    // then, in another block, a link cut at a space
+    readonly property string card: [[1, 1, 0, 0, 0, 0, 0, 0, 400, 200, -1, ""], [5, 1, 1, 1, 1, 1, 10, 20, 40, 20, 96, "Card"], [5, 1, 1, 1, 1, 2, 60, 20, 180, 20, 91, "https://example.org/a,"], [5, 1, 1, 1, 1, 3, 250, 20, 130, 20, 91, "ana@example.org"], [5, 1, 1, 1, 2, 1, 10, 50, 40, 20, 88, "Call"], [5, 1, 1, 1, 2, 2, 60, 50, 30, 20, 88, "+33"], [5, 1, 1, 1, 2, 3, 100, 50, 10, 20, 88, "6"], [5, 1, 1, 1, 2, 4, 120, 50, 20, 20, 88, "12"], [5, 1, 1, 1, 2, 5, 150, 50, 20, 20, 88, "34"], [5, 1, 1, 1, 2, 6, 180, 50, 20, 20, 88, "56"], [5, 1, 1, 1, 2, 7, 210, 50, 20, 20, 88, "78"], [5, 1, 2, 1, 1, 1, 10, 120, 100, 20, 90, "https://exam"], [5, 1, 2, 1, 1, 2, 120, 120, 60, 20, 90, "ple.org"]].map(r => r.join("\t")).join("\n") + "\n"
+    property var opened: []
 
     property var ids: ({})
     function add(name) {
@@ -153,6 +160,13 @@ Item {
     }
     function said() {
         return Array.from(line.children).find(o => o.iconName === undefined && o.text !== undefined)?.text ?? "";
+    }
+    // The open button of a selected link or address, null when it is away
+    function opener() {
+        return Array.from(line.children).find(o => o.iconName !== undefined && o.visible && o.iconName !== "content_copy") ?? null;
+    }
+    function copier() {
+        return Array.from(line.children).find(o => o.iconName === "content_copy" && o.visible) ?? null;
     }
     // The lines that show a part of the selection
     function marks() {
@@ -311,6 +325,71 @@ Item {
             tally.check("a picture seen again shows its words at once, nothing selected", [ocr.done?.scan.words.length, ocr.picked, said()], [6, false, "2 blocks · 6 words"]);
         }, () => {
             tally.check("and is not read again, nor does it glow again", [take("tesseract").length, glint().running, text().beat], [0, false, 0]);
+            h.add("card.png");
+            pick("card.png");
+        }, () => {
+            // --- a link, an address, a phone number; then the search
+            answer(take("tesseract")[0], h.card);
+            const t = text();
+            const files = daemon.files.runner;
+            daemon.files.runner = (argv, done) => h.opened.push(argv);
+            // Slow clicks: two quick ones at one place are a double click, which zooms
+            const click = i => {
+                t.last = 0;
+                t.press(at(i)[0], at(i)[1], false);
+                t.release(at(i)[0], at(i)[1]);
+            };
+            const gone = () => h.opened.splice(0);
+            const lines = () => walk(t, o => o.entity !== undefined && o.visible && o.width > 0, []);
+            tally.check("a link, an address and a number are found; the link cut at a space is not", ocr.entities.map(e => [e.kind, e.from, e.to]), [["link", 1, 1], ["email", 2, 2], ["phone", 4, 9]]);
+            tally.check("each is underlined, the number under all its words", [lines().length, Math.round(lines()[2].width / t.box.scale), lines()[0].y > at(1)[1]], [3, 170, true]);
+            tally.check("nothing selected: no open button", [opener(), copier()?.tooltipText], [null, "Copy all text"]);
+            click(1);
+            tally.check("a click on a link takes it alone; the line shows it as it will open, without the comma", [ocr.anchor, ocr.head, said(), opener()?.tooltipText, copier()?.tooltipText], [1, 1, "https://example.org/a", "Open the link", "Copy the link"]);
+            tally.check("no click opened anything yet", gone(), []);
+            opener().clicked();
+            tally.check("its button opens it in its app", gone(), [["gio", "open", "https://example.org/a"]]);
+            key(Qt.Key_C, Qt.ControlModifier);
+            tally.check("Ctrl+C copies the link itself", copies(), ["https://example.org/a"]);
+            click(1);
+            const block = [ocr.anchor, ocr.head];
+            click(1);
+            tally.check("a click on it again takes its block, then all the text: no button to open then", [block, ocr.anchor, ocr.head, opener()], [[0, 9], 0, 11, null]);
+            click(2);
+            tally.check("an address: write to it", [ocr.anchor, ocr.head, said(), opener()?.tooltipText, opener()?.iconName, copier()?.tooltipText], [2, 2, "ana@example.org", "Write to this address", "mail", "Copy the address"]);
+            opener().clicked();
+            tally.check("its button starts a mail", gone(), [["gio", "open", "mailto:ana@example.org"]]);
+            click(7);
+            tally.check("a number: any of its words takes all of it, and it is only copied", [ocr.anchor, ocr.head, said(), opener(), copier()?.tooltipText], [4, 9, "+33 6 12 34 56 78", null, "Copy the number"]);
+            copier().clicked();
+            ocr.act();
+            tally.check("the button copies it, nothing opens", [copies(), gone()], [["+33 6 12 34 56 78", "+33 6 12 34 56 78"], []]);
+            click(11);
+            ocr.act();
+            tally.check("half a link is a word like another: its block, nothing to open", [ocr.anchor, ocr.head, ocr.entity, opener(), gone()], [10, 11, null, null, []]);
+            t.press(at(0)[0], at(0)[1], false);
+            t.move(at(1)[0], at(1)[1], true);
+            t.release(at(1)[0], at(1)[1]);
+            tally.check("a drag over a link still selects word to word", [ocr.anchor, ocr.head, ocr.entity], [0, 1, null]);
+            ocr.clear();
+            const shown = list => list.map(i => daemon.store.items.get(i).name);
+            const rows = face.kept.length;
+            face.search.text = "CARD";
+            const hits = () => walk(t, o => o.hit !== undefined && o.visible, []);
+            tally.check("typed in the search: the words that hold it are tinted on the picture, and counted", [ocr.hits, hits().length, said()], [[0], 1, "1 match in this picture"]);
+            tally.check("the tint is stronger than a selection's", hits()[0].color.a > 0.4, true);
+            tally.check("the list is searched as before", [shown(face.kept), rows > 1], [["card.png"], true]);
+            face.search.text = "a";
+            tally.check("several words found", [ocr.hits, said()], [[0, 1, 2, 3, 10], "5 matches in this picture"]);
+            click(2);
+            tally.check("a selection keeps its own line and its key", [said(), key(Qt.Key_A, Qt.ControlModifier)], ["ana@example.org", false]);
+            ocr.clear();
+            face.search.text = "png";
+            tally.check("typed words the picture does not hold", [ocr.hits, hits().length, said()], [[], 0, "No match in this picture"]);
+            face.search.text = "";
+            tally.check("nothing typed: the count of what was found again", [ocr.query, hits().length, said()], ["", 0, "2 blocks · 12 words"]);
+            daemon.files.runner = files;
+            daemon.store.remove(h.ids["card.png"]);
             pick("bad.png");
         }, () => {
             answer(take("tesseract")[0], "", 1);

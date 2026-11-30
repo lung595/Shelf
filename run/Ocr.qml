@@ -9,7 +9,7 @@ import "../core/Peek.js" as Peek
 // under ~/.cache/dms-shelf/ and deleted as soon as tesseract ends). Aiming elsewhere, closing
 // the face or 20 s without an answer kills what runs. The words of the last pictures stay in
 // memory only, and go with their row; the selection (two word indices) lives here too, so the
-// face's keys reach it. Lives in the daemon: the face is rebuilt at each open, and a picture
+// face's keys reach it, with the link, address or number it may be and the words a search finds. Lives in the daemon: the face is rebuilt at each open, and a picture
 // read once is not read again. Every process starts through tools.spawn, which tests fake.
 QtObject {
     id: ocr
@@ -38,6 +38,16 @@ QtObject {
     property int anchor: -1
     property int head: -1
     readonly property bool picked: done !== null && anchor >= 0 && head >= 0
+    // The links, addresses and phone numbers among the words (Rules.entities), and the one the
+    // selection is exactly: the line under the picture offers its action, null for none
+    readonly property var entities: done ? Rules.entities(done.scan) : []
+    readonly property var entity: {
+        const pick = done ? Rules.range(done.scan, anchor, head) : null;
+        return pick ? Rules.entityOf(entities, pick[0], pick[1]) : null;
+    }
+    // What is typed in the face's search (ui/LiveTextLine.qml sets it), and the words it finds
+    property string query: ""
+    readonly property var hits: done ? Rules.matches(done.scan, query) : []
     property var kept: Peek.lru(Rules.most.kept)
     property var run: null
     property var ticket: null
@@ -45,6 +55,8 @@ QtObject {
 
     // The text to put on the clipboard; the daemon sends it and says only "Text copied"
     signal copied(string text)
+    // A link or a mailto: address to open; the daemon hands it to its app
+    signal opened(string url)
 
     function aim(next) {
         if (!on)
@@ -163,11 +175,22 @@ QtObject {
         if (!done)
             return false;
         const pick = Rules.range(done.scan, anchor, head);
-        const text = pick ? Rules.text(done.scan, pick[0], pick[1]) : Rules.all(done.scan);
+        // A link, an address or a number goes without the punctuation around it
+        const text = entity ? entity.value : pick ? Rules.text(done.scan, pick[0], pick[1]) : Rules.all(done.scan);
         if (text === "")
             return false;
         copied(text);
         return true;
+    }
+
+    // The selected link opens, the selected address gets a new mail; a number is only copied
+    function act() {
+        if (entity?.kind === "link")
+            opened(entity.value);
+        else if (entity?.kind === "email")
+            opened("mailto:" + entity.value);
+        else if (entity)
+            copy();
     }
 
     function selectAll() {

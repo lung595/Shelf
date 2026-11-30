@@ -1,7 +1,8 @@
 // Pure logic of core/Ocr.js: which rows are read (a picture of a real tab, never a held secret,
 // a vanished file or a made-up row), tesseract's fixed argv, its TSV turned into words and lines
 // in reading order, where a box lands on the picture as drawn (fit, letterbox, scale), the word
-// under or nearest to the pointer, and the text and highlight of a selection. The TSV is
+// under or nearest to the pointer, the text and highlight of a selection, the links, addresses
+// and phone numbers among the words, and the words a search finds. The TSV is
 // hand-made: no picture was read. Run from the plugin root: gjs tests/ocr.test.js (or sh tests/run.sh)
 imports.searchPath.unshift(imports.system.programPath ? imports.system.programPath.replace(/\/[^\/]*$/, "") : "tests");
 const { root, load, eq, done } = imports.lib;
@@ -94,6 +95,40 @@ eq("one word, and all of it", [Ocr.text(scan, 3, 3), Ocr.all(scan), Ocr.all(Ocr.
 eq("its highlight on a line: from its first selected word to its last, as tall as the line", [Ocr.mark(scan, scan.lines[0], 1, 3), Ocr.mark(scan, scan.lines[1], 1, 3), Ocr.mark(scan, scan.lines[1], 3, 5)],
    [{ "x": 90, "y": 20, "w": 60, "h": 22 }, { "x": 20, "y": 50, "w": 180, "h": 20 }, { "x": 150, "y": 50, "w": 50, "h": 20 }]);
 eq("a line the selection does not reach shows nothing", [Ocr.mark(scan, scan.lines[2], 1, 3), Ocr.mark(scan, scan.lines[0], 2, 5)], [null, null]);
+
+// --- links, addresses, phone numbers -----------------------------------------------------
+// Words on lines, one block: enough for entities and matches, which read only text and line
+const lay = (...lines) => {
+    const s = { "width": 400, "height": 200, "words": [], "lines": [] };
+    lines.forEach((l, n) => {
+        const from = s.words.length;
+        l.split(" ").forEach((t, k) => s.words.push({ "x": k * 50, "y": n * 30, "w": 40, "h": 20, "text": t, "line": n }));
+        s.lines.push({ "from": from, "to": s.words.length - 1, "x": 0, "y": n * 30, "w": 400, "h": 20, "block": "1" });
+    });
+    return s;
+};
+const found = (...lines) => (s => Ocr.entities(s).map(e => [e.kind, e.from, e.to, e.value]))(lay(...lines));
+eq("a link, an address and a number among the words, each with its words and what it opens or copies", found("See https://example.org/a?b=1#c or write ana@example.org", "call +33 6 12 34 56 78 now"),
+   [["link", 1, 1, "https://example.org/a?b=1#c"], ["email", 4, 4, "ana@example.org"], ["phone", 6, 11, "+33 6 12 34 56 78"]]);
+eq("the punctuation of the sentence around it is left out; a parenthesis the link opens itself stays", found("(https://example.org/a_(b)). «example.org/path», mailto:a@example.fr; 06.12.34.56.78."),
+   [["link", 0, 0, "https://example.org/a_(b)"], ["link", 1, 1, "https://example.org/path"], ["email", 2, 2, "a@example.fr"], ["phone", 3, 3, "06.12.34.56.78"]]);
+eq("a bare domain: a known ending in lower case, or www.", found("GitHub.com www.site.xyz/p example.org:8080/x"), [["link", 0, 0, "https://GitHub.com"], ["link", 1, 1, "https://www.site.xyz/p"], ["link", 2, 2, "https://example.org:8080/x"]]);
+eq("a file name, two sentences read without their space, an unknown ending: no link", found("notes.md done.It index.html site.xyz e.g. U.S. v1.2.com/"), [["link", 6, 6, "https://v1.2.com/"]]);
+eq("a link cut at a space is not opened, nor is its other half", found("https://exam ple.org www.exam ple.com/a then example.org"), [["link", 5, 5, "https://example.org"]]);
+eq("a misread character, a host without a dot, a user before the host, another scheme: no link", found("https://exa|mple.org/ x https://localhost/a x https://bank.com@evil.org x ftp://example.org x https://example.org/a…b x https://-a.org x file:///etc/passwd"), []);
+eq("an address needs its dotted host", found("x@y ana@ @example.org ana@example ana@@example.org"), []);
+eq("a number: several words of one line, never across lines, 15 digits at most", found("(555) 123-4567", "06 12 34", "56 78", "+33 6 12 34 56 78 90 12 34 56 78"), [["phone", 0, 1, "(555) 123-4567"], ["phone", 7, 14, "+33 6 12 34 56 78 90 12"]]);
+eq("a comma ends a number; the words before it that are no number are passed", found("12 06 12 34 56 78, 2024"), [["phone", 1, 5, "06 12 34 56 78"]]);
+eq("prices, a date, a version, an IP address, a year: no number", found("0.50 1.20 3.40 9.99", "01.02.2024 01/02/2024 1.2.3 192.168.1.10 2024 0.123456789"), []);
+eq("no words, no scan: nothing", [Ocr.entities(Ocr.parse("")), Ocr.entities(null)], [[], []]);
+const some = Ocr.entities(lay("call +33 6 12 34 56 78 or ana@example.org"));
+eq("the entity a word is part of, and the one a selection is exactly", [Ocr.entityAt(some, 3)?.kind, Ocr.entityAt(some, 0), Ocr.entityOf(some, 1, 6)?.kind, Ocr.entityOf(some, 1, 5), Ocr.entityOf(some, 8, 8)?.value], ["phone", null, "phone", null, "ana@example.org"]);
+
+// --- a search in the picture -------------------------------------------------------------
+const page2 = lay("Été à Paris", "l'ETE parisien coûte");
+eq("the words that hold what is typed, case and accents aside", [Ocr.matches(page2, "ete"), Ocr.matches(page2, "PARIS"), Ocr.matches(page2, "Coute")], [[0, 3], [2, 4], [5]]);
+eq("every typed word is looked for", Ocr.matches(page2, "  ete   paris "), [0, 2, 3, 4]);
+eq("nothing typed, nothing found, no scan", [Ocr.matches(page2, ""), Ocr.matches(page2, "   "), Ocr.matches(page2, "zebra"), Ocr.matches(null, "a")], [[], [], [], []]);
 
 // --- what is kept ------------------------------------------------------------------------
 const kept = Peek.lru(Ocr.most.kept);

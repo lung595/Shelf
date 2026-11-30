@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **Links, addresses and numbers in a picture.** A link, an e-mail address or a phone number that `tesseract` read in a picture is underlined. Click it: the line under the picture shows it and offers to open the link, write to the address, or copy it. A link read with a doubtful character, or cut at a space, is left as plain text and never opens.
+- **Search in the picture.** While a picture shows its text, the words that hold what you type in the search are tinted on it, case and accents aside, and the line under the picture counts them.
 - **Zoom into a picture.** The wheel (or two fingers) zooms about the pointer, up to the picture's own pixels; a double click goes there at once, and back. Zoomed in, a drag moves the picture, and a pill shows the percent: a click on it fits the picture again. The text found in the picture zooms with it. A new picture starts fitted.
 - **A loupe.** With <kbd>Alt</kbd> held over a picture, a round loupe shows it twice as large; its pointer goes half as far as yours, so a small thing is easy to aim at.
 - **A picture seen wide reaches the edge.** After <kbd>Space</kbd> a picture takes the pane down to its edge; its figures, in one line, lie over its foot.

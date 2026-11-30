@@ -1244,6 +1244,30 @@
   "Copy all text": {
     "Copy all text": "Copier tout le texte"
   },
+  "Open the link": {
+    "Open the link": "Ouvrir le lien"
+  },
+  "Write to this address": {
+    "Write to this address": "Écrire à cette adresse"
+  },
+  "Copy the link": {
+    "Copy the link": "Copier le lien"
+  },
+  "Copy the address": {
+    "Copy the address": "Copier l’adresse"
+  },
+  "Copy the number": {
+    "Copy the number": "Copier le numéro"
+  },
+  "No match in this picture": {
+    "No match in this picture": "Aucun résultat dans cette image"
+  },
+  "1 match in this picture": {
+    "1 match in this picture": "1 résultat dans cette image"
+  },
+  "%1 matches in this picture": {
+    "%1 matches in this picture": "%1 résultats dans cette image"
+  },
   "Text selection needs %1": {
     "Text selection needs %1": "La sélection de texte demande %1"
   },
