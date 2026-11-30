@@ -1439,8 +1439,8 @@
   "This item has no file to copy": {
     "This item has no file to copy": "Cet élément n'a pas de fichier à copier"
   },
-  "Copied the first 64 KB": {
-    "Copied the first 64 KB": "Les 64 premiers Ko ont été copiés"
+  "Copied the first 64 KiB": {
+    "Copied the first 64 KiB": "Les 64 premiers KiB ont été copiés"
   },
   "Flash to USB…": {
     "Flash to USB…": "Écrire sur clé USB…"

@@ -2056,7 +2056,7 @@ Item {
                 if (read !== 0)
                     return unread();
                 const got = Peek.head(text, st.size);
-                feed.put(got.text, () => ToastService.showInfo(got.cut ? I18n.trFor("shelf", "Copied the first 64 KB") : I18n.trFor("shelf", "Copied")));
+                feed.put(got.text, () => ToastService.showInfo(got.cut ? I18n.trFor("shelf", "Copied the first 64 KiB") : I18n.trFor("shelf", "Copied")));
             });
         });
     }

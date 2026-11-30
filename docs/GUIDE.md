@@ -314,7 +314,7 @@ Without a reachable device, a text or a link gets *QR code*: the code is drawn i
 
 - Only a whole USB disk that is removable or hot-pluggable is offered, with its name, size and device (*SanDisk Ultra · 29 GiB · /dev/sda*).
 - Never the drive the system runs from, never the drive the image is on, never a read-only drive (check its write-protect switch) and never one smaller than the image. These stay listed, greyed, with why.
-- A drive above 128 GB is offered with a warning: it is more likely an external disk than a stick.
+- A drive above 128 GB (119 GiB as the list shows it) is offered with a warning: it is more likely an external disk than a stick.
 
 *Flash…* asks first, in DMS's confirmation: *Erase SanDisk Ultra 29 GiB (/dev/sda)? Everything on it will be lost.* *Cancel* is selected; <kbd>Enter</kbd> on it, or <kbd>Esc</kbd>, writes nothing. *Erase and flash* starts the write:
 
