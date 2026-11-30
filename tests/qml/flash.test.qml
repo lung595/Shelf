@@ -215,7 +215,7 @@ Item {
             c._activate(1);
         }, () => {
             tally.check("confirmed: looked at again, unmounted, looked at once more, then the write", h.heads(h.mark), ["realpath", "stat", "findmnt", "lsblk", "udisksctl unmount -b /dev/sda1", "realpath", "stat", "findmnt", "lsblk", "python3"]);
-            tally.check("the write: pkexec dd on the confirmed device only, argv only", h.ran(h.mark).pop().slice(3), ["--", "pkexec", "/usr/bin/dd", "if=/run/media/me/ISOS/disk.iso", "of=/dev/sda", "bs=4M", "conv=fsync", "oflag=direct", "status=progress"]);
+            tally.check("the write: pkexec dd on the confirmed device only, argv only", h.ran(h.mark).pop().slice(3), ["--", "pkexec", "/usr/bin/dd", "if=/run/media/me/ISOS/disk.iso", "of=/dev/sda", "bs=4M", "conv=fsync,nocreat", "oflag=direct", "status=progress"]);
             tally.check("the relay is scripts/flash.py, isolated", h.ran(h.mark).pop().slice(0, 3).map((a, i) => i === 2 ? a.endsWith("/scripts/flash.py") : a), ["python3", "-I", true]);
             tally.check("the picker closed, the row works", [daemon.usb.picking, h.row().op], ["", "Flash to USB"]);
             h.held.stderr("840000000 bytes (840 MB, 801 MiB) copied, 10 s, 84 MB/s");

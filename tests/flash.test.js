@@ -176,7 +176,7 @@ eq("a drive gone is refused", [Flash.same(chosen, undefined), Flash.same(null, c
 // --- the only commands that touch a drive -------------------------------------------
 const relay = "/made/up/shelf/scripts/flash.py";
 eq("the write: dd as root through the relay, argv only", Flash.write(relay, "/home/me/Fedora.iso", "/dev/sda", out.drives),
-   ["python3", "-I", relay, "--", "pkexec", "/usr/bin/dd", "if=/home/me/Fedora.iso", "of=/dev/sda", "bs=4M", "conv=fsync", "oflag=direct", "status=progress"]);
+   ["python3", "-I", relay, "--", "pkexec", "/usr/bin/dd", "if=/home/me/Fedora.iso", "of=/dev/sda", "bs=4M", "conv=fsync,nocreat", "oflag=direct", "status=progress"]);
 const bad = ["/dev/nvme0n1", "/dev/sda1", "/dev/sde", "/dev/zram0", "/dev/mapper/luks-7c1e", "/dev/disk/by-id/usb-SanDisk", "/dev/sda/../nvme0n1", "/dev/sdA", "/dev/sd", "/dev/mmcblk0p1", "dev/sda", " /dev/sda", "/dev/sda ", "/dev/sda\n", "-/dev/sda", "/dev/loop0", "/home/me/file", "", null, undefined, 3];
 eq("any other device, or one not in the list just made, is refused", bad.map(p => Flash.write(relay, "/home/me/Fedora.iso", p, out.drives)), bad.map(() => null));
 eq("a listed shape that is not in the list is refused", ["/dev/sdz", "/dev/mmcblk0"].map(p => Flash.write(relay, "/home/me/Fedora.iso", p, out.drives)), [null, null]);

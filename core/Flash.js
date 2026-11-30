@@ -190,11 +190,12 @@ function unmount(path, part, drives) {
 }
 
 // The write, through scripts/flash.py (relay): dd as root, argv only, never a shell. null when
-// the device is not allowed or the image is not an absolute path off /dev.
+// the device is not allowed or the image is not an absolute path off /dev. nocreat: a stick pulled
+// during the password prompt fails the write instead of dd filling a /dev file in memory as root.
 function write(relay, image, path, drives) {
     if (!allowed(path, drives) || typeof image !== "string" || image === "" || imagePath(image) !== image)
         return null;
-    return ["python3", "-I", relay, "--", "pkexec", "/usr/bin/dd", "if=" + image, "of=" + path, "bs=4M", "conv=fsync", "oflag=direct", "status=progress"];
+    return ["python3", "-I", relay, "--", "pkexec", "/usr/bin/dd", "if=" + image, "of=" + path, "bs=4M", "conv=fsync,nocreat", "oflag=direct", "status=progress"];
 }
 
 // The read-back for Verify: exactly bytes from the start of the drive, hashed by the relay
