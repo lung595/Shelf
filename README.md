@@ -126,7 +126,7 @@ binds {
 | Click, click again, drag on a picture | Select its text: a block, all of it, letter to letter; <kbd>Ctrl</kbd>+<kbd>A</kbd> all of it | Same |
 | <kbd>F2</kbd> | Rename the file, in the same folder; with several rows ticked, all of them under one name, numbered | Name a pinned entry |
 | <kbd>Space</kbd> | Widen the preview; a folder or an archive lists all its entries; a picture reaches the panel's edge | Widen the preview |
-| Wheel, double click on a picture | Zoom in and out about the pointer; there at full size, and back. Zoomed in, drag to move it | Same |
+| Wheel on a picture | Zoom in and out about the pointer. Zoomed in, drag to move it | Same |
 | <kbd>Alt</kbd> held over a picture | A loupe, twice as large, on a pointer that goes half as far | Same |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick it | Tick it |
 | Hold still 0.4 s, then move up or down | Tick it and every row the pointer reaches, on top of the ticked ones; moving back unticks only those; near the list's edge it scrolls | Same |

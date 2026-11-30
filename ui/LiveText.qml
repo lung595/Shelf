@@ -12,8 +12,7 @@ import "../core/Ocr.js" as Ocr
 // on a word takes its block, a click on a block already taken takes all the text, a click
 // beside the text lets it go; the block under the pointer is tinted more. A drag still selects
 // from letter to letter in reading order (a word's letters are taken as equally wide), and
-// Shift with a click stretches the selection. A double
-// click is the preview's (it zooms there) and leaves the selection as it was. Fills
+// Shift with a click stretches the selection. Fills
 // the picture as drawn; it also finds the picture inside a wider item (PreserveAspectFit).
 Item {
     id: text
@@ -46,16 +45,10 @@ Item {
     property bool zoomed: false
     // The loupe is out: it draws its own pointer
     property bool blank: false
-    // A double click, where: the preview zooms there. The pointer moved without a button, with
-    // these keys held: the preview's loupe follows it.
-    signal twice(real x, real y)
+    // The pointer moved without a button, with these keys held: the preview's loupe follows it
     signal hovered(real x, real y, int modifiers)
     // The wheel turned over the words, so many notches: the preview zooms about that point
     signal wheeled(real x, real y, real notches)
-    // When and what the last press found, for a double click to give the selection back
-    property real last: 0
-    property bool second: false
-    property var before: [-1, -1, 0, 0]
     // Where in the text a drag began
     property var origin: null
 
@@ -246,11 +239,6 @@ Item {
     // The pointer's moves, as functions so tests play them without a pointer. A press selects
     // nothing yet: it may be the start of a drag
     function press(x, y, shift) {
-        const now = Date.now();
-        second = now - last < Qt.styleHints.mouseDoubleClickInterval && Math.abs(x - from.x) + Math.abs(y - from.y) < Qt.styleHints.startDragDistance;
-        last = second ? 0 : now;
-        if (!second)
-            before = [live.anchor, live.head, live.lead, live.trail];
         from = Qt.point(x, y);
         dragging = false;
         stretch = shift && pick !== null;
@@ -298,13 +286,6 @@ Item {
         dragging = false;
         if (dragged || stretch)
             return;
-        // A double click zooms and selects nothing: what its first click took is given back
-        if (second) {
-            live.take(before[0], before[1]);
-            live.lead = before[2];
-            live.trail = before[3];
-            return twice(x, y);
-        }
         const on = wordAt(x, y);
         if (on < 0)
             return live.clear();

@@ -279,7 +279,7 @@ Item {
                 "key": Qt.Key_C,
                 "modifiers": Qt.ControlModifier
             }, true), false);
-            // --- zoom: the wheel about the pointer, a double click, the pill, the loupe
+            // --- zoom: the wheel about the pointer, the pill, the loupe
             const stage = find(face, o => o.objectName === "stage");
             const pill = find(stage, o => o.objectName === "zoomPill");
             const where = () => t.mapToItem(stage, at(1)[0], at(1)[1]);
@@ -299,7 +299,9 @@ Item {
             const one = [ocr.anchor, ocr.head];
             t.press(at(2)[0], at(2)[1], false);
             t.release(at(2)[0], at(2)[1]);
-            tally.check("a double click zooms there and gives back the selection its first click took", [one, ocr.picked, stage.glide || stage.zoom === stage.most], [[0, 3], false, true]);
+            tally.check("two quick clicks never zoom: the block, then all the text", [one, ocr.anchor, ocr.head, stage.zoom], [[0, 3], 0, 5, 1]);
+            t.press(t.width - 2, t.height - 2, false);
+            t.release(t.width - 2, t.height - 2);
             stage.hover(100, 50, Qt.AltModifier);
             stage.hover(140, 70, Qt.AltModifier);
             const loupe = find(stage, o => o.objectName === "loupe");
@@ -352,9 +354,7 @@ Item {
             const t = text();
             const files = daemon.files.runner;
             daemon.files.runner = (argv, done) => h.opened.push(argv);
-            // Slow clicks: two quick ones at one place are a double click, which zooms
             const click = i => {
-                t.last = 0;
                 t.press(at(i)[0], at(i)[1], false);
                 t.release(at(i)[0], at(i)[1]);
             };

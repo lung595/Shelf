@@ -6,7 +6,7 @@ import "../core/Zoom.js" as Zoom
 
 // A picture, fitted, that zooms where it is shown: a copied or shelved picture (ui/Preview.qml)
 // and a PDF's page (ui/FilePreview.qml). The wheel (or two fingers) zooms in and out about the
-// pointer, up to the picture's own pixels; a double click goes there at once, and back. Zoomed
+// pointer, up to the picture's own pixels. Zoomed
 // in, a drag moves the picture (the middle button always, the left one beside its text), and a
 // pill says how large it is shown: a click on it fits the picture again. With Alt held, a round
 // loupe shows twice as large what its own pointer is on, and that pointer goes half as far as
@@ -30,7 +30,7 @@ Item {
     property real zoom: 1
     property real ox: 0
     property real oy: 0
-    // The next change glides (a double click, the pill); the wheel and a drag do not
+    // The next change glides (the pill); the wheel and a drag do not
     property bool glide: false
     readonly property real most: Zoom.most(photo.sourceSize.width, frame.width)
     readonly property bool zoomed: zoom > 1
@@ -48,10 +48,6 @@ Item {
     }
     function zoomBy(notches, px, py) {
         zoomTo(Zoom.step(zoom, notches, most), px, py, false);
-    }
-    // As a double tap does on a phone: there at full size, or back to the whole picture
-    function smart(px, py) {
-        zoomTo(zoomed ? 1 : most, px, py, true);
     }
     function drag(dx, dy) {
         glide = false;
@@ -107,7 +103,7 @@ Item {
         height: Math.min(parent.height, parent.width * photo.sourceSize.height / Math.max(1, photo.sourceSize.width))
 
         // Under the picture's text: what that text leaves. A drag moves a zoomed picture,
-        // a double click zooms, the pointer without a button leads the loupe.
+        // the pointer without a button leads the loupe.
         MouseArea {
             property point last: Qt.point(0, 0)
 
@@ -123,7 +119,6 @@ Item {
                 stage.drag(mouse.x - last.x, mouse.y - last.y);
                 last = Qt.point(mouse.x, mouse.y);
             }
-            onDoubleClicked: mouse => mouse.button === Qt.LeftButton && stage.smart(mouse.x, mouse.y)
             // The wheel is taken here and on the words above, as the shell's own areas take it: a
             // WheelHandler on the frame got nothing in the Island
             onWheel: wheel => stage.zoomBy(wheel.angleDelta.y / 120, wheel.x, wheel.y)
@@ -165,10 +160,6 @@ Item {
                     moving: stage.moving
                     zoomed: stage.zoomed
                     blank: stage.peering
-                    onTwice: (x, y) => {
-                        const p = words.mapToItem(frame, x, y);
-                        stage.smart(p.x, p.y);
-                    }
                     onWheeled: (x, y, notches) => {
                         const p = words.mapToItem(frame, x, y);
                         stage.zoomBy(notches, p.x, p.y);

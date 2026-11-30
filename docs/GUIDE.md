@@ -76,7 +76,7 @@ Select a file row and its preview is read then, never before and never in the ba
 - The language of a code file comes from its extension, else Shelf guesses it from the text, as for copied code. A file in no language Shelf knows still shows in the card, uncoloured, with its extension as the badge.
 - A rendered document shows its HTML and its pictures as text: nothing is loaded from the network or from disk. A link opens only when you click it, and only a web (`http`, `https`) or mail (`mailto`) link, in its app; a link to a file or a script does nothing.
 - A PDF page is drawn at 96 dpi by `pdftoppm` into `~/.cache/dms-shelf/preview/`, one folder per row. The page count comes from `pdfinfo`; without it the arrows go on until the last page. The pages go when the row leaves the shelf.
-- A PDF page zooms as a picture does: the wheel (or two fingers) about the pointer, a double click, a drag once zoomed in, the percent pill, the loupe with <kbd>Alt</kbd> held (the gestures of [Text in pictures](#text-in-pictures)). It goes up to the pixels `pdftoppm` drew, twice the fitted page at least. Another page starts fitted.
+- A PDF page zooms as a picture does: the wheel (or two fingers) about the pointer, a drag once zoomed in, the percent pill, the loupe with <kbd>Alt</kbd> held (the gestures of [Text in pictures](#text-in-pictures)). It goes up to the pixels `pdftoppm` drew, twice the fitted page at least. Another page starts fitted.
 - The text a PDF holds lies over its page, selectable as the text of a picture is: a click on a word takes its block, a second click all the text, a drag goes from word to word, <kbd>Ctrl</kbd>+<kbd>C</kbd> copies, and the line under the page counts what was found, with its copy button. It is read with `pdftotext`, which came with `pdftoppm`, 0.3 s after the page shows; `tesseract` is not needed, and the *Text languages* do not matter. Only the page shown is read, at most 3000 words. A scanned PDF holds no text: the line says *No text on this page*, and Shelf does not read it by OCR. *Live Text* off (Settings, Actions) reads no page either.
 - XLSX and PPTX need `pandoc` 3.8.3 or newer. Fedora's is older: the pane then says *pandoc cannot read this file*, greyed, and keeps its usual preview.
 - Without `pdftoppm` (`poppler-utils`) or `pandoc` (`pandoc-cli`), the usual preview stays, with a greyed button and *Preview needs <package>*. Pressing it installs the package, as for [missing tools](#missing-tools); the preview comes once the install is done.
@@ -93,7 +93,6 @@ Select a picture row, on the Shelf tab or the Clipboard tab, and Shelf reads the
 | --- | --- |
 | Drag over the text | Selects from letter to letter, across lines, in reading order |
 | Wheel, or two fingers | Zooms the picture in and out about the pointer, up to its own pixels |
-| Double click | Zooms there at full size, or back to the whole picture; the selection stays as it was |
 | Drag beside the text, or with the middle button | Moves a zoomed picture |
 | The percent pill | Says how large the picture is shown; a click fits it again |
 | <kbd>Alt</kbd> held | A round loupe, twice as large; its pointer goes half as far as yours, to aim at something small |
