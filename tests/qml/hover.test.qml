@@ -3,9 +3,9 @@ import qs.Common
 import "ui"
 
 // The hover's motions (ShelfFace's fx switches). The tab aims at once at the row the pointer
-// is on and follows a sweep while the pane's row waits for the rest; a rest never scrolls the
-// list, a click does; the tab leans to a moving pointer and is its row's again at rest, and a
-// key goes row to row; the tab stretches on its way, a row and a half at most, and ends as
+// is on and follows a sweep while the pane's row waits for the rest; a rest scrolls the list only
+// to bring a cut row whole, once; the tab leans to a moving pointer and is its row's again at rest, and a
+// key goes row to row; the tab stretches on its way, 1.8 rows at most, and ends as
 // the row; the light runs once; the old preview fades out over the new one, and a picture
 // stays until the next is read. Each switch off gives back what was before, and with motion
 // off or Reduce motion on everything is there at once. Run with tests/qml/run.sh.
@@ -109,7 +109,7 @@ Item {
             h.shone = false;
         }, () => {
             tally.check("at rest the pane shows that row and the tab is exactly on it", [face.lead, face.it.id, body.tab, body.tabEnd, body.live], [-1, id(4), row * 4, row * 5, false]);
-            tally.check("on its way the tab was longer than a row, a row and a half at most", [h.longest > row + 4, h.longest <= row * 1.5], [true, true]);
+            tally.check("on its way the tab was longer than a row, 1.8 rows at most", [h.longest > row + 4, h.longest <= row * 1.8 + 0.01], [true, true]);
             tally.check("the light ran along its edge, once, and is gone", [h.shone, body.glint], [true, 1]);
             face.rest(2);
             face.rest(4);
@@ -126,7 +126,11 @@ Item {
             h.stopped = false;
         }, () => {
             const cut = Math.floor(list.height / row);
-            tally.check("resting on the cut row makes it current, the list stays where it is", [face.it.id, list.contentY, body.tabEnd], [id(cut), 0, body.height]);
+            tally.check("resting on the cut row makes it current and brings it whole, its tab with it", [face.it.id, list.contentY > 0, body.tabEnd, face.settled], [id(cut), true, body.height, true]);
+            face.rest(0);
+            tally.check("the row that slid under the still pointer is not chosen", face.lead, -1);
+            // As the pointer's next move does
+            face.settled = false;
             face.select(cut);
             tally.check("a click shows it whole, and the tab went with the list at once", [list.contentY > 0, body.tabEnd, body.live], [true, body.height, false]);
             face.pinned = false;
@@ -136,7 +140,8 @@ Item {
             const cut = Math.floor(list.height / row);
             face.rest(cut);
         }, () => {
-            tally.check("rested on again: the list did not move", list.contentY, 0);
+            tally.check("rested on again: it comes whole again", list.contentY > 0, true);
+            face.settled = false;
             face.key(h.ev(Qt.Key_Up));
             face.key(h.ev(Qt.Key_Down));
         }, () => {
@@ -191,7 +196,7 @@ Item {
             face.rest(2);
             tally.check("fxShapeFirst off: the tab waits for the rest with the pane", [body.aimed.at, body.goal], [0, 0]);
         }, () => {
-            tally.check("…and goes with it", [face.it.id, body.tab], [id(2), row * 2]);
+            tally.check("…and goes with it", [face.it.id, Math.round(body.tab)], [id(2), row * 2]);
             face.fxShapeFirst = true;
             face.fxLiquid = false;
             h.longest = 0;

@@ -43,4 +43,6 @@ eq("no longer than a row and a half: the trailing top is brought along", Hover.s
 eq("going up it is the bottom that is brought along", Hover.stretch(10, 300, 0, 56, 1.5), [10, 94]);
 eq("never shorter than a row, when an edge overshoots", Hover.stretch(118, 168, 112, 56, 1.5), [112, 168]);
 
+eq("a livelier spring: stiffer, damped to the ratio asked", (() => { const s = Hover.lively({ "stiffness": 100, "damping": 20 }, 4, 0.5); return [s.stiffness, s.damping]; })(), [400, 20]);
+
 done();

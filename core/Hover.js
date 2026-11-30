@@ -23,6 +23,14 @@ function magnet(y, top, row, speed) {
     return top + (free - top) * pull * pull;
 }
 
+// DMS's spring made livelier: `quicker` times stiffer, and damped to the ratio `bounce` (1 lands
+// without passing its goal, 0.5 passes it clearly and comes back once), whatever DMS's own was.
+// The shell's presets land softly; the tab is small and near the pointer, and reads as slow.
+function lively(preset, quicker, bounce) {
+    const stiffness = preset.stiffness * quicker;
+    return { "stiffness": stiffness, "damping": 2 * bounce * Math.sqrt(stiffness) };
+}
+
 // One frame (dt seconds) of a damped spring of unit mass from x, at v px per second, to `to`:
 // [x, v]. A new `to` keeps the speed, so a target that moves mid-flight gives no jolt. Cut in
 // steps short enough for the stiffest spring; close and slow enough, it lands exactly.

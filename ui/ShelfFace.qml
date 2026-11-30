@@ -86,6 +86,9 @@ FocusScope {
     // The current row was last chosen by a pointer at rest: the list then does not scroll to
     // show it whole (see whole()). A key, a click or a search choose it with the list following.
     property bool byPointer: false
+    // A row the pointer chose was cut by the list's edge and has just been scrolled whole: the
+    // pointer picks no other row until it moves again, or the list would scroll row after row
+    property bool settled: false
     // fxFollow: the pointer's height in the list and its speed there, px per ms; 0 once it
     // rests. `mark` is the height and the time (ms) the speed was last measured from.
     property real pointerY: 0
@@ -288,7 +291,8 @@ FocusScope {
 
     // A row the pointer rests on becomes the current one, unless it moves on first
     function rest(at) {
-        if (pinned)
+        // The list just moved under a still pointer (settled): the row that slid under it is not a choice
+        if (pinned || settled)
             return;
         // Back on the row the pane shows before the wait ended: the row left meanwhile is forgotten
         if (at === list.currentIndex) {
@@ -304,6 +308,7 @@ FocusScope {
     // fxFollow: the pointer moved to height y of the list, at `now` ms. The speed is measured
     // over 8 ms at least; `calm` brings it to 0 when no move follows.
     function follow(y, now) {
+        settled = false;
         if (!fxFollow || pinned || !moving)
             return;
         pointerY = y;
@@ -689,6 +694,12 @@ FocusScope {
             list.currentIndex = at;
             choosing = false;
             root.lead = -1;
+            // Cut by the list's edge: its tab stood beside it, under the edge's shade. It comes whole.
+            const row = list.itemAtIndex(at);
+            if (row && (row.y < list.contentY || row.y + row.height > list.contentY + list.height)) {
+                root.settled = true;
+                root.whole(at);
+            }
             // A row the pointer rests on may be dragged next: its portal key starts now
             root.daemon.prepare(root.items, at);
         }
@@ -753,10 +764,10 @@ FocusScope {
         // The spring still has somewhere to go: its frames run only then
         property bool live: false
         // DMS's springs ({ stiffness, damping }), null where DMS has none or motion is off: the curve then
-        readonly property var quick: root.fxSpring && typeof Theme.springPreset === "function" && !Theme.springMotionDisabled ? Theme.springPreset("fastSpatial", Theme.currentAnimationBaseDuration) : null
-        readonly property var slow: quick && root.fxLiquid ? Theme.springPreset("defaultSpatial", Theme.currentAnimationBaseDuration) : quick
-        // The tab as drawn: from its edges (never over a row and a half), as far as it shows
-        readonly property var span: Hover.stretch(e0, e1 + root.rowHeight, goal, root.rowHeight, 1.5)
+        readonly property var quick: root.fxSpring && typeof Theme.springPreset === "function" && !Theme.springMotionDisabled ? Hover.lively(Theme.springPreset("fastSpatial", Theme.currentAnimationBaseDuration), 1.8, 0.55) : null
+        readonly property var slow: quick && root.fxLiquid ? Hover.lively(Theme.springPreset("defaultSpatial", Theme.currentAnimationBaseDuration), 1.4, 0.5) : quick
+        // The tab as drawn: from its edges (never over 1.8 rows), as far as it shows
+        readonly property var span: Hover.stretch(e0, e1 + root.rowHeight, goal, root.rowHeight, 1.8)
         readonly property real tab: Math.max(0, Math.min(height - root.rowHeight, span[0] - list.contentY))
         readonly property real tabEnd: Math.max(tab + root.rowHeight, Math.min(height, span[1] - list.contentY))
         // fxGlint: a new row is aimed at, and how far the light has run along the tab's edge (0 to 1)
@@ -866,7 +877,8 @@ FocusScope {
             property: "glint"
             from: 0
             to: 1
-            duration: Theme.expressiveDurations.expressiveFastEffects ?? Theme.shorterDuration
+            // Long enough to be seen: at the fast effects' own length it passed unnoticed
+            duration: (Theme.expressiveDurations.expressiveFastEffects ?? Theme.shorterDuration) * 1.8
         }
 
         Behavior on edge {
@@ -906,8 +918,8 @@ FocusScope {
                 readonly property real lit: run / 3
 
                 fillColor: "transparent"
-                strokeColor: Theme.withAlpha(root.accent, on ? 0.9 * Math.sin(Math.PI * body.glint) : 0)
-                strokeWidth: 2
+                strokeColor: Theme.withAlpha(Qt.lighter(root.accent, 1.35), on ? Math.sin(Math.PI * body.glint) : 0)
+                strokeWidth: 3
                 capStyle: ShapePath.RoundCap
                 strokeStyle: ShapePath.DashLine
                 // In stroke widths; the gap is long enough for one stretch of light only

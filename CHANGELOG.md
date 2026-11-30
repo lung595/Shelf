@@ -33,6 +33,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **A row cut by the list's edge and rested on comes whole**, its tab with it: the tab no longer stands beside it under the edge's shade. The list scrolls once, and the pointer picks no other row until it moves again.
 - **The list stays still under the pointer.** Resting on a row cut by the list's edge no longer scrolls the list, which then put another row under the pointer; a click or a key still shows the row whole. When you scroll with the wheel, the tab moves with its row and no longer trails behind it.
 - **A row left in passing.** Going to another row and back before the pane changed no longer makes that other row the current one.
 - **Space after a tab switch.** A clicked tab kept the keyboard, so <kbd>Space</kbd> pressed the tab again instead of widening the preview: the keys now go back to the panel.
