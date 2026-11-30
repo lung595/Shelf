@@ -58,6 +58,9 @@ Item {
     // The shelf row being dragged out, { model, id }; null when the drag comes from outside.
     // By id, not index: a drop or a countdown can move the rows during the drag.
     property var grabbed: null
+    // The pressed row's whole text, { model, id, text }, read before its drag starts (text null until
+    // it comes): a drag's data is fixed when it starts, and a row holds only its preview
+    property var outgoing: null
     // The action a tile just started, { model, id, icon, label }: the tiles show it running
     property var acted: null
     // How far it is, 0..1; -1 while its tool tells none
@@ -1138,17 +1141,32 @@ Item {
     // loop, which may free the face, so the row's handler must have returned first.
     function grab(model, index, mime, picture) {
         const row = model.get(index);
+        const words = outgoing?.model === model && outgoing.id === row.id ? outgoing.text : null;
+        // A dropped text's file is private: until its words are read, it does not leave at all
+        if (words === null && dropped(model, row))
+            return;
+        // A copied picture leaves as its bytes; with its thumbnail not read yet, not at all
+        const copied = model === feed.rows && row.kind === "image";
+        const shot = copied ? Outgoing.picture(row.src) : null;
+        if (copied && !shot)
+            return;
+        const url = mime["text/uri-list"] ?? "";
         grabbed = {
             "model": model,
             "id": row.id
         };
         // The row has only the mask: a held secret leaves as its text, as a paste would
         if (held(model, row))
-            mime = {
+            carrier.Drag.mimeData = {
                 "text/plain": secrets.plainOf(heldId(row.id))
             };
-        const url = mime["text/uri-list"] ?? "";
-        carrier.Drag.mimeData = url === "" ? mime : Outgoing.mime([Outgoing.uri(url)], url === portalFor ? portalKey : "");
+        // A history row's kind comes from its preview: the whole text must be a link too
+        else if (words !== null)
+            carrier.Drag.mimeData = Outgoing.text(words, row.kind === "link" && Detect.kind(words) === "link");
+        else if (shot)
+            carrier.Drag.mimeData = shot;
+        else
+            carrier.Drag.mimeData = url === "" ? mime : Outgoing.mime([Outgoing.uri(url)], url === portalFor ? portalKey : "");
         carrier.Drag.imageSource = picture;
         lift.restart();
     }
@@ -1175,6 +1193,7 @@ Item {
     function release(action) {
         const from = grabbed;
         grabbed = null;
+        outgoing = null;
         dragging = false;
         portalStop.restart();
         if (from?.stack && action !== Qt.IgnoreAction && !from.home) {
@@ -1202,9 +1221,35 @@ Item {
     // Copied in short from quickCapture's portal_transfer.py (same author).
     function prepare(model, index) {
         const url = model.get(index)?.url ?? "";
-        // A vanished file is never dragged: nothing goes to the portal
-        const path = model.get(index)?.missing === true ? "" : Outgoing.pathOf(url);
+        // A vanished file is never dragged, nor a dropped text's private file: nothing goes to the portal
+        const path = model.get(index)?.missing === true || dropped(model, model.get(index) ?? {}) ? "" : Outgoing.pathOf(url);
         hand(url, path === "" ? [] : [path]);
+        if (!grabbed)
+            readOut(model, model.get(index));
+    }
+
+    // A history text's whole text, read the way the pane reads it, or a dropped text's or link's
+    // words from its cache file (never the file itself: it is private); a row read already is kept
+    function readOut(model, row) {
+        if (outgoing?.model === model && outgoing.id === row?.id)
+            return;
+        outgoing = null;
+        const shelf = row && dropped(model, row);
+        if (!row || !shelf && (model !== feed.rows || held(model, row) || row.kind === "image"))
+            return;
+        const want = {
+            "model": model,
+            "id": row.id,
+            "text": null
+        };
+        outgoing = want;
+        const got = text => {
+            if (outgoing === want && text)
+                outgoing = Object.assign({}, want, {
+                    "text": text
+                });
+        };
+        shelf ? store.textOf(row.id, got) : feed.textOf(row.id, got);
     }
 
     // "Drag all" is pressed: the ticked files go to the portal as one transfer, and the ticked
@@ -2900,6 +2945,8 @@ Item {
         if (face)
             return;
         diff = null;
+        // The whole text read for a drag goes with the face, as the feed's own copy does
+        outgoing = null;
         for (let i = 0; i < feed.top; i++)
             feed.rows.setProperty(i, "revealed", false);
         if (!grabbed && !portalStop.running)

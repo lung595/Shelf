@@ -29,3 +29,37 @@ function mime(urls, portalKey) {
         data["application/vnd.portal.filetransfer"] = portalKey;
     return data;
 }
+
+// A text leaves as its words; a link also as itself (uri-list), which a browser opens as a link
+function text(words, link) {
+    return link ? Object.assign({ "text/plain": words }, mime([words.trim()], "")) : { "text/plain": words };
+}
+
+// Each base64 character's six bits, by char code
+const sextet = (() => {
+    const table = new Uint8Array(128);
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".split("").forEach((c, i) => table[c.charCodeAt(0)] = i);
+    return table;
+})();
+
+// A copied picture leaves as its bytes under its own type, as an app's copied picture does: read
+// from the data: URL its thumbnail holds. Qt hands an ArrayBuffer over as raw bytes. null for
+// anything else, such as a thumbnail not read yet.
+function picture(src) {
+    const m = /^data:(image\/[\w.+-]+);base64,([A-Za-z0-9+/]*)=*$/.exec(String(src ?? ""));
+    if (!m)
+        return null;
+    const b64 = m[2];
+    const bytes = new Uint8Array(Math.floor(b64.length * 3 / 4));
+    let bits = 0, value = 0, n = 0;
+    for (let i = 0; i < b64.length; i++) {
+        // A lookup by char code, not indexOf: a screenshot is millions of characters
+        value = (value << 6) | sextet[b64.charCodeAt(i)];
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            bytes[n++] = (value >> bits) & 0xff;
+        }
+    }
+    return { [m[1]]: bytes.buffer };
+}
