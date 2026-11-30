@@ -2160,6 +2160,18 @@ Item {
             ids.push(store.addText(drop.text));
         return ids.filter(id => id !== "");
     }
+    // Ctrl+V on the Shelf tab: DMS's newest history entry lands as a drop of it would (accept()),
+    // a secret held by the store instead. A held one, a password no pattern knows among them, stays only held
+    function shelveNewest() {
+        feed.latest(entry => {
+            if (entry.isImage)
+                return store.addData(entry.data, entry.mimeType);
+            const text = Feed.decodeText(entry.data);
+            if (secrets.heldAs(text) === null)
+                store.addText(text);
+        });
+    }
+
 
     function browse() {
         picker.open();

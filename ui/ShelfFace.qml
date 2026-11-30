@@ -359,7 +359,8 @@ FocusScope {
     }
 
     // The search field keeps the keyboard; it hands every key here first. On the shelf, Enter
-    // opens the file, Ctrl+Enter shows it in its folder, Ctrl+C copies it, Ctrl+Alt+C its path, F2 renames it (the
+    // opens the file, Ctrl+Enter shows it in its folder, Ctrl+C copies it, Ctrl+Alt+C its path, Ctrl+V puts
+    // the clipboard there (search empty), F2 renames it (the
     // ticked files together when several are). On the clipboard, Enter gives the paste queue's
     // next entry while one waits, F2 names a pinned entry. Ctrl+Space ticks the
     // current row into the stack (as in GNOME's Files), Esc lets the stack go before the Island.
@@ -424,6 +425,8 @@ FocusScope {
             root.daemon.copyAs(root.items, list.currentIndex, "path");
         else if (k === Qt.Key_C && ctrl && root.onShelf && search.text === "" && list.count > 0)
             root.daemon.copy(root.items, list.currentIndex);
+        else if (k === Qt.Key_V && ctrl && root.onShelf && search.text === "")
+            root.daemon.shelveNewest();
         else if (k === Qt.Key_Delete && search.text === "" && list.count > 0)
             root.daemon.remove(root.items, list.currentIndex);
         else if (k === Qt.Key_S && ctrl && list.count > 0)

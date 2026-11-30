@@ -1,0 +1,149 @@
+import QtQuick
+import qs.Common
+import qs.Services
+import "ui"
+import "core/Actions.js" as Actions
+
+// Ctrl+V on the Shelf tab puts DMS's newest history entry on the shelf, as a drop of it would:
+// a text or a picture lands in the cache, a secret is held in memory and never written, a held
+// secret coming back is not added twice, and the history is only read. On the Clipboard tab, or
+// with words in the search, the key is left to the search field. Made-up entries only.
+// Run with tests/qml/run.sh.
+Item {
+    id: h
+    width: 650
+    height: 550
+
+    readonly property string token: "ghp_" + "Kq4".repeat(12)
+    // A made-up 1×1 picture
+    readonly property string png: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    // DMS's newest entry, as getEntry gives it
+    property var newest: text(7, "made up note for the shelf")
+    // What the store wrote to its cache, in order: the input of each write
+    property var written: []
+
+    function text(id, words) {
+        return {
+            "id": id,
+            "isImage": false,
+            "mimeType": "text/plain",
+            "data": Actions.toBase64(words)
+        };
+    }
+
+    QtObject {
+        id: dms
+        signal clipboardStateUpdate(var data)
+        property var log: []
+        function sendRequest(method, params, callback) {
+            log.push(method);
+            if (method === "clipboard.search")
+                return callback({
+                    "result": {
+                        "entries": [{
+                                "id": h.newest.id,
+                                "preview": "",
+                                "isImage": h.newest.isImage,
+                                "mimeType": h.newest.mimeType,
+                                "size": 30,
+                                "pinned": false
+                            }],
+                        "total": 1,
+                        "hasMore": false
+                    }
+                });
+            if (method === "clipboard.getEntry")
+                return callback({
+                    "result": params.id === h.newest.id ? h.newest : null
+                });
+            callback({
+                "result": {}
+            });
+        }
+        function sent() {
+            const out = log;
+            log = [];
+            return out;
+        }
+    }
+
+    ShelfDaemon {
+        id: daemon
+        mock: false
+        dms: dms
+        tab: "shelf"
+    }
+    ShelfFace {
+        id: face
+        anchors.fill: parent
+        daemon: daemon
+    }
+    Tally {
+        id: tally
+    }
+
+    // Ctrl+V; whether the face took it
+    function paste() {
+        const event = {
+            "key": Qt.Key_V,
+            "modifiers": Qt.ControlModifier,
+            "accepted": false
+        };
+        face.key(event);
+        return event.accepted;
+    }
+
+    readonly property var steps: [() => {
+            // Every write succeeds, and stat says 30 bytes
+            daemon.store.runner = (argv, input, done) => {
+                if (input !== null)
+                    h.written.push(input);
+                done(0, argv[0] === "stat" ? "30 regular file" : "");
+            };
+            dms.sent();
+            tally.check("Ctrl+V on the Shelf tab is taken", paste(), true);
+            tally.check("the history is only read", dms.sent().filter(m => !["clipboard.search", "clipboard.getEntry"].includes(m)), []);
+            tally.check("the newest text lands on the shelf, written to the cache", [daemon.store.items.count, h.written], [1, ["made up note for the shelf"]]);
+        }, () => {
+            h.newest = text(8, h.token);
+            paste();
+            tally.check("a secret is held, never written nor shelved", [daemon.store.items.count, h.written.length, daemon.secrets.items.count], [1, 1, 1]);
+            paste();
+            tally.check("the same secret again is held once", [daemon.store.items.count, daemon.secrets.items.count], [1, 1]);
+        }, () => {
+            // A password manager's copy: no pattern knows it, only the held secrets do
+            daemon.secrets.hold("made up pass phrase");
+            h.newest = text(9, "made up pass phrase");
+            paste();
+            tally.check("a held secret that no pattern knows is not shelved either", [daemon.store.items.count, h.written.length, daemon.secrets.items.count], [1, 1, 2]);
+        }, () => {
+            h.newest = {
+                "id": 10,
+                "isImage": true,
+                "mimeType": "image/png",
+                "data": h.png
+            };
+            // The write is left unanswered: a row would load a picture that is not on disk
+            const argvs = [];
+            daemon.store.runner = (argv, input, done) => argv[0] === "install" ? done(0, "") : argvs.push(argv);
+            paste();
+            tally.check("a picture is written as a picture, from its data", [argvs.map(a => a[a.length - 1]), argvs[0]?.[3].endsWith(".png")], [["base64"], true]);
+        }, () => {
+            face.search.text = "made";
+            dms.sent();
+            tally.check("words in the search: the key is the search field's", [paste(), dms.sent()], [false, []]);
+            face.search.text = "";
+            daemon.tab = "clipboard";
+        }, () => {
+            dms.sent();
+            tally.check("on the Clipboard tab: the key is the search field's", [paste(), dms.sent().filter(m => m === "clipboard.getEntry"), daemon.store.items.count], [false, [], 1]);
+        }]
+
+    Timer {
+        property int step: 0
+        interval: 400
+        running: true
+        repeat: true
+        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+    }
+}

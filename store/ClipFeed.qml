@@ -265,13 +265,21 @@ QtObject {
         }, r => r.error ? failed(I18n.trFor("shelf", "Could not delete the entry")) : name(id, ""));
     }
 
-    // The newest history entry's id, 0 for none: done(id), or failed() when the backend errs
-    function newest(done) {
+    // The newest history entry's id, 0 for none: done(id), or failed(error) when the backend errs
+    function newest(done, error) {
         send("clipboard.search", {
             "query": "",
             "limit": 1,
             "offset": 0
-        }, r => r.error ? failed(I18n.trFor("shelf", "Could not clear the history")) : done(r.result?.entries?.[0]?.id ?? 0));
+        }, r => r.error ? failed(error ?? I18n.trFor("shelf", "Could not clear the history")) : done(r.result?.entries?.[0]?.id ?? 0));
+    }
+
+    // The newest history entry whole, as getEntry gives it: done(entry), never for an empty history
+    function latest(done) {
+        const error = I18n.trFor("shelf", "Could not add to the shelf");
+        newest(id => id > 0 && send("clipboard.getEntry", {
+                "id": id
+            }, r => r?.result ? done(r.result) : failed(error)), error);
     }
 
     // Every unpinned entry up to `floor` (an id, the newest when Clear all was pressed). Nothing newer

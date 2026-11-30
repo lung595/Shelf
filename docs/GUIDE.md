@@ -40,13 +40,13 @@ Shelf replaces the clipboard view of DMS's Island while it is enabled. The panel
 
 ## The Shelf tab
 
-**Status:** drops, **+**, dragging out, opening, renaming, copying, the listings of folders and archives, private copies, how long items stay and the greyed *file not found* row and the [previews of files](#previews-of-files) work on `dev`, newest first. <kbd>Ctrl</kbd>+<kbd>V</kbd> is not built yet.
+**Status:** drops, **+**, dragging out, opening, renaming, copying, the listings of folders and archives, private copies, how long items stay and the greyed *file not found* row and the [previews of files](#previews-of-files) and <kbd>Ctrl</kbd>+<kbd>V</kbd> work on `dev`, newest first.
 
 The shelf holds what you put aside for a moment: files, folders, links, text and pictures.
 
 - **Drop** anything on the Island; dropping outside the tiles puts it on the shelf.
 - **+** opens DMS's file picker; pick one file or several. It shows on the Shelf tab only.
-- <kbd>Ctrl</kbd>+<kbd>V</kbd> while the Shelf tab is open will add what the clipboard holds. Not built yet: today the key goes to the search field.
+- <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab puts the newest entry of your clipboard history on the shelf, as dropping it would: a text or a picture becomes a private copy, a [secret](#secrets) is held in memory instead. DMS's history is only read. With words typed in the search, the key pastes into the search.
 - Shelf points at your original file. It makes a private copy in `~/.cache/dms-shelf/` only when there is no stable file: a picture dragged from a browser, a file under `/tmp` or `/run`.
 - A file that was moved or deleted since shows greyed, *File not found*: it cannot be opened, copied, renamed or dragged, its actions are greyed, and its menu keeps only *Remove from the shelf*. Its pane says where the file was last and offers *Find…*, DMS's file picker: the file you pick takes the row's place, pin and lifetime kept. *Remove* there takes the row off. Shelf checks each time the panel opens, never in the background.
 - A click selects a row and holds the preview on it until the pointer leaves the list. A double-click or <kbd>Enter</kbd> opens the file in its default app, a dropped link in your browser; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> shows it in its folder; <kbd>Ctrl</kbd>+<kbd>C</kbd> copies the file, so a file manager can paste it (a link or a text is copied as text).
@@ -376,6 +376,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Shelf tab: show the file in its folder |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> | Shelf tab: copy the file (a link or a text as text). With text selected on a picture, on both tabs: copy that text |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> | Shelf tab: copy the file's path as text (the row menu's *Copy as* has its name, its text and its picture too) |
+| <kbd>Ctrl</kbd>+<kbd>V</kbd> | Shelf tab, with nothing typed in the search: put the newest clipboard entry on the shelf (a secret is held, never written) |
 | <kbd>Ctrl</kbd>+<kbd>A</kbd> | On a picture with text, with nothing typed in the search: select all its text (see [Text in pictures](#text-in-pictures)) |
 | Drag, double click, triple click, <kbd>Shift</kbd>+click on a picture | Select its text: from word to word, a word, a line, up to a word |
 | <kbd>F2</kbd> | Shelf tab: rename the file, or the ticked files together with a number each. Clipboard tab: name a pinned entry. <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels |
