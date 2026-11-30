@@ -279,6 +279,9 @@ Item {
             return live.take(live.anchor, nearest(x, y));
         // From letter to letter: a word is cut where the pointer is
         const s = Ocr.span(scan, origin, caretAt(x, y));
+        // Not one letter between the two ends yet: nothing is selected
+        if (Ocr.text(scan, s.lo, s.hi, s.lead, s.trail) === "")
+            return live.clear();
         live.anchor = s.lo;
         live.head = s.hi;
         live.lead = s.lead;

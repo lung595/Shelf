@@ -251,6 +251,10 @@ Item {
             t.release(at(1)[0], at(1)[1]);
             tally.check("a drag selects from letter to letter: both words are cut where the pointer was", [ocr.anchor, ocr.head, ocr.lead, ocr.trail, ocr.chosen, said()], [0, 1, 3, 3, "lo wo", "lo wo"]);
             t.press(at(2)[0], at(2)[1], false);
+            t.move(at(2)[0], at(2)[1] + 14, true);
+            tally.check("a drag that covers no letter yet selects nothing", [ocr.picked, ocr.chosen], [false, ""]);
+            t.release(at(2)[0], at(2)[1] + 14);
+            t.press(at(2)[0], at(2)[1], false);
             t.move(at(2)[0] + 12, at(2)[1], true);
             t.release(at(2)[0] + 12, at(2)[1]);
             tally.check("inside one word: a few of its letters", [ocr.anchor, ocr.head, ocr.chosen], [2, 2, "o"]);

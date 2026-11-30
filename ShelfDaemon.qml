@@ -1340,8 +1340,10 @@ Item {
     }
 
     // Click or Enter pastes into the app below, Shift only copies. A clipboard row goes through
-    // DMS's own paste: copy, close, then the paste key (Shift+Insert in a terminal).
-    function paste(model, index, copyOnly) {
+    // DMS's own paste: copy, close, then the paste key (Shift+Insert in a terminal). stay: a
+    // copy made with the pointer leaves the panel open, to copy something else next; a paste
+    // always closes it, since it goes to the app below.
+    function paste(model, index, copyOnly, stay) {
         const row = model.get(index);
         // Its copy comes back as a new entry: the queue must not take it for a new copy
         if (queue.on && model === feed.rows)
@@ -1355,12 +1357,12 @@ Item {
         if (held(model, row))
             return feed.put(secrets.pasteOf(heldId(row.id)), copyOnly ? () => {
                 ToastService.showInfo(I18n.trFor("shelf", "Copied"));
-                close();
+                stay || close();
             } : deliver);
         if (copyOnly)
             return feed.copy(row.id, () => {
                 ToastService.showInfo(I18n.trFor("shelf", "Copied"));
-                close();
+                stay || close();
             });
         clipboard.pasteEntry({
             "id": row.id,

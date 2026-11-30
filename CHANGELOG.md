@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- **A copy made with the pointer keeps the panel open.** A click that only copies a clipboard row (the *copy* click setting, or <kbd>Shift</kbd>+click) no longer closes the panel, so several things can be copied in a row. A paste still closes it, and so does <kbd>Shift</kbd>+<kbd>Enter</kbd>.
 - **Live Text selects by block.** A click on a word takes its whole block, a click on a block already taken takes all the text. Dragging still selects word to word. The double click (a word) and the triple click (a line) are gone.
 
 ### Fixed

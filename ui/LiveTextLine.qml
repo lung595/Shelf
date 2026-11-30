@@ -40,7 +40,7 @@ Row {
     property bool aimed: false
     // The selection's text on one line, and whether the line shows it (a link shows its own value)
     readonly property string chosen: live.chosen.replace(/\s+/g, " ")
-    readonly property bool quoting: found && live.picked && item === null && !lacking
+    readonly property bool quoting: found && live.picked && live.chosen !== "" && item === null && !lacking
     // What was found, in figures: "3 blocks · 84 words"
     readonly property string count: {
         if (!found)

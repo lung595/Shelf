@@ -75,6 +75,10 @@ Ideas, not promises, and no dates. The sections below come in this order, each o
 - [x] One review of the whole plugin (correctness, privacy, crash risks) and its fixes, screenshots, then 1.0.0.
 - [ ] Shelf in the plugin browser.
 
+## When DMS 2.2 is out
+
+- [ ] Move to the Island's plugin interface that DMS 2.2 brings: Shelf then asks DMS for its place in the Island instead of taking the clipboard view through DMS internals (see *Known limits*), and the checks for those internals go.
+
 ## Not planned
 
 - **A bar widget or a pill**: Shelf shows nothing while the Island is closed.
