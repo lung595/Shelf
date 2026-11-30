@@ -9,7 +9,7 @@ import "core/Catalogue.js" as Catalogue
 // several files on a tile, or "Apply to all…", run one batch (core/Batch.js): two jobs at a time,
 // one card that counts, failures by name, Cancel, and a checksum batch's copied hash read once;
 // Ready to share sends its cleaned copy; a copied picture's Convert or Shrink goes through a
-// private copy.
+// private copy; only a tile raises the result banner.
 // Every process is written down by a fake runner and ended by hand. Made-up paths only.
 // Run with tests/qml/run.sh.
 Item {
@@ -275,6 +275,22 @@ Item {
             fake.play(mine[0], [], 0);
         }, () => {
             tally.check("the copy leaves, the result stays and says so", [daemon.temps, daemon.store.items.count, ToastService.said.some(t => t.startsWith("Result on the shelf"))], [[], h.count + 1, true]);
+            // The result banner is the tile's: a pane button, the menu or a batch from the bar
+            // never raise it, a drop on a tile does
+            daemon.acted = null;
+            h.ran = fake.calls.length;
+            const at = daemon.store.indexOf(h.idOf("a.png"));
+            daemon.run(daemon.store.items, at, h.convert(), "PNG", false);
+            tally.check("a pane button raises no banner", daemon.acted, null);
+            h.go();
+            fake.play(h.job("ffmpeg").filter(c => fake.calls.indexOf(c) >= h.ran)[0], [], 0);
+        }, () => {
+            h.ran = fake.calls.length;
+            daemon.run(daemon.store.items, daemon.store.indexOf(h.idOf("a.png")), h.convert(), "PNG", true);
+            tally.check("a drop on a tile raises it, on its row", [daemon.acted?.id, daemon.acted?.label], [h.idOf("a.png"), "Convert · PNG"]);
+            h.go();
+            fake.play(h.job("ffmpeg").filter(c => fake.calls.indexOf(c) >= h.ran)[0], [], 0);
+            tally.check("and it says the outcome", [daemon.actedProgress, daemon.actedOk], [1, true]);
         }]
 
     Timer {
