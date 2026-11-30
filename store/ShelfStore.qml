@@ -5,6 +5,7 @@ import "../core/Actions.js" as Actions
 import "../core/Detect.js" as Detect
 import "../core/Drag.js" as Outgoing
 import "../core/Parse.js" as Parse
+import "../core/Peek.js" as Peek
 
 // Items dropped on the shelf. A file or folder is referenced where it is; only what has no stable
 // file (text or picture data, a source under /tmp or /run, a browser temp file) is copied into
@@ -119,6 +120,8 @@ QtObject {
         // An original is never deleted; erase() would refuse it anyway
         if (path.startsWith(cacheRoot + "/"))
             erase(path);
+        // The PDF pages its preview drew (ui/FilePreview.qml)
+        erase(Peek.pagesDir(cacheRoot, id));
         save();
         aim();
     }

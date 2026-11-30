@@ -1090,5 +1090,26 @@
   },
   "Extra text after the value": {
     "Extra text after the value": "Texte en trop après la valeur"
+  },
+  "Code": {
+    "Code": "Code"
+  },
+  "First 64 KiB": {
+    "First 64 KiB": "64 premiers Kio"
+  },
+  "Next page": {
+    "Next page": "Page suivante"
+  },
+  "Previous page": {
+    "Previous page": "Page précédente"
+  },
+  "Preview needs %1": {
+    "Preview needs %1": "L'aperçu demande %1"
+  },
+  "This PDF cannot be shown": {
+    "This PDF cannot be shown": "Ce PDF ne peut pas être affiché"
+  },
+  "pandoc cannot read this file": {
+    "pandoc cannot read this file": "pandoc ne sait pas lire ce fichier"
   }
 }

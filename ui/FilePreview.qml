@@ -1,0 +1,341 @@
+import QtQuick
+import qs.Common
+import qs.DCommon.Widgets
+import "../core/Actions.js" as Actions
+import "../core/Catalogue.js" as Catalogue
+import "../core/Peek.js" as Peek
+
+// The real preview of the selected shelf file, over the pane's plain one: Markdown rendered,
+// a text or code file in Source's terminal card, a PDF page as an image with ‹ n / N ›, an
+// office document through pandoc as Markdown. It reads only the selected row, once selected:
+// stat for its mtime, then head (its first 64 KiB), bat, pandoc, pdfinfo or pdftoppm, every
+// path after "--". A run still going when the selection moves is killed. The last 20 previews
+// stay in memory; a PDF page stays as a PNG under the cache's preview/<row id>/, which goes
+// with the row. A missing program leaves the plain preview with its greyed Install.
+Item {
+    id: peek
+
+    required property var face
+    required property int current
+
+    readonly property var it: face.it
+    readonly property var daemon: face.daemon
+    readonly property var tools: daemon.tools
+    readonly property var store: daemon.store
+    // Only a file of the real shelf: never a dropped text, a made-up row or one gone missing
+    readonly property bool real: it !== null && face.onShelf && face.items === store.items && Actions.files.includes(it.kind)
+                                 && it.missing !== true && (it.path ?? "") !== ""
+    readonly property string form: real ? Peek.form(it.name || it.path, "") : ""
+    readonly property string path: form !== "" ? it.path : ""
+    // The package of a missing program: the plain preview stays, with its Install
+    readonly property string pkg: tools.present === null ? "" : form === "pdf" && !tools.has("pdftoppm") ? Catalogue.pkgs.pdftoppm
+                                   : form === "office" && !tools.has("pandoc") ? Catalogue.pkgs.pandoc : ""
+    readonly property bool fetching: pkg !== "" && tools.installing === pkg
+    property int page: 1
+    // What to read now; "" reads nothing
+    readonly property string want: path === "" || pkg !== "" || tools.present === null ? "" : [path, form, page].join("|")
+    // The preview made: { path, form, key, text, cut } (Markdown, text, office) or
+    // { path, form, key, png, file, page, pages } (PDF)
+    property var done: null
+    // What a program said it cannot do, for the selected file, said as the pane says it
+    property string fault: ""
+    // Another page of the same PDF: the last one stays until the next is drawn
+    readonly property bool ready: done !== null && done.path === path && done.form === form
+    // The pane hides its plain preview under a made one
+    readonly property bool shows: ready
+    property var runs: []
+    property var ticket: null
+    property var cache: Peek.lru()
+    // path|mtime -> its page count, 0 when pdfinfo could not tell
+    property var counted: ({})
+
+    function stop() {
+        runs.forEach(run => run.kill());
+        runs = [];
+        ticket = null;
+    }
+
+    // A run leaves the list once it ended, so stop() kills only what still goes (a stand-in
+    // runner may end it before spawn returns)
+    function spawn(argv, on) {
+        let run = null;
+        let ended = false;
+        run = tools.spawn(argv, Object.assign({}, on, {
+            "exit": code => {
+                ended = true;
+                runs = runs.filter(r => r !== run);
+                on.exit(code);
+            }
+        }));
+        if (!ended)
+            runs.push(run);
+        return run;
+    }
+
+    // Kept for the next time; a PDF page pushed out of memory leaves the disk too
+    function keep(value) {
+        Peek.put(cache, value.key, value).forEach(old => old.file && store.erase(old.file, () => {}));
+        done = value;
+    }
+
+    function load() {
+        stop();
+        fault = "";
+        if (want === "")
+            return;
+        const mine = ticket = {};
+        const at = path, kind = form, wanted = page, name = it.name || it.path, id = it.id;
+        let said = "";
+        spawn(Peek.statArgv(at), {
+            "stdout": line => said += line,
+            "exit": code => {
+                const st = code === 0 && ticket === mine ? Peek.stamped(said) : null;
+                if (!st)
+                    return;
+                const key = Peek.key(id, at, st.stamp, kind, kind === "pdf" ? wanted : 0);
+                const kept = Peek.get(cache, key);
+                if (kept !== undefined)
+                    return done = kept;
+                if (kind === "pdf")
+                    return pdf(mine, at, id, st.stamp, wanted, key);
+                let out = "";
+                let over = false;
+                const office = kind === "office";
+                // pandoc's answer may outgrow the file: past 64 KiB it is stopped, and said cut
+                let run = null;
+                run = spawn(office ? Peek.pandocArgv(at) : Peek.headArgv(at), {
+                    "chunks": true,
+                    "stdout": chunk => {
+                        out += chunk;
+                        if (office && !over && out.length > Peek.most.bytes) {
+                            over = true;
+                            run?.kill();
+                        }
+                    },
+                    "exit": code => {
+                        if (ticket !== mine)
+                            return;
+                        if (code !== 0 && !over)
+                            return fault = office ? I18n.trFor("shelf", "pandoc cannot read this file") : "";
+                        const read = office ? Peek.answer(out) : Peek.head(out, st.size);
+                        keep({
+                            "path": at,
+                            "form": kind,
+                            "name": name,
+                            "key": key,
+                            "text": kind === "code" ? read.text : Peek.tame(read.text),
+                            "cut": read.cut || over
+                        });
+                    }
+                });
+            }
+        });
+    }
+
+    // Its page count once (pdfinfo, when there), then the page to a PNG in the row's folder
+    function pdf(mine, at, id, stamp, wanted, key) {
+        const counting = at + "|" + stamp;
+        if (counted[counting] === undefined && tools.has("pdfinfo")) {
+            let info = "";
+            return spawn(Peek.pdfinfoArgv(at), {
+                "stdout": line => info += line + "\n",
+                "exit": code => {
+                    if (ticket !== mine)
+                        return;
+                    counted[counting] = code === 0 ? Peek.pages(info) : 0;
+                    pdf(mine, at, id, stamp, wanted, key);
+                }
+            });
+        }
+        const pages = counted[counting] ?? 0;
+        const prefix = Peek.pageFile(store.cacheRoot, id, at, stamp, wanted);
+        const dir = Peek.pagesDir(store.cacheRoot, id);
+        spawn(["mkdir", "-p", "-m", "700", "--", store.cacheRoot + "/preview", dir], {
+            "exit": code => {
+                if (ticket !== mine || code !== 0)
+                    return;
+                spawn(Peek.pageArgv(at, wanted, prefix), {
+                    "exit": code => {
+                        if (ticket !== mine)
+                            return;
+                        // Past the last page of a PDF pdfinfo could not count: back to the one before
+                        if (code !== 0)
+                            return wanted > 1 && pages === 0 ? (counted[counting] = wanted - 1, page = wanted - 1) : fault = I18n.trFor("shelf", "This PDF cannot be shown");
+                        keep({
+                            "path": at,
+                            "form": "pdf",
+                            "key": key,
+                            "png": "file://" + prefix + ".png",
+                            "file": prefix + ".png",
+                            "page": wanted,
+                            "pages": pages
+                        });
+                    }
+                });
+            }
+        });
+    }
+
+    // A new selection, page or tool: what ran for the last one stops at once
+    onWantChanged: {
+        stop();
+        fault = "";
+        Qt.callLater(load);
+    }
+    onPathChanged: page = 1
+    Component.onDestruction: stop()
+
+    // Markdown and office documents: Qt's own Markdown, its HTML and images tamed (Peek.tame)
+    Rectangle {
+        id: paper
+
+        anchors.fill: parent
+        visible: peek.ready && (peek.form === "md" || peek.form === "office")
+        radius: Theme.cornerRadiusM
+        color: Theme.surface
+        clip: true
+
+        Flickable {
+            id: sheet
+
+            anchors.fill: parent
+            anchors.margins: Theme.spacingM
+            contentWidth: width
+            contentHeight: prose.height + (cut.visible ? cut.height + Theme.spacingS : 0)
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+
+            StyledText {
+                id: prose
+
+                width: sheet.width
+                textFormat: Text.MarkdownText
+                wrapMode: Text.Wrap
+                color: Theme.surfaceText
+                text: paper.visible ? Peek.ink(peek.done.text, Theme.primary) : ""
+                // Only a click opens a link, and only a web or mail one, in its app
+                onLinkActivated: url => {
+                    const sure = Peek.link(url);
+                    if (sure === "")
+                        return;
+                    peek.daemon.close();
+                    peek.daemon.files.open(sure);
+                }
+
+                HoverHandler {
+                    cursorShape: prose.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
+                }
+            }
+
+            StyledText {
+                id: cut
+
+                anchors.top: prose.bottom
+                anchors.topMargin: Theme.spacingS
+                visible: paper.visible && peek.done.cut === true
+                text: I18n.trFor("shelf", "First 64 KiB")
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.surfaceVariantText
+            }
+        }
+    }
+
+    // A text or code file: the clipboard's terminal card, bat reading the file itself. Built on
+    // the shelf tab only: there an empty Source shows nothing, elsewhere it would be the clipboard's
+    Loader {
+        id: code
+
+        anchors.fill: parent
+        active: peek.face.onShelf
+        visible: peek.ready && peek.form === "code"
+
+        sourceComponent: Source {
+            face: peek.face
+            current: peek.current
+            file: peek.ready && peek.form === "code" ? peek.done : null
+        }
+    }
+
+    // A PDF page, with its arrows
+    Item {
+        id: sheetPdf
+
+        anchors.fill: parent
+        visible: peek.ready && peek.form === "pdf"
+
+        Image {
+            anchors.top: parent.top
+            anchors.bottom: turn.top
+            anchors.bottomMargin: Theme.spacingS
+            anchors.left: parent.left
+            anchors.right: parent.right
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            cache: false
+            source: sheetPdf.visible ? peek.done.png : ""
+        }
+
+        Row {
+            id: turn
+
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: Theme.spacingS
+
+            DActionButton {
+                anchors.verticalCenter: parent.verticalCenter
+                buttonSize: Theme.buttonHeightS - Theme.spacingXS
+                iconSize: Theme.iconSize - 4
+                iconName: "chevron_left"
+                iconColor: enabled ? Theme.surfaceText : Theme.onSurface_38
+                tooltipText: I18n.trFor("shelf", "Previous page")
+                enabled: peek.page > 1
+                onClicked: peek.page -= 1
+            }
+
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: !sheetPdf.visible ? "" : peek.done.pages > 0 ? peek.done.page + " / " + peek.done.pages : String(peek.done.page)
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.surfaceVariantText
+            }
+
+            DActionButton {
+                anchors.verticalCenter: parent.verticalCenter
+                buttonSize: Theme.buttonHeightS - Theme.spacingXS
+                iconSize: Theme.iconSize - 4
+                iconName: "chevron_right"
+                iconColor: enabled ? Theme.surfaceText : Theme.onSurface_38
+                tooltipText: I18n.trFor("shelf", "Next page")
+                enabled: sheetPdf.visible && (peek.done.pages === 0 || peek.page < peek.done.pages)
+                onClicked: peek.page += 1
+            }
+        }
+    }
+
+    // No program for it, or one that cannot read it: said under the plain preview, greyed
+    Row {
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        visible: peek.form !== "" && (peek.pkg !== "" || peek.fault !== "")
+        spacing: Theme.spacingXS
+
+        DActionButton {
+            anchors.verticalCenter: parent.verticalCenter
+            buttonSize: Theme.buttonHeightS - Theme.spacingXS
+            iconSize: Theme.iconSize - 4
+            iconName: peek.fetching ? "downloading" : "preview"
+            iconColor: Theme.onSurface_38
+            tooltipText: peek.pkg === "" ? peek.fault : (peek.fetching ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(peek.pkg)
+            enabled: peek.pkg !== "" && !peek.fetching && !peek.face.busy
+            onClicked: peek.tools.install(peek.pkg)
+        }
+
+        StyledText {
+            anchors.verticalCenter: parent.verticalCenter
+            text: peek.pkg !== "" ? I18n.trFor("shelf", "Preview needs %1").arg(peek.pkg) : peek.fault
+            font.pixelSize: Theme.fontSizeSmall
+            color: Theme.surfaceVariantText
+        }
+    }
+}

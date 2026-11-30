@@ -3,6 +3,7 @@ import qs.Common
 import qs.DCommon.Widgets
 import "../core/Code.js" as Code
 import "../core/Detect.js" as Detect
+import "../core/Peek.js" as Peek
 
 // The pane's preview of a copied text that is code: a header with its language, its figures,
 // its indentation and, for JSON and YAML, whether it holds together; under it a dark card with
@@ -10,6 +11,8 @@ import "../core/Detect.js" as Detect
 // entry (its answer is kept), with the text on stdin, and stops when the selection moves on.
 // A secret, a 2FA code or a held row never gets here: its pane stays as it was and no program
 // sees it. Without bat the same card shows the text uncoloured.
+// A shelf text file (ui/FilePreview.qml hands it over as file) shows in the same card: bat then
+// reads the file by its path, its first 500 lines, and the language comes from its name first.
 Item {
     id: view
 
@@ -20,21 +23,38 @@ Item {
     readonly property var it: face.it
     readonly property var tools: face.daemon.tools
     readonly property bool bat: tools.has("bat")
-    readonly property string text: !it ? "" : face.remote ? face.full : it.title ?? ""
+    // A shelf file instead of the copied text: { path, name, text (its first 64 KiB), cut, key }
+    property var file: null
+    readonly property string text: file ? file.text : !it ? "" : face.remote ? face.full : it.title ?? ""
     // The drop shelf and every masked row keep the plain preview; a one-line command stays one
-    readonly property bool open: it !== null && !face.onShelf && (it.id ?? 0) >= 0
+    readonly property bool open: file !== null || it !== null && !face.onShelf && (it.id ?? 0) >= 0
                                  && (it.kind === "text" || it.kind === "json" || it.kind === "command" && text.includes("\n"))
-    readonly property var lang: open && text !== "" && Detect.secret(text) === null ? Code.detect(text) : null
+    // A text file always shows, in no language at all if it must; a copied text only as code
+    readonly property var lang: file ? Peek.langOf(file.name) ?? Code.detect(text) ?? {
+        "lang": "",
+        "label": Peek.labelOf(file.name)
+    } : open && text !== "" && Detect.secret(text) === null ? Code.detect(text) : null
     readonly property bool shows: lang !== null
-    readonly property var capped: shows ? Code.cap(text) : null
+    // No validity pill nor Format here: a copied JSON row has the pane's own, and a file read
+    // only in part cannot be judged whole
+    readonly property bool told: file ? file.cut === true : it?.kind === "json"
+    readonly property var capped: {
+        if (!shows)
+            return null;
+        const c = Code.cap(text);
+        // The file goes on past what was read
+        if (file?.cut)
+            c.cut = true;
+        return c;
+    }
     readonly property var figures: shows ? Code.stats(text) : null
     // JSON: null when it parses, else { line, column, error }
     readonly property var broken: lang?.lang === "json" ? Code.validJson(text) : null
     // YAML: PyYAML's { ok, line, error } once it answered, null before or without it
     property var yaml: null
-    readonly property var action: !shows ? null : lang.lang === "json" && broken === null ? Code.formats.json : lang.lang === "yaml" && yaml?.ok ? Code.formats.yaml : null
+    readonly property var action: !shows || file || told ? null : lang.lang === "json" && broken === null ? Code.formats.json : lang.lang === "yaml" && yaml?.ok ? Code.formats.yaml : null
     // The entry and language this view paints; a run that answers for another one is dropped
-    readonly property string at: shows ? (face.remote ? "r" : "m") + it.id + "|" + lang.lang : ""
+    readonly property string at: !shows ? "" : file ? "f" + file.key + "|" + lang.lang : (face.remote ? "r" : "m") + it.id + "|" + lang.lang
     property var lines: []
     // at -> bat's lines, at -> PyYAML's answer: an entry shown again needs no new run
     property var painted: ({})
@@ -63,20 +83,32 @@ Item {
         lines = painted[at] ?? Code.plain(capped.text);
         if (!painted[at] && bat) {
             let out = "";
-            runs.push(tools.spawn(Code.batArgv(lang.lang), {
-                "input": capped.text,
+            // A file's lines past what was read are left out; a run that says too much is stopped
+            const shown = file ? capped.lines : -1;
+            let over = false;
+            let run = null;
+            run = tools.spawn(file ? Peek.batArgv(lang.lang, file.path) : Code.batArgv(lang.lang), Object.assign(file ? {} : {
+                "input": capped.text
+            }, {
                 "chunks": true,
-                "stdout": chunk => out += chunk,
+                "stdout": chunk => {
+                    out += chunk;
+                    if (file && out.length > Peek.most.coloured && !over) {
+                        over = true;
+                        run?.kill();
+                    }
+                },
                 // A killed run may still say 0: only the current ticket's answer is kept
                 "exit": code => {
-                    if (code !== 0 || ticket !== mine)
+                    if (code !== 0 || over || ticket !== mine)
                         return;
-                    painted[at] = Code.ansi(out);
+                    painted[at] = shown < 0 ? Code.ansi(out) : Code.ansi(out).slice(0, shown);
                     lines = painted[at];
                 }
             }));
+            runs.push(run);
         }
-        if (lang.lang !== "yaml")
+        if (lang.lang !== "yaml" || told)
             return;
         if (checked[at] !== undefined)
             return yaml = checked[at];
@@ -169,7 +201,7 @@ Item {
                 readonly property bool good: json ? view.broken === null : view.yaml?.ok === true
                 readonly property var bad: json ? view.broken : view.yaml
 
-                visible: json || view.yaml !== null
+                visible: !view.told && (json || view.yaml !== null)
                 bare: true
                 tone: good ? Theme.success : Theme.error
                 word: good ? (json ? I18n.trFor("shelf", "Valid JSON") : I18n.trFor("shelf", "Valid YAML")) : !bad ? "" : bad.line > 0 ? I18n.trFor("shelf", "Line %1: %2").arg(bad.line).arg(json ? I18n.trFor("shelf", bad.error) : bad.error) : bad.error
