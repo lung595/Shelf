@@ -1,0 +1,55 @@
+#!/bin/sh
+# Films the face offscreen for demos: each clip of Clips.qml (face.qml's frames mode, the
+# daemon's made-up rows, never the real clipboard) becomes OUTDIR/<clip>.mp4, 30 fps.
+#   sh scripts/preview/demo.sh OUTDIR [clip,...] [light]
+# Default: every clip, dark theme. SCALE=2 (default) films at twice the size, like a HiDPI screen.
+# The installed DMS's real wavy ring and Material shapes replace the flat stand-ins when found
+# (DMS_QML, default /usr/share/quickshell/dms): they are what moves on screen.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+out=${1:?usage: demo.sh OUTDIR [clip,...] [light]}
+clips=${2:-drop,running,tabs,ocr,empty,flash,compare}
+theme=${3:-dark}
+dms=${DMS_QML:-/usr/share/quickshell/dms}
+mkdir -p -m 700 "$out"
+out=$(cd "$out" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cp -r "$here/imports" "$work/imports"
+w="$dms/DCommon/Widgets"
+if [ -f "$w/DCircularWavyProgress.qml" ] && [ -f "$dms/Widgets/MorphShape.qml" ]; then
+    cp "$w/DCircularWavyProgress.qml" "$w/DMaterialShape.qml" "$w/MaterialShapes.js" "$w/MaterialShapeData.js" "$w/DLogoShape.js" "$work/imports/qs/DCommon/Widgets/"
+    cp "$dms/Widgets/MorphShape.qml" "$work/imports/qs/Widgets/"
+    mkdir -p "$work/imports/qs/DCommon/Shaders/qsb"
+    cp "$dms/DCommon/Shaders/qsb/circular_wavy_progress.frag.qsb" "$work/imports/qs/DCommon/Shaders/qsb/"
+    # They read DMS's Style: imports/qs/DCommon/Common holds its stand-in
+else
+    echo "no DMS widgets in $dms: flat stand-ins" >&2
+fi
+failed=0
+for clip in $(echo "$clips" | tr ',' ' '); do
+    frames="$work/$clip"
+    mkdir "$frames"
+    set -- 650 550 "$clip" "$frames" frames
+    [ "$theme" = light ] && set -- "$@" light
+    # One frame of the animation clock per render, whatever the grab costs (see face.qml)
+    if ! (cd "$here" && QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QT_SCALE_FACTOR=${SCALE:-2} \
+        QSG_RENDER_LOOP=basic QT_QUICK_BACKEND=rhi QSG_RHI_BACKEND=opengl QSG_FIXED_ANIMATION_STEP=1 \
+        timeout 600 qml-qt6 -I "$work/imports" face.qml -- "$@") >"$work/log" 2>&1; then
+        echo "FAIL $clip" >&2
+        cat "$work/log" >&2
+        failed=1
+        continue
+    fi
+    # Rendered, but the engine spoke: a warning is a bug to fix
+    if [ -s "$work/log" ]; then
+        echo "WARN $clip" >&2
+        cat "$work/log" >&2
+        failed=1
+    fi
+    ffmpeg -loglevel error -y -framerate 30 -i "$frames/%04d.png" -c:v libx264 -preset slow -crf 20 \
+        -pix_fmt yuv420p -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -movflags +faststart "$out/$clip.mp4"
+    rm -rf "$frames"
+    echo "$out/$clip.mp4"
+done
+exit "$failed"
