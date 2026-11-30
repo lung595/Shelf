@@ -140,7 +140,8 @@ Item {
         anchors.margins: Theme.spacingS
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        model: !view.ready ? [] : Diff.fold(view.wide ? view.diff.split : view.diff.unified, view.opened)
+        // view.diff too: on close this binding can run before "ready" has caught up
+        model: !view.ready || !view.diff ? [] : Diff.fold(view.wide ? view.diff.split : view.diff.unified, view.opened)
 
         // A unified row is one line with both numbers; a side-by-side row ({ left, right }) is two;
         // a fold row is the count of the unchanged lines it hides
