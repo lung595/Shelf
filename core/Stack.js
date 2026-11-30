@@ -77,6 +77,10 @@ const all = [
     { "id": "rename", "icon": "edit", "label": tr("Rename…") }
 ];
 
+// One action over each ticked file (core/Batch.js): the daemon offers it when every ticked row is
+// a file on disk and their kinds share an action (Batch.offer), so it is not in `all`
+const apply = { "id": "all", "icon": "playlist_play", "label": tr("Apply to all…") };
+
 function allowed(id, rows) {
     const files = rows.length > 0 && rows.every(onDisk);
     if (id === "drag")

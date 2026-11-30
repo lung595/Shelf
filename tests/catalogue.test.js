@@ -26,7 +26,7 @@ eq("same choices as the mockup where it has some", kinds.map(k => Cat.tiles(k).s
    kinds.map(k => Actions.tiles(k).slice(0, 3).map(a => a.choices)));
 eq("a text kind or an unknown one has no file action", [Cat.tiles("link"), Cat.tiles(""), Cat.menu("video")], [[], [], []]);
 eq("menu-only actions", ["image", "pdf", "doc"].map(k => Cat.menu(k).map(a => a.id + ":" + a.choices.map(c => c.id).join("/"))),
-   [["clean:clean", "resize:resize"], ["clean:clean", "merge:merge"], ["pandoc:md/html/docx"]]);
+   [["clean:clean", "resize:resize", "share:share"], ["clean:clean", "merge:merge"], ["pandoc:md/html/docx"]]);
 
 // --- image ------------------------------------------------------------------------
 eq("image to WebP", argv("image", "convert", "webp", "/h/photo.png"), FF.concat(["/h/photo.png", "-c:v", "libwebp", "-quality", "80", "/c/job/photo.webp"]));
@@ -142,6 +142,15 @@ eq("an absolute path stays as it is, other relative ones get ./ too", [argv("fil
 
 // --- the Quality setting --------------------------------------------------------------
 const at = (kind, id, choice, input, quality) => argv(kind, id, choice, input, Object.assign({}, opts, { quality }));
+// "Ready to share": shrink, then clean Shelf's own copy in the job's folder, then the daemon sends it
+const share = pick("image", "share");
+eq("ready to share: the shrink writes <stem>-share.jpg in the job's folder", argv("image", "share", "", "/h/photo.png"),
+   FF.concat(["/h/photo.png", "-vf", "scale='min(1920,iw)':-2", "-q:v", "3", "/c/job/photo-share.jpg"]));
+eq("then exiftool cleans that result in place, never the original", share.after("/h/photo.png", "/c/job/photo-share.jpg", opts),
+   [["exiftool", "-all=", "-overwrite_original", "/c/job/photo-share.jpg"]]);
+eq("every step of the chain works under the job's folder", share.after("/h/photo.png", share.out("/h/photo.png", D, opts), opts).every(a => a[a.length - 1].startsWith(D + "/")), true);
+eq("and it is sent with the Cloud default once done", [share.send, share.tools], [true, ["exiftool", "rclone"]]);
+eq("a relative name cannot pass for an option in the chain", share.after("-x.png", "-x-share.jpg", opts)[0].slice(-1), ["./-x-share.jpg"]);
 eq("WebP quality follows the setting, balanced when unset",
    ["smaller", "balanced", "better", undefined].map(l => at("image", "convert", "webp", "/h/p.png", l)[at("image", "convert", "webp", "/h/p.png", l).indexOf("-quality") + 1]), ["60", "80", "92", "80"]);
 eq("PDF shrink picks gs's preset", ["smaller", "better"].map(l => at("pdf", "shrink", "", "/h/a.pdf", l).find(a => a.startsWith("-dPDFSETTINGS="))), ["-dPDFSETTINGS=/screen", "-dPDFSETTINGS=/printer"]);
@@ -164,6 +173,10 @@ eq("the Cloud tile, whatever account is named, needs rclone", [Cat.lacks("pdf", 
    [{ tools: ["rclone"], pkg: "rclone" }, null]);
 eq("a menu-only action, found by itself", [Cat.lacks("doc", Cat.menu("doc")[0], "HTML", none).pkg, Cat.lacks("image", Cat.menu("image")[0], "", none).pkg, Cat.lacks("pdf", Cat.menu("pdf")[1], "", none).pkg],
    ["pandoc-cli", "perl-Image-ExifTool", "qpdf"]);
+const ready = Cat.menu("image").find(a => a.id === "share");
+eq("ready to share greys on any of its three tools, ffmpeg's package first",
+   [Cat.lacks("image", ready, "", none), Cat.lacks("image", ready, "", only("ffmpeg")), Cat.lacks("image", ready, "", only("ffmpeg", "exiftool", "rclone"))],
+   [{ tools: ["ffmpeg", "exiftool", "rclone"], pkg: "ffmpeg-free" }, { tools: ["exiftool", "rclone"], pkg: "perl-Image-ExifTool" }, null]);
 eq("a text action or an unknown kind runs no tool", [Cat.lacks("text", Actions.tiles("text")[0], "", none), Cat.lacks("folder", Actions.tiles("folder")[0], "", none), Cat.lacks("", conv, "", none)],
    [null, null, null]);
 

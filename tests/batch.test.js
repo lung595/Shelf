@@ -1,6 +1,6 @@
 // core/Batch.js: one action over several files. At most two run at once and the rest wait, the
 // counter and overall progress, a failure that stops no other file, cancel that drops the queue
-// and keeps done files, the failures by name.
+// and keeps done files, the failures by name; what "Apply to all…" offers for the ticked kinds.
 // Run from the plugin root: gjs tests/batch.test.js (or every file: sh tests/run.sh)
 imports.searchPath.unshift(imports.system.programPath ? imports.system.programPath.replace(/\/[^\/]*$/, "") : "tests");
 const { load, eq, done } = imports.lib;
@@ -56,5 +56,19 @@ eq("whole run: over, progress full", [Batch.over(w), Batch.progress(w)], [true, 
 eq("whole run: counter ends at the total", Batch.counter(w), ["%1 of %2", 3, 3]);
 eq("whole run: one failure", Batch.failures(w), ["f2.png"]);
 eq("empty batch is over", Batch.over(Batch.make([])), true);
+
+// --- what "Apply to all…" offers: actions every ticked kind has that make one result each
+const names = kinds => Batch.offer(kinds, { "choices": ["Send to gdrive"], "note": "" }).map(a => a.label + (a.choices.length ? " " + a.choices.join("/") : ""));
+eq("pictures: what makes a file or sends it; Text makes none", names(["image", "image"]),
+   ["Convert WebP/PNG/JPG/AVIF", "Shrink", "Cloud Send to gdrive", "Clean metadata", "Resize", "Ready to share"]);
+eq("mixed kinds: only what both have, in the first kind's order", [names(["image", "pdf"]), names(["image", "video"]), names(["audio", "doc"])],
+   [["Shrink", "Cloud Send to gdrive", "Clean metadata"], ["Shrink", "Cloud Send to gdrive"], ["ZIP", "Checksum SHA-256/SHA-1/MD5", "Cloud Send to gdrive"]]);
+eq("a Convert of pictures and of sounds shares no format: it goes", names(["image", "audio"]).some(n => n.startsWith("Convert")), false);
+eq("an ISO: Checksum and Cloud; Mount, Folder and Flash make nothing", names(["iso"]), ["Checksum SHA-256/SHA-1/MD5", "Cloud Send to gdrive"]);
+eq("an archive: Extract, not Contents", names(["archive"]).slice(0, 2), ["Extract", "Checksum SHA-256/SHA-1/MD5"]);
+eq("Merge needs the other files: never offered", names(["pdf"]).includes("Merge"), false);
+eq("a folder, a text or nothing: none", [names(["folder"]), names(["image", "text"]), names([])], [[], [], []]);
+eq("an offered action is face-shaped, the menu's too", Batch.offer(["image"]).filter(a => a.label === "Ready to share" || a.label === "Shrink").map(a => [a.icon, a.choices]),
+   [["compress", []], ["ios_share", []]]);
 
 done();

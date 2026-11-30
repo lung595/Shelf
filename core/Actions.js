@@ -50,10 +50,11 @@ const cloud = Object.assign(act("cloud_upload", "Cloud", "Uploading", "Uploaded,
 
 // The three handiest actions of each kind. Files also get the cloud: see actions().
 // The same list feeds the preview's buttons and the tiles shown during a drag.
+// `copied`: it also works on a copied picture, on a private copy the daemon puts on the shelf
 const quick = {
-    image: [act("transform", "Convert", "Converting", "Converted, 412 KB", true, ["WebP", "PNG", "JPG", "AVIF"]),
+    image: [Object.assign(act("transform", "Convert", "Converting", "Converted, 412 KB", true, ["WebP", "PNG", "JPG", "AVIF"]), { "copied": true }),
             act("document_scanner", "Text", "Reading the text", "Text read (OCR)"),
-            act("compress", "Shrink", "Compressing", "Shrunk, 640 KB")],
+            Object.assign(act("compress", "Shrink", "Compressing", "Shrunk, 640 KB"), { "copied": true })],
     pdf: [act("compress", "Shrink", "Compressing", "Shrunk, 118 KB"),
           act("image", "To images", "Exporting the pages", "3 images on the shelf", true, ["PNG", "JPG"]),
           act("document_scanner", "Text", "Reading the text", "Text read from the PDF")],
@@ -95,7 +96,7 @@ const files = ["image", "pdf", "doc", "iso", "archive", "video", "audio", "file"
 // clouds: the Cloud tile's { choices, note }, as the daemon has them
 function actions(kind, real, clouds) {
     const list = quick[kind] ?? [];
-    return (files.includes(kind) ? list.concat([Object.assign({}, cloud, clouds)]) : list).filter(action => !real || action.key || kind === "secret" || kind === "otp");
+    return (files.includes(kind) ? list.concat([Object.assign({}, cloud, clouds)]) : list).filter(action => !real || action.key || action.copied || kind === "secret" || kind === "otp");
 }
 
 // What a drag can be dropped on: "see" is a button to hold, not a place to drop

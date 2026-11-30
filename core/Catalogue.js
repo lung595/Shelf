@@ -168,7 +168,14 @@ const extra = {
     image: [action("clean", "cleaning_services", "Clean metadata", [
                 choice("clean", "Clean metadata", "exiftool", (i, d) => named(i, d, extOf(i), "clean"), (i, out) => ["-all=", "-o", safe(out), safe(i)])]),
             action("resize", "photo_size_select_large", "Resize", [
-                ff("resize", "Resize", "png", o => ["-vf", "scale=" + (o.width || 1280) + ":-2"], "resized")])],
+                ff("resize", "Resize", "png", o => ["-vf", "scale=" + (o.width || 1280) + ":-2"], "resized")]),
+            // "Ready to share", one fixed recipe: Shrink, then exiftool cleans the result Shelf just
+            // wrote in the job's folder (never the original), then the daemon sends it with the
+            // Cloud default (send). tools: what it needs besides ffmpeg, so a missing one greys it.
+            action("share", "ios_share", "Ready to share", [Object.assign(
+                ff("share", "Ready to share", "jpg", o => ["-vf", "scale='min(1920,iw)':-2", "-q:v", q(o, "6", "3", "2")], "share"),
+                { "tools": ["exiftool", "rclone"], "send": true,
+                  "after": (i, out) => [["exiftool", "-all=", "-overwrite_original", safe(out)]] })])],
     pdf: [action("clean", "cleaning_services", "Clean metadata", [
               choice("clean", "Clean metadata", "exiftool", (i, d) => named(i, d, "pdf", "clean"), (i, out) => ["-all=", "-o", safe(out), safe(i)])]),
           // The dropped PDF first, then opts.with in order
@@ -200,7 +207,7 @@ function lacks(kind, action, choice, has) {
     const named = found.choices.filter(c => c.label === choice);
     const steps = named.length > 0 ? named : found.choices.length > 0 ? found.choices : [found];
     const tools = [];
-    for (const tool of steps.reduce((all, c) => all.concat(c.probe ? [c.tool, "ffprobe"] : [c.tool]), []))
+    for (const tool of steps.reduce((all, c) => all.concat([c.tool], c.tools ?? [], c.probe ? ["ffprobe"] : []), []))
         if (!tools.includes(tool) && !has(tool))
             tools.push(tool);
     return tools.length > 0 ? { tools, "pkg": pkgs[tools[0]] } : null;

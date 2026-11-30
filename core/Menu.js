@@ -6,6 +6,7 @@
 .pragma library
 
 .import "Actions.js" as Actions
+.import "Batch.js" as Batch
 .import "Catalogue.js" as Catalogue
 .import "Peek.js" as Peek
 
@@ -96,35 +97,12 @@ function entries(row, on) {
         out.push(item("compare", "difference", tr("Compare")));
 
     const acts = [];
-    // One line, or a submenu of its choices; each choice's line acts with it
-    const add = (a, choices) => acts.push(choices.length > 1 ? sub("act:" + a.icon + ":" + a.label, a.icon, a.label, choices.map(c => item("act", a.icon, a.label, {
-        "action": a,
-        "choice": c,
-        "text": c
-    }))) : item("act", a.icon, a.label, {
-        "action": a,
-        "choice": choices[0] ?? ""
-    }));
+    const add = (a, choices) => acts.push(act(a, choices));
     Actions.tiles(row.kind, on.real, on.clouds).filter(a => devices.length > 0 || a.key !== "qr").forEach(a => add(a, a.choices));
     // Merge needs the other PDFs: the stack's "Merge PDFs" does it
     if (on.shelf && file)
         Catalogue.menu(row.kind).filter(a => a.id !== "merge").forEach(a => add(a, a.choices.length > 1 ? a.choices.map(c => c.label) : [""]));
-    const pkgs = [];
-    walk(acts, e => {
-        const need = e.id === "act" && on.lacks ? on.lacks(e.action, e.choice) : null;
-        if (need) {
-            e.enabled = false;
-            if (!pkgs.includes(need.pkg))
-                pkgs.push(need.pkg);
-        }
-    });
-    const installs = pkgs.map(pkg => on.installing === pkg ? item("install", "downloading", tr("Installing %1…"), {
-        pkg,
-        "enabled": false
-    }) : item("install", "download", tr("Install %1"), {
-        pkg,
-        "enabled": !on.installing
-    }));
+    const installs = installsFor(acts, on);
     const sends = devices.length > 1 ? [sub("send", "phonelink", tr("Send to"), devices.map(d => item("send", "phonelink", tr("Send to %1"), {
                 "device": d,
                 "text": d.name
@@ -143,6 +121,46 @@ function entries(row, on) {
     if (row.missing)
         walk(out, e => e.enabled = e.id === "delete");
     return settle(out.filter((e, i) => e.id !== "" || i > 0));
+}
+
+// One action: one line, or a submenu of its choices; each choice's line acts with it
+function act(a, choices) {
+    return choices.length > 1 ? sub("act:" + a.icon + ":" + a.label, a.icon, a.label, choices.map(c => item("act", a.icon, a.label, {
+        "action": a,
+        "choice": c,
+        "text": c
+    }))) : item("act", a.icon, a.label, {
+        "action": a,
+        "choice": choices[0] ?? ""
+    });
+}
+
+// Greys the actions whose tool is missing (on.lacks) and gives one install entry per package
+function installsFor(acts, on) {
+    const pkgs = [];
+    walk(acts, e => {
+        const need = e.id === "act" && on.lacks ? on.lacks(e.action, e.choice) : null;
+        if (need) {
+            e.enabled = false;
+            if (!pkgs.includes(need.pkg))
+                pkgs.push(need.pkg);
+        }
+    });
+    return pkgs.map(pkg => on.installing === pkg ? item("install", "downloading", tr("Installing %1…"), {
+        pkg,
+        "enabled": false
+    }) : item("install", "download", tr("Install %1"), {
+        pkg,
+        "enabled": !on.installing
+    }));
+}
+
+// "Apply to all…" of the ticked rows: the actions their kinds share (Batch.offer), each run on
+// every file; greyed with Install as a row's. on: { clouds, lacks, installing }
+function batch(kinds, on) {
+    const acts = Batch.offer(kinds, on.clouds).map(a => act(a, a.choices));
+    const installs = installsFor(acts, on);
+    return settle(installs.length > 0 ? acts.concat([item("", "", "")], installs) : acts);
 }
 
 // The height a level takes in DContextMenu: its rows, its lines, the gaps between them and its

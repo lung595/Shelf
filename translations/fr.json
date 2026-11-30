@@ -1636,5 +1636,32 @@
   },
   "Could not pause the clipboard history": {
     "Could not pause the clipboard history": "Impossible de mettre l'historique du presse-papiers en pause"
+  },
+  "Ready to share": {
+    "Ready to share": "Prêt à partager"
+  },
+  "Apply to all…": {
+    "Apply to all…": "Appliquer à tous…"
+  },
+  "Cancelled, %1 of %2 done": {
+    "Cancelled, %1 of %2 done": "Annulé, %1 sur %2 faits"
+  },
+  "%1 of %2 failed": {
+    "%1 of %2 failed": "%1 sur %2 en échec"
+  },
+  "%1 files done": {
+    "%1 files done": "%1 fichiers traités"
+  },
+  "Files already done stay on the shelf": {
+    "Files already done stay on the shelf": "Les fichiers déjà traités restent sur l'étagère"
+  },
+  "Failed": {
+    "Failed": "En échec"
+  },
+  "Result on the shelf": {
+    "Result on the shelf": "Résultat sur l'étagère"
+  },
+  "The picture could not be read": {
+    "The picture could not be read": "L'image n'a pas pu être lue"
   }
 }

@@ -6,6 +6,7 @@ import qs.Services
 import qs.Modals.Common
 import qs.Modals.FileBrowser
 import "core/Actions.js" as Actions
+import "core/Batch.js" as Batch
 import "core/Catalogue.js" as Catalogue
 import "core/Code.js" as Code
 import "core/Cloud.js" as CloudRules
@@ -17,6 +18,7 @@ import "core/Feed.js" as Feed
 import "core/Flash.js" as FlashRules
 import "core/Host.js" as Host
 import "core/Menu.js" as Menu
+import "core/Ocr.js" as OcrRules
 import "core/Peek.js" as Peek
 import "core/Private.js" as Private
 import "core/Queue.js" as Queue
@@ -125,8 +127,20 @@ Item {
     // the item's id and its result's: what the pane's action card shows. Memory only; a record goes
     // with the ids that leave the shelf. Replaced whole, like jobOf.
     property var details: ({})
-    // A drop on a tile, { id, action, choice }: the action starts once that row is on the shelf
-    property var waiting: null
+    // Rows on their way to the shelf, [{ ids, action, choice, fromTile }]: a drop on a tile, a
+    // copied picture's private copy, a Ready to share result to send. The action starts once all
+    // its rows are there: one row runs it, several make a batch. A row that never comes
+    // (store.failed) leaves its entry, so nothing waits forever.
+    property var waiting: []
+    // The batch (core/Batch.js): one action over several shelf files, two at a time, plus
+    // { action, choice, label, fromTile, against, said, ok }; the pane's card follows it. null when
+    // none; it stays once over, with what it says, until another starts or the card is closed.
+    property var batch: null
+    // A Ready to share result being sent -> the file it came from: that file's batch entry ends
+    // with the send, not with the job
+    property var sharing: ({})
+    // Copied pictures' private copies on the shelf (ids): each leaves once its action ended
+    property var temps: []
     // Shelf row id -> { id }: the cloud send on it (cloud.items), kept while it runs or failed;
     // id "" when no account could be offered, so the pane shows the fix. Replaced whole, like jobOf.
     property var cloudOf: ({})
@@ -150,7 +164,11 @@ Item {
     // clipboard tab. shortcut: a text dropped on the shelf is a cached file there, never joined;
     // offer it once the shelf reads its texts back
     readonly property var picked: ticks.length ? Stack.picked(ticks, rowsOf(tabItems)) : []
-    readonly property var stackActions: Stack.actions(picked).filter(a => a.id !== "join" || tab === "clipboard")
+    // The ticked files one action can run over, each on its own (Apply to all…): two or more, all
+    // on disk, on the shelf tab
+    readonly property var batchable: tab === "shelf" && picked.length > 1 && picked.every(Stack.onDisk) ? picked : []
+    readonly property var batchKinds: batchable.map(r => r.kind).filter((k, i, all) => all.indexOf(k) === i)
+    readonly property var stackActions: Stack.actions(picked).filter(a => a.id !== "join" || tab === "clipboard").concat(batchKinds.length > 0 && Batch.offer(batchKinds, clouds).length > 0 ? [Stack.apply] : [])
     // Full texts of the ticked clipboard rows, read when "Drag all" is pressed: id -> text
     property var stackTexts: ({})
     // The paste queue (core/Queue.js): while it is on, each new clipboard entry joins it and each
@@ -218,7 +236,14 @@ Item {
         keepAcrossReboots: root.settings.keepAcrossReboots
         isSecret: text => secrets.detected(text) !== null
         onSecret: text => secrets.hold(text)
-        onFailed: ToastService.showError(I18n.trFor("shelf", "Could not add to the shelf"))
+        onFailed: id => {
+            ToastService.showError(I18n.trFor("shelf", "Could not add to the shelf"));
+            root.waiting = root.waiting.map(w => Object.assign({}, w, {
+                    "ids": w.ids.filter(i => i !== id)
+                })).filter(w => w.ids.length > 0);
+            root.shared(id, false);
+            root.landed();
+        }
     }
 
     Secrets {
@@ -280,7 +305,12 @@ Item {
                 return;
             const waiting = root.cloudNext;
             root.cloudNext = [];
-            waiting.forEach(w => root.cloudTo(w.id, choices[0], w.fromTile));
+            waiting.forEach(w => {
+                if (!root.unsent(w.id))
+                    return root.cloudTo(w.id, choices[0], w.fromTile);
+                root.cloudForget(w.id);
+                root.cloudSaid(w.id, I18n.trFor("shelf", "Cancelled."), false);
+            });
         }
     }
 
@@ -485,6 +515,8 @@ Item {
             return; // held, not clicked: the face reveals while the button is down
         if (action.icon === "lock_open" && held(model, row))
             return secrets.notSensitive(heldId(row.id));
+        if (model === feed.rows && action.copied)
+            return fromCopied(index, action, choice);
         // A missing tool: the action installs its package instead (pkexec asks), one install at a
         // time. A made-up row only shows it greyed: nothing is installed from a preview.
         const need = lacking(model, row.kind, action, choice);
@@ -521,6 +553,26 @@ Item {
         if (!fromTile)
             return;
         show(model, row.id, action.icon, choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.run));
+    }
+
+    // A copied picture's Convert or Shrink: its bytes go to a private copy on the shelf (0600 in the
+    // cache), the action runs on that copy once it landed, then the copy leaves (temps) and only
+    // the result stays. A missing tool installs first, as on the shelf.
+    function fromCopied(index, action, choice) {
+        const need = lacking(shelfItems, "image", action, choice);
+        if (need)
+            return tools.install(need.pkg);
+        const src = String(feed.rows.get(index).src ?? "");
+        const id = store.addData(OcrRules.payload(src), src.slice(5, Math.max(5, src.indexOf(";"))));
+        if (id === "")
+            return ToastService.showError(I18n.trFor("shelf", "The picture could not be read"));
+        waiting = waiting.concat([{
+                "ids": [id],
+                action,
+                choice,
+                "fromTile": false,
+                "temp": true
+            }]);
     }
 
     // What an action lacks on a shelf row (Catalogue.lacks): { tools, pkg }, or null when nothing is
@@ -579,7 +631,7 @@ Item {
             "action": found.id,
             label,
             "title": found.label,
-            "against": clipText(),
+            "against": inBatch(row.id) ? batch.against : clipText(),
             "quality": settings.quality
         });
         if (typeof pluginService?.savePluginState === "function")
@@ -688,6 +740,10 @@ Item {
             actedOk = ok;
             settle.restart();
         }
+        if (sharing[id] !== undefined)
+            shared(id, ok);
+        else
+            batchEnd(id, ok);
     }
 
     function cloudCancel(id) {
@@ -731,16 +787,34 @@ Item {
         const src = String(rec.input ?? "");
         const home = src.startsWith("/") && !src.startsWith(store.cacheRoot + "/") ? src.slice(0, src.lastIndexOf("/")) : "";
         // The result's row finds the same record as its original's
+        const batched = inBatch(id);
+        // Ready to share: its result is sent with the Cloud default once on the shelf, and a batch
+        // waits for that send (sharing)
+        const send = ok && Catalogue.menu(rec.kind).find(a => a.id === rec.action)?.choices.find(c => c.id === rec.choiceId)?.send === true;
         const arrive = path => {
-            details = Details.put(details, [store.addFile(path)], rec);
+            const made = store.addFile(path);
+            details = Details.put(details, [made], rec);
             jobs.measure(rec, src, path);
+            if (!send)
+                return;
+            if (made === "")
+                return batchEnd(id, false);
+            if (batched)
+                sharing = Object.assign({}, sharing, {
+                    [made]: id
+                });
+            waiting = waiting.concat([{
+                    "ids": [made],
+                    "send": true
+                }]);
         };
         if (ok && out !== "" && settings.results === "beside" && home !== "" && out !== jobs.cache + "/jobs/" + job)
             files.place(out, home, src, arrive);
         else if (ok && out !== "")
             arrive(out);
         else if (ok) {
-            if (j.text !== "" && Details.copies(rec))
+            // A batch never writes the clipboard: eight hashes would leave only the last
+            if (j.text !== "" && Details.copies(rec) && !batched)
                 feed.put(j.text);
             jobs.measure(rec, src, "");
         }
@@ -764,8 +838,159 @@ Item {
         if (faces.length === 0) {
             const name = at >= 0 ? store.items.get(at).name : "";
             const text = name !== "" ? I18n.trFor("shelf", "%1: %2").arg(name).arg(said) : said;
-            good ? ToastService.showInfo(text) : ToastService.showError(text);
+            // A copied picture's copy says it below, without its private name
+            if (!batched && !temps.includes(id))
+                good ? ToastService.showInfo(text) : ToastService.showError(text);
         }
+        // A copied picture's private copy leaves: only the result stays
+        if (temps.includes(id)) {
+            temps = temps.filter(t => t !== id);
+            store.remove(id);
+            good ? ToastService.showInfo(I18n.trFor("shelf", "Result on the shelf")) : ToastService.showError(said);
+        }
+        if (!send)
+            batchEnd(id, good);
+    }
+
+    // An entry of the "Apply to all…" menu: its action over every ticked file, or the install a
+    // greyed one needs
+    function batchPick(entry) {
+        if (entry.id === "install")
+            return tools.install(entry.pkg);
+        if (entry.id !== "act" || batchable.length === 0)
+            return;
+        const ids = batchable.map(r => r.id);
+        ticks = [];
+        batchStart(ids, entry.action, entry.choice, false);
+    }
+
+    function inBatch(id) {
+        return batch !== null && Batch.running(batch).some(f => f.id === id);
+    }
+
+    // A send a cancelled batch still owes, not started yet (a Ready to share result landing after
+    // Cancel, or accounts listed after it): it never starts
+    function unsent(id) {
+        return batch !== null && batch.cancelled && inBatch(sharing[id] ?? id);
+    }
+
+    // A Ready to share send ended, or its result never reached the shelf: the file it came from
+    // ends in its batch
+    function shared(id, ok) {
+        const src = sharing[id];
+        if (src === undefined)
+            return;
+        const rest = Object.assign({}, sharing);
+        delete rest[id];
+        sharing = rest;
+        batchEnd(src, ok);
+    }
+
+    // One action over several shelf files (a drop of several on a tile, "Apply to all…"): two run
+    // at once, each result lands on the shelf, the pane's card counts them. A missing tool
+    // installs first, as for one file; one batch at a time.
+    function batchStart(ids, action, choice, fromTile) {
+        const rows = ids.map(id => store.indexOf(id)).filter(at => at >= 0).map(at => store.items.get(at));
+        if (rows.length === 0)
+            return;
+        // A Cloud fix (install rclone, set it up) is done once, not once per file
+        if (cloudFixes.includes(choice))
+            return run(store.items, store.indexOf(rows[0].id), action, choice, fromTile);
+        if (batch !== null && !Batch.over(batch))
+            return ToastService.showInfo(I18n.trFor("shelf", "Wait for the running action to end"));
+        const need = rows.map(r => lacking(store.items, r.kind, action, choice)).find(n => n);
+        if (need)
+            return tools.install(need.pkg);
+        const label = choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.label);
+        batch = Object.assign(Batch.make(rows.map(r => ({
+                    "id": r.id,
+                    "name": r.name
+                })), 2), {
+            action,
+            choice,
+            label,
+            fromTile,
+            // Read once, from the history in memory: every file of a checksum batch is compared
+            // with the same copied hash, whatever is copied meanwhile
+            "against": clipText(),
+            "said": "",
+            "ok": true,
+            "started": Date.now()
+        });
+        if (fromTile)
+            show(store.items, "batch", action.icon, label);
+        batchPump();
+    }
+
+    // Starts the waiting files while fewer than two run. A file whose action does not start (its
+    // row gone or busy) fails alone; the others go on.
+    function batchPump() {
+        while (batch !== null && Batch.next(batch).length > 0) {
+            const id = Batch.next(batch)[0].id;
+            batch = Batch.started(batch, id);
+            const at = store.indexOf(id);
+            const free = at >= 0 && store.items.get(at).op === "";
+            if (free)
+                run(store.items, at, batch.action, batch.choice, false);
+            if (inBatch(id) && (!free || store.items.get(store.indexOf(id))?.op === ""))
+                batchEnd(id, false);
+        }
+    }
+
+    function batchEnd(id, ok) {
+        if (!inBatch(id))
+            return;
+        batch = Batch.ended(batch, id, ok);
+        batchPump();
+        if (Batch.over(batch) && batch.said === "")
+            batchSay();
+    }
+
+    // Cancel drops the waiting files and stops the running ones; done files stay on the shelf
+    function batchCancel() {
+        if (batch === null || Batch.over(batch))
+            return;
+        const c = Batch.cancel(batch);
+        batch = c.batch;
+        for (const id of c.stop) {
+            const send = Object.keys(sharing).find(k => sharing[k] === id);
+            if (jobOf[id])
+                jobs.cancel(jobOf[id].job);
+            else if (cloudOf[id])
+                cloudCancel(id);
+            else if (send !== undefined)
+                cloudCancel(send);
+        }
+        if (Batch.over(batch))
+            batchSay();
+    }
+
+    // The card goes once the batch is over
+    function batchClose() {
+        if (batch !== null && Batch.over(batch))
+            batch = null;
+    }
+
+    // The outcome in one line: on the card, on the tile it started from, in a toast when no face
+    // is open. Counts only: no file name reaches a toast.
+    function batchSay() {
+        const total = batch.files.length;
+        const failed = Batch.failures(batch).length;
+        const done = batch.files.filter(f => f.state === "done").length;
+        const ok = failed === 0 && !batch.cancelled;
+        const said = batch.cancelled ? I18n.trFor("shelf", "Cancelled, %1 of %2 done").arg(done).arg(total) : failed > 0 ? I18n.trFor("shelf", "%1 of %2 failed").arg(failed).arg(total) : I18n.trFor("shelf", "%1 files done").arg(total);
+        batch = Object.assign({}, batch, {
+            said,
+            ok
+        });
+        if (acted && acted.id === "batch") {
+            actedProgress = 1;
+            actedDone = said;
+            actedOk = ok;
+            settle.restart();
+        }
+        if (faces.length === 0)
+            ok ? ToastService.showInfo(said) : ToastService.showError(said);
     }
 
     // "Flash to USB…" (the pane's button, the row menu, a drop on the tile): the pane shows that
@@ -880,12 +1105,24 @@ Item {
                 tintFrom(row.id, row.url);
             }
         }
-        const at = waiting ? store.indexOf(waiting.id) : -1;
-        if (at < 0)
+        const ready = waiting.filter(w => w.ids.every(id => store.indexOf(id) >= 0));
+        if (ready.length === 0)
             return;
-        const w = waiting;
-        waiting = null;
-        run(store.items, at, w.action, w.choice, true);
+        waiting = waiting.filter(w => !ready.includes(w));
+        for (const w of ready) {
+            temps = temps.concat(w.temp ? w.ids : []);
+            // Only files the action makes one result of go in a batch (Text, Mount, Flash do not):
+            // else the first file runs it, as a drop of one
+            const fit = w.send ? [] : w.ids.filter(id => Batch.makes(store.items.get(store.indexOf(id)).kind, w.action));
+            if (w.send && unsent(w.ids[0]))
+                shared(w.ids[0], false);
+            else if (w.send)
+                toCloud(store.indexOf(w.ids[0]), "", false);
+            else if (fit.length > 1)
+                batchStart(fit, w.action, w.choice, w.fromTile);
+            else
+                run(store.items, store.indexOf(fit[0] ?? w.ids[0]), w.action, w.choice, w.fromTile);
+        }
     }
 
     // A row leaves the shelf by drag. The drag starts from carrier, not from the row:
@@ -1056,12 +1293,14 @@ Item {
         face?.land();
         dragging = false;
         const ids = accept(drop);
+        // Several files on a tile: one batch of that action, once they all landed
         if (ids.length > 0 && target)
-            waiting = {
-                "id": ids[0],
-                "action": target.action,
-                "choice": target.choice
-            };
+            waiting = waiting.concat([{
+                    ids,
+                    "action": target.action,
+                    "choice": target.choice,
+                    "fromTile": true
+                }]);
     }
 
     // Click or Enter pastes into the app below, Shift only copies. A clipboard row goes through
@@ -1244,6 +1483,9 @@ Item {
             return face?.startBatch();
         if (id === "compare")
             return compare(rows);
+        // The face lists the shared actions (ui/RowMenu.qml, core/Menu.js batch); batchPick() runs one
+        if (id === "all")
+            return face?.batchMenu();
         if (id === "join") {
             const real = tabItems === feed.rows;
             textsOf(rows, texts => real ? feed.put(Stack.join(texts), () => ToastService.showInfo(I18n.trFor("shelf", "Text copied"))) : ToastService.showInfo(I18n.trFor("shelf", "Text copied")));
@@ -2287,6 +2529,8 @@ Item {
                         const mine = root.acted && root.acted.model === model && root.acted.id === row.id;
                         if (mine)
                             root.actedProgress = Math.min(1, progress);
+                        if (model === store.items && root.inBatch(row.id))
+                            root.batch = Batch.moved(root.batch, row.id, progress);
                         if (at >= 0 || sending || progress < 1) {
                             model.setProperty(i, "progress", progress);
                         } else {

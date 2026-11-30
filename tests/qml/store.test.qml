@@ -15,6 +15,7 @@ Item {
     readonly property string picture: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"
     property var secrets: []
     property int failures: 0
+    property string failedId: ""
     property var ids: ({})
 
     // A tiny file system: path -> { size, dir, link }; "marker" says whether this session already ran
@@ -108,7 +109,10 @@ Item {
         cacheRoot: h.cache
         runtimeDir: "/run/fake"
         onSecret: text => h.secrets = h.secrets.concat([text])
-        onFailed: h.failures++
+        onFailed: id => {
+            h.failures++;
+            h.failedId = id;
+        }
     }
     // A plugin reload in the same session: gets the service later, as the daemon would hand it
     ShelfStore {
@@ -184,8 +188,8 @@ Item {
             h.ids.dir = store.addFile("/fake/home/Docs");
             tally.check("a folder is referenced, kind folder, no picture", [row(h.ids.dir).kind, row(h.ids.dir).path, row(h.ids.dir).url, row(h.ids.dir).src, row(h.ids.dir).sub], ["folder", "/fake/home/Docs", "file:///fake/home/Docs", "", ""]);
             const before = store.items.count;
-            store.addFile("/fake/home/none.png");
-            tally.check("a vanished drop adds nothing and says so", [store.items.count, h.failures], [before, 1]);
+            const lost = store.addFile("/fake/home/none.png");
+            tally.check("a vanished drop adds nothing and says so, naming the id it gave", [store.items.count, h.failures, h.failedId !== "" && h.failedId === lost], [before, 1, true]);
             tally.check("a web link is no file", store.addFile("https://example.org/a.png"), "");
 
             fs.calls = [];
