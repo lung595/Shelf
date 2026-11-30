@@ -77,6 +77,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - A long copied text with no dot (a ruler line of dashes, a run of letters) no longer freezes the shell for seconds while Shelf looks for a JWT in it.
 - A copied command with a carriage return in it asks before it runs: the carriage return could make the terminal show a different command from the one that runs.
 - *Pandoc* conversions run with `--sandbox`, like the preview: a downloaded document can no longer pull your local files, or a remote picture, into the result.
+- *Flash to USB* refuses an image whose name holds a newline, and keeps a trailing space in the name: either could make it write and verify another file than the one shown.
 
 ### Fixed
 
