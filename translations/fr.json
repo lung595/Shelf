@@ -1213,5 +1213,29 @@
   },
   "pandoc cannot read this file": {
     "pandoc cannot read this file": "pandoc ne sait pas lire ce fichier"
+  },
+  "Copy the selection": {
+    "Copy the selection": "Copier la sélection"
+  },
+  "Copy all text": {
+    "Copy all text": "Copier tout le texte"
+  },
+  "Text selection needs %1": {
+    "Text selection needs %1": "La sélection de texte demande %1"
+  },
+  "Ctrl+C copies the selection": {
+    "Ctrl+C copies the selection": "Ctrl+C copie la sélection"
+  },
+  "Text found: drag over it to select": {
+    "Text found: drag over it to select": "Texte trouvé : glisser dessus pour le sélectionner"
+  },
+  "No text in this picture": {
+    "No text in this picture": "Aucun texte dans cette image"
+  },
+  "tesseract cannot read this picture": {
+    "tesseract cannot read this picture": "tesseract ne sait pas lire cette image"
+  },
+  "Reading the text…": {
+    "Reading the text…": "Lecture du texte…"
   }
 }

@@ -100,6 +100,7 @@ Item {
     readonly property alias tools: tools
     readonly property alias cloud: cloud
     readonly property alias files: files
+    readonly property alias ocr: ocr
     // What the face shows: with mock on, only made-up rows, so a grab never pictures real data
     readonly property var shelfItems: mock ? mockShelf : store.items
     readonly property var clipItems: mock ? mockClips : feed.rows
@@ -235,6 +236,18 @@ Item {
             root.cloudNext = [];
             waiting.forEach(w => root.cloudTo(w.id, choices[0], w.fromTile));
         }
+    }
+
+    // The text in the selected picture, for the pane to lay over it. What is copied of it goes
+    // to the clipboard through DMS; the toast never shows it
+    Ocr {
+        id: ocr
+
+        tools: tools
+        store: store
+        shelf: store.items
+        clips: feed.rows
+        onCopied: text => feed.put(text, () => ToastService.showInfo(I18n.trFor("shelf", "Text copied")))
     }
 
     // The Shelf tab's file keys: open, copy as a file, rename, and the folder and archive listings

@@ -1,0 +1,110 @@
+// Pure logic of core/Ocr.js: which rows are read (a picture of a real tab, never a held secret,
+// a vanished file or a made-up row), tesseract's fixed argv, its TSV turned into words and lines
+// in reading order, where a box lands on the picture as drawn (fit, letterbox, scale), the word
+// under or nearest to the pointer, and the text and highlight of a selection. The TSV is
+// hand-made: no picture was read. Run from the plugin root: gjs tests/ocr.test.js (or sh tests/run.sh)
+imports.searchPath.unshift(imports.system.programPath ? imports.system.programPath.replace(/\/[^\/]*$/, "") : "tests");
+const { root, load, eq, done } = imports.lib;
+const GLib = imports.gi.GLib;
+
+const Ocr = load("Ocr.js");
+const Peek = load("Peek.js");
+const Catalogue = load("Catalogue.js");
+
+// --- which rows --------------------------------------------------------------------------
+const shelfRow = over => Object.assign({ "id": "i1", "kind": "image", "name": "shot.png", "path": "/h/shot.png", "size": 4096, "missing": false }, over);
+eq("a shelf picture is read from its own file", Ocr.wants("shelf", shelfRow()), { "key": "shelf|i1|/h/shot.png", "id": "i1", "path": "/h/shot.png" });
+eq("every format tesseract reads, any case", ["a.PNG", "a.jpg", "a.jpeg", "a.webp", "a.bmp", "a.gif", "a.tif", "a.tiff", "a.pnm"].map(n => Ocr.wants("shelf", shelfRow({ "name": n })) !== null), [true, true, true, true, true, true, true, true, true]);
+eq("a format it cannot read is left alone", ["a.svg", "a.avif", "a.heic", "a.ico", "noext"].map(n => Ocr.wants("shelf", shelfRow({ "name": n }))), [null, null, null, null, null]);
+eq("not a picture, a vanished file, a relative path, a picture over 25 MiB: never read",
+   [{ "kind": "pdf" }, { "missing": true }, { "path": "shot.png" }, { "size": Ocr.most.file + 1 }].map(o => Ocr.wants("shelf", shelfRow(o))), [null, null, null, null]);
+const png = "data:image/png;base64,AAAA";
+const clipRow = over => Object.assign({ "id": 7, "kind": "image", "src": png, "missing": false }, over);
+eq("a copied picture is read from the bytes its row holds", Ocr.wants("clip", clipRow()), { "key": "clip|7|", "id": 7, "path": "", "ext": "png" });
+eq("its private copy takes the format's extension", [Ocr.wants("clip", clipRow({ "src": "data:image/jpeg;base64,AAAA" })).ext, Ocr.wants("clip", clipRow({ "src": "data:image/WEBP;base64,AAAA" })).ext], ["jpg", "webp"]);
+eq("a held secret's row (negative id), a text row, a picture not loaded, an unknown format, one too large: never read",
+   [clipRow({ "id": -1 }), clipRow({ "kind": "secret" }), clipRow({ "kind": "text" }), clipRow({ "src": "" }), clipRow({ "src": "data:image/svg+xml;base64,AAAA" }),
+    clipRow({ "src": "data:text/plain;base64,AAAA" }), clipRow({ "src": png + "A".repeat(Ocr.most.file * 4 / 3) })].map(r => Ocr.wants("clip", r)), [null, null, null, null, null, null, null]);
+eq("a made-up row (no real tab) and no row: never read", [Ocr.wants("", shelfRow()), Ocr.wants("", clipRow()), Ocr.wants("shelf", null)], [null, null, null]);
+eq("the bytes of a copied picture, out of its src", [Ocr.payload(png), Ocr.payload("file:///a.png"), Ocr.payload("")], ["AAAA", "", ""]);
+eq("its private file's name says nothing of it", [Ocr.tempName(1700000000123, 4, "jpg"), Ocr.tempName("17x", 0, "../x")], ["ocr-1700000000123-4.jpg", "ocr-17-0.png"]);
+eq("a key names its tab and row", [Ocr.owner(Ocr.key("shelf", "i1", "/a|b.png")), Ocr.owner(Ocr.key("clip", 7, ""))], [["shelf", "i1"], ["clip", "7"]]);
+
+// --- argv --------------------------------------------------------------------------------
+eq("tesseract: the picture, stdout, both languages, TSV", Ocr.argv("/h/-x $(rm) \"y\".png"), ["tesseract", "/h/-x $(rm) \"y\".png", "stdout", "-l", "fra+eng", "tsv"]);
+eq("a path that could read as an option gets ./", Ocr.argv("-l.png")[1], "./-l.png");
+eq("Install brings both languages with tesseract", Catalogue.extras[Catalogue.pkgs.tesseract], ["tesseract-langpack-fra", "tesseract-langpack-eng"]);
+
+// --- the TSV -----------------------------------------------------------------------------
+const tsv = (...rows) => ["level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext"].concat(rows.map(r => r.join("\t"))).join("\n") + "\n";
+const page = tsv(
+    [1, 1, 0, 0, 0, 0, 0, 0, 400, 200, -1, ""],
+    [2, 1, 1, 0, 0, 0, 20, 20, 180, 50, -1, ""],
+    [3, 1, 1, 1, 0, 0, 20, 20, 180, 50, -1, ""],
+    [4, 1, 1, 1, 1, 0, 20, 20, 130, 20, -1, ""],
+    [5, 1, 1, 1, 1, 1, 20, 20, 60, 20, 96.5, "Hello"],
+    [5, 1, 1, 1, 1, 2, 90, 22, 60, 20, 91, "world"],
+    [4, 1, 1, 1, 2, 0, 20, 50, 180, 20, -1, ""],
+    [5, 1, 1, 1, 2, 1, 20, 50, 70, 20, 88, "second"],
+    [5, 1, 1, 1, 2, 2, 100, 50, 40, 20, 12, "l1ne"],
+    [5, 1, 1, 1, 2, 3, 150, 50, 50, 20, 80, "here"],
+    [5, 1, 1, 1, 2, 4, 210, 50, 10, 20, 95, " "],
+    [2, 1, 2, 0, 0, 0, 20, 120, 100, 20, -1, ""],
+    [5, 1, 2, 1, 1, 1, 20, 120, 60, 20, 90, "Total:"],
+    [5, 1, 2, 1, 1, 2, 90, 120, 30, 20, 90, "42"],
+    [5, 2, 1, 1, 1, 1, 0, 0, 50, 20, 99, "other-page"]);
+const scan = Ocr.parse(page);
+eq("the page's size, in the picture's own pixels", [scan.width, scan.height], [400, 200]);
+eq("the words in reading order; empty, unsure and other-page ones left out", scan.words.map(w => w.text), ["Hello", "world", "second", "here", "Total:", "42"]);
+eq("each word keeps its box and its line", scan.words[1], { "x": 90, "y": 22, "w": 60, "h": 20, "text": "world", "line": 0 });
+eq("each line: its first and last word, the box around them, its block", scan.lines,
+   [{ "from": 0, "to": 1, "x": 20, "y": 20, "w": 130, "h": 22, "block": "1" }, { "from": 2, "to": 3, "x": 20, "y": 50, "w": 180, "h": 20, "block": "1" }, { "from": 4, "to": 5, "x": 20, "y": 120, "w": 100, "h": 20, "block": "2" }]);
+eq("Windows line ends and a missing last newline", Ocr.parse(page.replace(/\n/g, "\r\n").trimEnd()).words.map(w => w.text), scan.words.map(w => w.text));
+eq("nothing read: no words, no size", [Ocr.parse(""), Ocr.parse(null), Ocr.parse("garbage\nmore")].map(s => [s.width, s.height, s.words.length, s.lines.length]), [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
+eq("no page line: the words' own extent", (s => [s.width, s.height])(Ocr.parse(tsv([5, 1, 1, 1, 1, 1, 20, 30, 60, 20, 90, "lone"]))), [80, 50]);
+eq("a box without a size or out of the page is not a word", Ocr.parse(tsv([5, 1, 1, 1, 1, 1, 20, 30, 0, 20, 90, "flat"], [5, 1, 1, 1, 1, 2, -4, 30, 10, 20, 90, "out"], [5, 1, 1, 1, 1, 3, "x", 30, 10, 20, 90, "odd"])).words, []);
+eq("at most 3000 words are laid out", Ocr.parse(tsv(...Array.from({ "length": Ocr.most.words + 50 }, (_, i) => [5, 1, 1, 1, 1, i + 1, i, 0, 1, 10, 90, "w"]))).words.length, Ocr.most.words);
+
+// --- the picture as drawn ----------------------------------------------------------------
+eq("a view of the same shape: the page fills it", Ocr.fit(400, 200, 200, 100), { "x": 0, "y": 0, "w": 200, "h": 100, "scale": 0.5 });
+eq("a wider view: bands left and right", Ocr.fit(400, 200, 600, 100), { "x": 200, "y": 0, "w": 200, "h": 100, "scale": 0.5 });
+eq("a taller view: bands above and under", Ocr.fit(400, 200, 800, 1000), { "x": 0, "y": 300, "w": 800, "h": 400, "scale": 2 });
+eq("no page or no view: nothing, and no division by zero", [Ocr.fit(0, 0, 100, 100), Ocr.fit(400, 200, 0, 100)], [{ "x": 0, "y": 0, "w": 0, "h": 0, "scale": 0 }, { "x": 0, "y": 0, "w": 0, "h": 0, "scale": 0 }]);
+const at = Ocr.fit(400, 200, 600, 100);
+eq("a word box lands on the picture as drawn", Ocr.place(scan.words[0], at), { "x": 210, "y": 10, "w": 30, "h": 10 });
+eq("a point of the view, back on the page", [Ocr.toPage(210, 10, at), Ocr.toPage(0, 0, at), Ocr.toPage(5, 5, Ocr.fit(0, 0, 9, 9))], [{ "x": 20, "y": 20 }, { "x": -400, "y": 0 }, { "x": -1, "y": -1 }]);
+
+// --- the pointer -------------------------------------------------------------------------
+eq("the word under the pointer", [Ocr.wordAt(scan, 25, 25, 0), Ocr.wordAt(scan, 160, 60, 0), Ocr.wordAt(scan, 100, 130, 0)], [0, 3, 5]);
+eq("between two words, beside the text, on an unsure word: none", [Ocr.wordAt(scan, 85, 30, 0), Ocr.wordAt(scan, 300, 30, 0), Ocr.wordAt(scan, 120, 60, 0)], [-1, -1, -1]);
+eq("a little slack around a box", [Ocr.wordAt(scan, 17, 30, 4), Ocr.wordAt(scan, 15, 30, 4)], [0, -1]);
+eq("the nearest word, wherever the pointer is", [Ocr.near(scan, 0, 0), Ocr.near(scan, 399, 199), Ocr.near(scan, 130, 60)], [0, 5, 3]);
+// (170, 43): 20 px right of "world" and 1 px under it, 7 px above "here", which is right under the pointer
+eq("beside a short line, that line's last word wins over a closer word of the next line", Ocr.near(scan, 170, 43), 1);
+eq("no words: none", [Ocr.near(Ocr.parse(""), 5, 5), Ocr.wordAt(Ocr.parse(""), 5, 5, 2)], [-1, -1]);
+eq("a word's line, for a triple click", [Ocr.lineOf(scan, 3), Ocr.lineOf(scan, 4), Ocr.lineOf(scan, 99)], [[2, 3], [4, 5], [-1, -1]]);
+
+// --- a selection -------------------------------------------------------------------------
+eq("two ends in any order, kept inside the words", [Ocr.range(scan, 1, 3), Ocr.range(scan, 3, 1), Ocr.range(scan, 2, 2), Ocr.range(scan, 4, 99)], [[1, 3], [1, 3], [2, 2], [4, 5]]);
+eq("nothing selected", [Ocr.range(scan, -1, -1), Ocr.range(scan, 2, -1), Ocr.range(Ocr.parse(""), 0, 0), Ocr.range(null, 0, 0)], [null, null, null, null]);
+eq("its text: a space in a line, a new line per line, an empty line between blocks", Ocr.text(scan, 1, 5), "world\nsecond here\n\nTotal: 42");
+eq("one word, and all of it", [Ocr.text(scan, 3, 3), Ocr.all(scan), Ocr.all(Ocr.parse(""))], ["here", "Hello world\nsecond here\n\nTotal: 42", ""]);
+eq("its highlight on a line: from its first selected word to its last, as tall as the line", [Ocr.mark(scan, scan.lines[0], 1, 3), Ocr.mark(scan, scan.lines[1], 1, 3), Ocr.mark(scan, scan.lines[1], 3, 5)],
+   [{ "x": 90, "y": 20, "w": 60, "h": 22 }, { "x": 20, "y": 50, "w": 180, "h": 20 }, { "x": 150, "y": 50, "w": 50, "h": 20 }]);
+eq("a line the selection does not reach shows nothing", [Ocr.mark(scan, scan.lines[2], 1, 3), Ocr.mark(scan, scan.lines[0], 2, 5)], [null, null]);
+
+// --- what is kept ------------------------------------------------------------------------
+const kept = Peek.lru(Ocr.most.kept);
+for (let i = 0; i < 10; i++)
+    Peek.put(kept, "k" + i, i);
+eq("the words of 8 pictures at most stay in memory", kept.keys, ["k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9"]);
+Ocr.forget(kept, "k5");
+Ocr.forget(kept, "never");
+eq("a row that leaves takes its words with it", [kept.keys, "k5" in kept.values], [["k2", "k3", "k4", "k6", "k7", "k8", "k9"], false]);
+
+// --- nothing of the words leaves memory ---------------------------------------------------
+const read = path => new TextDecoder().decode(GLib.file_get_contents(root + "/" + path)[1]);
+eq("the reader and its overlay log, toast and save nothing", ["core/Ocr.js", "run/Ocr.qml", "ui/LiveText.qml", "ui/LiveTextLine.qml"].map(f => read(f).match(/\b(?:console|log|ToastService|PluginService|savePlugin\w*|print)\b\s*[.(]/g)), [null, null, null, null]);
+eq("the daemon's toast for a copy says only that it happened", /onCopied: text => feed\.put\(text, \(\) => ToastService\.showInfo\(I18n\.trFor\("shelf", "Text copied"\)\)\)/.test(read("ShelfDaemon.qml")), true);
+
+done();

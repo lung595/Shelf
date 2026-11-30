@@ -22,6 +22,10 @@ const pkgs = {
     "kdeconnect-cli": "kde-connect", "bat": "bat"
 };
 
+// What a tool needs beside its own package: tesseract's may bring no language pack, and both
+// its uses read French and English (-l fra+eng)
+const extras = { "tesseract": ["tesseract-langpack-fra", "tesseract-langpack-eng"] };
+
 // A relative path could read as an option ("-x"), a 7z list file ("@x") or an ffmpeg protocol ("pipe:x")
 function safe(path) {
     return path.startsWith("/") ? path : "./" + path;

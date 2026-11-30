@@ -315,6 +315,9 @@ FocusScope {
                 finishRename(null);
             return;
         }
+        // Text selected on a picture (run/Ocr.qml): Ctrl+C copies it, Esc lets it go, Ctrl+A takes it all
+        if (daemon.ocr.key(event, search.text === ""))
+            return;
         event.accepted = true;
         if (k === Qt.Key_Down)
             list.incrementCurrentIndex();
