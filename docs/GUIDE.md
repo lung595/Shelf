@@ -417,7 +417,7 @@ Open DMS's Settings, then Plugins, then Shelf. A rail on the left lists six cate
 - **Secrets**: one switch per kind of secret (API keys and tokens, private keys, web tokens, payment cards, IBANs, 2FA codes, password-manager copies; all on), how long a 2FA code (1 min) and the other secrets (5 min) stay, and *never on disk* (on).
 - **Actions**: what a quick drop does before you pick a choice: the picture format (WebP), the audio format (MP3), the hash (SHA-256), the quality (balanced; *smaller* or *better* changes the WebP, JPG, AVIF, MP3 and Ogg settings, the video and PDF shrink), and where results go (on the shelf, or next to the original file: `photo.webp`, else `photo-2.webp`, never over another file; a private copy's result and a PDF's pages stay on the shelf).
 - **Cloud**: share by default (off), and where your accounts come from: Shelf uses your rclone remotes.
-- **Tools**: the programs behind the actions and the Fedora package of each. A package with a missing program has an *Install* button next to it (`pkexec dnf install`, which asks for your password); its action's tile and pane button install it too.
+- **Tools**: the programs behind the actions and the Fedora package of each. A package with a missing program has an *Install* button next to it (`pkexec dnf install`, which asks for your password); its action's tile and pane button install it too. Live Text also needs `tesseract-langpack-fra` and `tesseract-langpack-eng`, which *Install* brings with `tesseract`.
 - **Advanced**: where Shelf opens (automatic, the Island or a window) and a **Reset** button that puts every setting back to its default.
 
 The panel's size is not a Shelf setting: it is DMS's *clipboard size*, in Settings, Clipboard, Appearance.

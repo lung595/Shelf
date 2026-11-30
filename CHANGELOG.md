@@ -113,6 +113,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - A copied JSON row says *Valid JSON* and offers *Format* once, at the pane's top, no longer again in the code card's header. Copied code says *Code* in the kind pill, and the words and characters under the card are hidden while the card shows its own figures; a JSON row keeps its count of keys.
 - The Tools page of the settings says what `poppler-utils`, `pandoc-cli` and `bat` now also do for previews.
 - *Install tesseract* also installs `tesseract-langpack-fra` and `tesseract-langpack-eng`, in the same password prompt: the *Text* action and the text over pictures both read French and English.
+- The Tools page of the settings says that Live Text also needs `tesseract-langpack-fra` and `tesseract-langpack-eng` next to `tesseract`; a long line there wraps instead of being cut by *Install*.
 
 ### Known
 

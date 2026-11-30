@@ -1022,8 +1022,8 @@
   "Smaller files, or better pictures and sound, when converting and shrinking": {
     "Smaller files, or better pictures and sound, when converting and shrinking": "Fichiers plus légers, ou images et son de meilleure qualité, en conversion et en compression"
   },
-  "Text from a picture": {
-    "Text from a picture": "Texte d'une image"
+  "Live Text, also needs tesseract-langpack-fra / -eng": {
+    "Live Text, also needs tesseract-langpack-fra / -eng": "Live Text, demande aussi tesseract-langpack-fra / -eng"
   },
   "The Island when it can host Shelf, otherwise a window under the bar": {
     "The Island when it can host Shelf, otherwise a window under the bar": "L'Island quand elle peut accueillir Shelf, sinon une fenêtre sous la barre"
