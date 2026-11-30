@@ -14,6 +14,7 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 - [Dropping onto the Island](#dropping-onto-the-island) · [Actions by kind](#actions-by-kind) · [The action card](#the-action-card) · [Missing tools](#missing-tools)
 - [Dragging out](#dragging-out)
 - [The row menu](#the-row-menu) · [Send to a device](#send-to-a-device)
+- [Writing an ISO to a USB stick](#writing-an-iso-to-a-usb-stick)
 - [Secrets](#secrets)
 - [Cloud](#cloud)
 - [Keys and command line](#keys-and-command-line)
@@ -202,7 +203,7 @@ Only the result lands on the shelf; your original stays where it was and is neve
 | Picture | Convert (WebP, PNG, JPG, AVIF), Text (OCR), Shrink | Clean metadata, resize |
 | PDF | Shrink, To images (PNG, JPG), Text | Clean metadata (merging is for [several ticked PDFs](#ticking-several-rows)) |
 | Document | To PDF, ZIP, Checksum | Convert with pandoc (Markdown, HTML, DOCX) |
-| ISO | Checksum, Mount (read-only), Folder | |
+| ISO | Checksum, Mount (read-only), Folder, [Flash to USB…](#writing-an-iso-to-a-usb-stick) | |
 | Archive | Extract, Contents, Checksum | |
 | Video | GIF, Shrink, Audio | |
 | Audio | Convert (MP3, FLAC, OGG, WAV), ZIP, Checksum | |
@@ -268,6 +269,31 @@ Every row has a menu. Open it with the three dots at the top right of the pane, 
 With KDE Connect installed (`kdeconnect-cli`) and a paired device reachable, the menu lists *Send to* and the device's name. A file goes as a file; a text or a link goes as its text, which every account on this machine can read while it is sent. A [secret](#secrets) is never offered a device: its QR code stands in. The list is read again each time the menu opens.
 
 Without a reachable device, a text or a link gets *QR code*: the code is drawn in the pane, on this machine, with nothing sent over the network. <kbd>Esc</kbd> or the cross closes it. A secret's QR code shows only when you pick it from that secret's own menu. A text too long for a QR code says *This text does not fit in a QR code*.
+
+## Writing an ISO to a USB stick
+
+**Status:** built and tested on `dev` with made-up drives only; not yet run on a real stick.
+
+> [!WARNING]
+> *Flash to USB* erases the **whole** stick you pick: every file and every partition on it. Nothing can bring them back. Before you confirm, check the name, the size and the `/dev/sdX` line against the stick in your hand; unplug any other USB drive if you are unsure. Try it first with a spare stick that holds nothing you need.
+
+*Flash to USB…* is in an ISO row's menu and among its tiles; dropping an `.iso` on that tile while you drag it does the same. The pane shows the drives where the preview was, read again each time it opens and when you press *Look again*:
+
+- Only a whole USB disk that is removable or hot-pluggable is offered, with its name, size and device (*SanDisk Ultra · 30.8 GB · /dev/sda*).
+- Never the drive the system runs from, never the drive the image is on, never a read-only drive (check its write-protect switch) and never one smaller than the image. These stay listed, greyed, with why.
+- A drive above 128 GB is offered with a warning: it is more likely an external disk than a stick.
+
+*Flash…* asks first, in DMS's confirmation: *Erase SanDisk Ultra 30.8 GB (/dev/sda)? Everything on it will be lost.* *Cancel* is selected; <kbd>Enter</kbd> on it, or <kbd>Esc</kbd>, writes nothing. *Erase and flash* starts the write:
+
+1. Shelf looks at the drive again. A different model, size or serial, a drive no longer on USB, or an image that changed stops it there.
+2. Each mounted partition of the stick is unmounted (no password: they are your own mounts).
+3. Shelf looks once more, then `dd` writes the image through `pkexec`, which asks for your password.
+
+The card shows the drive, the percent, the speed and the time left. *Cancel* stops the write: before `dd` starts, nothing was written; after, the stick is unusable until it is flashed again. A failure says what went wrong in plain words (password prompt closed, drive busy, drive unplugged, no space) and whether anything was written.
+
+Once written, *Verify* reads back exactly the image's length from the stick (one more password prompt), computes its SHA-256 and the image's, and says *Verified* or *Does not match*.
+
+This is the one place Shelf writes outside `~/.cache/dms-shelf/`: the stick you confirmed, and nothing else.
 
 ## Secrets
 
@@ -391,6 +417,7 @@ This is the 1.0 design. On `dev` today, all of it is in place; the full list of 
   - when you run a copied command: your terminal, only after you press *Run*;
   - when the Clipboard tab's pane shows an entry that is [code](#copied-code): `bat` with fixed arguments and the entry's text on its standard input (its first 500 lines, 64 KiB at most), once per entry; for YAML also `python3 -I` with a short built-in script that checks it with PyYAML, the text on its standard input; the same script prints a tidy copy when you press *Format*. Never for a secret, a 2FA code or an entry marked sensitive;
   - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on the Cloud tile or send a file, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
+  - for *Flash to USB…* on an ISO: `realpath -e`, `stat -L`, `findmnt` and `lsblk` (read only) each time the drive list opens and twice more before writing; after you confirm, `udisksctl unmount` for each mounted partition of the stick, then `python3 -I` with `scripts/flash.py`, which runs `pkexec /usr/bin/dd` onto that stick; *Verify* reads it back the same way and hashes the image with `scripts/hash.py`. The [README](../README.md#privacy) has each argument;
   - when you press *Install*: `pkexec dnf install -y` with that tool's package (for `tesseract`, with its French and English language packages);
   - at load and after an install: a check of which tools exist;
   - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `gdbus call` to your file manager's `org.freedesktop.FileManager1.ShowItems` for <kbd>Ctrl</kbd>+<kbd>Enter</kbd> and *Show in folder*; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>, and before a rename of several files one `find` that tells which of the new names exist; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview;

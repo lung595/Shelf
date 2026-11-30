@@ -51,6 +51,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - **Empty tabs say how to fill them**: an empty shelf, an empty history and a search with no result (*Nothing for “invoice”*, <kbd>Esc</kbd> clears it) show a Material shape and one sentence. The shape turns into the next one every few seconds, only while the panel is shown, DMS's animations are on and *Reduce motion* is off.
 - **A missing file's pane** shows where the file was last, *Find…* (DMS's file picker: the picked file takes the row's place) and *Remove*, instead of figures that no longer mean anything.
 - **"expires in 1 h"**: in its last 2 hours, an unpinned shelf row says when it leaves; a click on those words pins it.
+- **Flash an ISO to a USB stick.** *Flash to USB…* in an ISO's row menu, its pane tile, or a drop on that tile while dragging an `.iso`, lists the USB sticks it may be written to where the preview was: name, size and `/dev/sdX`, with the drives it will not write to greyed and why. Never the drive the system runs from, never the one holding the image, never a read-only or too small one; a drive above 128 GB is offered with a warning. *Flash…* asks first in DMS's confirmation, Cancel selected: *Erase SanDisk Ultra 30.8 GB (/dev/sda)? Everything on it will be lost.* The card shows the drive, the percent, the speed and the time left; *Cancel* stops the write and says the stick is unusable until it is flashed again. *Verify* then reads back exactly the image's length and compares its SHA-256 with the image's: *Verified* or *Does not match*. Built and tested with made-up drives only, not yet run on a real stick.
 
 ### Security
 
@@ -62,6 +63,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - A system drag starts after the row's own handler has returned.
 - A dragged row no longer crashes the shell when the Island closes mid-drag: the drag belongs to the plugin, not to the row.
 - The *Pasted* toast no longer shows the row's text: toasts can reach the journal.
+- *Flash to USB* writes only a whole USB disk from the list `lsblk` gave, named `/dev/sdX` or `/dev/mmcblkN`; any other device is refused before a command is built. Right before writing, the drive is looked at again, before and after unmounting: a different model, size or serial, a drive no longer on USB, or an image that changed stops the write before a byte is written. `dd` runs through `pkexec`, with its arguments as a list, never a shell.
 
 ### Fixed
 
