@@ -76,6 +76,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - *Flash to USB* writes to the stick's `/dev/disk/by-id/` name, which carries its serial, never to `/dev/sdX`: a stick swapped during the password prompt could take the same `/dev/sdX`. Right after the password, `scripts/flash.py --guard` checks as root that the name still leads to a whole disk of the confirmed size and serial, then starts `dd` onto that disk; otherwise nothing is written and the card says the drive is not the one you chose any more. A stick with no by-id name is refused. The password prompt now names `python3`.
 - A long copied text with no dot (a ruler line of dashes, a run of letters) no longer freezes the shell for seconds while Shelf looks for a JWT in it.
 - A copied command with a carriage return in it asks before it runs: the carriage return could make the terminal show a different command from the one that runs.
+- *Pandoc* conversions run with `--sandbox`, like the preview: a downloaded document can no longer pull your local files, or a remote picture, into the result.
 
 ### Fixed
 
