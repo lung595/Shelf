@@ -1588,5 +1588,50 @@
   },
   "The drive could not be read back.": {
     "The drive could not be read back.": "Le lecteur n'a pas pu être relu."
+  },
+  "Compare": {
+    "Compare": "Comparer"
+  },
+  "Compare is off for secrets": {
+    "Compare is off for secrets": "La comparaison est désactivée pour les secrets"
+  },
+  "Compare needs python3": {
+    "Compare needs python3": "La comparaison a besoin de python3"
+  },
+  "Could not compare the texts": {
+    "Could not compare the texts": "Impossible de comparer les textes"
+  },
+  "Comparing…": {
+    "Comparing…": "Comparaison…"
+  },
+  "Identical": {
+    "Identical": "Identiques"
+  },
+  "Only the line endings differ": {
+    "Only the line endings differ": "Seules les fins de ligne diffèrent"
+  },
+  "%1 %2 lines": {
+    "%1 %2 lines": "%1 %2 lignes"
+  },
+  "First 1 MB only": {
+    "First 1 MB only": "Premier Mo seulement"
+  },
+  "Close the comparison": {
+    "Close the comparison": "Fermer la comparaison"
+  },
+  "Private mode: nothing you copy is kept for 10 minutes": {
+    "Private mode: nothing you copy is kept for 10 minutes": "Mode privé : rien de ce que tu copies n'est gardé pendant 10 minutes"
+  },
+  "%1 min": {
+    "%1 min": "%1 min"
+  },
+  "End private mode": {
+    "End private mode": "Arrêter le mode privé"
+  },
+  "Private · nothing copied is kept": {
+    "Private · nothing copied is kept": "Privé · rien de ce que tu copies n'est gardé"
+  },
+  "Could not pause the clipboard history": {
+    "Could not pause the clipboard history": "Impossible de mettre l'historique du presse-papiers en pause"
   }
 }

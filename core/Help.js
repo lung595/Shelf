@@ -16,6 +16,9 @@ function hints(s, tr) {
         return [["↵", tr("rename")], [tr("Esc"), tr("cancel")]];
     const tab = ["Tab", s.shelf ? tr("Clipboard") : tr("Shelf")];
     const help = ["F1", tr("help")];
+    // Private mode on the Clipboard tab: the foot says nothing copied is kept, until it ends
+    if (s.private)
+        return [["", tr("Private · nothing copied is kept")], tab, help];
     // No row to open or widen: the empty state says how to fill the tab
     if (s.empty)
         return [tab, help];

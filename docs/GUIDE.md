@@ -168,6 +168,17 @@ Copy several things, then paste them one after the other. Press the queue button
 - The copy that a paste from the queue makes is not queued again.
 - A click on a row still pastes that row, outside the queue.
 
+### Private mode
+
+**Status:** works on `dev`.
+
+The eye button in the Clipboard tab's header, or `dms ipc call shelf private on`, keeps nothing you copy for 10 minutes. The button shows the minutes left; a click on it, or `private off`, ends it. The foot of the panel says *Private · nothing copied is kept*.
+
+- It uses DMS's own pause (the `disabled` clipboard setting, which DMS saves in its config file), so a copy never reaches DMS's history, not even for a moment. Deleting each copy as it arrives was ruled out: the copy would touch DMS's database first.
+- While it is on, Shelf cannot paste or copy either (DMS holds no clipboard while paused): pasting from the history, a text action's result, *Join texts* and the paste queue fail until it ends.
+- Shelf notes that the pause is its own and lifts it at the end, when the plugin reloads, and after a crash on the next load. A pause you set in DMS's settings is never lifted.
+- Drops on the Shelf tab are not affected.
+
 ## Ticking several rows
 
 **Status:** works on `dev`, on both tabs.
@@ -180,6 +191,7 @@ Tick a row with the check on its icon (it shows on hover, and on every row once 
 | *ZIP* | Files and folders only | One ZIP on the shelf (`Shelf.zip` for several items) |
 | *Merge PDFs* | Two PDFs or more | One PDF on the shelf, pages in tick order |
 | *Join texts* | Clipboard tab, two texts or more | One new clipboard entry, one text per line; never a secret |
+| *Compare* | Two texts (a shelf text file counts) | A diff as on GitHub in the pane: removed lines in red, added in green, both line numbers, changed words marked, *−N +M lines* on top; side by side after <kbd>Space</kbd>. Each text is cut past about 1 MB; never a secret. Also in the row menu |
 | *Rename…* | Shelf tab, two rows or more, one with a file | One name for all, numbered (as <kbd>F2</kbd>, see [The Shelf tab](#the-shelf-tab)) |
 
 Ticks belong to the open tab: switching tabs clears them, <kbd>Esc</kbd> or the bar's cross too, and a row that leaves loses its tick. On a narrow panel the bar's buttons keep only their icons; their names show as tooltips.
@@ -372,6 +384,7 @@ dms ipc call shelf open shelf         # open on a tab, never close
 dms ipc call shelf status             # JSON, counts and states only
 dms ipc call shelf queue start        # the paste queue: start, stop, paste the next entry,
 dms ipc call shelf queue next         # or its counts as JSON (status), never an entry
+dms ipc call shelf private on         # private mode: nothing copied is kept for 10 min (off ends it)
 ```
 
 The `shelf` target has more commands, for working on Shelf only: see [Developer commands](DEBUGGING.md#developer-commands).
@@ -423,6 +436,7 @@ This is the 1.0 design. On `dev` today, all of it is in place; the full list of 
   - from a row's menu, when `kdeconnect-cli` is installed: `kdeconnect-cli -a --id-name-only` each time the menu opens, to list the reachable devices; `kdeconnect-cli --device=… --share=FILE` or `--share-text=TEXT` when you pick *Send to*. The text sent is in that program's arguments while it runs, where every account on this machine can read it, so a secret is never offered a device. *Save a copy…* and *Copy to ›* run `test -e`, then `cp -n -T`, never over a file; *Copy contents* runs `stat -L`, then `head -c 65536`; *Open with ›* asks DMS for the file's type and its apps, and DMS starts the app you pick, with the file;
   - when you run an action: that action's tool (`ffmpeg`, `ffprobe`, `7z`, `python3` with `scripts/hash.py`, `tesseract`, `gs`, `pdftoppm`, `pdftotext`, `qpdf`, `exiftool`, `soffice`, `pandoc`, `udisksctl`, `gdbus`, `xdg-open`, `kdeconnect-cli`);
   - when you run a copied command: your terminal, only after you press *Run*;
+  - when you compare two ticked texts: `python3 -I` with a short built-in script (difflib), both texts as JSON on its standard input, each cut past about 1 MB; never for a secret. A shelf text file is read first with `head -c 4000000`;
   - when the Clipboard tab's pane shows an entry that is [code](#copied-code): `bat` with fixed arguments and the entry's text on its standard input (its first 500 lines, 64 KiB at most), once per entry; for YAML also `python3 -I` with a short built-in script that checks it with PyYAML, the text on its standard input; the same script prints a tidy copy when you press *Format*. Never for a secret, a 2FA code or an entry marked sensitive;
   - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on the Cloud tile or send a file, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
   - for *Flash to USB…* on an ISO: `realpath -e`, `stat -L`, `findmnt` and `lsblk` (read only) each time the drive list opens and twice more before writing; after you confirm, `udisksctl unmount` for each mounted partition of the stick, then `python3 -I` with `scripts/flash.py`, which runs `pkexec /usr/bin/dd` onto that stick; *Verify* reads it back the same way and hashes the image with `scripts/hash.py`. The [README](../README.md#privacy) has each argument;

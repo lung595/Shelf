@@ -11,12 +11,14 @@ import "core/Code.js" as Code
 import "core/Cloud.js" as CloudRules
 import "core/Detect.js" as Detect
 import "core/Details.js" as Details
+import "core/Diff.js" as Diff
 import "core/Drag.js" as Outgoing
 import "core/Feed.js" as Feed
 import "core/Flash.js" as FlashRules
 import "core/Host.js" as Host
 import "core/Menu.js" as Menu
 import "core/Peek.js" as Peek
+import "core/Private.js" as Private
 import "core/Queue.js" as Queue
 import "core/Rename.js" as Rename
 import "core/Stack.js" as Stack
@@ -160,6 +162,22 @@ Item {
     property real queueSince: 0
     property var gave: null
     property var fresh: []
+    // Private mode (core/Private.js): until its deadline (ms, 0 when off) DMS's clipboard history
+    // keeps nothing, paused with DMS's own "disabled" setting; privateNow ticks each second while it
+    // is on, for the header's minutes. pausedByUs, kept in the plugin state too ("privateOurs"), says
+    // the pause is Shelf's: a reload or a crash never leaves the history paused, and a pause the
+    // user set in DMS's settings is never lifted.
+    property real privateUntil: 0
+    property real privateNow: 0
+    property bool pausedByUs: false
+    readonly property bool privateOn: privateUntil > 0
+    readonly property int privateMinutes: Private.minutes(privateUntil, privateNow)
+    // Two ticked texts compared (compare(), core/Diff.js), drawn over the pane by ui/Compare.qml: null
+    // when none, { busy } while python3 works, else Diff.rows()'s answer with cut (a text was cut
+    // to its first MB) and endings (the texts differ, if only by their line endings)
+    property var diff: null
+    property int diffRun: 0
+    property var diffJob: null
     // Reachable KDE Connect devices for the row menu, [{ id, name }]: read again on each open
     property var devices: []
     // The file the row menu's "Save a copy…" copies once its folder is picked
@@ -1224,6 +1242,8 @@ Item {
         // The face asks for the name (ui/BatchName.qml), then batchRename() runs
         if (id === "rename")
             return face?.startBatch();
+        if (id === "compare")
+            return compare(rows);
         if (id === "join") {
             const real = tabItems === feed.rows;
             textsOf(rows, texts => real ? feed.put(Stack.join(texts), () => ToastService.showInfo(I18n.trFor("shelf", "Text copied"))) : ToastService.showInfo(I18n.trFor("shelf", "Text copied")));
@@ -1285,6 +1305,115 @@ Item {
             });
         };
         step();
+    }
+
+    // Compares two ticked texts, the first ticked the old one, as GitHub shows a diff. A secret
+    // stops it before python3 sees it; both texts go to python3's difflib on stdin, each cut past
+    // about 1 MB. The ticks stay. The diff closing (diff = null) stops a run still going.
+    function compare(rows) {
+        diff = null;
+        const run = ++diffRun;
+        const ids = rows.map(r => r.id);
+        diff = {
+            "busy": true,
+            ids
+        };
+        const fail = message => {
+            if (run !== diffRun)
+                return;
+            diff = null;
+            ToastService.showInfo(message);
+        };
+        compareText(rows[0], a => compareText(rows[1], b => {
+            if (run !== diffRun)
+                return;
+            if (a === null || b === null)
+                return fail(I18n.trFor("shelf", "Could not compare the texts"));
+            if (secrets.detected(a) || secrets.detected(b))
+                return fail(I18n.trFor("shelf", "Compare is off for secrets"));
+            if (tools.present && !tools.has("python3"))
+                return fail(I18n.trFor("shelf", "Compare needs python3"));
+            const old = Diff.cap(a), now = Diff.cap(b);
+            let out = "";
+            diffJob = tools.spawn(Diff.argv(), {
+                "input": Diff.input(old, now),
+                "chunks": true,
+                "stdout": chunk => out += chunk,
+                "exit": code => {
+                    const found = code === 0 ? Diff.answer(out) : null;
+                    if (run !== diffRun)
+                        return;
+                    diffJob = null;
+                    if (!found)
+                        return fail(I18n.trFor("shelf", "Could not compare the texts"));
+                    diff = Object.assign(Diff.rows(found, old, now), {
+                        ids,
+                        "cut": Diff.cut(a) || Diff.cut(b),
+                        "endings": a !== b
+                    });
+                }
+            });
+        }));
+    }
+
+    // A ticked text as Compare reads it: a history entry's from DMS, a shelf row's from its file (a
+    // dropped text's cache file too), never more than 4 MB of it; a made-up row's own words
+    function compareText(row, then) {
+        if (mock)
+            return then(row.plain || row.title);
+        if (tabItems === feed.rows)
+            return feed.textOf(row.id, then);
+        store.run(["head", "-c", String(4 * Diff.most), "--", row.path], null, (code, out) => then(code === 0 ? String(out) : null));
+    }
+
+    // Private mode on for 10 minutes: DMS's own pause, unless the user paused the history already,
+    // which is then left as it was found. Our pause is noted before it is asked for, so a crash
+    // right after still finds it on the next load. With made-up rows, only the clock runs.
+    function privateStart() {
+        const begin = () => {
+            privateNow = Date.now();
+            privateUntil = Private.until(privateNow);
+        };
+        if (mock || !dms)
+            return begin();
+        const failed = r => ToastService.showError(I18n.trFor("shelf", "Could not pause the clipboard history"), r.error);
+        dms.sendRequest("clipboard.getConfig", null, got => {
+            if (got.error)
+                return failed(got);
+            if (got.result?.disabled === true && !pausedByUs)
+                return begin();
+            notePaused(true);
+            dms.sendRequest("clipboard.setConfig", {
+                "disabled": true
+            }, set => {
+                if (!set.error)
+                    return begin();
+                notePaused(false);
+                failed(set);
+            });
+        });
+    }
+
+    // Private mode off, at its deadline, from its button or the command line
+    function privateEnd() {
+        privateUntil = 0;
+        resume();
+    }
+
+    // DMS's clipboard history recording again, when Shelf paused it; the note goes once DMS says
+    // so, so a request DMS missed (not connected yet) is sent again on the next load or connect
+    function resume() {
+        if (!pausedByUs || privateOn || !dms)
+            return;
+        dms.sendRequest("clipboard.setConfig", {
+            "disabled": false
+        }, r => r.error || notePaused(false));
+    }
+
+    function notePaused(on) {
+        pausedByUs = on;
+        if (typeof pluginService?.savePluginState === "function")
+            pluginService.savePluginState(pluginId, "privateOurs", on);
     }
 
     // The queue starts with the clipboard rows ticked, in tick order, if any; new copies follow
@@ -1438,6 +1567,8 @@ Item {
             copyAs(model, at, entry.what);
         else if (entry.id === "copyto")
             copyTo(model, at, entry.folder);
+        else if (entry.id === "compare")
+            stack("compare");
         else if (entry.id === "act" && entry.action.id && model !== store.items)
             ToastService.showInfo(I18n.trFor("shelf", "Not available yet")); // a Catalogue action on a made-up row
         else if (entry.id === "act")
@@ -2355,6 +2486,17 @@ Item {
             return "SHELF_OK";
         }
 
+        // Private mode: for 10 minutes the clipboard history keeps nothing (on), or no more (off)
+        function private(state: string): string {
+            if (state === "on")
+                root.privateStart();
+            else if (state === "off")
+                root.privateEnd();
+            else
+                return "SHELF_USAGE: private on|off";
+            return "SHELF_OK";
+        }
+
         function status(): string {
             const drop = root.taken[0]?.drop;
             return JSON.stringify({
@@ -2368,7 +2510,9 @@ Item {
                 "faceLive": root.face !== null,
                 "faceSize": root.face ? [root.face.width, root.face.height] : null,
                 "dropSize": drop ? [drop.width, drop.height] : null,
-                "entries": root.feed.total
+                "entries": root.feed.total,
+                "private": root.privateOn,
+                "privateMinutes": root.privateMinutes
             });
         }
 
@@ -2412,6 +2556,9 @@ Item {
             return;
         jobs.restore(pluginService.loadPluginState(pluginId, "lastChoices", {}));
         feed.names = Feed.names(pluginService.loadPluginState(pluginId, "names", {}));
+        // Private mode ends with a reload or a crash: a pause Shelf left on is lifted
+        pausedByUs = pausedByUs || pluginService.loadPluginState(pluginId, "privateOurs", false) === true;
+        resume();
         // Rows read before the names came take them now
         feed.refetch();
     }
@@ -2437,8 +2584,42 @@ Item {
                 root.readSettings();
         }
     }
+    // A pause left on that DMS could not lift before it was connected
+    Connections {
+        target: root.dms
+        ignoreUnknownSignals: true
+
+        function onIsConnectedChanged() {
+            if (root.dms.isConnected)
+                root.resume();
+        }
+    }
+    // Private mode's clock: the header's minutes, and its end at the deadline (after a sleep too)
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.privateOn
+        onTriggered: {
+            root.privateNow = Date.now();
+            if (Private.over(root.privateUntil, root.privateNow))
+                root.privateEnd();
+        }
+    }
     // A stack is one tab's rows: a tab switch (or the made-up rows coming or going) clears it
     onTabItemsChanged: ticks = []
+    // A diff is of the ticked rows: ticking another, or a tab switch, closes it
+    onTicksChanged: {
+        if (diff && String(ticks) !== String(diff.ids))
+            diff = null;
+    }
+    // A diff closed (Esc, its button, the ticks, the face closing): a run still going stops
+    onDiffChanged: {
+        if (diff !== null)
+            return;
+        diffRun++;
+        diffJob?.kill();
+        diffJob = null;
+    }
     onMockChanged: {
         if (mock)
             return seed();
@@ -2455,6 +2636,7 @@ Item {
         }
         if (face)
             return;
+        diff = null;
         for (let i = 0; i < feed.top; i++)
             feed.rows.setProperty(i, "revealed", false);
         if (!grabbed && !portalStop.running)
@@ -2469,5 +2651,12 @@ Item {
         recall();
         take();
     }
-    Component.onDestruction: giveBack()
+    Component.onDestruction: {
+        giveBack();
+        // No answer can land now: the note stays, and the next load sends this again
+        if (pausedByUs)
+            dms?.sendRequest("clipboard.setConfig", {
+                "disabled": false
+            });
+    }
 }

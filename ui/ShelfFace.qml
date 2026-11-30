@@ -419,6 +419,8 @@ FocusScope {
             root.qr = null;
         else if (k === Qt.Key_Escape && root.previewing)
             root.previewing = false;
+        else if (k === Qt.Key_Escape && root.daemon.diff)
+            root.daemon.diff = null;
         else if (k === Qt.Key_Escape && root.searching) {
             // Typed words too: the search closes before the ticks go or the Island closes
             search.text = "";
@@ -700,6 +702,13 @@ FocusScope {
             current: list.currentIndex
         }
 
+        // Two ticked texts compared, in the pane's place while it shows
+        Compare {
+            anchors.fill: parent
+            anchors.leftMargin: body.edge
+            face: root
+        }
+
         // No row: how to fill the shelf, the empty history, or a search that found nothing
         Empty {
             anchors.fill: parent
@@ -849,7 +858,8 @@ FocusScope {
                 "gone": root.it?.missing === true,
                 "undo": root.undoing,
                 "queue": root.onShelf ? null : Queue.counter(root.daemon.queue),
-                "nameable": root.remote && root.it !== null && Feed.nameable(root.it)
+                "nameable": root.remote && root.it !== null && Feed.nameable(root.it),
+                "private": !root.onShelf && root.daemon.privateOn
             }, s => I18n.trFor("shelf", s))
 
             Row {

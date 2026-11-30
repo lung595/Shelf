@@ -42,7 +42,8 @@ Item {
         swell.restart();
     }
 
-    visible: pane.face.it !== null
+    // A comparison of two ticked texts (ui/Compare.qml) takes its place
+    visible: pane.face.it !== null && pane.face.daemon.diff === null
     clip: true
 
     Component {

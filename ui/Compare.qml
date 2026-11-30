@@ -1,0 +1,160 @@
+import QtQuick
+import qs.Common
+import qs.DCommon.Widgets
+import "../core/Diff.js" as Diff
+
+// Two ticked texts compared (ShelfDaemon.compare, core/Diff.js), drawn over the pane as GitHub
+// shows a diff: a header with "−N +M lines" and a close button, then the lines, removed ones on
+// red, added ones on green, their old and new numbers in the gutter and the changed words marked.
+// One column in the pane; in the wide view (Space) the old text beside the new one. A ListView,
+// so only the lines on screen are built, whatever the texts' length.
+// shortcut: unchanged lines all show, none folded; fold long runs if big files read badly
+Item {
+    id: view
+
+    required property var face
+    readonly property var diff: face.daemon.diff
+    readonly property bool ready: diff !== null && diff.busy !== true
+    readonly property bool wide: face.previewing
+    // The gutter holds this many digits per number
+    readonly property int digits: ready ? String(Math.max(1, diff.unified.length)).length : 1
+    readonly property string removed: Diff.argb(Theme.error, 0.35)
+    readonly property string added: Diff.argb(Theme.success, 0.35)
+
+    // The first change shows first, in either layout
+    function place() {
+        if (!ready)
+            return;
+        const at = wide ? diff.firstSplit : diff.first;
+        list.positionViewAtIndex(Math.max(0, at), ListView.Beginning);
+    }
+
+    visible: diff !== null
+    clip: true
+    onReadyChanged: Qt.callLater(place)
+    onWideChanged: Qt.callLater(place)
+
+    // Keeps clicks away from the list while the diff covers it
+    MouseArea {
+        anchors.fill: parent
+    }
+
+    StyledText {
+        id: summary
+
+        anchors.left: parent.left
+        anchors.leftMargin: view.wide ? Theme.spacingS : Theme.spacingM
+        anchors.right: close.left
+        anchors.rightMargin: Theme.spacingS
+        anchors.verticalCenter: close.verticalCenter
+        textFormat: Text.StyledText
+        elide: Text.ElideRight
+        font.weight: Font.Medium
+        color: Theme.surfaceText
+        text: {
+            if (!view.ready)
+                return I18n.trFor("shelf", "Comparing…");
+            const said = view.diff.identical ? [I18n.trFor("shelf", "Identical")].concat(view.diff.endings ? [I18n.trFor("shelf", "Only the line endings differ")] : []) : [I18n.trFor("shelf", "%1 %2 lines").arg("<font color=\"" + Diff.argb(Theme.error, 1) + "\">−" + view.diff.removed + "</font>").arg("<font color=\"" + Diff.argb(Theme.success, 1) + "\">+" + view.diff.added + "</font>")];
+            return said.concat(view.diff.cut ? [I18n.trFor("shelf", "First 1 MB only")] : []).join(" · ");
+        }
+    }
+
+    DActionButton {
+        id: close
+
+        anchors.top: parent.top
+        anchors.topMargin: (view.face.rowHeight - height) / 2
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.spacingS
+        buttonSize: Theme.buttonHeightS
+        iconSize: Theme.iconSize
+        iconName: "close"
+        iconColor: Theme.surfaceText
+        tooltipText: I18n.trFor("shelf", "Close the comparison")
+        onClicked: view.face.daemon.diff = null
+    }
+
+    // One side of a line: its number(s) and sign, then its text, wrapped, on the colour of its change
+    component Line: Rectangle {
+        // { type, text, spans } and the gutter's words; null leaves the side empty
+        property var line: null
+        property string numbers: ""
+
+        implicitHeight: Math.max(gutter.implicitHeight, words.implicitHeight)
+        color: line?.type === "del" ? Theme.withAlpha(Theme.error, 0.15) : line?.type === "add" ? Theme.withAlpha(Theme.success, 0.15) : "transparent"
+
+        StyledText {
+            id: gutter
+
+            x: Theme.spacingXS
+            isMonospace: true
+            textFormat: Text.PlainText
+            font.pixelSize: Theme.fontSizeSmall
+            color: Theme.withAlpha(Theme.surfaceText, 0.45)
+            text: parent.line ? parent.numbers + " " + (parent.line.type === "del" ? "−" : parent.line.type === "add" ? "+" : " ") : ""
+        }
+
+        StyledText {
+            id: words
+
+            anchors.left: gutter.right
+            anchors.leftMargin: Theme.spacingXS
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.spacingXS
+            isMonospace: true
+            textFormat: Text.RichText
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            elide: Text.ElideNone
+            font.pixelSize: Theme.fontSizeSmall
+            color: Theme.surfaceText
+            // An empty line keeps a line's height
+            text: parent.line ? "<div style=\"white-space:pre-wrap\">" + (Diff.html(parent.line.text, parent.line.spans, parent.line.type === "del" ? view.removed : view.added) || " ") + "</div>" : ""
+        }
+    }
+
+    ListView {
+        id: list
+
+        anchors.top: parent.top
+        anchors.topMargin: view.face.rowHeight
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: Theme.spacingS
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        model: !view.ready ? [] : view.wide ? view.diff.split : view.diff.unified
+
+        // A unified row is one line with both numbers; a side-by-side row ({ left, right }) is two
+        delegate: Item {
+            id: row
+
+            required property var modelData
+            readonly property bool pair: modelData.type === undefined
+            readonly property real half: (width - Theme.spacingXS) / 2
+
+            width: ListView.view.width
+            height: Math.max(one.implicitHeight, two.visible ? two.implicitHeight : 0)
+
+            Line {
+                id: one
+
+                width: row.pair ? row.half : row.width
+                height: row.height
+                line: row.pair ? row.modelData.left : row.modelData
+                numbers: !line ? "" : row.pair ? String(line.n).padStart(view.digits) : [line.old, line.new].map(n => String(n || "").padStart(view.digits)).join(" ")
+            }
+
+            Line {
+                id: two
+
+                x: row.half + Theme.spacingXS
+                visible: row.pair
+                width: row.half
+                height: row.height
+                line: row.pair ? row.modelData.right : null
+                numbers: line ? String(line.n).padStart(view.digits) : ""
+            }
+        }
+    }
+}
