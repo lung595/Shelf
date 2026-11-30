@@ -7,6 +7,7 @@
 //
 // DMS's selection widget saves its value as a string ("24"); read() gives it back in the type of
 // the default, and anything else (a hand-edited file, an old value) falls back to the default.
+// A list (the favourite folders) keeps its absolute paths, each once, five at most.
 
 var SETTINGS = {
     // General
@@ -14,6 +15,7 @@ var SETTINGS = {
     "emptyAfterDrop": { "def": false },
     "keepAcrossReboots": { "def": false },
     "clipboardClick": { "def": "paste", "choices": ["paste", "copy"] },
+    "favourites": { "def": [] },  // up to five folders "Copy to" offers, absolute paths
     // Secrets: one switch per detector (see DETECTORS), the delays in seconds, and "never on disk"
     "detectTokens": { "def": true },
     "detectPrivateKeys": { "def": true },
@@ -57,6 +59,8 @@ function value(key, raw) {
     if (!s)
         return undefined;
     let v = raw;
+    if (Array.isArray(s.def))
+        return Array.isArray(raw) ? raw.filter((p, i) => typeof p === "string" && p.startsWith("/") && raw.indexOf(p) === i).slice(0, 5) : s.def.slice();
     if (typeof s.def === "boolean")
         v = raw === true || raw === "true" ? true : raw === false || raw === "false" ? false : null;
     else if (typeof s.def === "number")

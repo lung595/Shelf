@@ -172,12 +172,15 @@ FocusScope {
         menu.row = {
             "id": row.id,
             "kind": row.kind,
+            "name": row.title ?? "",
             "pinned": row.pinned === true,
             "held": daemon.held(items, row),
             "missing": row.missing === true
         };
         menu.transientSurfaceTracker = where?.tracker ?? null;
-        menu.open(where?.screen ?? null, (where?.x ?? 0) + x + Theme.spacingXS, (where?.y ?? 0) + y + Theme.spacingXS, keyboard === true);
+        // Its levels stay inside the panel: the top and bottom of the face on the screen
+        const top = where?.y ?? 0;
+        menu.show(where?.screen ?? null, (where?.x ?? 0) + x + Theme.spacingXS, top + y + Theme.spacingXS, keyboard === true, top, top + root.height);
     }
 
     // An entry of the row menu, on the row it was opened on: the face renames and draws the QR
@@ -334,11 +337,12 @@ FocusScope {
     }
 
     // The search field keeps the keyboard; it hands every key here first. On the shelf, Enter
-    // opens the file, Ctrl+Enter shows it in its folder, Ctrl+C copies it, F2 renames it (the
+    // opens the file, Ctrl+Enter shows it in its folder, Ctrl+C copies it, Ctrl+Alt+C its path, F2 renames it (the
     // ticked files together when several are). On the clipboard, Enter gives the paste queue's
     // next entry while one waits, F2 names a pinned entry. Ctrl+Space ticks the
     // current row into the stack (as in GNOME's Files), Esc lets the stack go before the Island.
-    // Menu or Shift+F10 opens the row menu, which then takes every key until it closes.
+    // Menu or Shift+F10 opens the row menu, which then takes every key until it closes: Right or
+    // Enter opens a submenu, Left or Esc goes back a level.
     function key(event) {
         const k = event.key;
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
@@ -348,9 +352,13 @@ FocusScope {
                 menu.selectNext();
             else if (k === Qt.Key_Up)
                 menu.selectPrevious();
+            else if (k === Qt.Key_Right)
+                menu.openSelected();
             else if (k === Qt.Key_Return || k === Qt.Key_Enter)
                 menu.activateSelected();
-            else if (k === Qt.Key_Escape || k === Qt.Key_Menu || k === Qt.Key_Left)
+            else if (k === Qt.Key_Escape || k === Qt.Key_Left)
+                menu.back(true);
+            else if (k === Qt.Key_Menu)
                 menu.hide();
             return;
         }
@@ -390,7 +398,9 @@ FocusScope {
         else if (k === Qt.Key_F2 && root.it && (root.onShelf ? !root.it.missing : root.daemon.naming(root.items, root.it))) {
             root.previewing = false;
             root.renaming = root.it.id;
-        } else if (k === Qt.Key_C && ctrl && root.onShelf && search.text === "" && list.count > 0)
+        } else if (k === Qt.Key_C && ctrl && (event.modifiers & Qt.AltModifier) && root.onShelf && list.count > 0)
+            root.daemon.copyAs(root.items, list.currentIndex, "path");
+        else if (k === Qt.Key_C && ctrl && root.onShelf && search.text === "" && list.count > 0)
             root.daemon.copy(root.items, list.currentIndex);
         else if (k === Qt.Key_Delete && search.text === "" && list.count > 0)
             root.daemon.remove(root.items, list.currentIndex);

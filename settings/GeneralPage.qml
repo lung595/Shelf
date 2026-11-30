@@ -3,7 +3,8 @@ import qs.Common
 import qs.Modules.Plugins
 import "Keys.js" as Keys
 
-// How long shelf items stay, what a click on a clipboard row does, and where the panel's size is set.
+// How long shelf items stay, what a click on a clipboard row does, the favourite folders "Copy to"
+// offers, and where the panel's size is set.
 CategoryPage {
     id: page
     category: "general"
@@ -70,6 +71,14 @@ CategoryPage {
                 "value": "copy"
             }
         ]
+    }
+
+    FolderList {
+        settingKey: "favourites"
+        visible: page.shown("favourites")
+        label: page.label("favourites")
+        description: page.help("favourites")
+        defaultValue: Keys.DEFAULTS.favourites
     }
 
     // A plugin cannot size the Island's sheet: DMS's clipboard size does

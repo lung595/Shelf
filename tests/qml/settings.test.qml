@@ -4,8 +4,9 @@ import "settings/Keys.js" as Keys
 // ShelfSettings.qml against a fake PluginService, handed over after the page is built as DMS
 // does: every key of settings/Keys.js has its widget and nothing else, the defaults and the
 // choices match the table, the nested widgets load what was saved, a search filters the pages,
-// a change saves, and the reset puts every setting back. With the daemon's probe, the Programs
-// page greys a package that misses a command and offers Install, one at a time. Made-up values only.
+// a change saves, the favourite folders add, forget and stop at five, and the reset puts every
+// setting back. With the daemon's probe, the Programs page greys a package that misses a command
+// and offers Install, one at a time. Made-up values only.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -18,7 +19,8 @@ Item {
         property var data: ({
                 "lifetime": "168",
                 "detectCards": false,
-                "host": "window"
+                "host": "window",
+                "favourites": ["/home/u/Documents"]
             })
         property var saves: []
         // The daemon as DMS lists it, with a fake probe: only 7z found, nothing installed for real
@@ -89,14 +91,14 @@ Item {
             view = pages[0].view;
             tally.check("six pages, in the order of the rail", pages.map(p => p.category), ["general", "secrets", "actions", "cloud", "tools", "advanced"]);
             tally.check("every key has one widget, and no widget is unknown", widgets.map(w => w.settingKey).sort(), Object.keys(Keys.SETTINGS).sort());
-            tally.check("every widget starts at its default", widgets.filter(w => w.defaultValue !== (typeof Keys.DEFAULTS[w.settingKey] === "boolean" ? Keys.DEFAULTS[w.settingKey] : String(Keys.DEFAULTS[w.settingKey]))).map(w => w.settingKey), []);
+            tally.check("every widget starts at its default", widgets.filter(w => JSON.stringify(w.defaultValue) !== JSON.stringify(typeof Keys.DEFAULTS[w.settingKey] === "boolean" || Array.isArray(Keys.DEFAULTS[w.settingKey]) ? Keys.DEFAULTS[w.settingKey] : String(Keys.DEFAULTS[w.settingKey]))).map(w => w.settingKey), []);
             tally.check("the choices offered are the table's", widgets.filter(w => w.options !== undefined && JSON.stringify(w.options.map(o => o.value)) !== JSON.stringify(Keys.SETTINGS[w.settingKey].choices.map(String))).map(w => w.settingKey), []);
             tally.check("every widget has a label and a help line", widgets.filter(w => !w.label || !w.description).map(w => w.settingKey), []);
             tally.check("opens on General", shown(), ["general"]);
             // DMS hands the service over after the page is built
             settings.pluginService = service;
         }, () => {
-            tally.check("the nested widgets load what was saved", [widget("lifetime").value, widget("detectCards").value, widget("host").value], ["168", false, "window"]);
+            tally.check("the nested widgets load what was saved", [widget("lifetime").value, widget("detectCards").value, widget("host").value, widget("favourites").value], ["168", false, "window", ["/home/u/Documents"]]);
             tally.check("loading writes back nothing new", service.saves.filter(([k, v]) => String(v) !== String(service.data[k])), []);
             tally.check("the daemon reads the saved values typed", [Keys.read(load).lifetime, Keys.read(load).detectCards, Keys.read(load).host, Keys.read(load).otpSeconds], [168, false, "window", 60]);
             view.query = "secret";
@@ -114,6 +116,23 @@ Item {
             widget("otpSeconds").value = "30";
         }, () => {
             tally.check("a change saves", [service.data.emptyAfterDrop, Keys.read(load).otpSeconds], [true, 30]);
+            view.open("general");
+            widget("favourites").picker.accepted(["file:///srv/My%20Share"]);
+        }, () => {
+            const folders = widget("favourites");
+            tally.check("a picked folder is saved as its path, and listed with its Remove button", [Keys.read(load).favourites, buttons(folders).map(b => b.text)], [["/home/u/Documents", "/srv/My Share"], ["Add a folder", "Remove", "Remove"]]);
+            folders.picker.accepted(["/home/u/Documents"]);
+            tally.check("a folder already there is not added twice", Keys.read(load).favourites.length, 2);
+            buttons(folders)[1].clicked();
+        }, () => {
+            const folders = widget("favourites");
+            tally.check("Remove forgets its folder only", Keys.read(load).favourites, ["/srv/My Share"]);
+            buttons(folders)[0].clicked();
+            tally.check("Add opens DMS's picker in folder mode", [folders.picker.opens, folders.picker.folderMode], [1, true]);
+            ["/a", "/b", "/c", "/d"].forEach(p => folders.picker.accepted([p]));
+        }, () => {
+            const folders = widget("favourites");
+            tally.check("five at most: then Add is greyed", [Keys.read(load).favourites.length, buttons(folders)[0].enabled], [5, false]);
             pages[5].resetRequested();
         }, () => {
             tally.check("the reset puts every setting back", Keys.read(load), Keys.DEFAULTS);
@@ -145,6 +164,10 @@ Item {
             tally.check("the probe after it takes the button away", [installs().filter(b => b.visible).length, installs().every(b => b.enabled)], [14, true]);
         }]
 
+    // The buttons of the favourite folders' card: Add, then one Remove per folder
+    function buttons(card) {
+        return walk(card, c => c.text !== undefined && c.clicked !== undefined && c.radius !== undefined, []);
+    }
     // The Programs page's Install buttons, one per package row
     function installs() {
         return walk(pages[4], c => c.text !== undefined && c.clicked !== undefined && c.radius !== undefined && (c.text === "Install" || c.text === "Installing…"), []);
