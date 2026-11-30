@@ -72,7 +72,8 @@ Ideas, not promises, and no dates. The sections below come in this order, each o
 
 ## First release
 
-- [ ] One review of the whole plugin (correctness, privacy, crash risks) and its fixes, screenshots from the offscreen previews, then 1.0.0 in the plugin browser.
+- [x] One review of the whole plugin (correctness, privacy, crash risks) and its fixes, screenshots, then 1.0.0.
+- [ ] Shelf in the plugin browser.
 
 ## Not planned
 

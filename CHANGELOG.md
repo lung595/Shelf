@@ -5,7 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
-Nothing is released yet. This is what the `dev` branch holds today (version 0.0.1).
+## 1.0.0 - 2026-11-30
+
+The first release.
 
 ### Added
 
