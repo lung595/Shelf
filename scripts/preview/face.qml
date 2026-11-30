@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import QtQuick.Window
 import qs.Common
 import "../.."
@@ -43,12 +44,22 @@ import "../../core/Queue.js" as Queue
 // (two made-up texts ticked and compared, in the pane then after Space), identical (two texts
 // that differ only by their line endings).
 // "light" and "still" are read by the stub Theme.
+// Frames mode (demo.sh): with "frames" among the arguments, <state> is a clip of Clips.qml and
+// <out.png> a folder: the clip plays on the animation clock and is grabbed 30 times a second of
+// that clock as 0000.png, 0001.png..., from `lead` ms on (the face has settled by then). QSG_FIXED_ANIMATION_STEP makes the clock step one frame at
+// a time however long a grab takes, so every animation and Timer moves the same in every film.
 Window {
     id: win
 
     readonly property var args: Qt.application.arguments.slice(Qt.application.arguments.indexOf("--") + 1)
     readonly property string scene: args[2] ?? ""
     readonly property string out: args[3] ?? ""
+    readonly property bool frames: args.indexOf("frames") >= 0
+    // The animation clock in ms (frames mode): it moves with the frames, not the wall clock
+    property real clock: 0
+    property int shots: 0
+    property int saving: 0
+    readonly property int lead: 600
     // Time between two steps: every Behavior settles, and the tiles' hold timer (550 ms,
     // real time even with motion off) opens the choices. Offscreen animations lag behind
     // the clock, so "running" waits one more step for its 160 ms glide to reach 50 %.
@@ -139,7 +150,7 @@ Window {
     }
 
     // Two made-up texts ticked and compared: python3 played by `differ`
-    function compared(a, b) {
+    function compared(a, b, loose) {
         daemon.tab = "clipboard";
         daemon.tools.present = Object.assign({}, daemon.tools.present, {
             "python3": true
@@ -149,6 +160,9 @@ Window {
                 "title": text,
                 "sub": "Texte · à l'instant"
             })));
+        // Left unticked: a clip ticks them itself
+        if (loose)
+            return;
         [2, 1].forEach(k => daemon.tick(daemon.clipItems.get(daemon.clipItems.count - k).id));
         daemon.stack("compare");
     }
@@ -393,6 +407,8 @@ Window {
                     daemon.run(daemon.shelfItems, 0, tile(), tile().choices[0] ?? "", true);
                     daemon.shelfItems.setProperty(0, "progress", 0.5);
                     daemon.actedProgress = 0.5;
+                    // The daemon's 50 ms tick would run it to its end before the picture
+                    daemon.working = false;
                 }, () => {}],
             // Also: stack (three clipboard rows ticked, the stack's bar at the foot), queue (the
             // paste queue on, its second of three entries next)
@@ -524,9 +540,11 @@ Window {
     }
 
     // The daemon's 50 ms tick runs while it holds a face and would move progress and
-    // countdowns between two runs: unhooked, the picture is the same every time
+    // countdowns between two runs: unhooked, the picture is the same every time. A film keeps it:
+    // its clock is fixed, and a drop asks the daemon's face for the tile under the pointer.
     Connections {
         target: daemon
+        enabled: !win.frames
 
         function onFaceChanged() {
             if (daemon.face)
@@ -547,11 +565,91 @@ Window {
             anchors.fill: parent
             daemon: daemon
         }
+
+        // Frames mode: the pointer of a drag, which no grab shows, so a film reads without one
+        Shape {
+            visible: win.frames && daemon.dragging
+            x: face.dragPos.x
+            y: face.dragPos.y
+
+            ShapePath {
+                fillColor: Theme.surfaceText
+                strokeColor: Theme.surface
+                strokeWidth: 1.5
+
+                PathPolyline {
+                    path: [Qt.point(0, 0), Qt.point(0, 18), Qt.point(5, 14), Qt.point(9, 22), Qt.point(12, 21), Qt.point(8, 13), Qt.point(14, 13), Qt.point(0, 0)]
+                }
+            }
+        }
+    }
+
+    Clips {
+        id: clips
+
+        win: win
+        face: face
+        daemon: daemon
+        usb: usbFake
+    }
+
+    NumberAnimation on clock {
+        running: win.frames
+        from: 0
+        to: 3600000
+        duration: 3600000
+    }
+
+    // Frames mode: plays the clip's steps due by now, then grabs when the next 1/30 s is reached
+    FrameAnimation {
+        property int done: 0
+
+        running: win.frames
+        onTriggered: {
+            const list = clips.timelines[win.scene];
+            if (!list) {
+                console.error("unknown clip: " + win.scene);
+                return Qt.exit(2);
+            }
+            const now = win.clock;
+            const end = list.find(s => s.length === 1)[0];
+            for (let i = 0; i < list.length; i++) {
+                const s = list[i];
+                if (s.length === 2 && !(done & 1 << i) && now >= s[0]) {
+                    done |= 1 << i;
+                    s[1]();
+                } else if (s.length === 3 && now >= s[0] && !(done & 1 << i)) {
+                    const t = Math.min(1, (now - s[0]) / (s[1] - s[0]));
+                    s[2](t);
+                    if (t >= 1)
+                        done |= 1 << i;
+                }
+            }
+            if (now >= end) {
+                stop();
+                win.quitWhenSaved();
+            } else if (now >= win.lead + win.shots * 1000 / 30) {
+                const name = win.out + "/" + String(win.shots++).padStart(4, "0") + ".png";
+                win.saving++;
+                sheet.grabToImage(result => {
+                    if (!result.saveToFile(name))
+                        Qt.exit(1);
+                    win.saving--;
+                    win.quitWhenSaved();
+                });
+            }
+        }
+    }
+
+    // The last grabs may still be on their way when the clip ends
+    function quitWhenSaved() {
+        if (saving === 0 && clock >= clips.timelines[scene].find(s => s.length === 1)[0])
+            Qt.exit(0);
     }
 
     Timer {
         interval: win.settle
-        running: true
+        running: !win.frames
         repeat: true
         onTriggered: {
             const list = win.steps[win.scene];
