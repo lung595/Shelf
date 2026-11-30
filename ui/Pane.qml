@@ -36,10 +36,100 @@ Item {
         return all.slice(0, Math.max(1, room));
     }
 
-    // A new current row: the preview pops in, the figures swell
-    function freshen() {
-        pop.restart();
+    // The face's fxGlide: the preview of a new current row slides in over the old one, which fades.
+    // What the preview shows now, noted for when another row takes its place: a copy of the
+    // row, its whole text, small picture, listing and colour, whether the plain preview showed
+    // it, and the tab; null with no row
+    property var seen: null
+    // The current row before this one, and where the new content comes from: 1 from below
+    // (the list was travelled down), -1 from above
+    property int before: 0
+    property int way: 1
+    readonly property real slide: Theme.spacingM
+    // The new content: how far it still is from its place (1 to 0) and how much of it shows
+    property real off: 0
+    property real fresh: 1
+    // It stays hidden, the old one in its place, until it is ready (a picture being read)
+    property bool waiting: false
+
+    // Later, once every binding followed: until then `seen` is the row before
+    function note() {
+        const face = pane.face;
+        seen = face.it && face.fxGlide && pane.current >= 0 && pane.current < face.items.count ? {
+            "it": Object.assign({}, face.items.get(pane.current)),
+            "full": hero.full,
+            "small": hero.small,
+            "listing": hero.listing,
+            "accent": face.accent,
+            "plain": hero.visible,
+            "tab": face.daemon.tab
+        } : null;
+    }
+
+    // A new current row, `at`: the figures swell, and the preview pops in or, with fxGlide,
+    // slides in over the old one. With motion off it is there at once.
+    function freshen(at) {
+        const from = at < before ? -1 : 1;
+        before = at;
         swell.restart();
+        if (!pane.face.fxGlide)
+            return pop.restart();
+        glide.stop();
+        // Only a plain preview of the same tab is worth fading out: code, a file's own preview
+        // and the rest are gone at once, as before
+        const old = pane.face.moving && seen?.plain && seen.tab === pane.face.daemon.tab ? seen : null;
+        ghost.full = old?.full ?? "";
+        ghost.small = old?.small ?? "";
+        ghost.listing = old?.listing ?? null;
+        ghost.accent = old?.accent ?? Theme.primary;
+        ghost.it = old?.it ?? null;
+        waiting = pane.face.moving;
+        off = waiting ? 1 : 0;
+        fresh = waiting ? 0 : 1;
+        way = from;
+        Qt.callLater(pane.enter);
+    }
+
+    // The new content is ready (at once, but for a picture): it comes in
+    function enter() {
+        if (!waiting || hero.visible && !hero.ready)
+            return;
+        waiting = false;
+        glide.restart();
+    }
+
+    Connections {
+        target: pane.face
+
+        function onItChanged() {
+            Qt.callLater(pane.note);
+        }
+        function onFullChanged() {
+            Qt.callLater(pane.note);
+        }
+        function onListingChanged() {
+            Qt.callLater(pane.note);
+        }
+    }
+
+    ParallelAnimation {
+        id: glide
+
+        Motion.Effect {
+            target: pane
+            property: "off"
+            from: 1
+            to: 0
+        }
+        NumberAnimation {
+            target: pane
+            property: "fresh"
+            from: 0
+            to: 1
+            duration: Theme.shorterDuration
+        }
+        // The copy of the old row is let go
+        onFinished: ghost.it = null
     }
 
     // A comparison of two ticked texts (ui/Compare.qml) takes its place
@@ -194,6 +284,12 @@ Item {
         anchors.margins: Theme.spacingM
         anchors.topMargin: 0
         visible: !code.visible && !source.shows && !peek.shows && !pane.gone && !usb.visible
+        opacity: pane.fresh
+        small: pane.face.fxGlide && pane.face.remote && pane.face.kind === "image" && pane.face.daemon.feed.smalls >= 0 ? String(pane.face.daemon.feed.thumb(pane.face.it.id)) : ""
+        hold: pane.face.fxGlide
+        onReadyChanged: pane.enter()
+        onVisibleChanged: Qt.callLater(pane.note)
+        onSmallChanged: Qt.callLater(pane.note)
         it: pane.face.it
         // Enough to fill the pane: a whole book would only slow the layout down
         full: pane.face.full.slice(0, 4000)
@@ -207,6 +303,10 @@ Item {
         live: pane.face.daemon.ocr
         liveKey: words.key
         onOpened: name => pane.face.daemon.launchPath(pane.face.listPath + "/" + name)
+
+        transform: Translate {
+            y: pane.way * pane.off * pane.slide
+        }
 
         Motion.Spatial {
             id: pop
@@ -226,14 +326,41 @@ Item {
         }
     }
 
+    // fxGlide: the row just left, as its preview showed it, fading out over the new one and
+    // drifting on the way the new one comes. Nothing is built in it between two rows.
+    Preview {
+        id: ghost
+
+        // The tests find it by this name
+        objectName: "ghost"
+        anchors.fill: hero
+        visible: it !== null
+        opacity: 1 - pane.fresh
+        it: null
+        accent: Theme.primary
+        moving: false
+        spatial: spatial
+        bare: true
+        wide: pane.face.previewing
+
+        transform: Translate {
+            y: -pane.way * (1 - pane.off) * pane.slide
+        }
+    }
+
     // Copied code takes the preview's place: its language, figures and coloured lines
     Source {
         id: source
 
         anchors.fill: hero
         visible: shows && !code.visible && !usb.visible
+        opacity: pane.fresh
         face: pane.face
         current: pane.current
+
+        transform: Translate {
+            y: pane.way * pane.off * pane.slide
+        }
     }
 
     // A shelf file's own preview over the plain one: Markdown, text, PDF page, office document
@@ -242,8 +369,13 @@ Item {
 
         anchors.fill: hero
         visible: !code.visible && !usb.visible
+        opacity: pane.fresh
         face: pane.face
         current: pane.current
+
+        transform: Translate {
+            y: pane.way * pane.off * pane.slide
+        }
     }
 
     // The row menu's QR code of this row's text, where the preview was: dark modules on a light

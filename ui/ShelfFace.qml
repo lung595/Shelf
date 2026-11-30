@@ -8,6 +8,7 @@ import "../core/Actions.js" as Actions
 import "../core/Drag.js" as Outgoing
 import "../core/Feed.js" as Feed
 import "../core/Help.js" as Help
+import "../core/Hover.js" as Hover
 import "../core/Queue.js" as Queue
 import "../core/Qr.js" as Qr
 import "../core/Stack.js" as Stack
@@ -55,6 +56,41 @@ FocusScope {
     // A click on a shelf row pins the pane on it: resting the pointer on another row no longer
     // moves it, until the pointer leaves the list or another row is clicked
     property bool pinned: false
+    // The motions of the hover, one switch each, all on. Off, that part behaves as it did before
+    // them. How they work together: fxShapeFirst says which row the tab aims at; fxFollow moves
+    // that aim towards the pointer while it moves; fxSpring and fxLiquid are how the tab's two
+    // edges get there; fxGlint lights the edge when they have; fxGlide is the pane's content.
+    // - fxShapeFirst: the tab goes to the row under the pointer at once and follows every row
+    //   of a sweep; the pane's content waits for the pointer to rest (70 ms instead of 120 ms),
+    //   and a row no longer has a hover background of its own.
+    // - fxSpring: a spring carries the tab, DMS's own preset, in place of the curve: a new
+    //   target mid-flight keeps the speed.
+    // - fxLiquid: the edge ahead goes faster than the edge behind, so the tab stretches the way
+    //   it goes (a row and a half at most), then is the row again.
+    // - fxFollow: while the pointer moves the tab leans to it, up to centred on it at speed,
+    //   and the row takes it back as the pointer slows (core/Hover.js, magnet).
+    // - fxGlint: a light runs once along the tab's edge when it arrives.
+    // - fxGlide: the preview slides in from the side the list was travelled to, over the old
+    //   one fading out, with no pop; a copied picture shows its small copy until the sharp one came.
+    property bool fxShapeFirst: true
+    property bool fxSpring: true
+    property bool fxLiquid: true
+    property bool fxFollow: true
+    property bool fxGlint: true
+    property bool fxGlide: true
+    // fxShapeFirst: the row the pointer is on while the pane still shows another one; -1 once
+    // they are the same. Until then, 70 ms at most, Enter, F2, Delete, Space and the menu key
+    // act on the row the pane shows (list.currentIndex), not on the row under the tab; a click
+    // or a right click acts on the row it is on, which becomes the current one at once.
+    property int lead: -1
+    // The current row was last chosen by a pointer at rest: the list then does not scroll to
+    // show it whole (see whole()). A key, a click or a search choose it with the list following.
+    property bool byPointer: false
+    // fxFollow: the pointer's height in the list and its speed there, px per ms; 0 once it
+    // rests. `mark` is the height and the time (ms) the speed was last measured from.
+    property real pointerY: 0
+    property real pointerSpeed: 0
+    property var mark: [0, 0]
     // The id of the row whose title is a field (F2): a shelf file's name, a pinned clipboard
     // entry's; null when none
     property var renaming: null
@@ -254,8 +290,30 @@ FocusScope {
     function rest(at) {
         if (pinned)
             return;
+        // Back on the row the pane shows before the wait ended: the row left meanwhile is forgotten
+        if (at === list.currentIndex) {
+            dwell.stop();
+            lead = -1;
+            return;
+        }
+        lead = at;
         dwell.at = at;
         dwell.restart();
+    }
+
+    // fxFollow: the pointer moved to height y of the list, at `now` ms. The speed is measured
+    // over 8 ms at least; `calm` brings it to 0 when no move follows.
+    function follow(y, now) {
+        if (!fxFollow || pinned || !moving)
+            return;
+        pointerY = y;
+        const dt = now - mark[1];
+        if (dt < 8)
+            return;
+        // The first move after a rest starts from no speed
+        pointerSpeed = Hover.pace(dt > 100 ? 0 : pointerSpeed, y - mark[0], dt);
+        mark = [y, now];
+        calm.restart();
     }
 
     // A click on a shelf row: it becomes the current one and holds the pane
@@ -263,13 +321,16 @@ FocusScope {
         if (renaming !== null)
             finishRename(null);
         dwell.stop();
+        lead = -1;
+        pointerSpeed = 0;
         pinned = true;
         list.currentIndex = at;
         whole(at);
     }
 
-    // A row taken with the pointer shows whole: half of it under the list's edge left its tab
-    // of the pane's surface cut by the edge's shade
+    // A clicked row shows whole: half of it under the list's edge left its tab of the pane's
+    // surface cut by the edge's shade. Never for a row the pointer only rests on: the list
+    // would move under the pointer, which then rests on another row, and so on.
     function whole(at) {
         if (at >= 0 && list.height > 0)
             list.positionViewAtIndex(at, ListView.Contain);
@@ -498,6 +559,7 @@ FocusScope {
         Qt.callLater(focusFace);
         previewing = false;
         pinned = false;
+        lead = -1;
         renaming = null;
         batching = false;
         menu.hide();
@@ -580,6 +642,7 @@ FocusScope {
             root.previewing = false;
             root.wantSearch = false;
             root.pinned = false;
+            root.lead = -1;
             root.renaming = null;
             root.batching = false;
             root.qr = null;
@@ -609,19 +672,35 @@ FocusScope {
         }
     }
 
-    // A row becomes the current one when the pointer rests on it, not when it passes over
+    // A row becomes the current one when the pointer rests on it, not when it passes over.
+    // With fxShapeFirst the tab is already there, so the wait is shorter.
     Timer {
         id: dwell
 
         property int at: -1
 
-        interval: 120
+        // True while it sets the current row
+        property bool choosing: false
+
+        interval: root.fxShapeFirst ? 70 : 120
         onTriggered: {
+            // Before the row changes: the list follows the current row as soon as it does
+            root.byPointer = choosing = true;
             list.currentIndex = at;
-            root.whole(at);
+            choosing = false;
+            root.lead = -1;
             // A row the pointer rests on may be dragged next: its portal key starts now
             root.daemon.prepare(root.items, at);
         }
+    }
+
+    // fxFollow: no move for this long is a pointer at rest, and the row takes the tab back.
+    // Started by a move only.
+    Timer {
+        id: calm
+
+        interval: 60
+        onTriggered: root.pointerSpeed = 0
     }
 
     Head {
@@ -656,9 +735,89 @@ FocusScope {
         // The list's width: it moves with the edge when a tab switch moves the split, so no row
         // runs under the pane meanwhile; previewing leaves it as it is (the list only fades)
         property real cut: split
-        // Top of the current row, as far as it shows
-        property real tab: list.currentItem ? Math.max(0, Math.min(height - root.rowHeight, list.currentItem.y - list.contentY)) : 0
+        // The row the tab joins to the pane: the one under the pointer (fxShapeFirst), else the current one
+        readonly property Item aimed: root.fxShapeFirst && root.lead >= 0 ? list.itemAtIndex(root.lead) ?? list.currentItem : list.currentItem
+        // Where the top of the tab goes, counted in the list's content so that it scrolls with
+        // its row and the wheel never leaves it behind: the row's top, or nearer the pointer
+        // while it moves (fxFollow)
+        readonly property real rowTop: aimed ? aimed.y : 0
+        readonly property real goal: root.fxFollow && root.pointerSpeed > 0 ? Hover.magnet(root.pointerY + list.contentY, rowTop, root.rowHeight, root.pointerSpeed) : rowTop
+        // The tab's two edges on their way there, each as the top it stands for, and their
+        // speeds in px per second (the spring's). Without fxLiquid both go as one.
+        property real e0: 0
+        property real e1: 0
+        property real v0: 0
+        property real v1: 0
+        // The tab goes down the list: its bottom edge is the one ahead
+        property bool down: true
+        // The spring still has somewhere to go: its frames run only then
+        property bool live: false
+        // DMS's springs ({ stiffness, damping }), null where DMS has none or motion is off: the curve then
+        readonly property var quick: root.fxSpring && typeof Theme.springPreset === "function" && !Theme.springMotionDisabled ? Theme.springPreset("fastSpatial", Theme.currentAnimationBaseDuration) : null
+        readonly property var slow: quick && root.fxLiquid ? Theme.springPreset("defaultSpatial", Theme.currentAnimationBaseDuration) : quick
+        // The tab as drawn: from its edges (never over a row and a half), as far as it shows
+        readonly property var span: Hover.stretch(e0, e1 + root.rowHeight, goal, root.rowHeight, 1.5)
+        readonly property real tab: Math.max(0, Math.min(height - root.rowHeight, span[0] - list.contentY))
+        readonly property real tabEnd: Math.max(tab + root.rowHeight, Math.min(height, span[1] - list.contentY))
+        // fxGlint: a new row is aimed at, and how far the light has run along the tab's edge (0 to 1)
+        property bool armed: false
+        property real glint: 0
 
+        // A new goal: at once when nothing may move, else the spring takes it (it keeps its
+        // speed), else the curve starts again, slower for the edge behind (fxLiquid)
+        function chase() {
+            if (!root.moving) {
+                ease0.stop();
+                ease1.stop();
+                live = false;
+                v0 = v1 = 0;
+                e0 = e1 = goal;
+                return;
+            }
+            const mid = (e0 + e1) / 2;
+            if (Math.abs(goal - mid) > 0.5)
+                down = goal > mid;
+            ease0.stop();
+            ease1.stop();
+            if (quick) {
+                live = true;
+                return;
+            }
+            const lag = root.fxLiquid ? 1.5 : 1;
+            ease0.duration = Theme.expressiveDurations.expressiveDefaultSpatial * (down ? lag : 1);
+            ease1.duration = Theme.expressiveDurations.expressiveDefaultSpatial * (down ? 1 : lag);
+            ease0.to = ease1.to = goal;
+            ease0.restart();
+            ease1.restart();
+        }
+
+        // One frame of the two springs, the stiffer one for the edge ahead
+        function step(dt) {
+            if (!quick) {
+                // The spring was switched off mid-flight
+                live = false;
+                return chase();
+            }
+            const a = Hover.spring(e0, v0, goal, (down ? slow : quick).stiffness, (down ? slow : quick).damping, dt);
+            const b = Hover.spring(e1, v1, goal, (down ? quick : slow).stiffness, (down ? quick : slow).damping, dt);
+            v0 = a[1];
+            v1 = b[1];
+            e0 = a[0];
+            e1 = b[0];
+            live = v0 !== 0 || v1 !== 0 || e0 !== goal || e1 !== goal;
+        }
+
+        // The tab reached a new row with the pointer at rest: the light runs, once
+        function arrive() {
+            if (!armed || root.pointerSpeed > 0 || Math.abs(e0 - rowTop) > 2 || Math.abs(e1 - rowTop) > 2)
+                return;
+            armed = false;
+            if (root.fxGlint && root.moving)
+                shine.restart();
+        }
+
+        // The tests find it by this name
+        objectName: "body"
         anchors.top: tiles.bottom
         anchors.bottom: foot.top
         anchors.left: parent.left
@@ -667,10 +826,50 @@ FocusScope {
         anchors.topMargin: Theme.spacingS
         anchors.bottomMargin: Theme.spacingS
 
-        Behavior on edge {
-            Motion.Spatial {}
+        onGoalChanged: chase()
+        onAimedChanged: armed = root.moving && Math.abs((aimed ? aimed.y : 0) - e0) > 1
+        onE0Changed: arrive()
+        onE1Changed: arrive()
+
+        // Hidden, or motion switched off mid-flight: the tab is on its row at once
+        Connections {
+            target: root
+
+            function onMovingChanged() {
+                body.chase();
+            }
         }
-        Behavior on tab {
+
+        // A hitch gives one long frame: the spring is told a short one
+        FrameAnimation {
+            running: body.live && root.moving
+            onTriggered: body.step(Math.min(frameTime, 0.05))
+        }
+
+        Motion.Spatial {
+            id: ease0
+
+            target: body
+            property: "e0"
+        }
+        Motion.Spatial {
+            id: ease1
+
+            target: body
+            property: "e1"
+        }
+        // Linear: the light keeps one speed along the edge
+        NumberAnimation {
+            id: shine
+
+            target: body
+            property: "glint"
+            from: 0
+            to: 1
+            duration: Theme.expressiveDurations.expressiveFastEffects ?? Theme.shorterDuration
+        }
+
+        Behavior on edge {
             Motion.Spatial {}
         }
         Behavior on cut {
@@ -692,7 +891,31 @@ FocusScope {
                 }
 
                 PathSvg {
-                    path: Actions.outline(body.width, body.height, body.edge, body.tab, body.tab + root.rowHeight, root.bend)
+                    path: Actions.outline(body.width, body.height, body.edge, body.tab, body.tabEnd, root.bend)
+                }
+            }
+
+            // fxGlint: a stretch of light, a third of the edge long, that enters at one end of the
+            // tab's edge and leaves at the other. No path, so nothing drawn, unless it runs.
+            ShapePath {
+                id: light
+
+                readonly property bool on: body.glint > 0 && body.glint < 1
+                // About the edge's length: twice the tab's width and its height
+                readonly property real run: body.edge * 2 + body.tabEnd - body.tab
+                readonly property real lit: run / 3
+
+                fillColor: "transparent"
+                strokeColor: Theme.withAlpha(root.accent, on ? 0.9 * Math.sin(Math.PI * body.glint) : 0)
+                strokeWidth: 2
+                capStyle: ShapePath.RoundCap
+                strokeStyle: ShapePath.DashLine
+                // In stroke widths; the gap is long enough for one stretch of light only
+                dashPattern: [Math.max(1, lit / strokeWidth), Math.max(1, (run + lit) * 2 / strokeWidth)]
+                dashOffset: (lit - body.glint * (run + lit)) / strokeWidth
+
+                PathSvg {
+                    path: light.on ? Actions.seam(body.height, body.edge, body.tab, body.tabEnd, root.bend) : ""
                 }
             }
         }
@@ -712,13 +935,20 @@ FocusScope {
             clip: true
             model: root.items
             delegate: row
+            // The list scrolls to its current row by itself, which a row taken by a pointer
+            // at rest must not do
+            highlightFollowsCurrentItem: !root.byPointer
 
-            // The pointer left the list: a clicked row no longer holds the pane
+            // The pointer left the list: a clicked row no longer holds the pane, and the tab
+            // is its row's again
             HoverHandler {
                 onHoveredChanged: {
-                    if (!hovered)
-                        root.pinned = false;
+                    if (hovered)
+                        return;
+                    root.pinned = false;
+                    root.pointerSpeed = 0;
                 }
+                onPointChanged: root.follow(point.position.y, Date.now())
             }
 
             Behavior on opacity {
@@ -758,7 +988,8 @@ FocusScope {
                 }
             }
             onCurrentIndexChanged: {
-                pane.freshen();
+                root.byPointer = dwell.choosing;
+                pane.freshen(currentIndex);
             }
             // The next page comes while three screens of rows are still ahead
             onContentYChanged: {

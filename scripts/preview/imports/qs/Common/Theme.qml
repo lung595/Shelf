@@ -81,6 +81,7 @@ QtObject {
     readonly property var expressiveDurations: ({
             "normal": currentAnimationBaseDuration * 0.8,
             "expressiveDefaultSpatial": currentAnimationBaseDuration,
+            "expressiveFastEffects": currentAnimationBaseDuration * 0.3,
             "expressiveEffects": currentAnimationBaseDuration * 0.4,
             "expressiveSlowEffects": currentAnimationBaseDuration * 0.6
         })
@@ -88,6 +89,23 @@ QtObject {
             "expressiveDefaultSpatial": [0.38, 1.21, 0.22, 1, 1, 1],
             "expressiveEffects": [0.34, 0.8, 0.34, 1, 1, 1]
         })
+
+    // DMS's springs ([stiffness, damping], unit mass, for a 500 ms transition), scaled by the
+    // animation speed as Theme.qml does; the bounce setting is left at its default
+    readonly property var springSpecs: ({
+            "fastSpatial": [800, 33.9],
+            "defaultSpatial": [380, 31.2]
+        })
+    readonly property bool springMotionDisabled: currentAnimationBaseDuration <= 0
+
+    function springPreset(name, baseDuration) {
+        const f = Math.max(0.05, baseDuration / 500);
+        return {
+            "stiffness": springSpecs[name][0] / (f * f),
+            "damping": springSpecs[name][1] / f,
+            "mass": 1
+        };
+    }
 
     function withAlpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a);

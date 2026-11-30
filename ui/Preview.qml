@@ -33,13 +33,22 @@ Item {
     // What reads the text in pictures (run/Ocr.qml) and this picture's key there; none by default
     property var live: null
     property string liveKey: ""
+    // The face's fxGlide. `small`: the row's small copy of a copied picture, "" for none, shown
+    // enlarged until the picture itself is read. `hold`: a picture stays until the next one is
+    // read. `bare`: no glow, for the copy of the row just left that fades out over this one's.
+    property string small: ""
+    property bool hold: false
+    property bool bare: false
+    // What it shows is the row asked for: false while that row's picture is still being read
+    readonly property bool ready: form !== "picture" || forms.item?.pending === false
 
     signal opened(string name)
 
     readonly property string kind: it?.kind ?? ""
     readonly property bool sensitive: kind === "secret" || kind === "otp"
     // A vanished file is never read: the kind's shape stands in
-    readonly property string src: it?.missing === true ? "" : it?.src ?? ""
+    // A copied picture not read yet shows its row's small copy meanwhile (`small`)
+    readonly property string src: it?.missing === true ? "" : (it?.src ?? "") !== "" ? it.src : small
     readonly property string form: src !== "" ? "picture" : listing ? "listing" : Actions.form[kind] ?? "shape"
     // Paper is light in both themes: the light theme's surface, the dark theme's ink, with dark type
     readonly property color sheet: Theme.isLightMode ? Theme.surface : Theme.surfaceText
@@ -55,6 +64,7 @@ Item {
         anchors.centerIn: parent
         width: Math.min(parent.width, parent.height) * 1.25
         height: width
+        visible: !view.bare
         opacity: 0.55
         scale: view.moving ? 0.99 - 0.07 * Math.cos(breath) : 1
         preferredRendererType: Shape.CurveRenderer
@@ -93,7 +103,11 @@ Item {
     }
 
     Loader {
+        id: forms
+
         anchors.fill: parent
+        // No row, nothing built: the pane is hidden then, and the faded copy rests
+        active: view.it !== null
         sourceComponent: ({
                 "picture": picture,
                 "page": page,
@@ -113,6 +127,7 @@ Item {
 
         Zoomable {
             source: view.src
+            hold: view.hold
             moving: view.moving
             live: view.live
             liveKey: view.liveKey

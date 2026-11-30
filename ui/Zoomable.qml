@@ -22,6 +22,16 @@ Item {
     property string liveKey: ""
     // False for a picture not worth keeping decoded once it is left (a PDF page)
     property bool cache: true
+    // The picture shown stays until the next one is read, in place of a blank while it loads
+    // (the face's fxGlide): two pictures take turns, the new one is read behind and comes to
+    // the front when ready, or when it cannot be read. False: one picture, as before.
+    property bool hold: false
+    // Which of the two is in front, and the one behind
+    property bool turn: false
+    readonly property Image photo: turn ? second : first
+    readonly property Image back: turn ? first : second
+    // The picture asked for is not the one shown yet
+    property bool pending: hold && source !== ""
 
     // The tests and the preview harness find it by this name
     objectName: "stage"
@@ -32,7 +42,7 @@ Item {
     property real oy: 0
     // The next change glides (the pill); the wheel and a drag do not
     property bool glide: false
-    readonly property real most: Zoom.most(photo.sourceSize.width, frame.width)
+    readonly property real most: Zoom.most(stage.photo.sourceSize.width, frame.width)
     readonly property bool zoomed: zoom > 1
     // The loupe: out, where the real pointer was when it came out, and its own pointer
     property bool peering: false
@@ -67,11 +77,35 @@ Item {
         eye = Qt.point(Zoom.slow(start.x, px), Zoom.slow(start.y, py));
     }
 
+    function load() {
+        if (hold && source !== "" && photo.status === Image.Ready) {
+            pending = true;
+            back.source = source;
+            // Read before: it is ready already
+            return landed(back);
+        }
+        back.source = "";
+        photo.source = source;
+        pending = hold && photo.status === Image.Loading;
+    }
+    // A picture was read, or cannot be: the one behind takes the front and the old one goes
+    function landed(image) {
+        if (!pending || image.status !== Image.Ready && image.status !== Image.Error)
+            return;
+        if (image === back) {
+            turn = !turn;
+            back.source = "";
+        }
+        pending = false;
+    }
+
     onSourceChanged: {
         glide = peering = false;
         zoom = 1;
         ox = oy = 0;
+        load();
     }
+    Component.onCompleted: load()
 
     Behavior on zoom {
         enabled: stage.glide
@@ -99,8 +133,8 @@ Item {
         id: frame
 
         anchors.centerIn: parent
-        width: Math.min(parent.width, parent.height * photo.sourceSize.width / Math.max(1, photo.sourceSize.height))
-        height: Math.min(parent.height, parent.width * photo.sourceSize.height / Math.max(1, photo.sourceSize.width))
+        width: Math.min(parent.width, parent.height * stage.photo.sourceSize.width / Math.max(1, stage.photo.sourceSize.height))
+        height: Math.min(parent.height, parent.width * stage.photo.sourceSize.height / Math.max(1, stage.photo.sourceSize.width))
 
         // Under the picture's text: what that text leaves. A drag moves a zoomed picture,
         // the pointer without a button leads the loupe.
@@ -141,13 +175,25 @@ Item {
                 transformOrigin: Item.TopLeft
 
                 Image {
-                    id: photo
+                    id: first
 
                     anchors.fill: parent
-                    source: stage.source
+                    visible: stage.photo === first
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     cache: stage.cache
+                    onStatusChanged: stage.landed(first)
+                }
+
+                Image {
+                    id: second
+
+                    anchors.fill: parent
+                    visible: stage.photo === second
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: stage.cache
+                    onStatusChanged: stage.landed(second)
                 }
 
                 // Its text, selectable where it is drawn: it zooms with the picture
@@ -188,7 +234,7 @@ Item {
                 id: percent
 
                 anchors.centerIn: parent
-                text: I18n.trFor("shelf", "%1 %").arg(Zoom.percent(stage.zoom, photo.sourceSize.width, frame.width))
+                text: I18n.trFor("shelf", "%1 %").arg(Zoom.percent(stage.zoom, stage.photo.sourceSize.width, frame.width))
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.Medium
                 color: Theme.surfaceText

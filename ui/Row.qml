@@ -63,20 +63,22 @@ Item {
     height: shown ? line.face.rowHeight : 0
     visible: shown
 
-    // The current row has no background of its own: the shared surface draws it
+    // The current row has no background of its own: the shared surface draws it. Nor has the
+    // row under the pointer when the surface's tab goes to it at once (face.fxShapeFirst): the
+    // tab is the one sign, except on a pinned pane, whose tab stays where it was clicked.
     Rectangle {
         anchors.fill: parent
         radius: line.face.bend
-        color: line.ticked && !line.ListView.isCurrentItem ? Theme.withAlpha(line.accent, 0.1) : Theme.withAlpha(Theme.surfaceText, hover.hovered && !line.ListView.isCurrentItem ? 0.04 : 0)
+        color: line.ticked && !line.ListView.isCurrentItem ? Theme.withAlpha(line.accent, 0.1) : Theme.withAlpha(Theme.surfaceText, hover.hovered && !line.ListView.isCurrentItem && (!line.face.fxShapeFirst || line.face.pinned) ? 0.04 : 0)
     }
 
+    // The current row says so too: the pointer may be back on it before another row took its place
     HoverHandler {
         id: hover
 
         onHoveredChanged: {
-            if (!hovered || line.ListView.isCurrentItem)
-                return;
-            line.face.rest(line.at);
+            if (hovered)
+                line.face.rest(line.at);
         }
     }
 

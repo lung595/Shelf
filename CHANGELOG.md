@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **The row under the pointer joins the pane at once.** The coloured tab that ties a row to the pane goes to the row the pointer is on straight away and follows every row you sweep over. The pane's content changes once the pointer rests (0.07 s instead of 0.12 s). A row no longer has a hover background of its own.
+- **A livelier tab.** A spring carries the tab, so it keeps its speed when you change row mid-way. It stretches in the way it goes, then is exactly the row again. While the pointer moves, the tab leans to it; when the pointer slows, the row takes it back. A light runs once along its edge when it arrives. Moving with <kbd>↑</kbd> <kbd>↓</kbd> goes row to row as before.
+- **A preview that glides in.** The preview of a new row slides in from the side you moved to, over the old one fading out, in place of the hard cut and the pop. A picture stays until the next one is read. A copied picture shows its row's small copy, enlarged, until the sharp one came, where a placeholder icon showed before.
 - **Hold to peek.** <kbd>F1</kbd> or <kbd>Space</kbd> held down keeps the key sheet, or the wide preview, open for as long as the key is down, and letting go closes it. A short press still switches it on or off; a held key no longer opens and closes it without end.
 - **Live Text selects by letter.** A drag over a picture's text now cuts words where the pointer is, so one letter or a part of a word can be copied (a word's letters are taken as equally wide). A click still takes a block, then all.
 - **The selection shows under the picture.** The line under the picture shows the selected text on one line, its start and its end when it is long, and how many characters it holds.
@@ -30,6 +33,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **The list stays still under the pointer.** Resting on a row cut by the list's edge no longer scrolls the list, which then put another row under the pointer; a click or a key still shows the row whole. When you scroll with the wheel, the tab moves with its row and no longer trails behind it.
+- **A row left in passing.** Going to another row and back before the pane changed no longer makes that other row the current one.
 - **Space after a tab switch.** A clicked tab kept the keyboard, so <kbd>Space</kbd> pressed the tab again instead of widening the preview: the keys now go back to the panel.
 - **The mouse wheel zooms a picture in the Island.** It did nothing there.
 - **A long title no longer wraps over the wide preview's buttons**: one line, cut in the middle.
