@@ -177,6 +177,8 @@ Item {
             h.fake.running = false;
             h.d.prepare(rows, 1);
             tally.check("a job that ended on its own is not reused", [h.d.portal !== null, h.d.portal !== h.fake, h.d.portalFor], [true, true, "file:///tmp/a"]);
+            const argv = h.d.portal.command;
+            tally.check("the job runs scripts/portal.py isolated, the paths after it", [argv.slice(0, 2), argv[2].endsWith("/scripts/portal.py"), argv.slice(3)], [["python3", "-I"], true, ["/tmp/a"]]);
             h.d.unprepare();
             tally.check("unprepare ends the job", [h.d.portal, h.d.portalFor, h.d.portalKey], [null, "", ""]);
         }, () => {

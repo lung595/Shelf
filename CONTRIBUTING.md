@@ -82,7 +82,7 @@ shelf/
 ├── window/          Shelf's own window, where no Island can host the face
 ├── ui/              the face and its parts
 ├── scripts/
-│   ├── hash.py, flash.py, cache.sh
+│   ├── hash.py, flash.py, portal.py, cache.sh
 │   └── preview/     offscreen renders (face.sh, face.qml, stub imports)
 ├── tests/
 │   ├── *.test.js    unit tests (gjs), with lib.js
