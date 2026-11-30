@@ -184,15 +184,34 @@ function range(scan, a, b) {
 
 // Its text: a space between two words of a line, a new line for each line of the picture, an
 // empty line between two blocks
-function text(scan, lo, hi) {
+// lead and trail: how many characters the selection leaves out of its first word's start
+// and of its last word's end (0, or nothing given: whole words)
+function text(scan, lo, hi, lead, trail) {
     let out = "";
     for (let i = Math.max(0, lo); i <= hi && i < scan.words.length; i++) {
         const o = scan.words[i], before = scan.words[i - 1];
         if (out !== "")
             out += o.line === before.line ? " " : scan.lines[o.line].block === scan.lines[before.line].block ? "\n" : "\n\n";
-        out += o.text;
+        out += o.text.slice(i === lo ? lead || 0 : 0, o.text.length - (i === hi ? trail || 0 : 0));
     }
-    return out;
+    return lead || trail ? out.trim() : out;
+}
+
+// Where a point of the page falls in the text: { word, at }, the nearest word and how many of
+// its characters lie before the point. tesseract places words, not letters: a word's letters
+// are taken as equally wide, which is close enough to cut a word where the pointer is.
+function caret(scan, px, py) {
+    const word = near(scan, px, py), o = scan.words[word];
+    if (!o)
+        return { "word": -1, "at": 0 };
+    const n = o.text.length;
+    return { "word": word, "at": Math.max(0, Math.min(n, Math.round((px - o.x) / o.w * n))) };
+}
+
+// The selection between two carets, in any order: { lo, hi, lead, trail } as text() takes them
+function span(scan, a, b) {
+    const first = a.word < b.word || (a.word === b.word && a.at <= b.at) ? a : b, last = first === a ? b : a;
+    return { "lo": first.word, "hi": last.word, "lead": first.at, "trail": scan.words[last.word].text.length - last.at };
 }
 
 function all(scan) {
@@ -201,13 +220,15 @@ function all(scan) {
 
 // What a line shows of the selection, on the page: one box from its first selected word to its
 // last, as tall as the line; null when the selection does not reach it
-function mark(scan, line, lo, hi) {
+function mark(scan, line, lo, hi, lead, trail) {
     const from = Math.max(line.from, lo), to = Math.min(line.to, hi);
     if (from > to)
         return null;
     const a = scan.words[from], b = scan.words[to];
-    const x = Math.min(a.x, b.x);
-    return { "x": x, "y": line.y, "w": Math.max(a.x + a.w, b.x + b.w) - x, "h": line.h };
+    // A word cut by the selection gives the share of its width its kept letters take
+    const left = a.x + (from === lo && lead ? a.w * lead / a.text.length : 0);
+    const right = b.x + b.w - (to === hi && trail ? b.w * trail / b.text.length : 0);
+    return { "x": left, "y": line.y, "w": Math.max(0, right - left), "h": line.h };
 }
 
 // --- what the words hold -----------------------------------------------------------------

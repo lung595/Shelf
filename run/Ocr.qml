@@ -39,12 +39,21 @@ QtObject {
     property int anchor: -1
     property int head: -1
     readonly property bool picked: done !== null && anchor >= 0 && head >= 0
+    // A drag may cut the selection's first and last word: the characters it leaves out of the
+    // first one's start and of the last one's end; 0 for whole words
+    property int lead: 0
+    property int trail: 0
+    // The selection's own text, "" for none: the line under the picture shows it
+    readonly property string chosen: {
+        const pick = picked ? Rules.range(done.scan, anchor, head) : null;
+        return pick ? Rules.text(done.scan, pick[0], pick[1], lead, trail) : "";
+    }
     // The links, addresses and phone numbers among the words (Rules.entities), and the one the
     // selection is exactly: the line under the picture offers its action, null for none
     readonly property var entities: done ? Rules.entities(done.scan) : []
     readonly property var entity: {
         const pick = done ? Rules.range(done.scan, anchor, head) : null;
-        return pick ? Rules.entityOf(entities, pick[0], pick[1]) : null;
+        return pick && lead === 0 && trail === 0 ? Rules.entityOf(entities, pick[0], pick[1]) : null;
     }
     // What is typed in the face's search (ui/LiveTextLine.qml sets it), and the words it finds
     property string query: ""
@@ -68,6 +77,7 @@ QtObject {
         target = next ?? null;
         done = null;
         failed = false;
+        lead = trail = 0;
         anchor = head = -1;
         if (!target)
             return;
@@ -180,7 +190,7 @@ QtObject {
             return false;
         const pick = Rules.range(done.scan, anchor, head);
         // A link, an address or a number goes without the punctuation around it
-        const text = entity ? entity.value : pick ? Rules.text(done.scan, pick[0], pick[1]) : Rules.all(done.scan);
+        const text = entity ? entity.value : pick ? chosen : Rules.all(done.scan);
         if (text === "")
             return false;
         copied(text);
@@ -197,12 +207,21 @@ QtObject {
             copy();
     }
 
+    // Whole words from one to another: a click, Shift and a click, a double click's give-back
+    function take(from, to) {
+        lead = trail = 0;
+        anchor = from;
+        head = to;
+    }
+
     function selectAll() {
+        lead = trail = 0;
         anchor = 0;
         head = (done?.scan.words.length ?? 0) - 1;
     }
 
     function clear() {
+        lead = trail = 0;
         anchor = head = -1;
     }
 

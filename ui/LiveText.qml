@@ -11,7 +11,8 @@ import "../core/Ocr.js" as Ocr
 // finds are tinted more than anything else. A click
 // on a word takes its block, a click on a block already taken takes all the text, a click
 // beside the text lets it go; the block under the pointer is tinted more. A drag still selects
-// from word to word in reading order, and Shift with a click stretches the selection. A double
+// from letter to letter in reading order (a word's letters are taken as equally wide), and
+// Shift with a click stretches the selection. A double
 // click is the preview's (it zooms there) and leaves the selection as it was. Fills
 // the picture as drawn; it also finds the picture inside a wider item (PreserveAspectFit).
 Item {
@@ -52,49 +53,88 @@ Item {
     // When and what the last press found, for a double click to give the selection back
     property real last: 0
     property bool second: false
-    property var before: [-1, -1]
+    property var before: [-1, -1, 0, 0]
+    // Where in the text a drag began
+    property var origin: null
 
     // The preview harness and the tests find it by this name
     objectName: "liveText"
     visible: has || seeking
 
-    // The search: a band of light going down the picture for as long as tesseract reads it
-    // (20 s at most, run/Ocr.qml), only while the face moves
+    // The search: a line of light with a soft halo going down the picture and back up, as a
+    // scanner's does, for as long as the picture is read (20 s at most, run/Ocr.qml), only while
+    // the face moves. The picture dims a little under it; all of it fades in and out.
     Item {
+        id: search
+
         anchors.fill: parent
         objectName: "liveSweep"
         clip: true
-        visible: text.seeking && text.moving
+        visible: opacity > 0
+        opacity: text.seeking && text.moving ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.expressiveDurations.expressiveEffects
+            }
+        }
 
         Rectangle {
+            anchors.fill: parent
+            color: Qt.rgba(0, 0, 0, 0.12)
+        }
+
+        Item {
             id: band
 
+            // 0 at the top edge, 1 at the bottom one
             property real pos: 0
 
             width: parent.width
-            height: Math.max(Theme.spacingXL, parent.height * 0.3)
-            y: -height + (parent.height + height) * pos
-            gradient: Gradient {
-                GradientStop {
-                    position: 0
-                    color: Theme.withAlpha(text.ink, 0)
-                }
-                GradientStop {
-                    position: 0.92
-                    color: Theme.withAlpha(text.ink, 0.35)
-                }
-                GradientStop {
-                    position: 1
-                    color: Theme.withAlpha(text.ink, 0.8)
+            height: Math.max(Theme.spacingXL * 2, parent.height * 0.36)
+            y: parent.height * pos - height / 2
+
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop {
+                        position: 0
+                        color: Theme.withAlpha(text.ink, 0)
+                    }
+                    GradientStop {
+                        position: 0.5
+                        color: Theme.withAlpha(text.ink, 0.3)
+                    }
+                    GradientStop {
+                        position: 1
+                        color: Theme.withAlpha(text.ink, 0)
+                    }
                 }
             }
-            NumberAnimation on pos {
-                running: band.parent.visible
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                height: 2
+                radius: 1
+                color: Theme.withAlpha(Qt.lighter(text.ink, 1.5), 0.95)
+            }
+
+            SequentialAnimation on pos {
+                running: text.seeking && text.moving
                 loops: Animation.Infinite
-                from: 0
-                to: 1
-                duration: Theme.expressiveDurations.expressiveSlowEffects * 3
-                easing.type: Easing.InOutSine
+
+                NumberAnimation {
+                    from: 0
+                    to: 1
+                    duration: Theme.expressiveDurations.expressiveSlowEffects * 4
+                    easing.type: Easing.InOutCubic
+                }
+                NumberAnimation {
+                    from: 1
+                    to: 0
+                    duration: Theme.expressiveDurations.expressiveSlowEffects * 4
+                    easing.type: Easing.InOutCubic
+                }
             }
         }
     }
@@ -129,7 +169,7 @@ Item {
         Rectangle {
             required property var modelData
             required property int index
-            readonly property var cut: text.pick ? Ocr.mark(text.scan, modelData, text.pick[0], text.pick[1]) : null
+            readonly property var cut: text.pick ? Ocr.mark(text.scan, modelData, text.pick[0], text.pick[1], text.live.lead, text.live.trail) : null
             readonly property var at: Ocr.place(cut ?? modelData, text.box)
             readonly property bool hot: text.hot !== null && modelData.from >= text.hot[0] && modelData.to <= text.hot[1]
             readonly property real wave: Math.sin(Math.PI * Math.max(0, Math.min(1, text.beat * 2 - index / (text.scan?.lines.length ?? 1))))
@@ -208,12 +248,17 @@ Item {
         second = now - last < Qt.styleHints.mouseDoubleClickInterval && Math.abs(x - from.x) + Math.abs(y - from.y) < Qt.styleHints.startDragDistance;
         last = second ? 0 : now;
         if (!second)
-            before = [live.anchor, live.head];
+            before = [live.anchor, live.head, live.lead, live.trail];
         from = Qt.point(x, y);
         dragging = false;
         stretch = shift && pick !== null;
         if (stretch)
-            live.head = nearest(x, y);
+            live.take(live.anchor, nearest(x, y));
+    }
+
+    function caretAt(x, y) {
+        const p = Ocr.toPage(x, y, box);
+        return Ocr.caret(scan, p.x, p.y);
     }
 
     function move(x, y, held) {
@@ -226,11 +271,18 @@ Item {
             if (Math.abs(x - from.x) + Math.abs(y - from.y) < Qt.styleHints.startDragDistance)
                 return;
             dragging = true;
-            // A drag starts at the word nearest to the press; with Shift it stretches what is selected
-            if (!stretch)
-                live.anchor = nearest(from.x, from.y);
+            // A drag starts in the word nearest to the press, at the letter under it; with
+            // Shift it stretches what is selected, by whole words
+            origin = stretch ? null : caretAt(from.x, from.y);
         }
-        live.head = nearest(x, y);
+        if (origin === null)
+            return live.take(live.anchor, nearest(x, y));
+        // From letter to letter: a word is cut where the pointer is
+        const s = Ocr.span(scan, origin, caretAt(x, y));
+        live.anchor = s.lo;
+        live.head = s.hi;
+        live.lead = s.lead;
+        live.trail = s.trail;
     }
 
     // A click (a release that was no drag): the link, address or number the word is part of,
@@ -243,8 +295,9 @@ Item {
             return;
         // A double click zooms and selects nothing: what its first click took is given back
         if (second) {
-            live.anchor = before[0];
-            live.head = before[1];
+            live.take(before[0], before[1]);
+            live.lead = before[2];
+            live.trail = before[3];
             return twice(x, y);
         }
         const on = wordAt(x, y);
@@ -258,8 +311,7 @@ Item {
         // block, as a click on any word does
         const item = Ocr.entityAt(live.entities, on);
         const take = item !== null && !same([item.from, item.to]) ? [item.from, item.to] : block;
-        live.anchor = take[0];
-        live.head = take[1];
+        live.take(take[0], take[1]);
     }
 
     MouseArea {

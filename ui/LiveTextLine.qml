@@ -38,6 +38,9 @@ Row {
     readonly property bool found: scan !== null && scan.words.length > 0
     readonly property bool mine: live.target !== null && live.target.key === key
     property bool aimed: false
+    // The selection's text on one line, and whether the line shows it (a link shows its own value)
+    readonly property string chosen: live.chosen.replace(/\s+/g, " ")
+    readonly property bool quoting: found && live.picked && item === null && !lacking
     // What was found, in figures: "3 blocks · 84 words"
     readonly property string count: {
         if (!found)
@@ -112,17 +115,29 @@ Row {
 
     StyledText {
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.min(implicitWidth, line.width - (line.lacking || line.found ? line.height + line.spacing : 0) * (line.item !== null && line.item.kind !== "phone" ? 2 : 1))
-        elide: Text.ElideRight
+        width: Math.min(implicitWidth, line.width - (line.lacking || line.found ? line.height + line.spacing : 0) * (line.item !== null && line.item.kind !== "phone" ? 2 : 1) - (size.visible ? size.width + line.spacing : 0))
+        elide: line.quoting ? Text.ElideMiddle : Text.ElideRight
         font.pixelSize: Theme.fontSizeSmall
-        color: Theme.surfaceVariantText
+        color: line.quoting ? Theme.surfaceText : Theme.surfaceVariantText
         text: line.lacking ? I18n.trFor("shelf", "Text selection needs %1").arg(line.live.pkg)
               // A link is shown as it will open: a misread one is seen before the click
               : line.item !== null ? line.item.value
-              : line.found ? (line.live.picked ? I18n.trFor("shelf", "Ctrl+C copies the selection") : line.hits !== "" ? line.hits : line.count)
+              // The selection itself, on one line: its start and its end show, however long it is
+              : line.found ? (line.live.picked ? line.chosen : line.hits !== "" ? line.hits : line.count)
               : line.scan !== null ? (line.page ? I18n.trFor("shelf", "No text on this page") : I18n.trFor("shelf", "No text in this picture"))
               : !line.mine ? ""
               : line.live.failed ? (line.page ? I18n.trFor("shelf", "pdftotext cannot read this page") : I18n.trFor("shelf", "tesseract cannot read this picture"))
               : line.live.reading ? I18n.trFor("shelf", "Reading the text…") : ""
+    }
+
+    // How much is selected: a long block shows only its two ends on the line
+    StyledText {
+        id: size
+
+        anchors.verticalCenter: parent.verticalCenter
+        visible: line.quoting
+        font.pixelSize: Theme.fontSizeSmall
+        color: Theme.surfaceVariantText
+        text: line.live.chosen.length === 1 ? I18n.trFor("shelf", "· 1 character") : I18n.trFor("shelf", "· %1 characters").arg(line.live.chosen.length)
     }
 }

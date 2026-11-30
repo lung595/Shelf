@@ -1271,9 +1271,6 @@
   "Text selection needs %1": {
     "Text selection needs %1": "La sélection de texte demande %1"
   },
-  "Ctrl+C copies the selection": {
-    "Ctrl+C copies the selection": "Ctrl+C copie la sélection"
-  },
   "No text in this picture": {
     "No text in this picture": "Aucun texte dans cette image"
   },
@@ -1762,5 +1759,11 @@
   },
   "%1 %": {
     "%1 %": "%1 %"
+  },
+  "· 1 character": {
+    "· 1 character": "· 1 caractère"
+  },
+  "· %1 characters": {
+    "· %1 characters": "· %1 caractères"
   }
 }

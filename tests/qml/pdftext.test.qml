@@ -207,7 +207,7 @@ Item {
             face.key(event);
             tally.check("Ctrl+C copies the selection through DMS, the toast never shows it", [event.accepted, copies(), ToastService.said.slice(toasts).map(s => s.trim())], [true, ["Hello world\nR&D here"], ["Text copied"]]);
             click(3);
-            tally.check("a click on the block already taken takes all the text", [ocr.anchor, ocr.head, said()], [0, 5, "Ctrl+C copies the selection"]);
+            tally.check("a click on the block already taken takes all the text", [ocr.anchor, ocr.head, said()], [0, 5, "Hello world R&D here Total: 42"]);
             ocr.clear();
             button().clicked();
             tally.check("the button copies all the text, an empty line between blocks", copies(), ["Hello world\nR&D here\n\nTotal: 42"]);

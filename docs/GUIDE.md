@@ -91,7 +91,7 @@ Select a picture row, on the Shelf tab or the Clipboard tab, and Shelf reads the
 
 | Gesture | What it does |
 | --- | --- |
-| Drag over the text | Selects from word to word, across lines, in reading order |
+| Drag over the text | Selects from letter to letter, across lines, in reading order |
 | Wheel, or two fingers | Zooms the picture in and out about the pointer, up to its own pixels |
 | Double click | Zooms there at full size, or back to the whole picture; the selection stays as it was |
 | Drag beside the text, or with the middle button | Moves a zoomed picture |
@@ -108,7 +108,7 @@ Select a picture row, on the Shelf tab or the Clipboard tab, and Shelf reads the
 | The copy button under the picture | Copies all the text, or the selection when there is one |
 | Typing in the search | Tints the words of the picture that hold what you typed |
 
-- One line under the picture says where things stand: *Reading the text…*, then what was found (*2 blocks · 84 words*) with the copy button, or *No text in this picture*. With a selection it says *Ctrl+C copies the selection*. Over a word the pointer is a hand and the word's block is tinted more: a click takes that block, a click on a block already taken takes all the text.
+- One line under the picture says where things stand: *Reading the text…*, then what was found (*2 blocks · 84 words*) with the copy button, or *No text in this picture*. With a selection it shows the selected text on one line (its start and its end when it is long) and its number of characters. Over a word the pointer is a hand and the word's block is tinted more: a click takes that block, a click on a block already taken takes all the text.
 - A link (`http`, `https`, or a bare domain such as `example.org/page`), an e-mail address or a phone number among the words is underlined. A click selects it alone, and the line shows it as it was read, without the punctuation around it, with its buttons: open the link in your browser, write to the address in your mail app, and copy. A phone number is only copied. <kbd>Ctrl</kbd>+<kbd>C</kbd> copies it too. A click on it again selects its block, as on any word. Nothing opens before you press the button, so you can check what was read first.
 - Only what reads cleanly counts. A link with a character no address may hold, a host without a dot, or a link cut at a space stays plain text, and so does the word after the cut. A bare domain needs a common ending (`.com`, `.org`, `.net`, `.fr`, `.io` and a few more) or `www.`; any other needs its `http://`. A link that goes on to the next line is not joined: only its first line would open, so check the line before you press.
 - What you type in the search is also looked for in the picture: each word that holds one of the typed words, case and accents aside, is tinted more than the rest, and the line counts them (*3 matches in this picture*). The search still filters the list as before, so the picture stays shown only while its row matches too.
@@ -394,7 +394,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> | Shelf tab: copy the file's path as text (the row menu's *Copy as* has its name, its text and its picture too) |
 | <kbd>Ctrl</kbd>+<kbd>V</kbd> | Shelf tab, with nothing typed in the search: put the newest clipboard entry on the shelf (a secret is held, never written) |
 | <kbd>Ctrl</kbd>+<kbd>A</kbd> | On a picture with text, with nothing typed in the search: select all its text (see [Text in pictures](#text-in-pictures)) |
-| Click, click again, drag, <kbd>Shift</kbd>+click on a picture | Select its text: a block, all of it, from word to word, up to a word |
+| Click, click again, drag, <kbd>Shift</kbd>+click on a picture | Select its text: a block, all of it, from letter to letter, up to a word |
 | <kbd>F2</kbd> | Shelf tab: rename the file, or the ticked files together with a number each. Clipboard tab: name a pinned entry. <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels |
 | <kbd>Space</kbd> | Widen or narrow the preview |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |

@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **Live Text selects by letter.** A drag over a picture's text now cuts words where the pointer is, so one letter or a part of a word can be copied (a word's letters are taken as equally wide). A click still takes a block, then all.
+- **The selection shows under the picture.** The line under the picture shows the selected text on one line, its start and its end when it is long, and how many characters it holds.
 - **Links, addresses and numbers in a picture.** A link, an e-mail address or a phone number that `tesseract` read in a picture is underlined. Click it: the line under the picture shows it and offers to open the link, write to the address, or copy it. A link read with a doubtful character, or cut at a space, is left as plain text and never opens.
 - **Search in the picture.** While a picture shows its text, the words that hold what you type in the search are tinted on it, case and accents aside, and the line under the picture counts them.
 - **Zoom into a picture.** The wheel (or two fingers) zooms about the pointer, up to the picture's own pixels; a double click goes there at once, and back. Zoomed in, a drag moves the picture, and a pill shows the percent: a click on it fits the picture again. The text found in the picture zooms with it. A new picture starts fitted.
@@ -14,7 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Text of a PDF, selectable on its page.** The words a PDF holds lie over its page, read with `pdftotext` (no OCR, no `tesseract` needed): click a block, click again for all the text, drag from word to word, <kbd>Ctrl</kbd>+<kbd>C</kbd> to copy, or the button under the page. Only the page shown is read; a scanned PDF, which holds no text, says *No text on this page*. The *Live Text* switch turns it off too. Built and tested with a stand-in for `pdftotext`; not run on a real PDF yet.
 - **A loupe.** With <kbd>Alt</kbd> held over a picture, a round loupe shows it twice as large; its pointer goes half as far as yours, so a small thing is easy to aim at.
 - **A picture seen wide reaches the edge.** After <kbd>Space</kbd> a picture takes the pane down to its edge; its figures, in one line, lie over its foot.
-- **Live Text shows its work.** While `tesseract` reads a picture, a band of light sweeps it; the lines found then light up in reading order and stay faintly tinted, and the line under the picture counts them (*2 blocks · 84 words*).
+- **Live Text shows its work.** While `tesseract` reads a picture, a line of light with a soft halo goes down it and back up; the lines found then light up in reading order and stay faintly tinted, and the line under the picture counts them (*2 blocks · 84 words*).
 - **Text languages.** Settings, Actions picks what `tesseract` reads: French + English (as before), English, French, or German, Spanish, Italian, Portuguese or Dutch with English. `tesseract` without one of these languages now counts as missing, so *Install* brings the language package.
 - **Live Text switch.** Off, Shelf reads no picture on its own; the *Text* action still does.
 - **Private mode lasts** 5, 10, 30 or 60 minutes (Settings, Secrets); 10 as before.
@@ -26,6 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **The first key no longer jumps to the top row.** A panel opened with the pointer takes the keyboard at its first key (<kbd>Space</kbd>, an arrow): the Island then started the session again, and Shelf went back to the first row and narrowed the preview. The row, the wide preview and the search now stay as they are.
 - **Opening the Clipboard tab no longer stutters with copied pictures.** Each picture row asked DMS for its whole picture at every opening, megabytes read on the interface's thread while the panel moved. A row now keeps a small copy of its picture in memory (the 120 last) and shows it at once; only the selected row's picture is read again, a quarter of a second after the panel opened.
 - Closing a diff no longer logs a TypeError from the diff view.
 

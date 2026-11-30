@@ -241,13 +241,28 @@ Item {
             const hot = t.hot;
             t.move(t.width - 2, t.height - 2, false);
             tally.check("the pointer is on a word, whose block is tinted, over a word only", [over, t.over, hot, t.hot], [true, false, [0, 3], null]);
-            t.press(at(1)[0], at(1)[1], false);
-            t.move(at(1)[0] + 1, at(1)[1], true);
+            // The left and the right end of word i, on the overlay
+            const end = (i, right) => {
+                const b = Ocr.place(t.scan.words[i], t.box);
+                return [b.x + (right ? b.w : 0), b.y + b.h / 2];
+            };
+            t.press(at(0)[0], at(0)[1], false);
+            t.move(at(1)[0], at(1)[1], true);
+            t.release(at(1)[0], at(1)[1]);
+            tally.check("a drag selects from letter to letter: both words are cut where the pointer was", [ocr.anchor, ocr.head, ocr.lead, ocr.trail, ocr.chosen, said()], [0, 1, 3, 3, "lo wo", "lo wo"]);
+            t.press(at(2)[0], at(2)[1], false);
+            t.move(at(2)[0] + 12, at(2)[1], true);
+            t.release(at(2)[0] + 12, at(2)[1]);
+            tally.check("inside one word: a few of its letters", [ocr.anchor, ocr.head, ocr.chosen], [2, 2, "o"]);
+            t.press(t.width - 2, t.height - 2, false);
+            t.release(t.width - 2, t.height - 2);
+            t.press(end(1)[0], end(1)[1], false);
+            t.move(end(1)[0] + 1, end(1)[1], true);
             tally.check("a press that barely moves selects nothing", [ocr.picked, marks()], [false, 0]);
-            t.move(at(3)[0], at(3)[1], true);
-            t.release(at(3)[0], at(3)[1]);
-            tally.check("a drag selects from word to word, across lines; its release changes nothing", [ocr.anchor, ocr.head, marks()], [1, 3, 2]);
-            tally.check("the line says how to copy it", [said(), button()?.tooltipText], ["Ctrl+C copies the selection", "Copy the selection"]);
+            t.move(end(3, true)[0], end(3, true)[1], true);
+            t.release(end(3, true)[0], end(3, true)[1]);
+            tally.check("a drag from a word's start to another's end takes them whole, across lines; its release changes nothing", [ocr.anchor, ocr.head, ocr.lead, ocr.trail, marks()], [1, 3, 0, 0, 2]);
+            tally.check("the line shows what is selected, on one line, and how to copy it", [said(), button()?.tooltipText], ["world second here", "Copy the selection"]);
             const toasts = ToastService.said.length;
             tally.check("Ctrl+C is taken", key(Qt.Key_C, Qt.ControlModifier), true);
             tally.check("the selection goes to the clipboard through DMS, in reading order", copies(), ["world\nsecond here"]);

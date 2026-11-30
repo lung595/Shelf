@@ -85,6 +85,16 @@ eq("the nearest word, wherever the pointer is", [Ocr.near(scan, 0, 0), Ocr.near(
 eq("beside a short line, that line's last word wins over a closer word of the next line", Ocr.near(scan, 170, 43), 1);
 eq("no words: none", [Ocr.near(Ocr.parse(""), 5, 5), Ocr.wordAt(Ocr.parse(""), 5, 5, 2)], [-1, -1]);
 eq("a word's block, for a click: every line of it", [Ocr.blockOf(scan, 0), Ocr.blockOf(scan, 3), Ocr.blockOf(scan, 4), Ocr.blockOf(scan, 99)], [[0, 3], [0, 3], [4, 5], [-1, -1]]);
+eq("a caret: the nearest word and the letters before the point", [Ocr.caret(scan, scan.words[0].x, scan.words[0].y), Ocr.caret(scan, scan.words[0].x + scan.words[0].w, scan.words[0].y), Ocr.caret(Ocr.parse(""), 5, 5)].map(c => [c.word, c.at]), [[0, 0], [0, scan.words[0].text.length], [-1, 0]]);
+eq("a selection between two carets, in any order, cuts its first and last word", (() => {
+    const s = Ocr.span(scan, { "word": 1, "at": 3 }, { "word": 0, "at": 2 });
+    return [s, Ocr.text(scan, s.lo, s.hi, s.lead, s.trail), Ocr.text(scan, 0, 1), Ocr.text(scan, 0, 0, 1, 1)];
+})(), [{ "lo": 0, "hi": 1, "lead": 2, "trail": scan.words[1].text.length - 3 }, scan.words[0].text.slice(2) + " " + scan.words[1].text.slice(0, 3), scan.words[0].text + " " + scan.words[1].text, scan.words[0].text.slice(1, -1)]);
+eq("a cut word is marked for the share of its letters kept", (() => {
+    const w = scan.words[0], l = scan.lines[0], n = w.text.length;
+    const m = Ocr.mark(scan, l, 0, 0, 1, 1);
+    return [Math.round(m.x - w.x), Math.round(m.w)];
+})(), [Math.round(scan.words[0].w / scan.words[0].text.length), Math.round(scan.words[0].w * (scan.words[0].text.length - 2) / scan.words[0].text.length)]);
 eq("how many blocks the words make", [Ocr.blocks(scan), Ocr.blocks(Ocr.parse(""))], [2, 0]);
 
 // --- a selection -------------------------------------------------------------------------

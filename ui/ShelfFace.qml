@@ -44,6 +44,9 @@ FocusScope {
     readonly property int rowHeight: Theme.listItemHeight
     // Space widens the pane over the list
     property bool previewing: false
+    // This face's session began: a second start while it shows is only the keyboard coming
+    property bool started: false
+    onVisibleChanged: visible || (started = false)
     // A click on a shelf row pins the pane on it: resting the pointer on another row no longer
     // moves it, until the pointer leaves the list or another row is clicked
     property bool pinned: false
@@ -528,6 +531,11 @@ FocusScope {
         function onSessionStarted(activityId) {
             if (activityId !== "clipboard")
                 return;
+            // The Island starts the session again when a panel opened with the pointer takes the
+            // keyboard at its first key: the row, the wide preview and the search stay as they are
+            if (root.started && root.visible)
+                return Qt.callLater(root.focusFace);
+            root.started = true;
             root.previewing = false;
             root.wantSearch = false;
             root.pinned = false;
