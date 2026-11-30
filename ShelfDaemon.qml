@@ -101,9 +101,8 @@ Item {
     property string portalKey: ""
     property string portalFor: ""
     property var portal: null
-    // Prints the transfer key, then stays alive: the portal drops the key when its sender
-    // leaves. Silent on failure, so no path reaches the journal.
-    readonly property string portalScript: ["try:", "    import os, sys, gi", "    gi.require_version('Gio', '2.0')", "    from gi.repository import Gio, GLib", "    N, P, I = 'org.freedesktop.portal.Documents', '/org/freedesktop/portal/documents', 'org.freedesktop.portal.FileTransfer'", "    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)", "    opts = {'writable': GLib.Variant('b', False), 'autostop': GLib.Variant('b', False)}", "    key = bus.call_sync(N, P, I, 'StartTransfer', GLib.Variant('(a{sv})', (opts,)), GLib.VariantType('(s)'), 0, 2000, None).unpack()[0]", "    fds = Gio.UnixFDList()", "    for path in sys.argv[1:]:", "        fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC)", "        fds.append(fd)", "        os.close(fd)", "    bus.call_with_unix_fd_list_sync(N, P, I, 'AddFiles', GLib.Variant('(saha{sv})', (key, list(range(len(sys.argv) - 1)), {})), None, 0, 2000, fds, None)", "    print(key, flush=True)", "    loop = GLib.MainLoop()", "    GLib.timeout_add_seconds(60, loop.quit)", "    loop.run()", "except Exception:", "    pass"].join("\n")
+    // Hands a drag's files to the document portal (scripts/portal.py)
+    readonly property string portalPy: decodeURIComponent(Qt.resolvedUrl("scripts/portal.py").toString().replace(/^file:\/\//, ""))
     // DMS's services, or the fakes a test hands; the preview stand-ins have none, hence typeof
     property var dms: typeof DMSService !== "undefined" ? DMSService : null
     property var clipboard: typeof ClipboardService !== "undefined" ? ClipboardService : null
@@ -1262,7 +1261,7 @@ Item {
             if (portal === job)
                 portalKey = "";
         });
-        job.command = ["python3", "-I", "-c", portalScript].concat(paths);
+        job.command = ["python3", "-I", portalPy].concat(paths);
         job.running = true;
         portal = job;
     }
@@ -2178,6 +2177,18 @@ Item {
             ids.push(store.addText(drop.text));
         return ids.filter(id => id !== "");
     }
+    // Ctrl+V on the Shelf tab: DMS's newest history entry lands as a drop of it would (accept()),
+    // a secret held by the store instead. A held one, a password no pattern knows among them, stays only held
+    function shelveNewest() {
+        feed.latest(entry => {
+            if (entry.isImage)
+                return store.addData(entry.data, entry.mimeType);
+            const text = Feed.decodeText(entry.data);
+            if (secrets.heldAs(text) === null)
+                store.addText(text);
+        });
+    }
+
 
     function browse() {
         picker.open();

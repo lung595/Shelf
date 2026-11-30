@@ -9,6 +9,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 
 ### Added
 
+- **Ctrl+V on the Shelf tab.** With nothing typed in the search, <kbd>Ctrl</kbd>+<kbd>V</kbd> puts the newest entry of DMS's clipboard history on the shelf, as dropping it would: a text or a picture becomes a private copy, a secret is held in memory and never written. The history is only read.
 - **Private mode.** The eye button in the Clipboard tab's header, or `dms ipc call shelf private on|off`, keeps nothing you copy for 10 minutes; the button counts the minutes left and a click ends it. It uses DMS's own pause (its `disabled` clipboard setting), so nothing reaches DMS's history at all. Shelf notes that the pause is its own and lifts it at the end, on reload and after a crash; a pause you set yourself is never lifted. While it is on, pasting or copying from Shelf fails too, since DMS has no clipboard to give. Drops on the Shelf tab are not affected.
 - **Compare two texts.** With two texts ticked (a shelf text file counts), *Compare* in the ticked bar or the row menu shows a diff as GitHub does: removed lines in red, added ones in green, both line numbers, the changed words marked, and "−N +M lines" on top. One column in the pane, side by side after <kbd>Space</kbd>, *Identical* when nothing differs. Long runs of unchanged lines fold into *⋯ N unchanged lines*, keeping 3 lines around each change; a click opens one. Each text is cut past about 1 MB, and it says so. Never for a secret.
 - **Shelf in the Island.** While Shelf is enabled, the Island's clipboard view is Shelf's panel, with two tabs: Shelf and Clipboard. `dms ipc call shelf toggle shelf` and `toggle clipboard` open a tab, switch to it when the other one is shown, and close the Island when it is already shown; `open` never closes. Disabling Shelf gives DMS's own view back.
@@ -88,6 +89,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - **A cloud send says how it ended with the panel closed.** A send that failed or ended while the panel was closed gave no toast; it now names the item and the outcome, as every other action does.
 - **A folder's Open and ZIP run.** A folder on the shelf offered *Open* and *ZIP* that only said *Not available yet*; they now open it in your file manager and make one ZIP of it. *Apply to all…* on ticked folders offers ZIP and Cloud.
 - **Search acts on what it shows.** Typing a search makes the first row it keeps the current one, and <kbd>Up</kbd>/<kbd>Down</kbd> skip the rows it hides, so <kbd>Enter</kbd>, <kbd>F2</kbd>, <kbd>Ctrl</kbd>+<kbd>S</kbd> and the menu key never act on a file you cannot see; a search that keeps no row leaves them nothing to act on.
+- The running tile's progress fill and the settings page's fades and highlight follow DMS's animation speed: with animations off, the fill no longer glides.
 - **Tiles keep their names.** An ISO dragged with a favourite folder keeps five tiles at 650 px: each tile is as wide as its name needs, so *Flash to USB…* fits and only *Folder* goes. The Cloud tile and its choices name the account (*Proton Drive*), on one line, not *Send to Pro…*.
 - **One progress line.** The tiles' bar, the row, the pane and a running card write progress the same way (*Convert · JPG · 2 %*), from the same value.
 - **Cleaner motion.** <kbd>Space</kbd> hides the list at once while the diff widens, instead of showing it through; the *Leave the Island* note goes as soon as the drop lands, never over the progress line.
@@ -129,6 +131,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 
 ### Changed
 
+- The plugin's description in DMS's plugin list is one plain sentence; it no longer says the rows are made up.
 - The Clipboard tab's list takes 55 % of the panel's width, for longer texts; the Shelf tab keeps 44 % for its preview. On a tab switch the list's edge moves with the shared surface.
 - The **+** button shows on the Shelf tab only: nothing is added to the Clipboard tab that way.
 - A plain click on *Drag all* says *Drag me to an app* in a toast, instead of doing nothing.

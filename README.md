@@ -14,7 +14,7 @@ Copy a token and it comes back masked, then goes away by itself.
 > [!IMPORTANT]
 > **Shelf is not released yet.** It is in development (version 0.0.1 on the `dev` branch). This README describes the 1.0 target; features land one step at a time, in the order of the [roadmap](ROADMAP.md). What works today is listed under `Unreleased` in the [changelog](CHANGELOG.md).
 
-**Status:** on `dev` today, everything below except <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab: the Island face and its two tabs, the clipboard history (named pinned entries, held secrets, private mode), the shelf (private copies in `~/.cache/dms-shelf/` only when needed, a missing file's *Find…*), opening, revealing and renaming files (several at once, numbered), folder and archive contents, previews of shelf files (Markdown, text and code, PDF pages, office documents), Live Text on pictures, file actions with their action card, one action over several files (a multi-file drop or *Apply to all…*), *Ready to share*, *Convert* and *Shrink* on a copied picture, cloud sending through rclone, ticking rows (comparing two texts, folded where they agree), the paste queue, the row menu with its submenus, greyed actions with an *Install* button, writing an ISO to a USB stick with its Verify, a 5-second undo of every removal, key hints and the <kbd>F1</kbd> sheet, the settings page, and Shelf's own panel where no Island can host it. Not yet run on real hardware or tools here: *Flash to USB* (made-up drives only), Live Text (no `tesseract`), *Ready to share* (no `exiftool`, no `rclone`).
+**Status:** on `dev` today, everything below: the Island face and its two tabs, the clipboard history (named pinned entries, held secrets, private mode), the shelf (private copies in `~/.cache/dms-shelf/` only when needed, a missing file's *Find…*), opening, revealing and renaming files (several at once, numbered), folder and archive contents, previews of shelf files (Markdown, text and code, PDF pages, office documents), Live Text on pictures, file actions with their action card, one action over several files (a multi-file drop or *Apply to all…*), *Ready to share*, *Convert* and *Shrink* on a copied picture, cloud sending through rclone, ticking rows (comparing two texts, folded where they agree), the paste queue, the row menu with its submenus, greyed actions with an *Install* button, writing an ISO to a USB stick with its Verify, a 5-second undo of every removal, key hints and the <kbd>F1</kbd> sheet, the settings page, and Shelf's own panel where no Island can host it. Not yet run on real hardware or tools here: *Flash to USB* (made-up drives only), Live Text (no `tesseract`), *Ready to share* (no `exiftool`, no `rclone`).
 
 ## What it does
 
@@ -139,7 +139,7 @@ A setting swaps click and <kbd>Shift</kbd>+click on the Clipboard tab, for those
 | Type | Search (the field unfolds from its icon) |
 | <kbd>Tab</kbd> | Switch tabs |
 | **+** (Shelf tab) | Add files with DMS's file picker |
-| <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab | Put the clipboard's content on the shelf (not built yet) |
+| <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab | Put the newest clipboard entry on the shelf |
 | The sweep icon in the header | Clear the tab: press it, then *Clear all?* within 4 seconds. Pinned items stay, your files too; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings the rows back |
 | The queue button (Clipboard tab) | Start or stop the paste queue |
 | The eye button (Clipboard tab) | Private mode: nothing copied is kept for 10 minutes; it counts the minutes left, a click ends it |
@@ -175,7 +175,7 @@ The `shelf` target has more commands, for working on Shelf only: see [Developer 
 
 - **No network access, no telemetry.** The network is used only by rclone, when you send to the cloud or ask for its remotes, and by KDE Connect, when you send to a device. Links open in your browser only when you click them. The QR code is made by Shelf itself.
 - **Programs Shelf starts**, each with a fixed list of arguments (never a shell string):
-  - when you press a file row, in case you drag it: `python3 -I` with a short built-in script that hands the file to the document portal, so a Flatpak app can open it; it ends after 60 s;
+  - when you press a file row, in case you drag it: `python3 -I` with `scripts/portal.py`, which hands the file to the document portal, so a Flatpak app can open it; it ends after 60 s;
   - from a row's menu, when `kdeconnect-cli` is installed: `kdeconnect-cli -a --id-name-only` each time the menu opens, to list the reachable devices; `kdeconnect-cli --device=… --share=FILE` or `--share-text=TEXT` when you pick *Send to*. The text sent is in that program's arguments while it runs, where every account on this machine can read it, so a secret is never offered a device (its QR code stands in). *Save a copy…* runs `test -e`, then `cp -n -T`, never over a file;
   - when you run an action: that action's tool from the [requirements](#requirements) (`ffmpeg`, `ffprobe`, `7z`, `python3` with `scripts/hash.py`, `tesseract`, `gs`, `pdftoppm`, `pdftotext`, `qpdf`, `exiftool`, `soffice`, `pandoc`, `udisksctl`, `gdbus`, `xdg-open`, `kdeconnect-cli`);
   - when you run a copied command: your terminal, only after you press *Run*;

@@ -401,9 +401,7 @@ Item {
         }
 
         Behavior on shown {
-            NumberAnimation {
-                duration: 160
-            }
+            Motion.Effect {}
         }
         Behavior on slosh {
             Motion.Effect {}

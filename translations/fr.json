@@ -1427,6 +1427,9 @@
   "Shelf: copy the file's path as text": {
     "Shelf: copy the file's path as text": "Shelf : copier le chemin du fichier en texte"
   },
+  "Shelf, search empty: put the newest clipboard entry on the shelf": {
+    "Shelf, search empty: put the newest clipboard entry on the shelf": "Shelf, recherche vide : poser la dernière entrée du presse-papiers sur le shelf"
+  },
   "Copied to %1": {
     "Copied to %1": "Copié dans %1"
   },

@@ -41,13 +41,13 @@ Shelf replaces the clipboard view of DMS's Island while it is enabled. The panel
 
 ## The Shelf tab
 
-**Status:** drops, **+**, dragging out, opening, renaming, copying, the listings of folders and archives, private copies, how long items stay and the greyed *file not found* row and the [previews of files](#previews-of-files) work on `dev`, newest first. <kbd>Ctrl</kbd>+<kbd>V</kbd> is not built yet.
+**Status:** drops, **+**, dragging out, opening, renaming, copying, the listings of folders and archives, private copies, how long items stay and the greyed *file not found* row and the [previews of files](#previews-of-files) and <kbd>Ctrl</kbd>+<kbd>V</kbd> work on `dev`, newest first.
 
 The shelf holds what you put aside for a moment: files, folders, links, text and pictures.
 
 - **Drop** anything on the Island; dropping outside the tiles puts it on the shelf.
 - **+** opens DMS's file picker; pick one file or several. It shows on the Shelf tab only.
-- <kbd>Ctrl</kbd>+<kbd>V</kbd> while the Shelf tab is open will add what the clipboard holds. Not built yet: today the key goes to the search field.
+- <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab puts the newest entry of your clipboard history on the shelf, as dropping it would: a text or a picture becomes a private copy, a [secret](#secrets) is held in memory instead. DMS's history is only read. With words typed in the search, the key pastes into the search.
 - Shelf points at your original file. It makes a private copy in `~/.cache/dms-shelf/` only when there is no stable file: a picture dragged from a browser, a file under `/tmp` or `/run`.
 - A file that was moved or deleted since shows greyed, *File not found*: it cannot be opened, copied, renamed or dragged, its actions are greyed, and its menu keeps only *Remove from the shelf*. Its pane says where the file was last and offers *Find…*, DMS's file picker: the file you pick takes the row's place, pin and lifetime kept. *Remove* there takes the row off. Shelf checks each time the panel opens, never in the background.
 - A click selects a row and holds the preview on it until the pointer leaves the list. A double-click or <kbd>Enter</kbd> opens the file in its default app, a dropped link in your browser; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> shows it in its folder; <kbd>Ctrl</kbd>+<kbd>C</kbd> copies the file, so a file manager can paste it (a link or a text is copied as text).
@@ -380,6 +380,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Shelf tab: show the file in its folder |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> | Shelf tab: copy the file (a link or a text as text). With text selected on a picture, on both tabs: copy that text |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> | Shelf tab: copy the file's path as text (the row menu's *Copy as* has its name, its text and its picture too) |
+| <kbd>Ctrl</kbd>+<kbd>V</kbd> | Shelf tab, with nothing typed in the search: put the newest clipboard entry on the shelf (a secret is held, never written) |
 | <kbd>Ctrl</kbd>+<kbd>A</kbd> | On a picture with text, with nothing typed in the search: select all its text (see [Text in pictures](#text-in-pictures)) |
 | Drag, double click, triple click, <kbd>Shift</kbd>+click on a picture | Select its text: from word to word, a word, a line, up to a word |
 | <kbd>F2</kbd> | Shelf tab: rename the file, or the ticked files together with a number each. Clipboard tab: name a pinned entry. <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels |
@@ -449,7 +450,7 @@ This is the 1.0 design. On `dev` today, all of it is in place; the full list of 
 
 - **No network access, no telemetry.** The network is used only by rclone, when you send to the cloud or ask for its remotes, and by KDE Connect, when you send to a device. Links open in your browser only when you click them. The QR code is made by Shelf itself.
 - **Programs Shelf starts**, each with a fixed list of arguments (never a shell string):
-  - when you press a file row, in case you drag it: `python3 -I` with a short built-in script that hands the file to the document portal, so a Flatpak app can open it; it ends after 60 s;
+  - when you press a file row, in case you drag it: `python3 -I` with `scripts/portal.py`, which hands the file to the document portal, so a Flatpak app can open it; it ends after 60 s;
   - from a row's menu, when `kdeconnect-cli` is installed: `kdeconnect-cli -a --id-name-only` each time the menu opens, to list the reachable devices; `kdeconnect-cli --device=… --share=FILE` or `--share-text=TEXT` when you pick *Send to*. The text sent is in that program's arguments while it runs, where every account on this machine can read it, so a secret is never offered a device. *Save a copy…* and *Copy to ›* run `test -e`, then `cp -n -T`, never over a file; *Copy contents* runs `stat -L`, then `head -c 65536`; *Open with ›* asks DMS for the file's type and its apps, and DMS starts the app you pick, with the file;
   - when you run an action: that action's tool (`ffmpeg`, `ffprobe`, `7z`, `python3` with `scripts/hash.py`, `tesseract`, `gs`, `pdftoppm`, `pdftotext`, `qpdf`, `exiftool`, `soffice`, `pandoc`, `udisksctl`, `gdbus`, `xdg-open`, `kdeconnect-cli`);
   - when you run a copied command: your terminal, only after you press *Run*;

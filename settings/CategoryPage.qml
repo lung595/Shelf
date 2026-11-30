@@ -62,11 +62,12 @@ Item {
     width: parent ? parent.width : 0
     implicitHeight: column.implicitHeight
 
-    // Brief fade in when the page appears (100 ms for a filter, 150 ms for a category)
+    // Brief fade in when the page appears, quicker for a filter than for a category, at DMS's speed
+    // (100 and 150 ms at its default)
     onVisibleChanged: {
         if (!visible || reduceMotion)
             return;
-        enter.duration = view.filtering ? 100 : 150;
+        enter.duration = view.filtering ? Theme.shorterDuration : Theme.shortDuration;
         enter.restart();
     }
     NumberAnimation {
@@ -111,13 +112,13 @@ Item {
     SequentialAnimation {
         id: fade
         PauseAnimation {
-            duration: 300
+            duration: Theme.expressiveDurations.expressiveSlowEffects
         }
         NumberAnimation {
             target: frame
             property: "opacity"
             to: 0
-            duration: 300
+            duration: Theme.expressiveDurations.expressiveSlowEffects
             easing.type: Easing.OutCubic
         }
     }

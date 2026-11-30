@@ -44,6 +44,7 @@ function sheet(tr) {
         [["Ctrl+A"], tr("A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it")],
         [["F2"], tr("Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry")],
         [["Ctrl+Alt+C"], tr("Shelf: copy the file's path as text")],
+        [["Ctrl+V"], tr("Shelf, search empty: put the newest clipboard entry on the shelf")],
         [[tr("Space")], tr("Widen or narrow the preview")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
         [["Menu", tr("Shift+F10")], tr("Open the row menu")],

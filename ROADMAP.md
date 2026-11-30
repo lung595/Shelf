@@ -22,7 +22,7 @@ Ideas, not promises, and no dates. The sections below come in this order, each o
 
 - [x] What you drop is kept: a reference to the original file, or a private copy in `~/.cache/dms-shelf/` when there is no stable file (a picture from a browser, a file under `/tmp`). A file that vanished shows greyed as *file not found*.
 - [x] Drop files, folders, links, text and pictures; add with **+**.
-- [ ] <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab adds the clipboard's content.
+- [x] <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab adds the newest clipboard entry.
 - [x] An item lasts 24 hours by default and the shelf empties at the end of the session; a pinned item stays for good. Settings: lifetime, *empty an item once it is dropped elsewhere*, *keep everything across reboots*.
 - [x] Real previews and figures: pictures, the first lines of text and code, a PDF's first page and page count, a video frame and duration, audio duration and tags, an archive's listing, a folder's item count.
 

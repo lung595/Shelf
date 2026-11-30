@@ -24,6 +24,17 @@ Item {
         return n;
     }
 
+    function find(o, test) {
+        if (test(o))
+            return o;
+        for (const child of o.data ?? []) {
+            const hit = find(child, test);
+            if (hit)
+                return hit;
+        }
+        return null;
+    }
+
     // The same check in the three still cases, then everything back as it was
     function stillWhenHidden(what) {
         tally.check(what + ": motions run while shown", running(face) >= 2, true);
@@ -64,6 +75,12 @@ Item {
             daemon.run(daemon.shelfItems, 0, tile, tile.choices[0] ?? "", true);
         }, () => {
             stillWhenHidden("a tile running");
+            // The running tile's fill follows DMS's speed: at 0 it jumps to the progress at once
+            const live = find(face, o => typeof o.liquid === "function");
+            Theme.currentAnimationBaseDuration = 0;
+            daemon.actedProgress = 0.3;
+            tally.check("motion at 0: the progress fill does not glide", live?.shown, 0.3);
+            Theme.currentAnimationBaseDuration = 500;
         }]
 
     Timer {

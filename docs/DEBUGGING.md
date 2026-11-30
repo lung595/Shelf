@@ -36,6 +36,8 @@ One line of JSON, never any clipboard content:
 | `faceLive` | Whether a face exists right now (only while open) |
 | `faceSize`, `dropSize` | Width and height of the face and of the drop target, or `null` |
 | `entries` | How many entries DMS's clipboard history holds, as its backend last said (a count only) |
+| `private` | Whether private mode is on (nothing copied is kept) |
+| `privateMinutes` | Minutes of private mode left, for the header's button |
 
 A healthy Shelf, closed: `islands` 1 or more, `incompatible` 0, `gaveUp` false. If the command prints nothing useful, Shelf is not loaded: see the next section.
 
