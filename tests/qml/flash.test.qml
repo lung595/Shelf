@@ -200,16 +200,16 @@ Item {
             tally.check("it shows in the pane, for the ISO", [h.named("flashRefresh").length, daemon.usb.picking === h.isoId], [1, true]);
             tally.check("the stick and the USB SSD are offered, never the system's NVMe nor the stick holding the image", found.drives.map(d => d.path), ["/dev/sda", "/dev/sdb"]);
             tally.check("the image's own stick stays listed with why", found.skipped.map(s => [s.drive.path, s.why]), [["/dev/sde", "It holds this image"]]);
-            tally.check("each drive: name, size and device; the 1 TB one warned", h.named("flashDrive").map(r => [...new Set(h.walk(r, c => typeof c.text === "string" && c.visible && c.text !== "" && c.name === undefined, []).map(c => c.text))]), [["SanDisk Ultra", "30.8 GB  ·  /dev/sda", "Flash…"], ["Samsung PSSD T7", "1 TB  ·  /dev/sdb", "This is a large drive — make sure it is the USB stick.", "Flash…"]]);
+            tally.check("each drive: name, size and device; the 1 TB one warned", h.named("flashDrive").map(r => [...new Set(h.walk(r, c => typeof c.text === "string" && c.visible && c.text !== "" && c.name === undefined, []).map(c => c.text))]), [["SanDisk Ultra", "29 GiB  ·  /dev/sda", "Flash…"], ["Samsung PSSD T7", "932 GiB  ·  /dev/sdb", "This is a large drive — make sure it is the USB stick.", "Flash…"]]);
             h.mark = h.spawned.length;
             h.named("flashGo")[0].clicked();
         }, () => {
             const c = daemon.confirm;
-            tally.check("Flash… asks first: DMS's confirmation, danger, Cancel selected", [c.shouldBeVisible, c.confirmTitle, c.confirmMessage, c.confirmButtonText, c.cancelButtonText, c.danger, c.selectedButton], [true, "Flash to USB", "Erase SanDisk Ultra 30.8 GB (/dev/sda)? Everything on it will be lost.", "Erase and flash", "Cancel", true, 0]);
+            tally.check("Flash… asks first: DMS's confirmation, danger, Cancel selected", [c.shouldBeVisible, c.confirmTitle, c.confirmMessage, c.confirmButtonText, c.cancelButtonText, c.danger, c.selectedButton], [true, "Flash to USB", "Erase SanDisk Ultra 29 GiB (/dev/sda)? Everything on it will be lost.", "Erase and flash", "Cancel", true, 0]);
             c._activate(0);
             tally.check("Cancel: nothing runs, the picker stays", [h.ran(h.mark).length, daemon.jobOf[h.isoId] === undefined, daemon.usb.picking === h.isoId], [0, true, true]);
             h.named("flashGo")[1].clicked();
-            tally.check("a large drive's confirmation warns again", c.confirmMessage, "Erase Samsung PSSD T7 1 TB (/dev/sdb)? Everything on it will be lost.\n\nThis is a large drive — make sure it is the USB stick.");
+            tally.check("a large drive's confirmation warns again", c.confirmMessage, "Erase Samsung PSSD T7 932 GiB (/dev/sdb)? Everything on it will be lost.\n\nThis is a large drive — make sure it is the USB stick.");
             c._activate(0);
             h.named("flashGo")[0].clicked();
             c._activate(1);
@@ -222,7 +222,7 @@ Item {
         }, () => {
             h.held.stderr("1050000000 bytes (1.1 GB, 1001 MiB) copied, 12 s, 87.5 MB/s");
             tally.check("dd's lines move the bar", Math.round(daemon.jobs.items.get(0).progress * 100), 50);
-            tally.check("the card: the drive, the speed, Cancel", [h.named("cardDrive")[0]?.value, h.named("cardSpeed")[0]?.value !== "", h.named("cardCancel").length, h.named("cardVerify").length], ["SanDisk Ultra · 30.8 GB · /dev/sda", true, 1, 0]);
+            tally.check("the card: the drive, the speed, Cancel", [h.named("cardDrive")[0]?.value, h.named("cardSpeed")[0]?.value !== "", h.named("cardCancel").length, h.named("cardVerify").length], ["SanDisk Ultra · 29 GiB · /dev/sda", true, 1, 0]);
             h.held.exit(0);
         }, () => {
             tally.check("written: said on the row, Verify offered", [h.row().done, h.row().ok, h.named("cardVerify").length, h.named("cardCancel").length], ["Written to SanDisk Ultra", true, 1, 0]);

@@ -359,13 +359,19 @@ Item {
         }, fields);
     }
 
+    // A made-up clipboard row's status line, worded as Row.status() words a real one: "Link · 5 min ago"
+    function mockLine(kind, min) {
+        const when = Actions.ago(Date.now() - min * 60000, Date.now());
+        return I18n.trFor("shelf", Actions.named[kind]) + " · " + (when[1] > 0 ? I18n.trFor("shelf", when[0]).arg(when[1]) : I18n.trFor("shelf", when[0]));
+    }
+
     // Made-up rows in their own models, shown instead of the real ones while mock is on
     function seed() {
         unseed();
-        const shelf = [["image", "capture-island.png", "PNG · 2,1 Mo"], ["pdf", "devis-2026.pdf", "PDF · 340 Ko"], ["iso", "Fedora-Workstation-45.iso", "ISO · 2,4 Go"], ["doc", "rapport.docx", "DOCX · 88 Ko"], ["archive", "sources.zip", "ZIP · 12 Mo"], ["video", "demo.mp4", "MP4 · 48 Mo"]].map(f => ({
+        const shelf = [["image", "capture-island.png"], ["pdf", "devis-2026.pdf"], ["iso", "Fedora-Workstation-45.iso"], ["doc", "rapport.docx"], ["archive", "sources.zip"], ["video", "demo.mp4"]].map(f => ({
                     "kind": f[0],
                     "title": f[1],
-                    "sub": f[2]
+                    "sub": Actions.fileLine(f[0], f[1], Actions.sizes[f[0]])
                 }));
         // The one real file of the mockup: the wallpaper, to show a true picture and drag a true file out
         if (Theme.wallpaperPath)
@@ -376,36 +382,36 @@ Item {
         const clip = [{
             "kind": "otp",
             "plain": "482916",
-            "sub": "Code à usage unique",
+            "sub": I18n.trFor("shelf", "2FA code"),
             "ttl": 60,
             "left": 60
         }, {
             "kind": "secret",
             "plain": "ghp_a1b2c3d4e5f6g7h83f",
-            "sub": "Jeton GitHub",
+            "sub": I18n.trFor("shelf", "GitHub token"),
             "ttl": 300,
             "left": 252
         }, {
             "kind": "command",
             "title": "git push --force-with-lease origin main",
-            "sub": "Commande · il y a 2 min"
+            "sub": mockLine("command", 2)
         }, {
             "kind": "link",
             "title": "github.com/duxlabs-dev/dux-shell",
-            "sub": "Lien · 2 traqueurs"
+            "sub": mockLine("link", 5)
         }, {
             "kind": "color",
             "title": "#FDB975",
-            "sub": "Couleur",
+            "sub": mockLine("color", 12),
             "tint": "#FDB975"
         }, {
             "kind": "json",
             "title": "{\"id\": 42, \"name\": \"shelf\", \"tags\": [\"dms\"]}",
-            "sub": "JSON · 3 clés"
+            "sub": mockLine("json", 25)
         }, {
             "kind": "text",
             "title": "Rendez-vous jeudi 14 h devant la gare",
-            "sub": "Texte · il y a 1 h"
+            "sub": mockLine("text", 60)
         }];
         shelf.forEach(f => mockShelf.append(item(f)));
         clip.forEach(f => mockClips.append(item(f)));

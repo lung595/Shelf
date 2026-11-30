@@ -132,7 +132,6 @@ Window {
         daemon.shelfItems.insert(0, daemon.item({
             "kind": "folder",
             "title": "Projets",
-            "sub": "Dossier",
             "url": "file:///home/u/Projets"
         }));
         // The insert pushed the current row down: back up to the folder
@@ -161,9 +160,10 @@ Window {
             "python3": true
         });
         daemon.tools.runner = differ;
+        // Older than the made-up rows above them, so the list stays newest first
         [a, b].forEach(text => daemon.clipItems.append(daemon.item({
                 "title": text,
-                "sub": "Texte · à l'instant"
+                "sub": daemon.mockLine("text", 90)
             })));
         // Left unticked: a clip ticks them itself
         if (loose)
@@ -474,11 +474,13 @@ Window {
                     });
                     daemon.tools.runner = painter;
                     daemon.tab = "clipboard";
-                    daemon.clipItems.append(daemon.item({
+                    // The newest copy: under the two held secrets, which the real feed keeps on top.
+                    // A text, as Detect makes copied code: the pane's Code pill and Source say the rest
+                    daemon.clipItems.insert(2, daemon.item({
                         "title": ["import json", "from pathlib import Path", "", "", "def load(path: Path) -> dict:", "    \"\"\"Read a settings file, empty when missing.\"\"\"", "    if not path.exists():", "        return {}", "    with path.open() as f:", "        return json.load(f)", "", "", "for key, value in load(Path(\"shelf.json\")).items():", "    print(f\"{key} = {value!r}\")"].join("\n"),
-                        "sub": "Texte · à l'instant"
+                        "sub": daemon.mockLine("text", 0)
                     }));
-                }, () => face.show(daemon.clipItems.count - 1), () => {}],
+                }, () => face.show(2), () => {}],
             "flash-drives": [() => flashing(), () => {}],
             "flash-confirm": [() => flashing(), () => {
                     daemon.confirm.parent = sheet;

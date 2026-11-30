@@ -125,8 +125,8 @@
   "Converted": {
     "Converted": "Converti"
   },
-  "Converted, 412 KB": {
-    "Converted, 412 KB": "Converti, 412 Ko"
+  "Converted, 412 KiB": {
+    "Converted, 412 KiB": "Converti, 412 KiB"
   },
   "Converting": {
     "Converting": "Conversion"
@@ -443,14 +443,14 @@
   "Shrink": {
     "Shrink": "Réduire"
   },
-  "Shrunk, 118 KB": {
-    "Shrunk, 118 KB": "Réduit, 118 Ko"
+  "Shrunk, 118 KiB": {
+    "Shrunk, 118 KiB": "Réduit, 118 KiB"
   },
-  "Shrunk, 640 KB": {
-    "Shrunk, 640 KB": "Réduit, 640 Ko"
+  "Shrunk, 640 KiB": {
+    "Shrunk, 640 KiB": "Réduit, 640 KiB"
   },
-  "Shrunk, 8.2 MB": {
-    "Shrunk, 8.2 MB": "Réduit, 8,2 Mo"
+  "Shrunk, 8.2 MiB": {
+    "Shrunk, 8.2 MiB": "Réduit, 8.2 MiB"
   },
   "site": {
     "site": "site"

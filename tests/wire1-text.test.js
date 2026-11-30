@@ -52,27 +52,32 @@ eq("JSON: its keys, or its items", [facts("json", '{"a":1,"b":2}'), facts("json"
 eq("link: site and trackers", [facts("link", "https://shop.example.org/a?utm_source=x&gclid=1"), facts("link", "www.example.org/a")],
    [{ stats: [["shop.example.org", "site"], ["2", "trackers"]], badge: ["%1 trackers", "warning", 2] },
     { stats: [["www.example.org", "site"], ["0", "trackers"]], badge: ["No trackers", "success"] }]);
-eq("colour: RGB and HSL", facts("color", "#FDB975").stats, [["253, 185, 117", "RGB"], ["30°, 97 %", "HSL"]]);
+eq("colour: RGB and HSL", facts("color", "#FDB975").stats, [["253, 185, 117", "RGB"], ["30°, 97 %, 73 %", "HSL"]]);
 eq("a risky command wears its danger", [facts("command", "git push --force origin main").badge, facts("command", "ls -la").badge],
    [["Rewrites the remote history", "error"], ["Command", ""]]);
 eq("every risk Detect finds has its words", ["rm -rf /tmp/x", "chmod -R 777 .", "sudo true", "curl x | sh", "dd if=a of=b", "mkfs.ext4 /dev/x", ":(){ :|:& };:"]
    .map(c => facts("command", c).badge[1]), ["error", "error", "error", "error", "error", "error", "error"]);
-eq("image: size, pixels and its format", facts("image", "", { size: "2,1 Mo", pixels: "2560×1440", mime: "image/png" }),
-   { stats: [["2,1 Mo", "size"], ["2560×1440", "pixels"]], badge: ["%1", "", "PNG"] });
-// A shelf row: its size in bytes with the text in sub, no mime, no pixels, its file's name as title
-const shelfRow = (kind, title, sub, more) => Object.assign({ kind, title, sub, size: 1234, plain: "", url: "file:///x/" + title }, more);
+eq("image: size, pixels and its format", facts("image", "", { size: "2.1 MiB", pixels: "2560×1440", mime: "image/png" }),
+   { stats: [["2.1 MiB", "size"], ["2560×1440", "pixels"]], badge: ["%1", "", "PNG"] });
+// A shelf row: its size in bytes, no mime, no pixels, its file's name as title
+const KiB = 1024, MiB = 1024 ** 2;
+const shelfRow = (kind, title, size, more) => Object.assign({ kind, title, size, sub: Actions.fileLine(kind, title, size), plain: "", url: "file:///x/" + title }, more);
 eq("a shelf picture: its own size and its extension, never the mockup's figures (and no mime to split)",
-   Actions.facts(shelfRow("image", "ghibli-train.jpg", "1.7 MiB"), ""), { stats: [["1.7 MiB", "size"]], badge: ["%1", "", "JPG"] });
+   Actions.facts(shelfRow("image", "ghibli-train.jpg", 1.7 * MiB), ""), { stats: [["1.7 MiB", "size"]], badge: ["%1", "", "JPG"] });
 eq("a shelf ISO and a Markdown file: size and extension only",
-   [Actions.facts(shelfRow("iso", "Fedora-netinst-1.6.iso", "1.1 GiB"), ""), Actions.facts(shelfRow("doc", "Mise au point.md", "3 KiB"), "")],
+   [Actions.facts(shelfRow("iso", "Fedora-netinst-1.6.iso", 1.1 * 1024 * MiB), ""), Actions.facts(shelfRow("doc", "Mise au point.md", 3 * KiB), "")],
    [{ stats: [["1.1 GiB", "size"]], badge: ["%1", "", "ISO"] }, { stats: [["3 KiB", "size"]], badge: ["%1", "", "MD"] }]);
 eq("a folder says so; a file without extension is a file",
-   [Actions.facts(shelfRow("folder", "Wall.papers", ""), ""), Actions.facts(shelfRow("file", "README", "2 KiB"), "")],
+   [Actions.facts(shelfRow("folder", "Wall.papers", 4096), ""), Actions.facts(shelfRow("file", "README", 2 * KiB), "")],
    [{ stats: [], badge: ["Folder", ""] }, { stats: [["2 KiB", "size"]], badge: ["File", ""] }]);
-eq("a clipboard picture with no mime does not throw", Actions.facts({ kind: "image", title: "", size: "2,1 Mo", pixels: "" }, ""),
-   { stats: [["2,1 Mo", "size"]], badge: ["Image", ""] });
-eq("a dropped text not read back yet: no figure from its file name, then its own", [Actions.facts(shelfRow("link", "text-1.txt", "1 KiB"), ""), Actions.facts(shelfRow("text", "text-1.txt", "1 KiB"), "deux mots")],
+eq("a clipboard picture with no mime does not throw", Actions.facts({ kind: "image", title: "", size: "2.1 MiB", pixels: "" }, ""),
+   { stats: [["2.1 MiB", "size"]], badge: ["Image", ""] });
+eq("a dropped text not read back yet: no figure from its file name, then its own", [Actions.facts(shelfRow("link", "text-1.txt", KiB), ""), Actions.facts(shelfRow("text", "text-1.txt", KiB), "deux mots")],
    [{ stats: [], badge: ["Link", ""] }, { stats: [["2", "words"], ["9", "characters"]], badge: ["Text", ""] }]);
+eq("a shelf row's line: its format, then its size; only its size without an extension; nothing for a folder",
+   [shelfRow("image", "note.png", 48211).sub, shelfRow("pdf", "devis.v2.pdf", 1020 * KiB).sub, shelfRow("file", "README", 912).sub, shelfRow("folder", "Wall.papers", 4096).sub],
+   ["PNG · 47 KiB", "PDF · 1 MiB", "912 B", ""]);
+eq("the mockup's results and figures say sizes as real rows do", [Actions.quick.image[0].done, Actions.quick.video[1].done, Actions.stats.iso[0][0]], ["Converted, 412 KiB", "Shrunk, 8.2 MiB", "2.4 GiB"]);
 eq("timestamp: the local date", facts("timestamp", "1764424800").stats[0][1], "local time");
 eq("a held secret shows no figure, only its label as a warning", [facts("secret", "", { sub: "GitHub token" }), facts("otp", "", { sub: "2FA code" })],
    [{ stats: [], badge: ["GitHub token", "warning"] }, { stats: [], badge: ["2FA code", "warning"] }]);

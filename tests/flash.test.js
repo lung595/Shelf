@@ -193,8 +193,8 @@ eq("unmount: only a partition of that drive", [Flash.unmount("/dev/sda", "/dev/s
 // --- dd's progress and errors -------------------------------------------------------
 eq("dd's progress line gives the bytes, in any locale", ["1073741824 bytes (1,1 GB, 1,0 GiB) copied, 26 s, 41,3 MB/s", "  524288000 octets (524 MB, 500 MiB) copiés, 12 s, 43,7 MB/s", "4194304 bytes (4.2 MB, 4.0 MiB) copied, 0.1 s, 42 MB/s"].map(Flash.progress), [1073741824, 524288000, 4194304]);
 eq("other lines are not progress", ["503+1 records in", "503+1 records out", "dd: error writing '/dev/sda': No space left on device", "", "12"].map(Flash.progress), [null, null, null, null, null]);
-eq("the speed from bytes and time", [Flash.speed(410e6, 10000), Flash.speed(1e6, 100), Flash.speed(0, 5000)], ["41 MB/s", "", ""]);
-eq("sizes as sticks are sold", [30.8 * GB, 1000.2 * GB, 512, 2.1 * GB, 128 * GB].map(Flash.size), ["30.8 GB", "1 TB", "512 B", "2.1 GB", "128 GB"]);
+eq("the speed from bytes and time", [Flash.speed(410e6, 10000), Flash.speed(1e6, 100), Flash.speed(0, 5000)], ["39 MiB/s", "", ""]);
+eq("sizes in the one unit system of every size Shelf shows", [30.8 * GB, 1000.2 * GB, 512, 2.1 * GB, 128 * GB].map(Flash.size), ["29 GiB", "932 GiB", "512 B", "2 GiB", "119 GiB"]);
 eq("the drive's name: vendor once, then model", [Flash.title("SanDisk ", "Ultra"), Flash.title("Kingston", "Kingston DataTraveler"), Flash.title(null, "KINGSTON SNV2S"), Flash.title("Generic", ""), Flash.title(null, null)], ["SanDisk Ultra", "Kingston DataTraveler", "KINGSTON SNV2S", "Generic", "USB drive"]);
 eq("pkexec's prompt closed: nothing written", Flash.failure(126, [], false), ["The password prompt was closed.", "Nothing was written."]);
 eq("pkexec refused", Flash.failure(127, ["Error executing command as another user: Not authorized"], false), ["Writing to the drive was not authorised.", "Nothing was written."]);
@@ -210,7 +210,7 @@ eq("anything else is a plain error", Flash.failure(2, ["dd: something odd"], tru
 eq("lsblk is asked for the serial too, as argv", Flash.lsblk, ["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,MODEL,VENDOR,TRAN,RM,HOTPLUG,TYPE,MOUNTPOINTS,PKNAME,RO,SERIAL"]);
 
 eq("the pace: from dd's first line, the password prompt left out", [Flash.pace(4e6, 1000, 4e6, 1000, 2e9), Flash.pace(4e6, 1000, 44e6, 3000, 2e9), Flash.pace(4e6, 1000, 2e9, 50000, 2e9), Flash.pace(4e6, 1000, 4e6, 9000, 2e9)],
-   [{ speed: "", left: -1 }, { speed: "20 MB/s", left: 98 }, { speed: "40.7 MB/s", left: 0 }, { speed: "", left: -1 }]);
+   [{ speed: "", left: -1 }, { speed: "19 MiB/s", left: 98 }, { speed: "39 MiB/s", left: 0 }, { speed: "", left: -1 }]);
 
 // The ISO's tile and menu entry: greyed without udisksctl, which udisks2 brings, as Mount is
 const flashTile = { "icon": "usb", "label": "Flash to USB…" };

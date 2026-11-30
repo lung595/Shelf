@@ -68,8 +68,9 @@ QtObject {
             "tabs": [[700, () => press(Qt.Key_Down)], [1300, () => press(Qt.Key_Down)], [1900, () => press(Qt.Key_Down)], [2700, () => press(Qt.Key_Tab)], [3500, () => press(Qt.Key_Down)], [4100, () => press(Qt.Key_Down)], [4700, () => press(Qt.Key_Down)], [5300, () => press(Qt.Key_Down)], [6100, () => press(Qt.Key_Tab)], [7200]],
             // Live Text: the words are read, their lines glow once, then a selection runs over two lines
             "ocr": [[0, () => win.scanned(win.shot().tsv, true)], [2600, () => daemon.ocr.anchor = 4], [2600, 4200, t => daemon.ocr.head = 4 + Math.round(t * 8)], [6000]],
-            // The shelf emptied: the Material shape turns into the next one every few seconds
-            "empty": [[1400, () => daemon.shelfItems.clear()], [9500]],
+            // The shelf emptied: the Material shape turns into the next one every few seconds.
+            // About 4 s, so it turns once (Empty.qml, every 2.6 s) and the clip loops without a lull
+            "empty": [[900, () => daemon.shelfItems.clear()], [4800]],
             // An ISO written to the stick: dd's lines, then Verify reads it back and finds the same hash
             "flash": [[0, () => {
                         win.written();

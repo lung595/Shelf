@@ -89,11 +89,14 @@ function sevenZipList(stdout, limit) {
     }));
 }
 
-// Binary units as the clipboard backend prints them: one decimal under 10, none above
+// Every size Shelf shows (rows, pane, listing, results, Flash to USB): binary units as the clipboard
+// backend prints them, one decimal under 10, none above. The next unit from 1000 of one, so a
+// size never takes four digits ("1 MiB", not "1020 KiB").
 function size(bytes) {
     const units = ["B", "KiB", "MiB", "GiB", "TiB"];
     let v = Math.max(0, bytes || 0), i = 0;
-    while (v >= 1024 && i < units.length - 1) {
+    // 999.5 would round up to "1000"
+    while (v >= 999.5 && i < units.length - 1) {
         v /= 1024;
         i++;
     }

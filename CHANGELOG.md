@@ -118,6 +118,9 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - The Tools page of the settings says what `poppler-utils`, `pandoc-cli` and `bat` now also do for previews.
 - *Install tesseract* also installs `tesseract-langpack-fra` and `tesseract-langpack-eng`, in the same password prompt: the *Text* action and the text over pictures both read French and English.
 - The Tools page of the settings says that Live Text also needs `tesseract-langpack-fra` and `tesseract-langpack-eng` next to `tesseract`; a long line there wraps instead of being cut by *Install*.
+- Every size is said one way: binary units with a dot (*412 KiB*, *2.1 MiB*), never four digits (*1 MiB*, not *1020 KiB*). *Flash to USB* now says *29 GiB* and *39 MiB/s* where it said *30.8 GB* and *41 MB/s*.
+- A shelf row says its format before its size (*PNG · 2.1 MiB*), as the made-up rows of the mockup already did; a folder's row says nothing there.
+- A colour's HSL figure in the pane gives its lightness too: *30°, 97 %, 73 %*.
 
 ### Known
 

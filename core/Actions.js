@@ -1,6 +1,7 @@
 .pragma library
 
 .import "Detect.js" as Detect
+.import "Parse.js" as Parse
 
 // Marks a string the face translates later (I18n.trFor), so tests/i18n.test.js finds it
 function tr(s) {
@@ -52,10 +53,10 @@ const cloud = Object.assign(act("cloud_upload", "Cloud", "Uploading", "Uploaded,
 // The same list feeds the preview's buttons and the tiles shown during a drag.
 // `copied`: it also works on a copied picture, on a private copy the daemon puts on the shelf
 const quick = {
-    image: [Object.assign(act("transform", "Convert", "Converting", "Converted, 412 KB", true, ["WebP", "PNG", "JPG", "AVIF"]), { "copied": true }),
+    image: [Object.assign(act("transform", "Convert", "Converting", "Converted, " + Parse.size(421888), true, ["WebP", "PNG", "JPG", "AVIF"]), { "copied": true }),
             act("document_scanner", "Text", "Reading the text", "Text read (OCR)"),
-            Object.assign(act("compress", "Shrink", "Compressing", "Shrunk, 640 KB"), { "copied": true })],
-    pdf: [act("compress", "Shrink", "Compressing", "Shrunk, 118 KB"),
+            Object.assign(act("compress", "Shrink", "Compressing", "Shrunk, " + Parse.size(655360)), { "copied": true })],
+    pdf: [act("compress", "Shrink", "Compressing", "Shrunk, " + Parse.size(120832)),
           act("image", "To images", "Exporting the pages", "3 images on the shelf", true, ["PNG", "JPG"]),
           act("document_scanner", "Text", "Reading the text", "Text read from the PDF")],
     doc: [act("picture_as_pdf", "To PDF", "Converting to PDF", "PDF ready"), zip, sum("SHA-256 computed")],
@@ -68,7 +69,7 @@ const quick = {
               act("list", "Contents", "", "14 files listed"),
               sum("Does not match", false)],
     video: [act("gif_box", "To GIF", "Converting to GIF", "GIF ready"),
-            act("compress", "Shrink", "Compressing", "Shrunk, 8.2 MB"),
+            act("compress", "Shrink", "Compressing", "Shrunk, " + Parse.size(8598323)),
             act("music_note", "Audio", "Extracting the audio", "MP3 ready")],
     audio: [act("transform", "Convert", "Converting", "Converted", true, ["MP3", "FLAC", "OGG", "WAV"]), zip, sum("SHA-256 computed")],
     file: [sum("SHA-256 computed"), zip, act("open_in_new", "Open", "", "Opened")],
@@ -118,20 +119,22 @@ function roomy(list, fits) {
 }
 
 // What the pane says about an item, the Depot way: one or two figures with a small
-// caption, and a pill for the one thing worth a warning. Made up in the mockup.
+// caption, and a pill for the one thing worth a warning. Made up in the mockup; the made-up
+// files' sizes are bytes, so their rows (ShelfDaemon.seed) say them as real rows do.
+const sizes = { image: 2202009, pdf: 348160, doc: 90112, iso: 2576980378, archive: 12582912, video: 50331648, audio: 8808038 };
 const stats = {
-    image: [["2,1 Mo", "size"], ["2560 × 1440", "pixels"]],
-    pdf: [["340 Ko", "size"], ["3", "pages"]],
-    doc: [["88 Ko", "size"], ["12", "pages"]],
-    iso: [["2,4 Go", "size"], ["a3f1…9c2e", "SHA-256"]],
-    archive: [["12 Mo", "size"], ["14", "files"]],
-    video: [["48 Mo", "size"], ["1:24", "length"]],
-    audio: [["8,4 Mo", "size"], ["3:42", "length"]],
+    image: [[Parse.size(sizes.image), "size"], ["2560 × 1440", "pixels"]],
+    pdf: [[Parse.size(sizes.pdf), "size"], ["3", "pages"]],
+    doc: [[Parse.size(sizes.doc), "size"], ["12", "pages"]],
+    iso: [[Parse.size(sizes.iso), "size"], ["a3f1…9c2e", "SHA-256"]],
+    archive: [[Parse.size(sizes.archive), "size"], ["14", "files"]],
+    video: [[Parse.size(sizes.video), "size"], ["1:24", "length"]],
+    audio: [[Parse.size(sizes.audio), "size"], ["3:42", "length"]],
     file: [],
     folder: [["24", "items"]],
     command: [["bash", "shell"]],
     link: [["github.com", "site"]],
-    color: [["253, 185, 117", "RGB"], ["30°, 97 %", "HSL"]],
+    color: [["253, 185, 117", "RGB"], ["30°, 97 %, 73 %", "HSL"]],
     secret: [],
     otp: [],
     json: [["3", "keys"]],
@@ -406,13 +409,12 @@ function facts(row, full) {
     // A held secret: no figure of its text, which the row only has masked; its label in sub
     if (kind === "secret" || kind === "otp")
         return { stats: [], badge: [row.sub || "", "warning"] };
-    // A file, or a picture: its size (the feed gives it as text, the shelf in bytes with the text in
-    // sub), its pixels when the feed knows them, its format from its mime or its name. No mime on a
+    // A file, or a picture: its size (the feed gives it as text, the shelf in bytes), its pixels when the feed knows them, its format from its mime or its name. No mime on a
     // shelf row. A folder's count comes from its listing.
     if (files.includes(kind)) {
         const name = row.title || "";
         const format = String(row.mime || "").split("/")[1] || (name.lastIndexOf(".") > 0 ? name.slice(name.lastIndexOf(".") + 1) : "");
-        const size = typeof row.size === "string" ? row.size : row.sub || "";
+        const size = typeof row.size === "string" ? row.size : kind === "folder" ? "" : Parse.size(row.size);
         return { stats: [[size, tr("size")], [row.pixels || "", tr("pixels")]].filter(f => f[0] !== ""),
                  badge: kind === "folder" ? [tr("Folder"), ""] : format ? ["%1", "", format.toUpperCase()] : [named[kind] || tr("File"), ""] };
     }
@@ -432,7 +434,7 @@ function facts(row, full) {
     }
     if (kind === "color") {
         const c = rgbOf(text);
-        return { stats: c ? [[c.slice(0, 3).join(", "), "RGB"], [hslOf(c)[0] + "°, " + hslOf(c)[1] + " %", "HSL"]] : [], badge: own };
+        return { stats: c ? [[c.slice(0, 3).join(", "), "RGB"], [hslOf(c).map((v, i) => v + (i ? " %" : "°")).join(", "), "HSL"]] : [], badge: own };
     }
     if (kind === "command") {
         const risk = Detect.risk(text)[0];
@@ -441,6 +443,13 @@ function facts(row, full) {
     if (kind === "timestamp")
         return { stats: [[dateOf(text, false) || "", tr("local time")]], badge: own };
     return { stats: [[String(words), tr("words")], [String([...text].length), tr("characters")]], badge: own };
+}
+
+// A shelf file's status line, "PNG · 2.1 MiB": its format from its name's extension, then its size;
+// a folder's is empty (its pane counts its entries)
+function fileLine(kind, name, size) {
+    const dot = name.lastIndexOf(".");
+    return kind === "folder" ? "" : (dot > 0 ? name.slice(dot + 1).toUpperCase() + " · " : "") + Parse.size(size);
 }
 
 // A backend time as milliseconds: Unix seconds, milliseconds or an ISO string; 0 when unknown
