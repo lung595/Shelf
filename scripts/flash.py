@@ -66,7 +66,8 @@ def guard(args):
         sys.exit(usage)
     target, size, serial, command = args[0], int(args[1]), args[2], args[4:]
     name = target.removeprefix("/dev/disk/by-id/")
-    if name == target or name in ("", ".", "..") or "/" in name or command.count("of=" + target) != 1:
+    # dd writes to its last of=: the checked name must be the only one
+    if name == target or name in ("", ".", "..") or "/" in name or command.count("of=" + target) != 1 or sum(a.startswith("of=") for a in command) != 1:
         sys.exit(usage)
     real = os.path.realpath(target)
     try:

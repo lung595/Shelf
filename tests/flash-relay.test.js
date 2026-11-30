@@ -81,10 +81,11 @@ eq("the guard: only dd, onto that same name once, with a size", [
     guard([gone, "100", "X", "--"].concat(stand)).code,
     guard([gone, "100", "X", "--", "/usr/bin/dd", "if=/dev/null", "count=0"]).code,
     guard([gone, "100", "X", "--", "/usr/bin/dd", "of=" + gone, "of=" + gone, "count=0"]).code,
+    guard([gone, "100", "X", "--", "/usr/bin/dd", "of=" + gone, "of=/dev/null", "count=0"]).code,
     guard(["/dev/disk/by-id/../sda", "100", "X", "--"].concat(inert.slice(0, 1), ["of=/dev/disk/by-id/../sda", "count=0"])).code,
     guard([gone, "-1", "X", "--"].concat(inert)).code,
     guard([gone, "100", "X"].concat(inert)).code,
-    GLib.file_test(mark, GLib.FileTest.EXISTS)], [1, 1, 1, 1, 1, 1, false]);
+    GLib.file_test(mark, GLib.FileTest.EXISTS)], [1, 1, 1, 1, 1, 1, 1, false]);
 [outside, mark + "-target"].forEach(f => GLib.unlink(f));
 GLib.rmdir(tmp);
 

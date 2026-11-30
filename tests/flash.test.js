@@ -181,6 +181,8 @@ eq("the write: dd as root through the relay's guard, onto the stick's by-id name
 const listed = id => [Object.assign({}, out.drives[0], { id })];
 eq("a drive lsblk gave no by-id name, or a name that is not one plain link, is refused", [null, undefined, "", "../sda", "usb-a/../../sdb", "-usb-x", ".hidden", "usb x", "usb-x\n"].map(id => Flash.write(relay, "/i.iso", "/dev/sda", listed(id))), [null, null, null, null, null, null, null, null, null]);
 eq("a by-id name with udev's escapes is kept as it is", Flash.write(relay, "/i.iso", "/dev/sda", listed("usb-Generic\\x20Disk_0819-0:0"))?.[9], "/dev/disk/by-id/usb-Generic\\x20Disk_0819-0:0");
+// udev keeps # and = in a name (its other characters it escapes as \xNN)
+eq("a by-id name with udev's # and = is kept too", Flash.write(relay, "/i.iso", "/dev/sda", listed("usb-Disk#2_A=B_0819-0:0"))?.[9], "/dev/disk/by-id/usb-Disk#2_A=B_0819-0:0");
 eq("a drive of unknown size, or no serial field, is refused", [{ "size": -1 }, { "size": 1.5 }, { "serial": undefined }].map(c => Flash.write(relay, "/i.iso", "/dev/sda", [Object.assign({}, out.drives[0], c)])), [null, null, null]);
 eq("a stick with no serial still goes by its by-id name, the guard checking an empty serial", Flash.write(relay, "/i.iso", "/dev/sda", [Object.assign({}, out.drives[0], { "serial": "", "id": "usb-Generic_Disk-0:0" })])?.slice(9, 12), ["/dev/disk/by-id/usb-Generic_Disk-0:0", "30800000000", ""]);
 const bad = ["/dev/nvme0n1", "/dev/sda1", "/dev/sde", "/dev/zram0", "/dev/mapper/luks-7c1e", "/dev/disk/by-id/usb-SanDisk", "/dev/sda/../nvme0n1", "/dev/sdA", "/dev/sd", "/dev/mmcblk0p1", "dev/sda", " /dev/sda", "/dev/sda ", "/dev/sda\n", "-/dev/sda", "/dev/loop0", "/home/me/file", "", null, undefined, 3];

@@ -18,8 +18,8 @@ const lsblk = ["lsblk", "-J", "-b", "-o", columns];
 
 // The only devices a write or a read-back may name: a whole disk, never a partition
 const device = /^\/dev\/(sd[a-z]+|mmcblk[0-9]+)$/;
-// A /dev/disk/by-id link name as udev makes it (unsafe characters escaped as \xNN): one plain name
-const link = /^[A-Za-z0-9][\w.:+@\\-]*$/;
+// A /dev/disk/by-id link name as udev makes it (it keeps #+-.:=@_, escapes the rest as \xNN): one plain name
+const link = /^[A-Za-z0-9][\w.:+@#=\\-]*$/;
 // A partition of such a disk, the only thing unmounted first
 const partition = /^\/dev\/(sd[a-z]+[0-9]*|mmcblk[0-9]+(p[0-9]+)?)$/;
 // Mount points that make a disk the running system's; any mount under the last ones too
