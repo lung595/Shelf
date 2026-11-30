@@ -32,7 +32,12 @@ import "../../core/Queue.js" as Queue
 // lines, held at its peak), ocr-none (a picture without text), ocr-missing (no tesseract: the
 // greyed Install under the picture), shelf-empty, clip-empty and search-empty (no row: how to
 // fill the tab, or a search that found nothing), keys (the F1 sheet), undo (Delete on the first
-// shelf row: the hint offers Ctrl+Z), expiry (store rows in their last 2 hours say when they go).
+// shelf row: the hint offers Ctrl+Z), expiry (store rows in their last 2 hours say when they go),
+// flash-drives (Flash to USB… on a store ISO: the drives a stand-in lsblk lists, a large one
+// warned, a read-only one greyed with why), flash-confirm (the same, Flash… pressed: DMS's
+// confirmation), flash-running (confirmed, dd at 40 %: the drive, speed, time left, Cancel),
+// flash-verified (written, then Verify found the same hash), flash-drag (an ISO dragged from
+// its row with a favourite folder, six tiles, over its fourth, Flash to USB…).
 // "light" and "still" are read by the stub Theme.
 Window {
     id: win
@@ -180,6 +185,109 @@ Window {
         }
     }
 
+    // Stand-ins for what Flash to USB runs (the stub Process runs nothing): realpath, stat,
+    // findmnt and lsblk answer at once; the relay (dd) and hash.py wait for the scene to speak
+    QtObject {
+        id: usbFake
+
+        property var held: null
+
+        function spawn(argv, on) {
+            const answer = {
+                "realpath": "/home/u/Téléchargements/Fedora-Workstation-Live-x86_64-41.iso",
+                "stat": "2100000000 regular file",
+                "findmnt": "/dev/nvme0n1p3",
+                "lsblk": JSON.stringify(drives())
+            }[argv[0]];
+            if (argv[0] === "python3")
+                held = on;
+            else {
+                if (answer !== undefined)
+                    on.stdout?.(answer);
+                on.exit?.(0);
+            }
+            return {
+                "kill": () => {}
+            };
+        }
+    }
+
+    // lsblk -J -b: the laptop's NVMe (the system and the image), a stick, a 1 TB USB SSD, a
+    // stick with its write-protect switch on
+    function drives() {
+        const n = (name, size, more) => Object.assign({
+                name,
+                "path": "/dev/" + name,
+                size,
+                "model": null,
+                "vendor": null,
+                "tran": null,
+                "rm": false,
+                "hotplug": false,
+                "type": "disk",
+                "mountpoints": [null],
+                "pkname": null,
+                "ro": false,
+                "serial": null
+            }, more);
+        const usb = {
+            "tran": "usb",
+            "rm": true,
+            "hotplug": true
+        };
+        return {
+            "blockdevices": [n("nvme0n1", 512e9, {
+                    "model": "KINGSTON SNV2S512G",
+                    "tran": "nvme",
+                    "children": [n("nvme0n1p1", 1e9, {
+                            "type": "part",
+                            "mountpoints": ["/boot/efi"],
+                            "pkname": "nvme0n1"
+                        }), n("nvme0n1p3", 511e9, {
+                            "type": "part",
+                            "mountpoints": ["/", "/home"],
+                            "pkname": "nvme0n1"
+                        })]
+                }), n("sda", 30.8e9, Object.assign({
+                    "model": "Ultra",
+                    "vendor": "SanDisk",
+                    "serial": "4C530001"
+                }, usb)), n("sdb", 1000.2e9, {
+                    "model": "PSSD T7",
+                    "vendor": "Samsung",
+                    "serial": "S5SXNS0R",
+                    "tran": "usb",
+                    "hotplug": true
+                }), n("sdf", 15.6e9, Object.assign({
+                    "model": "Flash Disk",
+                    "vendor": "USB",
+                    "serial": "AA00000000",
+                    "ro": true
+                }, usb))]
+        };
+    }
+
+    // A store ISO (made-up rows have no file), its drive list open in the pane
+    function flashing() {
+        daemon.mock = false;
+        daemon.tab = "shelf";
+        daemon.tools.present = {
+            "udisksctl": true,
+            "python3": true
+        };
+        daemon.tools.runner = usbFake;
+        daemon.store.items.insert(0, daemon.store.row("f1", "iso", "Fedora-Workstation-Live-x86_64-41.iso", "/home/u/Téléchargements/Fedora-Workstation-Live-x86_64-41.iso", 2100000000, Date.now(), false, ""));
+        face.select(0);
+        daemon.flashPick(0);
+    }
+
+    // Confirmed on the stick: the write waits in usbFake.held
+    function written() {
+        flashing();
+        daemon.flashStart("f1", daemon.usb.found.drives[0], daemon.usb.found.image);
+        usbFake.held.stderr("4194304 bytes (4.2 MB, 4.0 MiB) copied, 1 s, 4.2 MB/s");
+    }
+
     readonly property var steps: ({
             "ocr": [() => scanned(shot().tsv, true), () => {
                     daemon.ocr.anchor = 4;
@@ -257,6 +365,36 @@ Window {
                         "sub": "Texte · à l'instant"
                     }));
                 }, () => face.show(daemon.clipItems.count - 1), () => {}],
+            "flash-drives": [() => flashing(), () => {}],
+            "flash-confirm": [() => flashing(), () => {
+                    daemon.confirm.parent = sheet;
+                    daemon.flashAsk("f1", daemon.usb.found.drives[0]);
+                }],
+            // Two of dd's lines a step apart: 40 %, and the speed and time left between them
+            // dd's first line is aged 10 s, so the speed is a stick's, not the scene's pace
+            "flash-running": [() => written(), () => {
+                    Object.values(daemon.jobs.live)[0].first.at -= 10000;
+                    usbFake.held.stderr("840000000 bytes (840 MB, 801 MiB) copied, 10 s, 84 MB/s");
+                }, () => {}],
+            "flash-verified": [() => written(), () => usbFake.held.exit(0), () => {
+                    daemon.flashVerify("f1");
+                    usbFake.held.stdout("sha256 " + "5e".repeat(32));
+                    usbFake.held.exit(0);
+                    usbFake.held.stdout("sha256 " + "5e".repeat(32));
+                    usbFake.held.exit(0);
+                }, () => {}],
+            // The made-up ISO dragged from its row with a favourite folder: six tiles, the most
+            "flash-drag": [() => {
+                    daemon.settings = Object.assign({}, daemon.settings, {
+                        "favourites": ["/home/u/ISOs"]
+                    });
+                    daemon.grabbed = {
+                        "model": daemon.shelfItems,
+                        "id": daemon.shelfItems.get(2).id
+                    };
+                    daemon.dragKind = "iso";
+                    daemon.dragging = true;
+                }, () => aim(3, Actions.tiles("iso").length + 1, 0, Theme.buttonHeightM)],
             "listing": [() => folder()],
             "listing-wide": [() => folder(), () => face.previewing = true],
             "menu": [() => daemon.tab = "shelf", () => face.key({

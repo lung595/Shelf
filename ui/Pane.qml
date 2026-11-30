@@ -189,7 +189,7 @@ Item {
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
         anchors.topMargin: 0
-        visible: !code.visible && !source.shows && !peek.shows && !pane.gone
+        visible: !code.visible && !source.shows && !peek.shows && !pane.gone && !usb.visible
         it: pane.face.it
         // Enough to fill the pane: a whole book would only slow the layout down
         full: pane.face.full.slice(0, 4000)
@@ -227,7 +227,7 @@ Item {
         id: source
 
         anchors.fill: hero
-        visible: shows && !code.visible
+        visible: shows && !code.visible && !usb.visible
         face: pane.face
         current: pane.current
     }
@@ -237,7 +237,7 @@ Item {
         id: peek
 
         anchors.fill: hero
-        visible: !code.visible
+        visible: !code.visible && !usb.visible
         face: pane.face
         current: pane.current
     }
@@ -281,6 +281,15 @@ Item {
         iconColor: Theme.surfaceVariantText
         tooltipText: I18n.trFor("shelf", "Close the QR code")
         onClicked: pane.face.qr = null
+    }
+
+    // "Flash to USB…": the drives to write this ISO to, where the preview was (ui/FlashPicker.qml)
+    FlashPicker {
+        id: usb
+
+        anchors.fill: hero
+        visible: shows && !code.visible && !pane.gone
+        face: pane.face
     }
 
     // A missing file: where it was last, then find it elsewhere or let it go. No figures, no shape

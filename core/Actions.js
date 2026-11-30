@@ -60,7 +60,9 @@ const quick = {
     doc: [act("picture_as_pdf", "To PDF", "Converting to PDF", "PDF ready"), zip, sum("SHA-256 computed")],
     iso: [sum("Checksum verified"),
           act("hard_drive", "Mount", "", "Image mounted"),
-          act("folder_open", "Folder", "", "Folder opened")],
+          act("folder_open", "Folder", "", "Folder opened"),
+          // Opens the pane's list of USB drives (ui/FlashPicker.qml): nothing runs from the tile itself
+          act("usb", "Flash to USB…")],
     archive: [act("unarchive", "Extract", "Extracting", "Extracted, 14 files"),
               act("list", "Contents", "", "14 files listed"),
               sum("Does not match", false)],

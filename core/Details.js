@@ -31,6 +31,10 @@ function said(rec) {
     switch (id) {
     case "checksum":
         return rec.verdict === "identical" ? [tr("Checksum verified")] : rec.verdict === "different" ? [tr("Does not match")] : [tr("%1 computed"), names[rec.algo] || choice];
+    case "flash":
+        return [tr("Written to %1"), rec.flash?.name ?? ""];
+    case "verify":
+        return rec.verdict === "identical" ? [tr("Verified")] : [tr("Does not match")];
     case "convert":
     case "pandoc":
     case "gif":

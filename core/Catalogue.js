@@ -142,7 +142,10 @@ const quick = {
                 "undo": out => { const d = loopOf(out); return d ? ["udisksctl", "loop-delete", "-b", d, "--no-user-interaction"] : null; } })]),
           action("reveal", "folder_open", "Folder", [
               choice("reveal", "Folder", "gdbus", stdout, i => ["call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path",
-                     "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems", reveal(i), ""])])],
+                     "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems", reveal(i), ""])]),
+          // No command line here: the daemon opens the drive picker, run/Flash.qml runs the steps
+          // core/Flash.js builds. Its tool greys it, and offers udisks2, as Mount does.
+          Object.assign(action("flash", "usb", "Flash to USB…", []), { "tool": "udisksctl" })],
     archive: [action("extract", "unarchive", "Extract", [
                   // -bso1: its summary ("Files: 12") says how many came out
                   choice("extract", "Extract", "7z", (i, d) => named(i, d, ""), (i, out) => ["x", "-bsp1", "-bso1", "-y", "-o" + out, safe(i)], "7z")]),

@@ -95,11 +95,15 @@ QtObject {
         return -1;
     }
 
-    // Runs one step of a job. Cancelling ends the job when the step exits, whatever its code.
+    // Runs one step of a job. Cancelling ends the job when the step exits, whatever its code, or
+    // before the next step starts; a job's own cancelNote says what that left behind.
     // Its last stderr lines go to the record, for the card's Details.
     function run(job, argv, exit, line) {
         const on = line || {};
-        job.proc = tools.spawn(argv, {
+        if (job.cancelled)
+            return end(job, false, job.cancelNote ?? I18n.trFor("shelf", "Cancelled."));
+        let over = false;
+        const proc = tools.spawn(argv, {
             "chunks": !!on.chunks,
             "stdout": text => on.stdout && on.stdout(text),
             "stderr": text => {
@@ -107,10 +111,14 @@ QtObject {
                 on.stderr && on.stderr(text);
             },
             "exit": code => {
+                over = true;
                 job.proc = null;
-                job.cancelled ? end(job, false, I18n.trFor("shelf", "Cancelled.")) : exit(code);
+                job.cancelled ? end(job, false, job.cancelNote ?? I18n.trFor("shelf", "Cancelled.")) : exit(code);
             }
         });
+        // A step that ended at once has already started the next: its proc is the one to cancel
+        if (!over)
+            job.proc = proc;
     }
 
     // A failed probe only costs the percent: the bar stays indeterminate
@@ -126,6 +134,9 @@ QtObject {
 
     function main(job) {
         const c = job.choice;
+        // A job of several steps of its own (run/Flash.qml) drives them with run(), set() and end()
+        if (c.flow)
+            return c.flow(job);
         const stream = Rules.progressOn(c.parser);
         const out = c.out(job.input, job.dir, job.opts);
         const read = (from, text) => {
@@ -192,7 +203,8 @@ QtObject {
         job.ended = true;
         delete live[job.id];
         let text = ok ? job.stdout.trim() : "";
-        let verdict = "";
+        // A flow's own compare (Verify) leaves its verdict on the job
+        let verdict = job.verdict ?? "";
         const rec = job.rec;
         // The copied hash's length picks the algorithm; with none, the choice's hash is shown
         if (ok && job.choice.parser === "hash") {

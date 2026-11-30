@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import qs.Common
 import qs.Services
+import qs.Modals.Common
 import qs.Modals.FileBrowser
 import "core/Actions.js" as Actions
 import "core/Catalogue.js" as Catalogue
@@ -12,6 +13,7 @@ import "core/Detect.js" as Detect
 import "core/Details.js" as Details
 import "core/Drag.js" as Outgoing
 import "core/Feed.js" as Feed
+import "core/Flash.js" as FlashRules
 import "core/Host.js" as Host
 import "core/Menu.js" as Menu
 import "core/Peek.js" as Peek
@@ -106,6 +108,8 @@ Item {
     readonly property alias store: store
     readonly property alias secrets: secrets
     readonly property alias jobs: jobs
+    readonly property alias usb: usb
+    readonly property alias confirm: confirm
     readonly property alias tools: tools
     readonly property alias cloud: cloud
     readonly property alias files: files
@@ -234,6 +238,14 @@ Item {
         tools: tools
         onFinished: (id, ok, out, error) => root.finish(id, ok, out, error)
         onNoted: root.details = Object.assign({}, root.details)
+    }
+
+    // "Flash to USB": the drives an ISO may be written to, and the write and Verify jobs
+    Flash {
+        id: usb
+
+        tools: tools
+        jobs: jobs
     }
 
     // The accounts are listed on the first aim at the Cloud tile or the first send, never at load
@@ -462,6 +474,9 @@ Item {
             return model === store.items && tools.install(need.pkg);
         if (model === store.items && action.icon === "cloud_upload")
             return toCloud(index, choice, fromTile);
+        // Never straight to a job: the pane lists the drives first, then a confirmation (flashAsk)
+        if (action.icon === "usb")
+            return model === store.items ? flashPick(index) : ToastService.showInfo(I18n.trFor("shelf", "Not available yet"));
         if (model === store.items)
             return work(index, action, choice, fromTile);
         if (action.icon === "lock_open") {
@@ -733,6 +748,83 @@ Item {
             const text = name !== "" ? I18n.trFor("shelf", "%1: %2").arg(name).arg(said) : said;
             good ? ToastService.showInfo(text) : ToastService.showError(text);
         }
+    }
+
+    // "Flash to USB…" (the pane's button, the row menu, a drop on the tile): the pane shows that
+    // row and lists the drives in place of its preview (ui/FlashPicker.qml)
+    function flashPick(index) {
+        const row = store.items.get(index);
+        if (jobOf[row.id])
+            return;
+        usb.open(row.id, row.path);
+        if (tab === "shelf")
+            face?.select(index);
+    }
+
+    // A drive's "Flash…": DMS's confirmation, Cancel first, the erase in its danger style
+    function flashAsk(id, drive) {
+        const shown = FlashRules.size(drive.size);
+        // The image as the picker found it: the write checks it is still the same
+        const image = usb.found?.image ?? null;
+        const large = drive.large ? "\n\n" + I18n.trFor("shelf", "This is a large drive — make sure it is the USB stick.") : "";
+        confirm.showWithOptions({
+            "title": I18n.trFor("shelf", "Flash to USB"),
+            "message": I18n.trFor("shelf", "Erase %1 %2 (%3)? Everything on it will be lost.").arg(drive.name).arg(shown).arg(drive.path) + large,
+            "confirmText": I18n.trFor("shelf", "Erase and flash"),
+            "cancelText": I18n.trFor("shelf", "Cancel"),
+            "danger": true,
+            "onConfirm": () => flashStart(id, drive, image)
+        });
+    }
+
+    // The write, once confirmed: a job of the row, as work() starts one. run/Flash.qml looks at
+    // the drive and the image again before it writes anything.
+    function flashStart(id, drive, image) {
+        flashJob(id, usb.writer, drive, image);
+        usb.close();
+    }
+
+    // The card's Verify after a write: the same drive and image, read back and compared
+    function flashVerify(id) {
+        const f = details[id]?.flash;
+        if (f)
+            flashJob(id, usb.verifier, f.chosen, f.image);
+    }
+
+    function flashJob(id, choice, drive, image) {
+        const index = store.indexOf(id);
+        if (index < 0 || jobOf[id] || !drive || !image)
+            return;
+        const label = I18n.trFor("shelf", choice.label);
+        store.items.set(index, {
+            "op": label,
+            "progress": 0,
+            "done": ""
+        });
+        working = true;
+        const job = jobs.start(choice, store.items.get(index).path, {
+            "kind": "iso",
+            "action": choice.id,
+            label,
+            "title": choice.label,
+            drive,
+            image
+        });
+        const j = jobs.items.get(jobs.indexOf(job));
+        jobOf = Object.assign({}, jobOf, {
+            [id]: {
+                job
+            }
+        });
+        details = Details.put(details, [id], jobs.records[job]);
+        if (j.done)
+            finish(job, j.ok, j.out, j.error);
+    }
+
+    // The card's Cancel: dd stops (scripts/flash.py), the card says what that left on the stick
+    function flashCancel(id) {
+        if (jobOf[id])
+            jobs.cancel(jobOf[id].job);
     }
 
     // The card's Copy: the hash goes the way every copy does, through DMS's clipboard
@@ -1865,6 +1957,21 @@ Item {
                 "urls": paths
             });
             root.open("shelf", false);
+        }
+    }
+
+    // "Flash to USB"'s confirmation, over the Island as DMS's own clipboard sheet shows its
+    // "Clear all": the Island lets go of the keyboard while it shows, and gets it back after
+    ConfirmModal {
+        id: confirm
+
+        useOverlayLayer: true
+        onShouldBeVisibleChanged: {
+            const held = root.face?.held ?? null;
+            if (held)
+                held.keyboardYielded = shouldBeVisible;
+            if (!shouldBeVisible)
+                Qt.callLater(() => root.face?.focusFace());
         }
     }
 
