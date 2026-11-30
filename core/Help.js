@@ -36,7 +36,9 @@ function sheet(tr) {
         [["↵"], tr("Shelf: open the file · Clipboard: paste, or the paste queue's next entry")],
         [[tr("Shift+↵")], tr("Clipboard: copy only")],
         [["Ctrl+↵"], tr("Shelf: show the file in its folder")],
-        [["Ctrl+C"], tr("Shelf: copy the file")],
+        [["Ctrl+C"], tr("Shelf: copy the file · Text selected on a picture: copy it")],
+        // The mouse's ways to select a picture's text ride on Ctrl+A's line: the sheet lists keys
+        [["Ctrl+A"], tr("A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it")],
         [["F2"], tr("Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry")],
         // Ctrl+Alt+C, the file's path (menu11), goes here with its docs/GUIDE.md row: tests/help.test.js
         // fails while the guide lists a key this sheet does not
@@ -47,7 +49,7 @@ function sheet(tr) {
         [[tr("Del")], tr("Remove the row")],
         [["Ctrl+Z"], tr("Bring back what was just removed (5 s)")],
         [["Ctrl+S"], tr("Pin or unpin the row")],
-        [[tr("Esc")], tr("Close the menu, the QR code, the preview, the search, the ticks, then the panel")],
+        [[tr("Esc")], tr("Close the menu, the picture's selection, the QR code, the preview, the search, the ticks, then the panel")],
         [["F1"], tr("Show or hide these keys")],
         [["Mod+S", "Mod+V"], tr("Open the Shelf or Clipboard tab, once bound in niri")]
     ];

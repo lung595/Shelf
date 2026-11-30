@@ -48,7 +48,8 @@ QtObject {
             return false;
         installing = pkg;
         installError = "";
-        spawn(["pkexec", "dnf", "install", "-y", pkg], {
+        // With what the tool needs beside it (tesseract's languages), in the same password prompt
+        spawn(["pkexec", "dnf", "install", "-y", pkg].concat(Catalogue.extras[pkg] ?? []), {
             "exit": code => {
                 installing = "";
                 if (code !== 0)

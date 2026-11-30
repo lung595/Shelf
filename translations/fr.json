@@ -1232,6 +1232,30 @@
   "x gives x1, x2…  ·  trip 05 starts at 05  ·  # places the number": {
     "x gives x1, x2…  ·  trip 05 starts at 05  ·  # places the number": "x donne x1, x2…  ·  trip 05 démarre à 05  ·  # place le numéro"
   },
+  "Copy the selection": {
+    "Copy the selection": "Copier la sélection"
+  },
+  "Copy all text": {
+    "Copy all text": "Copier tout le texte"
+  },
+  "Text selection needs %1": {
+    "Text selection needs %1": "La sélection de texte demande %1"
+  },
+  "Ctrl+C copies the selection": {
+    "Ctrl+C copies the selection": "Ctrl+C copie la sélection"
+  },
+  "Text found: drag over it to select": {
+    "Text found: drag over it to select": "Texte trouvé : glisser dessus pour le sélectionner"
+  },
+  "No text in this picture": {
+    "No text in this picture": "Aucun texte dans cette image"
+  },
+  "tesseract cannot read this picture": {
+    "tesseract cannot read this picture": "tesseract ne sait pas lire cette image"
+  },
+  "Reading the text…": {
+    "Reading the text…": "Lecture du texte…"
+  },
   "Removed ·": {
     "Removed ·": "Retiré ·"
   },
@@ -1268,8 +1292,8 @@
   "Shelf: show the file in its folder": {
     "Shelf: show the file in its folder": "Shelf : montrer le fichier dans son dossier"
   },
-  "Shelf: copy the file": {
-    "Shelf: copy the file": "Shelf : copier le fichier"
+  "Shelf: copy the file · Text selected on a picture: copy it": {
+    "Shelf: copy the file · Text selected on a picture: copy it": "Shelf : copier le fichier · Texte sélectionné sur une image : le copier"
   },
   "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry": {
     "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry": "Shelf : renommer le fichier, ou les fichiers cochés d'un coup · Presse-papiers : nommer une entrée épinglée"
@@ -1298,8 +1322,8 @@
   "Pin or unpin the row": {
     "Pin or unpin the row": "Épingler ou désépingler la ligne"
   },
-  "Close the menu, the QR code, the preview, the search, the ticks, then the panel": {
-    "Close the menu, the QR code, the preview, the search, the ticks, then the panel": "Fermer le menu, le code QR, l'aperçu, la recherche, les coches, puis le panneau"
+  "Close the menu, the picture's selection, the QR code, the preview, the search, the ticks, then the panel": {
+    "Close the menu, the picture's selection, the QR code, the preview, the search, the ticks, then the panel": "Fermer le menu, la sélection sur l'image, le code QR, l'aperçu, la recherche, les coches, puis le panneau"
   },
   "Show or hide these keys": {
     "Show or hide these keys": "Afficher ou masquer ces touches"
@@ -1351,5 +1375,8 @@
   },
   "name": {
     "name": "nommer"
+  },
+  "A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it": {
+    "A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it": "Le texte d'une image, recherche vide : tout sélectionner. Glisser, double, triple ou Maj+clic en sélectionne une partie"
   }
 }

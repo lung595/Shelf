@@ -1,0 +1,378 @@
+import QtQuick
+import qs.Common
+import qs.Services
+import "ui"
+import "core/Actions.js" as Actions
+import "core/Feed.js" as Feed
+import "core/Ocr.js" as Ocr
+
+// Live text over pictures (run/Ocr.qml, ui/LiveText.qml, ui/LiveTextLine.qml) on real rows, with a
+// fake runner in place of tesseract, install, sh and pkexec: nothing is read for a text file, a
+// held secret or a made-up row; a picture is read 300 ms after its row is selected, never the
+// rows passed on the way, tesseract's argv fixed and nothing on its stdin; moving on, closing
+// the face or a run too long kills it; its words lie over the picture, a drag selects from word
+// to word, a double click a word, a triple click a line, Shift stretches, a click lets go;
+// Ctrl+C copies the selection through DMS with a toast that never shows it, the button copies
+// it all, Esc lets the selection go first; a picture seen again is not read again, and a
+// removed row's words go; a copied picture goes to a private file first, deleted once read or
+// killed; without tesseract the greyed Install brings it with both languages.
+// The TSV is hand-made and no picture is read. Run with tests/qml/run.sh.
+Item {
+    id: h
+    width: 650
+    height: 550
+
+    // tools.spawn's stand-in: each run waits for the test to answer it
+    property var runs: []
+    property var killed: []
+    property var stored: []
+    property var sent: []
+    QtObject {
+        id: fake
+        function spawn(argv, on) {
+            h.runs.push({
+                "argv": argv,
+                "on": on
+            });
+            return {
+                "kill": () => h.killed.push(argv[0])
+            };
+        }
+    }
+    function take(name) {
+        const out = h.runs.filter(r => !name || r.argv[0] === name);
+        h.runs = [];
+        return out;
+    }
+    function answer(run, out, code) {
+        if (out !== "" && run.on.stdout)
+            run.on.stdout(out);
+        run.on.exit(code ?? 0);
+    }
+    // FilePreview's own runs (stat on a text file) are killed too: only tesseract's count here
+    function kills() {
+        const out = h.killed.filter(name => name === "tesseract");
+        h.killed = [];
+        return out;
+    }
+
+    // A grey picture twice as wide as tall, as an SVG for the shelf and a PNG for the clipboard
+    readonly property string svg: "data:image/svg+xml;charset=utf-8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='400' height='200'><rect width='400' height='200' fill='#cccccc'/></svg>")
+    readonly property string png: "iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAIklEQVR42mM4MUCAYdTiUYtHLR61eNTiUYtHLR61eORYDABe1FNq455uSAAAAABJRU5ErkJggg=="
+    // What tesseract would print for a page of 400 x 200: two lines, then a block of one line;
+    // an unsure word and an empty one, which are left out
+    readonly property string tsv: [[1, 1, 0, 0, 0, 0, 0, 0, 400, 200, -1, ""], [5, 1, 1, 1, 1, 1, 20, 20, 60, 20, 96, "Hello"], [5, 1, 1, 1, 1, 2, 90, 20, 60, 20, 91, "world"], [5, 1, 1, 1, 2, 1, 20, 50, 70, 20, 88, "second"], [5, 1, 1, 1, 2, 2, 100, 50, 40, 20, 12, "l1ne"], [5, 1, 1, 1, 2, 3, 150, 50, 50, 20, 80, "here"], [5, 1, 1, 1, 2, 4, 210, 50, 10, 20, 95, " "], [5, 1, 2, 1, 1, 1, 20, 120, 60, 20, 90, "Total:"], [5, 1, 2, 1, 1, 2, 90, 120, 30, 20, 90, "42"]].map(r => r.join("\t")).join("\n") + "\n"
+
+    property var ids: ({})
+    function add(name) {
+        const store = daemon.store;
+        const id = store.newId();
+        h.ids[name] = id;
+        store.items.insert(0, Object.assign(store.row(id, Actions.kindOf(name), name, "/made/up/" + name, 1000, Date.now(), false, ""), {
+            "src": Actions.kindOf(name) === "image" ? h.svg : ""
+        }));
+    }
+    function pick(name) {
+        face.select(daemon.store.indexOf(h.ids[name]));
+    }
+    function path(name) {
+        return "/made/up/" + name;
+    }
+    function clip(id, fields) {
+        daemon.feed.rows.append(Object.assign(Feed.row({
+            "id": id,
+            "preview": "",
+            "isImage": false
+        }), fields));
+    }
+
+    ShelfDaemon {
+        id: shelf
+        mock: false
+        dms: QtObject {
+            signal clipboardStateUpdate(var data)
+            // Only a copy is answered: the history stays as the test made it
+            function sendRequest(method, params, callback) {
+                h.sent.push([method, params]);
+                if (method === "clipboard.copy")
+                    callback({
+                        "result": {}
+                    });
+            }
+        }
+    }
+    Loader {
+        id: holder
+        anchors.fill: parent
+        sourceComponent: ShelfFace {
+            daemon: shelf
+        }
+    }
+    // Made-up rows, as the offscreen preview and `mock on` show them
+    ShelfDaemon {
+        id: madeUp
+        mock: true
+    }
+    Loader {
+        id: second
+        anchors.fill: parent
+        active: false
+        sourceComponent: ShelfFace {
+            daemon: madeUp
+        }
+    }
+    readonly property var face: holder.item
+    readonly property var daemon: shelf
+    readonly property var ocr: daemon.ocr
+    Tally {
+        id: tally
+    }
+
+    // children and data overlap: each item is visited once
+    function walk(node, test, out, seen) {
+        seen = seen ?? new Set();
+        if (!node || seen.has(node))
+            return out;
+        seen.add(node);
+        if (test(node))
+            out.push(node);
+        for (const kid of Array.from(node.children ?? []).concat(Array.from(node.data ?? [])))
+            walk(kid, test, out, seen);
+        return out;
+    }
+    function find(node, test) {
+        return walk(node, test, [])[0] ?? null;
+    }
+    // The overlay is built with the picture: looked for again each time
+    function text() {
+        return find(face, o => o.objectName === "liveText");
+    }
+    property var line: null
+    function button() {
+        return Array.from(line.children).find(o => o.iconName !== undefined && o.visible) ?? null;
+    }
+    function said() {
+        return Array.from(line.children).find(o => o.iconName === undefined && o.text !== undefined)?.text ?? "";
+    }
+    // The lines that show a part of the selection
+    function marks() {
+        return walk(text(), o => o.cut !== undefined && o.cut !== null && o.visible, []).length;
+    }
+    function glint() {
+        return find(text(), o => o.property === "beat");
+    }
+    // The middle of word i, on the overlay
+    function at(i) {
+        const t = text();
+        const b = Ocr.place(t.scan.words[i], t.box);
+        return [b.x + b.w / 2, b.y + b.h / 2];
+    }
+    function key(k, modifiers) {
+        const event = {
+            "key": k,
+            "modifiers": modifiers ?? Qt.NoModifier,
+            "accepted": false
+        };
+        face.key(event);
+        return event.accepted;
+    }
+    function copies() {
+        const out = h.sent.filter(s => s[0] === "clipboard.copy").map(s => s[1].text);
+        h.sent = [];
+        return out;
+    }
+
+    readonly property var steps: [() => {
+            h.line = find(face, o => o.subject !== undefined && o.leads !== undefined);
+            daemon.tab = "shelf";
+            daemon.tools.runner = fake;
+            daemon.store.runner = (argv, input, done) => h.stored.push(argv);
+            daemon.tools.present = {
+                "tesseract": true
+            };
+            ["notes.md", "shot.png", "photo.jpg", "bad.png", "slow.png", "last.png"].forEach(n => h.add(n));
+            pick("notes.md");
+        }, () => {
+            tally.check("a text file: tesseract never runs, the line stays away", [take("tesseract").length, line.visible, ocr.target], [0, false, null]);
+            pick("shot.png");
+            tally.check("selecting a picture reads nothing at once", [take("tesseract").length, ocr.reading, line.visible], [0, false, true]);
+            pick("photo.jpg");
+        }, () => {
+            const run = take("tesseract");
+            tally.check("300 ms on a row: one tesseract, for that row only, never the one passed on the way", run.map(r => r.argv), [Ocr.argv(path("photo.jpg"))]);
+            tally.check("its picture by its path, nothing on its stdin", [run[0]?.on.input, run[0]?.argv[1]], [undefined, path("photo.jpg")]);
+            tally.check("the line says it reads", [ocr.reading, said()], [true, "Reading the text…"]);
+            pick("shot.png");
+            tally.check("moving on kills tesseract still going", kills(), ["tesseract"]);
+            // As a killed program does: it ends, and what it printed is dropped
+            answer(run[0], h.tsv, 15);
+            tally.check("a killed run leaves no words", [ocr.done, ocr.kept.keys.length], [null, 0]);
+        }, () => {
+            const run = take("tesseract");
+            tally.check("the row the selection rests on is read", run.map(r => r.argv), [Ocr.argv(path("shot.png"))]);
+            answer(run[0], h.tsv);
+            const t = text();
+            tally.check("its words lie over the picture, the unsure and empty ones left out", [t.visible, t.scan.words.map(w => w.text), t.box.scale > 0], [true, ["Hello", "world", "second", "here", "Total:", "42"], true]);
+            tally.check("the overlay is the picture as drawn: same shape, no band", [Math.round(t.width / t.height * 100), Math.round(t.box.x), Math.round(t.box.y)], [200, 0, 0]);
+            tally.check("the line says so, with a button that copies it all", [ocr.reading, said(), button()?.tooltipText, button()?.iconName], [false, "Text found: drag over it to select", "Copy all text", "content_copy"]);
+            tally.check("its lines glow, once: the glow has started and nothing is selected", [glint().running, t.scan.hinted, marks()], [true, true, 0]);
+            t.move(at(1)[0], at(1)[1], false);
+            const over = t.over;
+            t.move(t.width - 2, t.height - 2, false);
+            tally.check("the pointer is a text cursor over a word only", [over, t.over], [true, false]);
+            t.press(at(1)[0], at(1)[1], false);
+            t.move(at(1)[0] + 1, at(1)[1], true);
+            tally.check("a press that barely moves selects nothing", [ocr.picked, marks()], [false, 0]);
+            t.move(at(3)[0], at(3)[1], true);
+            tally.check("a drag selects from word to word, across lines", [ocr.anchor, ocr.head, marks()], [1, 3, 2]);
+            tally.check("the line says how to copy it", [said(), button()?.tooltipText], ["Ctrl+C copies the selection", "Copy the selection"]);
+            const toasts = ToastService.said.length;
+            tally.check("Ctrl+C is taken", key(Qt.Key_C, Qt.ControlModifier), true);
+            tally.check("the selection goes to the clipboard through DMS, in reading order", copies(), ["world\nsecond here"]);
+            tally.check("the toast never shows it", ToastService.said.slice(toasts).map(s => s.trim()), ["Text copied"]);
+            tally.check("the selection stays after a copy", ocr.picked, true);
+        }, () => {
+            const t = text();
+            tally.check("Esc lets the selection go first, the wide preview and the face stay", [key(Qt.Key_Escape), ocr.picked, marks(), holder.item !== null], [true, false, 0, true]);
+            tally.check("with nothing selected, Ctrl+C is the row's own again", ocr.key({
+                "key": Qt.Key_C,
+                "modifiers": Qt.ControlModifier
+            }, true), false);
+            button().clicked();
+            tally.check("the button copies all the text, an empty line between blocks", copies(), ["Hello world\nsecond here\n\nTotal: 42"]);
+            t.press(at(2)[0], at(2)[1], false);
+            t.press(at(2)[0], at(2)[1], false);
+            tally.check("a double click takes the word", [ocr.anchor, ocr.head], [2, 2]);
+            t.press(at(2)[0], at(2)[1], false);
+            tally.check("a triple click takes its line", [ocr.anchor, ocr.head, marks()], [2, 3, 1]);
+            t.press(at(5)[0], at(5)[1], true);
+            tally.check("Shift and a click stretch the selection", [ocr.anchor, ocr.head, marks()], [2, 5, 2]);
+            t.press(t.width - 2, t.height - 2, false);
+            tally.check("a click beside the text lets it go", ocr.picked, false);
+            tally.check("Ctrl+A takes every word, unless a search is typed", [ocr.key({
+                    "key": Qt.Key_A,
+                    "modifiers": Qt.ControlModifier
+                }, false), key(Qt.Key_A, Qt.ControlModifier), ocr.anchor, ocr.head, marks()], [false, true, 0, 5, 3]);
+            pick("photo.jpg");
+            tally.check("another row: the selection goes with the picture", [ocr.picked, ocr.done], [false, null]);
+        }, () => {
+            const run = take("tesseract");
+            answer(run[0], "level\tpage_num\n1\t1\t0\t0\t0\t0\t0\t0\t400\t200\t-1\t\n");
+            tally.check("a picture without text: said, nothing over it, no button", [said(), text().visible, button()], ["No text in this picture", false, null]);
+            tally.check("no key is taken then", key(Qt.Key_A, Qt.ControlModifier), false);
+            pick("shot.png");
+            tally.check("a picture seen again shows its words at once, nothing selected", [ocr.done?.scan.words.length, ocr.picked, said()], [6, false, "Text found: drag over it to select"]);
+        }, () => {
+            tally.check("and is not read again, nor does it glow again", [take("tesseract").length, glint().running, text().beat], [0, false, 0]);
+            pick("bad.png");
+        }, () => {
+            answer(take("tesseract")[0], "", 1);
+            tally.check("tesseract cannot read it: said, nothing kept", [said(), ocr.failed, ocr.reading, ocr.kept.keys.length], ["tesseract cannot read this picture", true, false, 2]);
+            ocr.guard.interval = 50;
+            pick("slow.png");
+        }, () => {
+            const run = take("tesseract");
+            tally.check("a run that takes too long is killed and said", [run.length, kills(), said(), ocr.reading], [1, ["tesseract"], "tesseract cannot read this picture", false]);
+            answer(run[0], h.tsv, 15);
+            tally.check("what it printed on the way out is dropped", [ocr.done, ocr.kept.keys.length], [null, 2]);
+            ocr.guard.interval = Ocr.most.ms;
+            daemon.store.remove(h.ids["shot.png"]);
+            tally.check("a removed row's words go with it", ocr.kept.keys, [Ocr.key("shelf", h.ids["photo.jpg"], path("photo.jpg"))]);
+            daemon.tools.present = {};
+            pick("photo.jpg");
+        }, () => {
+            const install = button();
+            tally.check("without tesseract nothing runs, even for a picture read before", [take().length, ocr.done, text().visible], [0, null, false]);
+            tally.check("the greyed Install and what it is for", [install?.tooltipText, install?.iconColor === Theme.onSurface_38, said()], ["Install tesseract", true, "Text selection needs tesseract"]);
+            install.clicked();
+            const run = take();
+            tally.check("it brings tesseract with both languages, in one prompt", run.map(r => r.argv), [["pkexec", "dnf", "install", "-y", "tesseract", "tesseract-langpack-fra", "tesseract-langpack-eng"]]);
+            tally.check("installing is said", button()?.tooltipText, "Installing tesseract…");
+            answer(run[0], "", 0);
+            const probe = take()[0];
+            probe.on.stdout("tesseract");
+            probe.on.exit(0);
+            tally.check("installed: the picture read before shows again, nothing runs", [ocr.done?.scan.words.length, said(), take("tesseract").length], [0, "No text in this picture", 0]);
+            // The Clipboard tab: a held secret, a copied picture, a text
+            daemon.tab = "clipboard";
+            clip(-1, {
+                "kind": "secret",
+                "plain": "xx******xx",
+                "title": "xx******xx"
+            });
+            clip(7, {
+                "kind": "image",
+                "src": "data:image/png;base64," + h.png
+            });
+            clip(8, {
+                "kind": "text",
+                "title": "plain words",
+                "plain": "plain words"
+            });
+            clip(9, {
+                "kind": "image",
+                "src": "data:image/png;base64," + h.png
+            });
+            face.show(0);
+        }, () => {
+            tally.check("a held secret: nothing runs, the line stays away", [take().length, line.visible, ocr.target], [0, false, null]);
+            face.show(1);
+        }, () => {
+            const root = daemon.store.cacheRoot;
+            const dir = take();
+            tally.check("a copied picture: the private folder first", dir.map(r => r.argv), [["install", "-d", "-m", "700", "--", root]]);
+            answer(dir[0], "");
+            const write = take();
+            const name = write[0]?.argv[3] ?? "";
+            tally.check("its bytes go to a new file there, on stdin, never in the arguments", [write[0]?.argv.slice(0, 3), write[0]?.argv[4], /^ocr-\d+-\d+\.png$/.test(name), write[0]?.on.input === h.png, write[0]?.argv.join(" ").includes(h.png)],
+                        [["sh", daemon.store.cacheScript, root], "base64", true, true, false]);
+            answer(write[0], "");
+            const run = take();
+            tally.check("tesseract reads that file", run.map(r => r.argv), [Ocr.argv(root + "/" + name)]);
+            h.stored = [];
+            answer(run[0], h.tsv);
+            tally.check("its words lie over it", [text().visible, text().scan.words.length, said()], [true, 6, "Text found: drag over it to select"]);
+            tally.check("the private file is deleted as soon as it is read", h.stored.filter(a => a[0] === "realpath").map(a => a[a.length - 1]), [root + "/" + name]);
+            face.show(3);
+        }, () => {
+            answer(take()[0], "");
+            const write = take();
+            answer(write[0], "");
+            const run = take();
+            h.stored = [];
+            face.show(2);
+            tally.check("moving to a text kills tesseract", [kills(), line.visible], [["tesseract"], false]);
+            answer(run[0], "", 15);
+            tally.check("the killed run's private file is deleted too", h.stored.filter(a => a[0] === "realpath").map(a => a[a.length - 1]), [daemon.store.cacheRoot + "/" + write[0].argv[3]]);
+            daemon.feed.rows.remove(1);
+            tally.check("a deleted entry's words go with it", ocr.kept.keys.filter(k => k.startsWith("clip|")), []);
+            holder.visible = false;
+            madeUp.tools.runner = fake;
+            madeUp.tools.present = {
+                "tesseract": true
+            };
+            madeUp.tab = "shelf";
+            second.active = true;
+        }, () => {
+            const made = find(second.item, o => o.subject !== undefined && o.leads !== undefined);
+            tally.check("a made-up picture row is never read", [second.item.kind, made.tab, made.visible, madeUp.ocr.target, take("tesseract").length], ["image", "", false, null, 0]);
+            second.active = false;
+            holder.visible = true;
+            daemon.tab = "shelf";
+            pick("last.png");
+        }, () => {
+            tally.check("a picture is being read", [take("tesseract").length, ocr.reading], [1, true]);
+            holder.active = false;
+            tally.check("closing the face kills it: no tesseract is left", [kills(), ocr.target, ocr.reading], [["tesseract"], null, false]);
+        }, () => {
+            tally.check("at rest nothing runs", take().length, 0);
+        }]
+
+    Timer {
+        property int step: 0
+        interval: 700
+        running: true
+        repeat: true
+        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+    }
+}
