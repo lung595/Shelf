@@ -1384,5 +1384,152 @@
   },
   "expires in %1 h": {
     "expires in %1 h": "expire dans %1 h"
+  },
+  "Flash to USB…": {
+    "Flash to USB…": "Écrire sur clé USB…"
+  },
+  "Flash to USB": {
+    "Flash to USB": "Écrire sur clé USB"
+  },
+  "Everything on the drive you choose will be erased.": {
+    "Everything on the drive you choose will be erased.": "Tout le contenu du lecteur choisi sera effacé."
+  },
+  "Look again": {
+    "Look again": "Chercher à nouveau"
+  },
+  "Looking for USB drives…": {
+    "Looking for USB drives…": "Recherche des lecteurs USB…"
+  },
+  "No USB stick to write to. Plug one in, then look again.": {
+    "No USB stick to write to. Plug one in, then look again.": "Aucune clé USB sur laquelle écrire. Branchez-en une, puis cherchez à nouveau."
+  },
+  "This is a large drive — make sure it is the USB stick.": {
+    "This is a large drive — make sure it is the USB stick.": "Ce lecteur est grand : vérifiez qu'il s'agit bien de la clé USB."
+  },
+  "Flash…": {
+    "Flash…": "Écrire…"
+  },
+  "Erase %1 %2 (%3)? Everything on it will be lost.": {
+    "Erase %1 %2 (%3)? Everything on it will be lost.": "Effacer %1 %2 (%3) ? Tout son contenu sera perdu."
+  },
+  "Erase and flash": {
+    "Erase and flash": "Effacer et écrire"
+  },
+  "Drive": {
+    "Drive": "Lecteur"
+  },
+  "Speed": {
+    "Speed": "Vitesse"
+  },
+  "Verify": {
+    "Verify": "Vérifier"
+  },
+  "Read the stick back and compare it with the image": {
+    "Read the stick back and compare it with the image": "Relire la clé et la comparer à l'image"
+  },
+  "Verified": {
+    "Verified": "Vérifiée"
+  },
+  "Written to %1": {
+    "Written to %1": "Écrite sur %1"
+  },
+  "Nothing was written.": {
+    "Nothing was written.": "Rien n'a été écrit."
+  },
+  "The stick is unusable until it is flashed again.": {
+    "The stick is unusable until it is flashed again.": "La clé est inutilisable tant qu'elle n'est pas réécrite."
+  },
+  "The image is no longer where it was.": {
+    "The image is no longer where it was.": "L'image n'est plus là où elle était."
+  },
+  "This is not an image file Shelf can write.": {
+    "This is not an image file Shelf can write.": "Ce n'est pas un fichier image que Shelf peut écrire."
+  },
+  "The list of drives could not be read.": {
+    "The list of drives could not be read.": "La liste des lecteurs n'a pas pu être lue."
+  },
+  "Shelf could not tell which drive holds this image. Copy it to your home folder first.": {
+    "Shelf could not tell which drive holds this image. Copy it to your home folder first.": "Shelf n'a pas pu savoir quel lecteur contient cette image. Copiez-la d'abord dans votre dossier personnel."
+  },
+  "The image changed since you chose the drive.": {
+    "The image changed since you chose the drive.": "L'image a changé depuis le choix du lecteur."
+  },
+  "The drive is not the one you chose any more: it was unplugged, swapped or changed.": {
+    "The drive is not the one you chose any more: it was unplugged, swapped or changed.": "Ce n'est plus le lecteur choisi : il a été débranché, remplacé ou modifié."
+  },
+  "The drive is still in use.": {
+    "The drive is still in use.": "Le lecteur est encore utilisé."
+  },
+  "Shelf refused to touch this drive.": {
+    "Shelf refused to touch this drive.": "Shelf a refusé de toucher à ce lecteur."
+  },
+  "The drive could not be unmounted: close what uses it, then try again.": {
+    "The drive could not be unmounted: close what uses it, then try again.": "Le lecteur n'a pas pu être démonté : fermez ce qui l'utilise, puis réessayez."
+  },
+  "The image could not be read.": {
+    "The image could not be read.": "L'image n'a pas pu être lue."
+  },
+  "Not a removable drive": {
+    "Not a removable drive": "Pas un lecteur amovible"
+  },
+  "It holds the running system": {
+    "It holds the running system": "Il contient le système en cours"
+  },
+  "It holds this image": {
+    "It holds this image": "Il contient cette image"
+  },
+  "It is read-only (check its write-protect switch)": {
+    "It is read-only (check its write-protect switch)": "Il est en lecture seule (vérifiez son verrou d'écriture)"
+  },
+  "No card or medium in it": {
+    "No card or medium in it": "Aucune carte ni support dedans"
+  },
+  "Too small for this image": {
+    "Too small for this image": "Trop petit pour cette image"
+  },
+  "Not a drive Shelf writes to": {
+    "Not a drive Shelf writes to": "Pas un lecteur sur lequel Shelf écrit"
+  },
+  "In use by encryption, LVM or RAID": {
+    "In use by encryption, LVM or RAID": "Utilisé par du chiffrement, LVM ou RAID"
+  },
+  "Shelf is using it": {
+    "Shelf is using it": "Shelf l'utilise déjà"
+  },
+  "The drive is busy: something still uses it.": {
+    "The drive is busy: something still uses it.": "Le lecteur est occupé : quelque chose l'utilise encore."
+  },
+  "There is no card in the drive.": {
+    "There is no card in the drive.": "Il n'y a pas de carte dans le lecteur."
+  },
+  "The drive reported an I/O error: it may be faulty or was unplugged.": {
+    "The drive reported an I/O error: it may be faulty or was unplugged.": "Le lecteur a signalé une erreur d'entrée-sortie : il est peut-être défectueux ou a été débranché."
+  },
+  "The image does not fit on the drive.": {
+    "The image does not fit on the drive.": "L'image ne tient pas sur le lecteur."
+  },
+  "The drive refused the write: it may be write-protected.": {
+    "The drive refused the write: it may be write-protected.": "Le lecteur a refusé l'écriture : il est peut-être protégé en écriture."
+  },
+  "The image or the drive is no longer there.": {
+    "The image or the drive is no longer there.": "L'image ou le lecteur n'est plus là."
+  },
+  "The password prompt was closed.": {
+    "The password prompt was closed.": "La demande de mot de passe a été fermée."
+  },
+  "Writing to the drive was not authorised.": {
+    "Writing to the drive was not authorised.": "L'écriture sur le lecteur n'a pas été autorisée."
+  },
+  "The write could not be started.": {
+    "The write could not be started.": "L'écriture n'a pas pu démarrer."
+  },
+  "Writing stopped with an error.": {
+    "Writing stopped with an error.": "L'écriture s'est arrêtée sur une erreur."
+  },
+  "Reading the drive was not authorised.": {
+    "Reading the drive was not authorised.": "La lecture du lecteur n'a pas été autorisée."
+  },
+  "The drive could not be read back.": {
+    "The drive could not be read back.": "Le lecteur n'a pas pu être relu."
   }
 }

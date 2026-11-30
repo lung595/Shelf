@@ -8,6 +8,8 @@ import "../core/Details.js" as Details
 // (a checksum's verdict and hash, what changed in the file, or what went wrong in plain words);
 // under a Details fold, closed at first, the tool, its commands, the time taken and its last
 // stderr lines. The record comes from the daemon's map (core/Details.js), in memory only.
+// A "Flash to USB" names its drive and speed, can be cancelled while it runs, and offers Verify
+// once written.
 Column {
     id: card
 
@@ -23,8 +25,10 @@ Column {
     // The row's own progress, -1 when the tool tells none
     readonly property real progress: running ? card.face.it?.progress ?? -1 : 1
     readonly property bool checksum: rec !== null && rec.ok && rec.hash !== ""
-    // Seconds still to go, -1 while it cannot be told
-    readonly property int remaining: running ? Details.left(now - rec.started, progress) : -1
+    // Seconds still to go, -1 while it cannot be told; a write's own from dd's pace (run/Flash.qml)
+    readonly property int remaining: !running ? -1 : rec.choiceId === "flash" ? rec.flash?.left ?? -1 : Details.left(now - rec.started, progress)
+    // A write to a USB drive, or its Verify (run/Flash.qml)
+    readonly property bool usb: rec !== null && rec.flash !== undefined && rec.flash !== null
     property double now: Date.now()
     // The facts' small words share one column
     readonly property real labelWidth: Math.min(width / 3, Theme.fontSizeSmall * 8)
@@ -165,6 +169,19 @@ Column {
         }
     }
 
+    // The drive written to, and how fast while it runs
+    Fact {
+        objectName: "cardDrive"
+        label: I18n.trFor("shelf", "Drive")
+        value: card.usb ? card.rec.flash.drive : ""
+    }
+
+    Fact {
+        objectName: "cardSpeed"
+        label: I18n.trFor("shelf", "Speed")
+        value: card.usb && card.running ? card.rec.flash.speed : ""
+    }
+
     // What `file` and the volume descriptor tell of an ISO image
     Repeater {
         model: card.rec?.iso ? [[I18n.trFor("shelf", "Volume label"), card.rec.iso.label], [I18n.trFor("shelf", "Created"), card.rec.iso.date], ["", card.rec.iso.bootable ? I18n.trFor("shelf", "Bootable") : I18n.trFor("shelf", "Not bootable")]].filter(f => f[1] !== "") : []
@@ -199,6 +216,32 @@ Column {
         font.pixelSize: Theme.fontSizeSmall
         font.weight: Font.Medium
         color: Theme.error
+    }
+
+    // Cancel while it runs; Verify once written, or again after a Verify
+    Row {
+        spacing: Theme.spacingS
+        visible: card.usb && (card.running || card.rec.choiceId === "verify" || card.rec.ok)
+
+        DButton {
+            objectName: "cardCancel"
+            visible: card.running
+            variant: "tonal"
+            iconName: "close"
+            text: I18n.trFor("shelf", "Cancel")
+            tooltipText: card.rec?.choiceId === "flash" ? I18n.trFor("shelf", "The stick is unusable until it is flashed again.") : null
+            onClicked: card.face.daemon.flashCancel(card.face.it.id)
+        }
+
+        DButton {
+            objectName: "cardVerify"
+            visible: !card.running
+            variant: "tonal"
+            iconName: "verified"
+            text: I18n.trFor("shelf", "Verify")
+            tooltipText: I18n.trFor("shelf", "Read the stick back and compare it with the image")
+            onClicked: card.face.daemon.flashVerify(card.face.it.id)
+        }
     }
 
     DButton {
