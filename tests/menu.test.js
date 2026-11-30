@@ -17,8 +17,13 @@ eq("a clipboard text: pin, sensitive, its actions one line per choice, the pane'
    ["pin", "sensitive", "|", "Plain text", "Case abc", "Case ABC", "Case Abc", "Trim", "Sort lines", "Encode URL", "Encode Base64", "|", "qr", "|", "delete"]);
 eq("a colour reaches each of its formats", ids({ "kind": "color" }, clip).filter(id => id.startsWith("Convert")), ["Convert RGB", "Convert HSL", "Convert HEX"]);
 eq("a device reachable: send to it, the kind's own QR code comes back", ids({ "kind": "link", "pinned": true }, Object.assign({}, clip, { "devices": [phone] })),
-   ["pin", "sensitive", "|", "Open", "Clean", "QR code", "|", "send", "|", "delete"]);
+   ["pin", "rename", "sensitive", "|", "Open", "Clean", "QR code", "|", "send", "|", "delete"]);
 eq("a pinned row offers to unpin", Menu.entries({ "kind": "text", "pinned": true }, clip)[0].label, "Unpin");
+const naming = (row, on) => Menu.entries(row, on).filter(e => e.id === "rename").map(e => e.label);
+eq("a pinned entry of the real history can be named; one not pinned, a secret, a held one, a made-up one cannot",
+   [naming({ "kind": "text", "pinned": true }, clip), naming({ "kind": "text", "pinned": false }, clip), naming({ "kind": "secret", "pinned": true }, clip),
+    naming({ "kind": "text", "pinned": true, "held": true }, clip), naming({ "kind": "text", "pinned": true }, Object.assign({}, clip, { "real": false }))],
+   [["Name…"], [], [], [], []]);
 eq("a held secret: not sensitive, the QR code from its own menu, delete; no pin", ids({ "kind": "secret", "held": true }, clip),
    ["Not sensitive", "|", "qr", "|", "delete"]);
 eq("a held secret never goes to a device: its QR code stands in", [ids({ "kind": "secret", "held": true }, Object.assign({}, clip, { "devices": [phone] })), ids({ "kind": "text", "held": true }, Object.assign({}, shelf, { "devices": [phone] })).includes("send")],

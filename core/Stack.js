@@ -3,7 +3,7 @@
 .import "Drag.js" as Drag
 
 // The selection stack: rows ticked by id, and what the ticked rows can do together (drag them all,
-// ZIP them, merge PDFs, join texts). Pure, so tests/stack.test.js pins every rule and command line.
+// ZIP them, merge PDFs, join texts, rename the files). Pure, so tests/stack.test.js pins every rule and command line.
 // ZIP and merge are choices in Catalogue's shape: run/Jobs.qml runs them as they are, with
 // start(job.choice, job.input, job.opts).
 //
@@ -66,7 +66,8 @@ const all = [
     { "id": "drag", "icon": "drag_pan", "label": tr("Drag all") },
     { "id": "zip", "icon": "folder_zip", "label": tr("ZIP") },
     { "id": "merge", "icon": "merge", "label": tr("Merge PDFs") },
-    { "id": "join", "icon": "join", "label": tr("Join texts") }
+    { "id": "join", "icon": "join", "label": tr("Join texts") },
+    { "id": "rename", "icon": "edit", "label": tr("Rename…") }
 ];
 
 function allowed(id, rows) {
@@ -79,6 +80,9 @@ function allowed(id, rows) {
         return rows.length >= 2 && files && rows.every(r => r.kind === "pdf");
     if (id === "join")
         return rows.length >= 2 && rows.every(isText);
+    // One name for all, numbered (core/Rename.js): those without a file are skipped
+    if (id === "rename")
+        return rows.length >= 2 && rows.some(onDisk);
     return false;
 }
 

@@ -1208,6 +1208,30 @@
   "pandoc cannot read this file": {
     "pandoc cannot read this file": "pandoc ne sait pas lire ce fichier"
   },
+  "Rename…": {
+    "Rename…": "Renommer…"
+  },
+  "Name…": {
+    "Name…": "Nommer…"
+  },
+  "%1 already exists: nothing is renamed": {
+    "%1 already exists: nothing is renamed": "%1 existe déjà : rien n'est renommé"
+  },
+  "%1 of %2 renamed. The others stay ticked.": {
+    "%1 of %2 renamed. The others stay ticked.": "%1 sur %2 renommés. Les autres restent cochés."
+  },
+  "Pin it first (Ctrl+S), then name it": {
+    "Pin it first (Ctrl+S), then name it": "Épinglez-le d'abord (Ctrl+S), puis nommez-le"
+  },
+  "Skipped, no file: %1": {
+    "Skipped, no file: %1": "Ignorés, sans fichier : %1"
+  },
+  "The ticked items have no file to rename": {
+    "The ticked items have no file to rename": "Les éléments cochés n'ont pas de fichier à renommer"
+  },
+  "x gives x1, x2…  ·  trip 05 starts at 05  ·  # places the number": {
+    "x gives x1, x2…  ·  trip 05 starts at 05  ·  # places the number": "x donne x1, x2…  ·  trip 05 démarre à 05  ·  # place le numéro"
+  },
   "Removed ·": {
     "Removed ·": "Retiré ·"
   },
@@ -1247,8 +1271,8 @@
   "Shelf: copy the file": {
     "Shelf: copy the file": "Shelf : copier le fichier"
   },
-  "Shelf: rename the file": {
-    "Shelf: rename the file": "Shelf : renommer le fichier"
+  "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry": {
+    "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry": "Shelf : renommer le fichier, ou les fichiers cochés d'un coup · Presse-papiers : nommer une entrée épinglée"
   },
   "Widen or narrow the preview": {
     "Widen or narrow the preview": "Agrandir ou réduire l'aperçu"
@@ -1324,5 +1348,8 @@
   },
   "Remove": {
     "Remove": "Retirer"
+  },
+  "name": {
+    "name": "nommer"
   }
 }

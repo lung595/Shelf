@@ -4,9 +4,11 @@
 // translator, so every word comes back in the user's language.
 .pragma library
 
-// The hint line for the face's state s: { shelf, empty, previewing, renaming, gone, undo, queue }.
-// queue is core/Queue.js's counter ([text, n, total]) or null. A hint is [key, word]; key "" draws
-// no keycap. At most four hints: the French words fill the narrowest panel (500 px) with four.
+// The hint line for the face's state s: { shelf, empty, previewing, renaming, gone, undo, queue,
+// nameable }. queue is core/Queue.js's counter ([text, n, total]) or null; nameable, a pinned
+// clipboard row F2 can name. A hint is [key, word]; key "" draws no keycap. At most four hints:
+// the French words fill the narrowest panel (500 px) with four. The batch rename's field has its
+// own line (ui/BatchName.qml), so the face shows none of these meanwhile.
 function hints(s, tr) {
     if (s.undo)
         return [["", tr("Removed ·")], ["Ctrl+Z", tr("undo")]];
@@ -23,7 +25,8 @@ function hints(s, tr) {
     if (s.previewing)
         return [[tr("Space"), tr("back")], ["↑↓", tr("next")], ["↵", done], help];
     const enter = s.queue ? ["↵", tr("paste %1 of %2").replace("%1", s.queue[1]).replace("%2", s.queue[2])] : ["↵", done];
-    return [enter, [tr("Space"), tr("expand")], tab, help];
+    // A pinned entry: naming it says more than widening it
+    return [enter, s.nameable ? ["F2", tr("name")] : [tr("Space"), tr("expand")], tab, help];
 }
 
 // The F1 sheet: every key of the panel, in docs/GUIDE.md's order. [keycaps, what it does]
@@ -34,7 +37,9 @@ function sheet(tr) {
         [[tr("Shift+↵")], tr("Clipboard: copy only")],
         [["Ctrl+↵"], tr("Shelf: show the file in its folder")],
         [["Ctrl+C"], tr("Shelf: copy the file")],
-        [["F2"], tr("Shelf: rename the file")],
+        [["F2"], tr("Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry")],
+        // Ctrl+Alt+C, the file's path (menu11), goes here with its docs/GUIDE.md row: tests/help.test.js
+        // fails while the guide lists a key this sheet does not
         [[tr("Space")], tr("Widen or narrow the preview")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
         [["Menu", tr("Shift+F10")], tr("Open the row menu")],

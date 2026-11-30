@@ -7,18 +7,19 @@ const GLib = imports.gi.GLib;
 const Help = load("Help.js");
 const tr = s => s;
 const keys = list => list.map(h => h[0]);
-const base = { shelf: true, empty: false, previewing: false, renaming: false, gone: false, undo: false, queue: null };
+const base = { shelf: true, empty: false, previewing: false, renaming: false, gone: false, undo: false, queue: null, nameable: false };
 const at = more => Help.hints(Object.assign({}, base, more), tr);
 
 eq("the shelf at rest: open, expand, Tab names the clipboard, F1", at({}), [["↵", "open"], ["Space", "expand"], ["Tab", "Clipboard"], ["F1", "help"]]);
 eq("the clipboard at rest: Tab names the shelf", at({ shelf: false }), [["↵", "paste"], ["Space", "expand"], ["Tab", "Shelf"], ["F1", "help"]]);
 eq("renaming: Enter renames, Esc cancels, nothing else", at({ renaming: true }), [["↵", "rename"], ["Esc", "cancel"]]);
+eq("a pinned clipboard row: F2 names it, in Space's place", at({ shelf: false, nameable: true }), [["↵", "paste"], ["F2", "name"], ["Tab", "Shelf"], ["F1", "help"]]);
 eq("no row: only Tab and F1", keys(at({ empty: true })), ["Tab", "F1"]);
 eq("a missing file: Delete removes it", keys(at({ gone: true })), ["Del", "Tab", "F1"]);
 eq("the paste queue: Enter says which entry it pastes", at({ shelf: false, queue: ["%1 of %2", 2, 3] })[0], ["↵", "paste 2 of 3"]);
 eq("previewing: back, next, open", keys(at({ previewing: true })), ["Space", "↑↓", "↵", "F1"]);
 eq("a removal held: the undo hint alone, no keycap before its word", at({ undo: true, renaming: true }), [["", "Removed ·"], ["Ctrl+Z", "undo"]]);
-eq("never more than four hints", [{}, { shelf: false }, { gone: true }, { previewing: true }, { shelf: false, queue: ["", 1, 2] }].every(s => at(s).length <= 4), true);
+eq("never more than four hints", [{}, { shelf: false }, { gone: true }, { previewing: true }, { shelf: false, queue: ["", 1, 2], nameable: true }].every(s => at(s).length <= 4), true);
 
 // Every key combination of docs/GUIDE.md's keys table is on the F1 sheet ("+click" is the mouse)
 const guide = new TextDecoder().decode(GLib.file_get_contents(root + "/docs/GUIDE.md")[1]);

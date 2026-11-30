@@ -8,7 +8,9 @@ import "core/Actions.js" as Actions
 // row leaves the list at once, its cache file stays until the time is over, Ctrl+Z or a click on
 // the hint puts it back in its place; a history entry is hidden, nothing reaches DMS before the
 // end, its pin comes back with it; Clear all holds every unpinned entry, then sends clearHistory;
-// a held secret goes and comes back masked, its text never painted. Made-up samples only.
+// a held secret goes and comes back masked, its text never painted. The foot: the undo hint
+// comes over the stack's bar, the batch field's line hides every hint, a pinned entry offers F2.
+// Made-up samples only.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -184,6 +186,29 @@ Item {
             h.key(Qt.Key_Delete);
             h.walk(face, c => c.objectName === "undo", [])[0].clicked(null);
             tally.check("a click on the hint does too", h.ids(daemon.shelfItems), [h.textId, h.fileId]);
+            daemon.tick(h.textId);
+            daemon.tick(h.fileId);
+        }, () => {
+            tally.check("two ticks: the stack's bar has the foot, no hint", [h.shown().includes("help"), h.shown().includes("Removed ·")], [false, false]);
+            face.show(0);
+            h.key(Qt.Key_Delete);
+        }, () => {
+            tally.check("a removal while ticked: its undo comes over the bar", [face.undoing, h.shown().includes("Removed ·")], [true, true]);
+            // F2 on two other files while the removal still waits
+            const more = daemon.accept({
+                "urls": ["file:///data/disk2.iso"]
+            })[0];
+            daemon.ticks = [h.fileId, more];
+            h.key(Qt.Key_F2);
+        }, () => {
+            tally.check("the batch field's own line: none of the face's hints, the undo's either", [face.undoing, face.batching, h.shown().includes("help"), h.shown().includes("Removed ·")], [true, true, false, false]);
+            h.key(Qt.Key_Escape);
+            daemon.ticks = [];
+            h.key(Qt.Key_Z, Qt.ControlModifier);
+            // The third file goes again: the steps after count two rows
+            daemon.remove(daemon.shelfItems, h.ids(daemon.shelfItems).findIndex(id => id !== h.textId && id !== h.fileId));
+            daemon.commit();
+            face.show(0);
             h.key(Qt.Key_Delete);
             daemon.commit();
         }, () => {
@@ -194,6 +219,7 @@ Item {
         }, () => {
             tally.check("the history's two entries", h.ids(daemon.feed.rows), [4, 3]);
             face.show(0);
+            tally.check("on a pinned entry the hints offer F2 to name it", [h.shown().includes("name"), h.shown().includes("expand")], [true, false]);
             dms.log = [];
             h.key(Qt.Key_Delete);
             tally.check("Delete on the history: the entry hides, DMS hears nothing yet", [h.ids(daemon.feed.rows), h.writes()], [[3], []]);

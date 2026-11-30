@@ -22,6 +22,8 @@ import "../../core/Queue.js" as Queue
 // (the same probe, the Menu key on the first shelf row: greyed actions and their Install entries),
 // gone (the first shelf row's file went missing: the row and the pane's buttons greyed),
 // code (a copied Python snippet in the pane's terminal view, coloured by a stand-in for bat),
+// batch (five made-up shelf files, four ticked, F2 and "trip 08" typed in the field at the foot),
+// named (two made-up clipboard rows given a name, as F2 gives a pinned entry),
 // shelf-empty, clip-empty and search-empty (no row: how to fill the tab, or a search that found
 // nothing), keys (the F1 sheet), undo (Delete on the first shelf row: the hint offers Ctrl+Z).
 // "light" and "still" are read by the stub Theme.
@@ -50,6 +52,18 @@ Window {
             return item;
         for (const child of item.children) {
             const hit = find(child, name);
+            if (hit)
+                return hit;
+        }
+        return null;
+    }
+
+    // The first item under `item` that passes the test
+    function finder(item, test) {
+        if (test(item))
+            return item;
+        for (const child of item.children) {
+            const hit = finder(child, test);
             if (hit)
                 return hit;
         }
@@ -172,6 +186,26 @@ Window {
             "qr": [() => daemon.tab = "clipboard", () => face.show(3), () => face.picked(daemon.clipItems, daemon.clipItems.get(3).id, {
                         "id": "qr"
                     })],
+            // The store's own rows, not the made-up ones: only they have a path. No picture among
+            // them: the stub loads no file
+            "batch": [() => {
+                    daemon.mock = false;
+                    daemon.tab = "shelf";
+                    [["folder", "Photos Lisbonne"], ["pdf", "scan-0012.pdf"], ["archive", "export.tar.gz"], ["doc", "notes réunion.docx"], ["pdf", "facture mars.pdf"]].forEach((f, i) => daemon.store.items.append(daemon.store.row("p" + i, f[0], f[1], "/home/u/Documents/" + f[1], 348160 * (i + 1), Date.now(), false, "")));
+                }, () => {
+                    face.select(1);
+                    [1, 2, 3, 4].forEach(i => daemon.tick("p" + i));
+                }, () => face.key({
+                        "key": Qt.Key_F2,
+                        "modifiers": Qt.NoModifier
+                    }), () => {
+                    const field = finder(face, n => n.fieldHeight !== undefined && n.parent.plan !== undefined);
+                    field.text = "trip 08";
+                }],
+            "named": [() => daemon.tab = "clipboard", () => {
+                    daemon.clipItems.setProperty(6, "label", "rendez-vous");
+                    daemon.clipItems.setProperty(3, "label", "dépôt");
+                }],
             "rename": [() => face.key({
                         "key": Qt.Key_Down,
                         "modifiers": Qt.NoModifier
