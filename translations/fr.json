@@ -1613,6 +1613,9 @@
   "%1 %2 lines": {
     "%1 %2 lines": "%1 %2 lignes"
   },
+  "⋯ %1 unchanged lines": {
+    "⋯ %1 unchanged lines": "⋯ %1 lignes inchangées"
+  },
   "First 1 MB only": {
     "First 1 MB only": "Premier Mo seulement"
   },

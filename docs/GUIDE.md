@@ -191,7 +191,7 @@ Tick a row with the check on its icon (it shows on hover, and on every row once 
 | *ZIP* | Files and folders only | One ZIP on the shelf (`Shelf.zip` for several items) |
 | *Merge PDFs* | Two PDFs or more | One PDF on the shelf, pages in tick order |
 | *Join texts* | Clipboard tab, two texts or more | One new clipboard entry, one text per line; never a secret |
-| *Compare* | Two texts (a shelf text file counts) | A diff as on GitHub in the pane: removed lines in red, added in green, both line numbers, changed words marked, *−N +M lines* on top; side by side after <kbd>Space</kbd>. Each text is cut past about 1 MB; never a secret. Also in the row menu |
+| *Compare* | Two texts (a shelf text file counts) | A diff as on GitHub in the pane: removed lines in red, added in green, both line numbers, changed words marked, *−N +M lines* on top; side by side after <kbd>Space</kbd>. Long runs of unchanged lines fold to *⋯ N unchanged lines* (3 lines kept around each change); a click opens one. Each text is cut past about 1 MB; never a secret. Also in the row menu |
 | *Rename…* | Shelf tab, two rows or more, one with a file | One name for all, numbered (as <kbd>F2</kbd>, see [The Shelf tab](#the-shelf-tab)) |
 
 Ticks belong to the open tab: switching tabs clears them, <kbd>Esc</kbd> or the bar's cross too, and a row that leaves loses its tick. On a narrow panel the bar's buttons keep only their icons; their names show as tooltips.

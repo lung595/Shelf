@@ -100,8 +100,7 @@ function answer(out) {
 //   text, spans }, a changed block's removed lines before its added ones;
 // split: { left, right }, each { type, n, text, spans } or null, a removed line beside the line
 //   that replaced it;
-// removed and added (line counts), first and firstSplit (the first changed row, -1 for none),
-// identical (no line differs; the texts may still differ by their line endings).
+// removed and added (line counts), identical (no line differs; the texts may still differ by their line endings).
 function rows(found, a, b) {
     const A = lines(a), B = lines(b);
     const oldMarks = {}, newMarks = {};
@@ -110,7 +109,7 @@ function rows(found, a, b) {
         newMarks[m[1]] = m[3];
     });
     const unified = [], split = [];
-    let removed = 0, added = 0, first = -1, firstSplit = -1;
+    let removed = 0, added = 0;
     const left = (type, i) => ({ "type": type, "n": i + 1, "text": A[i], "spans": type === "del" ? oldMarks[i] ?? [] : [] });
     const right = (type, j) => ({ "type": type, "n": j + 1, "text": B[j], "spans": type === "add" ? newMarks[j] ?? [] : [] });
     found.ops.forEach(([tag, i1, i2, j1, j2]) => {
@@ -121,10 +120,6 @@ function rows(found, a, b) {
             }
             return;
         }
-        if (first < 0) {
-            first = unified.length;
-            firstSplit = split.length;
-        }
         for (let i = i1; i < i2; i++)
             unified.push({ "type": "del", "old": i + 1, "new": 0, "text": A[i], "spans": oldMarks[i] ?? [] });
         for (let j = j1; j < j2; j++)
@@ -134,7 +129,41 @@ function rows(found, a, b) {
         removed += i2 - i1;
         added += j2 - j1;
     });
-    return { unified, split, removed, added, first, firstSplit, "identical": removed === 0 && added === 0 };
+    return { unified, split, removed, added, "identical": removed === 0 && added === 0 };
+}
+
+// Unchanged lines kept on each side of a change, as GitHub keeps them
+const context = 3;
+
+// The rows to draw, unified or split: in each run of unchanged rows, those more than `context`
+// rows away from a change become one { type: "fold", key, count } row, key being the old line
+// number of its first hidden line (the same in both layouts), so `open` ({ key: true }) keeps
+// a fold opened across them. A fold of one line is not made: it would take that line's room.
+// Identical texts are not folded: there is no change to read around.
+function fold(rows, open) {
+    const same = r => (r.type ?? r.left?.type) === "same";
+    if (rows.every(same))
+        return rows;
+    const out = [];
+    for (let i = 0; i < rows.length;) {
+        let end = i;
+        while (end < rows.length && same(rows[end]))
+            end++;
+        if (end === i) {
+            out.push(rows[i++]);
+            continue;
+        }
+        // A run at the very start or end touches a change on one side only
+        const from = i === 0 ? 0 : i + context;
+        const to = end === rows.length ? end : end - context;
+        const key = rows[from]?.old ?? rows[from]?.left?.n;
+        if (to - from > 1 && !open[key])
+            out.push(...rows.slice(i, from), { "type": "fold", "key": key, "count": to - from }, ...rows.slice(to, end));
+        else
+            out.push(...rows.slice(i, end));
+        i = end;
+    }
+    return out;
 }
 
 // A line as escaped rich text, its changed words in a span of the colour `mark` ("#AARRGGBB")

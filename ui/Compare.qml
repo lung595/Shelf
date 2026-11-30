@@ -7,8 +7,8 @@ import "../core/Diff.js" as Diff
 // shows a diff: a header with "−N +M lines" and a close button, then the lines, removed ones on
 // red, added ones on green, their old and new numbers in the gutter and the changed words marked.
 // One column in the pane; in the wide view (Space) the old text beside the new one. A ListView,
-// so only the lines on screen are built, whatever the texts' length.
-// shortcut: unchanged lines all show, none folded; fold long runs if big files read badly
+// so only the lines on screen are built, whatever the texts' length. Long runs of unchanged lines
+// fold into a "⋯ N unchanged lines" row (Diff.fold), opened by a click, in both layouts.
 Item {
     id: view
 
@@ -20,17 +20,33 @@ Item {
     readonly property int digits: ready ? String(Math.max(1, diff.unified.length)).length : 1
     readonly property string removed: Diff.argb(Theme.error, 0.35)
     readonly property string added: Diff.argb(Theme.success, 0.35)
+    // The folds opened by a click, by key (Diff.fold); a new comparison starts all folded
+    property var opened: ({})
 
     // The first change shows first, in either layout
     function place() {
         if (!ready)
             return;
-        const at = wide ? diff.firstSplit : diff.first;
+        const at = list.model.findIndex(r => r.type ? r.type === "del" || r.type === "add" : r.left?.type !== "same");
         list.positionViewAtIndex(Math.max(0, at), ListView.Beginning);
+    }
+
+    // Opens the fold at this row; a new model scrolls back to the top, so the opened lines are
+    // put back where the fold row was
+    function unfold(index, key) {
+        const was = list.itemAtIndex(index);
+        const dy = was ? was.y - list.contentY : 0;
+        opened = Object.assign({}, opened, {
+            [key]: true
+        });
+        list.positionViewAtIndex(index, ListView.Beginning);
+        list.contentY -= dy;
+        list.returnToBounds();
     }
 
     visible: diff !== null
     clip: true
+    onDiffChanged: opened = ({})
     onReadyChanged: Qt.callLater(place)
     onWideChanged: Qt.callLater(place)
 
@@ -123,25 +139,53 @@ Item {
         anchors.margins: Theme.spacingS
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        model: !view.ready ? [] : view.wide ? view.diff.split : view.diff.unified
+        model: !view.ready ? [] : Diff.fold(view.wide ? view.diff.split : view.diff.unified, view.opened)
 
-        // A unified row is one line with both numbers; a side-by-side row ({ left, right }) is two
+        // A unified row is one line with both numbers; a side-by-side row ({ left, right }) is two;
+        // a fold row is the count of the unchanged lines it hides
         delegate: Item {
             id: row
 
             required property var modelData
+            required property int index
+            readonly property bool folded: modelData.type === "fold"
             readonly property bool pair: modelData.type === undefined
             readonly property real half: (width - Theme.spacingXS) / 2
 
             width: ListView.view.width
-            height: Math.max(one.implicitHeight, two.visible ? two.implicitHeight : 0)
+            height: folded ? fold.implicitHeight + Theme.spacingXS * 2 : Math.max(one.implicitHeight, two.visible ? two.implicitHeight : 0)
+
+            Rectangle {
+                visible: row.folded
+                anchors.fill: parent
+                color: Theme.withAlpha(Theme.primary, unfold.containsMouse ? 0.16 : 0.08)
+
+                StyledText {
+                    id: fold
+
+                    anchors.centerIn: parent
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.primary
+                    text: row.folded ? I18n.trFor("shelf", "⋯ %1 unchanged lines").arg(row.modelData.count) : ""
+                }
+
+                MouseArea {
+                    id: unfold
+
+                    anchors.fill: parent
+                    enabled: row.folded
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: view.unfold(row.index, row.modelData.key)
+                }
+            }
 
             Line {
                 id: one
 
                 width: row.pair ? row.half : row.width
                 height: row.height
-                line: row.pair ? row.modelData.left : row.modelData
+                line: row.folded ? null : row.pair ? row.modelData.left : row.modelData
                 numbers: !line ? "" : row.pair ? String(line.n).padStart(view.digits) : [line.old, line.new].map(n => String(n || "").padStart(view.digits)).join(" ")
             }
 
