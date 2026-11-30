@@ -4,19 +4,22 @@
 // or read one. Pure, so tests/flash.test.js proves every rule on made-up lsblk trees: the drive
 // holding the running system and the one holding the image are never offered, whatever the tree,
 // and the write is refused for any device that is not /dev/sdX or /dev/mmcblkN from the list
-// just worked out. run/Flash.qml runs the commands; anything it cannot tell for sure offers nothing.
+// just worked out, and goes to its /dev/disk/by-id name, never to the /dev/sdX a swapped stick could take. run/Flash.qml runs the commands; anything it cannot tell for sure offers nothing.
 
 // Marks a string the face translates later (I18n.trFor), so tests/i18n.test.js finds it
 function tr(s) {
     return s;
 }
 
-// What lsblk is asked for (argv only); SERIAL tells a stick from another of the same model
-const columns = "NAME,PATH,SIZE,MODEL,VENDOR,TRAN,RM,HOTPLUG,TYPE,MOUNTPOINTS,PKNAME,RO,SERIAL";
+// What lsblk is asked for (argv only); SERIAL tells a stick from another of the same model, ID-LINK
+// is its /dev/disk/by-id name (usb-Vendor_Model_Serial-0:0), the one the write names
+const columns = "NAME,PATH,SIZE,MODEL,VENDOR,TRAN,RM,HOTPLUG,TYPE,MOUNTPOINTS,PKNAME,RO,SERIAL,ID-LINK";
 const lsblk = ["lsblk", "-J", "-b", "-o", columns];
 
 // The only devices a write or a read-back may name: a whole disk, never a partition
 const device = /^\/dev\/(sd[a-z]+|mmcblk[0-9]+)$/;
+// A /dev/disk/by-id link name as udev makes it (it keeps #+-.:=@_, escapes the rest as \xNN): one plain name
+const link = /^[A-Za-z0-9][\w.:+@#=\\-]*$/;
 // A partition of such a disk, the only thing unmounted first
 const partition = /^\/dev\/(sd[a-z]+[0-9]*|mmcblk[0-9]+(p[0-9]+)?)$/;
 // Mount points that make a disk the running system's; any mount under the last ones too
@@ -121,6 +124,7 @@ function drive(disk) {
         "model": trim(disk.model),
         "vendor": trim(disk.vendor),
         "serial": trim(disk.serial),
+        "id": trim(disk["id-link"]),
         "tran": trim(disk.tran).toLowerCase(),
         "size": count(disk.size),
         "large": count(disk.size) > large,
@@ -174,7 +178,7 @@ function eligible(disks, image, busy) {
 
 // The re-check right before writing: the drive at that path is still the one confirmed
 function same(chosen, now) {
-    return !!chosen && !!now && now.path === chosen.path && now.tran === "usb" && ["model", "vendor", "serial", "size"].every(k => now[k] === chosen[k]);
+    return !!chosen && !!now && now.path === chosen.path && now.tran === "usb" && ["model", "vendor", "serial", "id", "size"].every(k => now[k] === chosen[k]);
 }
 
 // Only a drive of the list just worked out, by a path of the only two shapes allowed
@@ -190,12 +194,19 @@ function unmount(path, part, drives) {
 }
 
 // The write, through scripts/flash.py (relay): dd as root, argv only, never a shell. null when
-// the device is not allowed or the image is not an absolute path off /dev. nocreat: a stick pulled
-// during the password prompt fails the write instead of dd filling a /dev file in memory as root.
+// the device is not allowed, has no by-id name or no size, or the image is not an absolute path
+// off /dev. dd names the stick by its by-id link, not /dev/sdX: a stick swapped during the
+// password prompt may get the same sdX, never the same link. After the password the relay, as
+// root (--guard), checks the link still leads to a disk of the confirmed size and serial, then
+// starts dd. nocreat: a link gone fails the write instead of dd filling a /dev file as root.
 function write(relay, image, path, drives) {
-    if (!allowed(path, drives) || typeof image !== "string" || image === "" || imagePath(image) !== image)
+    const d = allowed(path, drives) ? drives.find(x => x.path === path) : null;
+    if (!d || !link.test(d.id ?? "") || !Number.isInteger(d.size) || d.size <= 0 || typeof d.serial !== "string")
         return null;
-    return ["python3", "-I", relay, "--", "pkexec", "/usr/bin/dd", "if=" + image, "of=" + path, "bs=4M", "conv=fsync,nocreat", "oflag=direct", "status=progress"];
+    if (typeof image !== "string" || image === "" || imagePath(image) !== image)
+        return null;
+    const target = "/dev/disk/by-id/" + d.id;
+    return ["python3", "-I", relay, "--", "pkexec", "/usr/bin/python3", "-I", relay, "--guard", target, String(d.size), d.serial, "--", "/usr/bin/dd", "if=" + image, "of=" + target, "bs=4M", "conv=fsync,nocreat", "oflag=direct", "status=progress"];
 }
 
 // The read-back for Verify: exactly bytes from the start of the drive, hashed by the relay
@@ -236,7 +247,12 @@ const writeErrors = [
     [/no such file or directory|no such device/i, tr("The image or the drive is no longer there.")]
 ];
 
+// scripts/flash.py --guard's exit: the drive behind the by-id name is not the one confirmed
+const swapped = 3;
+
 function failure(code, log, wrote) {
+    if (code === swapped)
+        return [tr("The drive is not the one you chose any more: it was unplugged, swapped or changed."), tr("Nothing was written.")];
     if (code === 126)
         return [tr("The password prompt was closed."), tr("Nothing was written.")];
     if (code === 127 && !wrote)

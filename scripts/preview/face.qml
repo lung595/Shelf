@@ -291,7 +291,8 @@ Window {
                 "mountpoints": [null],
                 "pkname": null,
                 "ro": false,
-                "serial": null
+                "serial": null,
+                "id-link": null
             }, more);
         const usb = {
             "tran": "usb",
@@ -314,17 +315,20 @@ Window {
                 }), n("sda", 30.8e9, Object.assign({
                     "model": "Ultra",
                     "vendor": "SanDisk",
-                    "serial": "4C530001"
+                    "serial": "4C530001",
+                    "id-link": "usb-SanDisk_Ultra_4C530001-0:0"
                 }, usb)), n("sdb", 1000.2e9, {
                     "model": "PSSD T7",
                     "vendor": "Samsung",
                     "serial": "S5SXNS0R",
+                    "id-link": "usb-Samsung_PSSD_T7_S5SXNS0R-0:0",
                     "tran": "usb",
                     "hotplug": true
                 }), n("sdf", 15.6e9, Object.assign({
                     "model": "Flash Disk",
                     "vendor": "USB",
                     "serial": "AA00000000",
+                    "id-link": "usb-USB_Flash_Disk_AA00000000-0:0",
                     "ro": true
                 }, usb))]
         };

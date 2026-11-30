@@ -14,7 +14,7 @@ Copy a token and it comes back masked, then goes away by itself.
 > [!IMPORTANT]
 > **Shelf is not released yet.** It is in development (version 0.0.1 on the `dev` branch). This README describes the 1.0 target; features land one step at a time, in the order of the [roadmap](ROADMAP.md). What works today is listed under `Unreleased` in the [changelog](CHANGELOG.md).
 
-**Status:** on `dev` today: the Island face and its two tabs, the clipboard history, held secrets, the shelf (private copies in `~/.cache/dms-shelf/` only when needed), the greyed *file not found* row, opening, revealing and renaming files, folder and archive contents, previews of shelf files (Markdown, text and code, PDF pages, office documents), the text of a picture selectable on it (built, not yet run with a real `tesseract`), file actions with their action card (progress, outcome, checksum verdict, details), cloud sending through rclone, ticking several rows (and comparing two texts), the paste queue, private mode, the row menu (submenus, save a copy, open with, copy as, copy to a favourite folder, QR code, send to a phone), greyed actions with an *Install* button when their tool is missing, writing an ISO to a USB stick with its Verify (built and tested with made-up drives, not yet run on a real stick), a 5-second undo of every removal, key hints that follow what you do and the F1 sheet of keys, empty tabs that say how to fill them, a missing file's *Find…*, the settings page, and Shelf's own panel where no Island can host it.
+**Status:** on `dev` today, everything below except <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab: the Island face and its two tabs, the clipboard history (named pinned entries, held secrets, private mode), the shelf (private copies in `~/.cache/dms-shelf/` only when needed, a missing file's *Find…*), opening, revealing and renaming files (several at once, numbered), folder and archive contents, previews of shelf files (Markdown, text and code, PDF pages, office documents), Live Text on pictures, file actions with their action card, one action over several files (a multi-file drop or *Apply to all…*), *Ready to share*, *Convert* and *Shrink* on a copied picture, cloud sending through rclone, ticking rows (comparing two texts, folded where they agree), the paste queue, the row menu with its submenus, greyed actions with an *Install* button, writing an ISO to a USB stick with its Verify, a 5-second undo of every removal, key hints and the <kbd>F1</kbd> sheet, the settings page, and Shelf's own panel where no Island can host it. Not yet run on real hardware or tools here: *Flash to USB* (made-up drives only), Live Text (no `tesseract`), *Ready to share* (no `exiftool`, no `rclone`).
 
 ## What it does
 
@@ -25,13 +25,15 @@ Shelf lives in DMS's Island, in the place of its clipboard view. One panel, two 
 | **Shelf** | <kbd>Mod</kbd>+<kbd>S</kbd> | Files, folders, links, text and pictures you dropped on the Island, or added with **+** |
 | **Clipboard** | <kbd>Mod</kbd>+<kbd>V</kbd> | DMS's clipboard history, with a preview of each entry and what it is (link, colour, command, JSON...) |
 
-- **Quick actions by kind.** Drag something over the Island and a row of tiles offers the three handiest actions for its kind, plus Cloud: a picture gets *Convert*, *Text* (OCR) and *Shrink*; a PDF *Shrink*, *To images* and *Text*; an archive *Extract*, *Contents* and *Checksum*. Rest on a tile to see its choices (WebP, PNG, JPG, AVIF...). Only the result lands on the shelf; your original file is never changed.
+- **Quick actions by kind.** Drag something over the Island and a row of tiles offers the three handiest actions for its kind, plus Cloud: a picture gets *Convert*, *Text* (OCR) and *Shrink*; a PDF *Shrink*, *To images* and *Text*; an archive *Extract*, *Contents* and *Checksum*. Rest on a tile to see its choices (WebP, PNG, JPG, AVIF...). Drop several files and each one gets the action, two at a time, on one card that counts them. A copied picture gets *Convert* and *Shrink* too. Only the result lands on the shelf; your original file is never changed.
+- **Ready to share.** One entry in a picture's menu makes a JPG at most 1920 pixels wide, cleans its metadata and sends it with Cloud's first choice.
 - **Secrets stay hidden.** API keys, private keys, JWTs, payment cards, IBANs and 2FA codes are shown masked (`gh********3f`), revealed only while you hold the eye, and deleted by themselves after a delay (2FA codes after 60 s, others after 5 min). They live in memory only.
 - **A file manager's gestures on the shelf.** Click selects, double-click opens, <kbd>F2</kbd> renames the real file (never over another one), <kbd>Space</kbd> shows what a folder or an archive holds.
 - **Copied code, as in a terminal.** A copied snippet shows on a dark card with line numbers and `bat`'s colours, its language, lines, characters and indentation, whether a JSON or YAML text holds together, and a *Format* button.
 - **Real previews of shelf files.** Select a Markdown file and read it rendered; a text or code file shows on the same dark card; a PDF shows a page at a time; a DOCX, ODT, RTF or EPUB file shows its text. Nothing is read until you select the row.
-- **Text in pictures, selectable.** Select a picture, on either tab, and the text `tesseract` reads in it lies over the picture: drag to select, double click a word, <kbd>Ctrl</kbd>+<kbd>C</kbd> to copy, or one button for all of it.
-- **Several at once.** Tick rows, then drag them all, ZIP them, merge PDFs, join texts, or rename the files under one name (`trip 01`, `trip 02`...). The paste queue gives your copies back one paste after another.
+- **Live Text.** Select a picture, on either tab, and the text `tesseract` reads in it lies over the picture: drag to select, double click a word, <kbd>Ctrl</kbd>+<kbd>C</kbd> to copy, or one button for all of it.
+- **Several at once.** Tick rows, then drag them all, ZIP them, merge PDFs, join texts, rename the files under one name (`trip 01`, `trip 02`...), or *Apply to all…* one action to each file. Tick two texts and *Compare* shows what changed as GitHub does, long unchanged runs folded. The paste queue gives your copies back one paste after another.
+- **Private mode.** The eye button, or `dms ipc call shelf private on`, and nothing you copy is kept for 10 minutes, not even in DMS's history.
 - **An ISO onto a USB stick.** *Flash to USB…* lists only USB sticks (never the system's drive, never the one holding the image), asks before it erases anything, shows the progress, and can read the stick back to check it.
 - **Cloud through rclone.** Send a file to one of your rclone remotes, or send it and copy a public link, with a progress bar. The network is used only for these gestures.
 - **Nothing on screen at rest.** No bar pill, no widget: Shelf shows only when the Island opens. Where no Island can host it, the same panel opens just under the bar.
@@ -51,17 +53,17 @@ Every other tool is optional. A missing one only greys out the actions that need
 | `ffmpeg`, `ffprobe` | `ffmpeg-free` | Picture convert, shrink and resize; video to GIF, shrink, audio; audio convert; durations |
 | `7z` | `7zip` | ZIP, extract and list archives |
 | `python3` | `python3` (and `python3-pyyaml` for YAML) | Checksums with progress; dragging a file into a Flatpak app; checking and formatting copied YAML |
-| `tesseract` | `tesseract`, `tesseract-langpack-fra`, `tesseract-langpack-eng` | Text from a picture (OCR); selecting the text of a picture on it |
+| `tesseract` | `tesseract`, `tesseract-langpack-fra`, `tesseract-langpack-eng` | The *Text* action (OCR); Live Text, a picture's text selectable on it |
 | `gs` | `ghostscript` | Shrink a PDF |
 | `pdftoppm`, `pdftotext`, `pdfinfo` | `poppler-utils` | PDF pages to images, PDF text, the first page as preview, a shelf PDF's preview page by page |
 | `qpdf` | `qpdf` | Merge PDFs |
-| `exiftool` | `perl-Image-ExifTool` | Clean metadata from pictures and PDFs |
+| `exiftool` | `perl-Image-ExifTool` | Clean metadata from pictures and PDFs; *Ready to share* |
 | `soffice` | `libreoffice-writer`, `libreoffice-calc`, `libreoffice-impress` | Documents to PDF |
 | `pandoc` | `pandoc-cli` | Convert between Markdown, HTML and DOCX; the preview of a DOCX, ODT, RTF or EPUB file (XLSX and PPTX need pandoc 3.8.3 or newer) |
-| `udisksctl` | `udisks2` | Mount an ISO, read-only |
+| `udisksctl` | `udisks2` | Mount an ISO, read-only; *Flash to USB* (unmounts the stick first) |
 | `gdbus` | `glib2` | Reveal a file in the file manager |
 | `xdg-open` | `xdg-utils` | Open a file or a link |
-| `rclone` | `rclone` | Cloud: send, and send and share |
+| `rclone` | `rclone` | Cloud: send, and send and share; *Ready to share* |
 | `kdeconnect-cli` | `kde-connect` | Send to a device |
 | `bat` | `bat` | Colours in copied code and in text files on the shelf |
 
@@ -116,7 +118,9 @@ binds {
 | Double-click | Open it | |
 | <kbd>Shift</kbd>+click | | Copy only |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Show the file in its folder | |
-| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copy the file (a link or a text as text) | |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copy the file (a link or a text as text); with text selected on a picture, that text | With text selected on a picture, that text |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> | Copy the file's path as text | |
+| Drag, double or triple click on a picture | Select its text: word to word, a word, a line; <kbd>Ctrl</kbd>+<kbd>A</kbd> all of it | Same |
 | <kbd>F2</kbd> | Rename the file, in the same folder; with several rows ticked, all of them under one name, numbered | Name a pinned entry |
 | <kbd>Space</kbd> | Widen the preview; a folder or an archive lists all its entries | Widen the preview |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick it | Tick it |
@@ -138,13 +142,14 @@ A setting swaps click and <kbd>Shift</kbd>+click on the Clipboard tab, for those
 | <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab | Put the clipboard's content on the shelf (not built yet) |
 | The sweep icon in the header | Clear the tab: press it, then *Clear all?* within 4 seconds. Pinned items stay, your files too; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings the rows back |
 | The queue button (Clipboard tab) | Start or stop the paste queue |
-| With rows ticked | A bar offers *Drag all* (drag it, a click only says so), *ZIP*, *Merge PDFs* or *Join texts*, as the ticked rows allow |
+| The eye button (Clipboard tab) | Private mode: nothing copied is kept for 10 minutes; it counts the minutes left, a click ends it |
+| With rows ticked | A bar offers *Drag all* (drag it, a click only says so), *ZIP*, *Merge PDFs*, *Join texts*, *Compare*, *Rename…* or *Apply to all…*, as the ticked rows allow |
 | <kbd>F1</kbd> | Show or hide every key of the panel |
 | <kbd>Esc</kbd> | Close the key sheet, the preview, the search, untick the rows, then close the Island |
 
 | Dragging onto the Island | Action |
 | --- | --- |
-| Drop on a tile | Run that action with its last choice |
+| Drop on a tile | Run that action with its last choice; several files, each one in turn (two at a time) |
 | Rest on a tile | Show its other choices in a second row |
 | Drop anywhere else | Put it on the shelf |
 
@@ -166,7 +171,7 @@ The `shelf` target has more commands, for working on Shelf only: see [Developer 
 ## Privacy
 
 > [!NOTE]
-> This is the 1.0 design. Parts of it are not on `dev` yet.
+> This is the 1.0 design. On `dev` today, all of it is in place.
 
 - **No network access, no telemetry.** The network is used only by rclone, when you send to the cloud or ask for its remotes, and by KDE Connect, when you send to a device. Links open in your browser only when you click them. The QR code is made by Shelf itself.
 - **Programs Shelf starts**, each with a fixed list of arguments (never a shell string):
@@ -176,8 +181,10 @@ The `shelf` target has more commands, for working on Shelf only: see [Developer 
   - when you run a copied command: your terminal, only after you press *Run*;
   - when you compare two ticked texts: `python3 -I` with a short built-in script (difflib), both texts as JSON on its standard input, each cut past about 1 MB; never for a secret. A shelf text file is read first with `head -c 4000000`;
   - when the Clipboard tab's pane shows an entry that is code: `bat` with fixed arguments and the entry's text on its standard input (its first 500 lines, 64 KiB at most), once per entry and never at rest; for YAML also `python3 -I` with a short built-in script that checks it with PyYAML, the text on its standard input; the same script prints a tidy copy when you press *Format*. Never for a secret, a 2FA code or an entry marked sensitive;
-  - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on the Cloud tile or send a file (a drag only passing over it starts nothing), `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
-  - for *Flash to USB…* on an ISO: each time the drive list opens or you press *Look again*, and twice more right before writing, `realpath -e` and `stat -L` of the image, `findmnt -n -v -o SOURCE -T` for the filesystem it is on, and `lsblk -J -b -o NAME,PATH,SIZE,MODEL,VENDOR,TRAN,RM,HOTPLUG,TYPE,MOUNTPOINTS,PKNAME,RO,SERIAL` (read only). After you confirm: `udisksctl unmount -b PARTITION --no-user-interaction` for each mounted partition of that stick, then `python3 -I` with `scripts/flash.py`, which runs `pkexec /usr/bin/dd if=IMAGE of=/dev/sdX bs=4M conv=fsync oflag=direct status=progress` (it asks for your password) and stops it when you press *Cancel*. *Verify* runs the same checks, then `scripts/flash.py --hash BYTES` with `pkexec /usr/bin/dd if=/dev/sdX bs=4M iflag=count_bytes count=BYTES status=progress`, and `python3` with `scripts/hash.py` on the image;
+  - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on the Cloud tile or send a file (a drag only passing over it starts nothing), `rclone copyto` and `rclone link` when you send (and at the end of *Ready to share*, after `ffmpeg` and `exiftool` made and cleaned its copy), and your terminal with `rclone config` when you press *Set up in a terminal*;
+  - after an ISO's checksum: `file -b` of the image and, for an ISO 9660 image, `dd if=IMAGE bs=1 skip=33581 count=16 status=none`, which reads its creation date (16 bytes), for the action card;
+  - when you press *Convert* or *Shrink* on a copied picture: the picture is written to a new file in `~/.cache/dms-shelf/` (`install -d`, then `sh` with `scripts/cache.sh`, its bytes on standard input), the action's tool runs on it, then `realpath` and `rm` delete it;
+  - for *Flash to USB…* on an ISO: each time the drive list opens or you press *Look again*, and twice more right before writing, `realpath -e` and `stat -L` of the image, `findmnt -n -v -o SOURCE -T` for the filesystem it is on, and `lsblk -J -b -o NAME,PATH,SIZE,MODEL,VENDOR,TRAN,RM,HOTPLUG,TYPE,MOUNTPOINTS,PKNAME,RO,SERIAL,ID-LINK` (read only). After you confirm: `udisksctl unmount -b PARTITION --no-user-interaction` for each mounted partition of that stick, then `python3 -I` with `scripts/flash.py`, which runs `pkexec /usr/bin/python3 -I scripts/flash.py --guard /dev/disk/by-id/LINK SIZE SERIAL -- /usr/bin/dd if=IMAGE of=/dev/disk/by-id/LINK bs=4M conv=fsync,nocreat oflag=direct status=progress` (it asks for your password; the prompt names `python3`) and stops it when you press *Cancel*. As root, the guard runs `lsblk -J -b -d -o SIZE,SERIAL` on the disk that name leads to and starts `dd` onto it only when the size and serial are the ones you confirmed; a stick swapped during the password prompt is never written. *Verify* runs the same checks, then `scripts/flash.py --hash BYTES` with `pkexec /usr/bin/dd if=/dev/sdX bs=4M iflag=count_bytes count=BYTES status=progress`, and `python3` with `scripts/hash.py` on the image;
   - when you press *Install*: `pkexec dnf install -y` with that tool's package (for `tesseract`, with its French and English language packages);
   - at load and after an install: a check of which tools exist;
   - while the password-manager watch is on: `wl-paste --watch wl-paste --list-types`, which prints only the MIME types of each new copy (the regular clipboard; the primary selection only for tests). When a copy carries `x-kde-passwordManagerHint`, one `wl-paste --no-newline --type text` reads its text, which is kept in memory as a secret. If `wl-paste` keeps dying at start, the watch retries after 2 s, 4 s and so on, and stops after 7 quick deaths in a row;
@@ -210,6 +217,12 @@ In detail: [Privacy](docs/GUIDE.md#privacy) in the user guide.
 | Shelf said it could not open and the clipboard is back to normal | Its face failed once, so DMS's view was given back until the next reload: run `dms restart`, and [report it](https://github.com/lung595/Shelf/issues/new?template=bug.yml) if it happens again |
 | `dms ipc call shelf status` says `"incompatible"` above 0 | That Island lacks something Shelf needs (often after a DMS update): it keeps DMS's own view |
 | The bar's clipboard button opens DMS's clipboard | It always does: only the Island hosts Shelf |
+| Pasting from Shelf, a text action or the paste queue fails | Private mode is on (the eye button counts the minutes left): click it, or run `dms ipc call shelf private off` |
+| An action is greyed out | Its program is missing: press *Install* on it, or install the package named in [Requirements](#requirements) |
+| A picture shows *Text selection needs tesseract*, or no text | Press the greyed button to install `tesseract` with its French and English packages; a blurry or tiny text may stay unread |
+| *Flash to USB* says it could not tell which drive holds the image | The ISO is on a network, FUSE or loop filesystem: copy it to your home folder first |
+| *Flash to USB* says the drive is not the one you chose any more | The stick was unplugged, swapped or changed since you picked it, and nothing was written: press *Look again* and pick it again |
+| *Flash to USB* lists your stick greyed | The line under it says why (read-only switch, too small, holds the image, in use by encryption); a drive above 128 GB is offered with a warning |
 
 More in [DEBUGGING.md](docs/DEBUGGING.md).
 

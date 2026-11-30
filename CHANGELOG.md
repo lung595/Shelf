@@ -73,6 +73,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - A dragged row no longer crashes the shell when the Island closes mid-drag: the drag belongs to the plugin, not to the row.
 - The *Pasted* toast no longer shows the row's text: toasts can reach the journal.
 - *Flash to USB* writes only a whole USB disk from the list `lsblk` gave, named `/dev/sdX` or `/dev/mmcblkN`; any other device is refused before a command is built. Right before writing, the drive is looked at again, before and after unmounting: a different model, size or serial, a drive no longer on USB, or an image that changed stops the write before a byte is written. `dd` runs through `pkexec`, with its arguments as a list, never a shell.
+- *Flash to USB* writes to the stick's `/dev/disk/by-id/` name, which carries its serial, never to `/dev/sdX`: a stick swapped during the password prompt could take the same `/dev/sdX`. Right after the password, `scripts/flash.py --guard` checks as root that the name still leads to a whole disk of the confirmed size and serial, then starts `dd` onto that disk; otherwise nothing is written and the card says the drive is not the one you chose any more. A stick with no by-id name is refused. The password prompt now names `python3`.
 
 ### Fixed
 
@@ -118,10 +119,10 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 - The Tools page of the settings says what `poppler-utils`, `pandoc-cli` and `bat` now also do for previews.
 - *Install tesseract* also installs `tesseract-langpack-fra` and `tesseract-langpack-eng`, in the same password prompt: the *Text* action and the text over pictures both read French and English.
 - The Tools page of the settings says that Live Text also needs `tesseract-langpack-fra` and `tesseract-langpack-eng` next to `tesseract`; a long line there wraps instead of being cut by *Install*.
+- The README says what `dev` holds today: Live Text, one action over several files, *Ready to share*, *Convert* and *Shrink* on a copied picture, folded *Compare*, private mode, their keys, every program Shelf starts, and more troubleshooting. The roadmap ticks what is done.
 
 ### Known
 
 - On the Clipboard tab, a text action's pane button applies its first choice; the row menu has a line for each of the others.
 - Dragging a clipboard row out carries only its preview text.
 - A dropped link or text is named after its file in the cache (`text-<date>.txt`).
-- Of several files dropped on a tile, only the first gets the action; the others go on the shelf.
