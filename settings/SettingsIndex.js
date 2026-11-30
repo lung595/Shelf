@@ -66,7 +66,7 @@ var ENTRIES = [
 var TOOL_USES = {
     "ffmpeg-free": "Pictures, sound and video",
     "7zip": "ZIP and other archives",
-    "python3": "Checksums",
+    "python3": "Checksums, YAML checks",
     "tesseract": "Text from a picture",
     "ghostscript": "Shrinking a PDF",
     "poppler-utils": "PDF pages and text",
@@ -78,5 +78,6 @@ var TOOL_USES = {
     "glib2": "Showing a file in its folder",
     "xdg-utils": "Opening with the default app",
     "rclone": "Cloud",
-    "kde-connect": "Sending to a device"
+    "kde-connect": "Sending to a device",
+    "bat": "Colours in copied code"
 };

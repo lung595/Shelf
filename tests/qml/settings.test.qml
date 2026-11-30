@@ -130,7 +130,7 @@ Item {
             };
         }, () => {
             const shown = installs().filter(b => b.visible);
-            tally.check("each package with a missing command offers Install; 7zip does not", [shown.length, shown.map(b => b.text)[0], installs().length - shown.length], [14, "Install", 1]);
+            tally.check("each package with a missing command offers Install; 7zip does not", [shown.length, shown.map(b => b.text)[0], installs().length - shown.length], [15, "Install", 1]);
             shown[0].clicked();
         }, () => {
             const shown = installs().filter(b => b.visible);
@@ -142,7 +142,7 @@ Item {
                 "ffprobe": true
             };
         }, () => {
-            tally.check("the probe after it takes the button away", [installs().filter(b => b.visible).length, installs().every(b => b.enabled)], [13, true]);
+            tally.check("the probe after it takes the button away", [installs().filter(b => b.visible).length, installs().every(b => b.enabled)], [14, true]);
         }]
 
     // The Programs page's Install buttons, one per package row

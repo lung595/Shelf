@@ -9,6 +9,10 @@ QtObject {
     property QtObject stdout: null
     property QtObject stderr: null
 
+    property bool stdinEnabled: false
+
     signal started
     signal exited(int exitCode, int exitStatus)
+
+    function write(data) {}
 }

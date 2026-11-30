@@ -28,6 +28,7 @@ Shelf lives in DMS's Island, in the place of its clipboard view. One panel, two 
 - **Quick actions by kind.** Drag something over the Island and a row of tiles offers the three handiest actions for its kind, plus Cloud: a picture gets *Convert*, *Text* (OCR) and *Shrink*; a PDF *Shrink*, *To images* and *Text*; an archive *Extract*, *Contents* and *Checksum*. Rest on a tile to see its choices (WebP, PNG, JPG, AVIF...). Only the result lands on the shelf; your original file is never changed.
 - **Secrets stay hidden.** API keys, private keys, JWTs, payment cards, IBANs and 2FA codes are shown masked (`gh********3f`), revealed only while you hold the eye, and deleted by themselves after a delay (2FA codes after 60 s, others after 5 min). They live in memory only.
 - **A file manager's gestures on the shelf.** Click selects, double-click opens, <kbd>F2</kbd> renames the real file (never over another one), <kbd>Space</kbd> shows what a folder or an archive holds.
+- **Copied code, as in a terminal.** A copied snippet shows on a dark card with line numbers and `bat`'s colours, its language, lines, characters and indentation, whether a JSON or YAML text holds together, and a *Format* button.
 - **Several at once.** Tick rows, then drag them all, ZIP them, merge PDFs or join texts. The paste queue gives your copies back one paste after another.
 - **Cloud through rclone.** Send a file to one of your rclone remotes, or send it and copy a public link, with a progress bar. The network is used only for these gestures.
 - **Nothing on screen at rest.** No bar pill, no widget: Shelf shows only when the Island opens. Where no Island can host it, the same panel opens just under the bar.
@@ -46,7 +47,7 @@ Every other tool is optional. A missing one only greys out the actions that need
 | --- | --- | --- |
 | `ffmpeg`, `ffprobe` | `ffmpeg-free` | Picture convert, shrink and resize; video to GIF, shrink, audio; audio convert; durations |
 | `7z` | `7zip` | ZIP, extract and list archives |
-| `python3` | `python3` | Checksums with progress; dragging a file into a Flatpak app |
+| `python3` | `python3` (and `python3-pyyaml` for YAML) | Checksums with progress; dragging a file into a Flatpak app; checking and formatting copied YAML |
 | `tesseract` | `tesseract`, `tesseract-langpack-eng` (and `-fra`...) | Text from a picture (OCR) |
 | `gs` | `ghostscript` | Shrink a PDF |
 | `pdftoppm`, `pdftotext` | `poppler-utils` | PDF pages to images, PDF text, the first page as preview |
@@ -59,6 +60,7 @@ Every other tool is optional. A missing one only greys out the actions that need
 | `xdg-open` | `xdg-utils` | Open a file or a link |
 | `rclone` | `rclone` | Cloud: send, and send and share |
 | `kdeconnect-cli` | `kde-connect` | Send to a device |
+| `bat` | `bat` | Colours in copied code |
 
 ### 1. Install
 
@@ -165,6 +167,7 @@ The `shelf` target has more commands, for working on Shelf only: see [Developer 
   - from a row's menu, when `kdeconnect-cli` is installed: `kdeconnect-cli -a --id-name-only` each time the menu opens, to list the reachable devices; `kdeconnect-cli --device=… --share=FILE` or `--share-text=TEXT` when you pick *Send to*. The text sent is in that program's arguments while it runs, where every account on this machine can read it, so a secret is never offered a device (its QR code stands in). *Save a copy…* runs `test -e`, then `cp -n -T`, never over a file;
   - when you run an action: that action's tool from the [requirements](#requirements) (`ffmpeg`, `ffprobe`, `7z`, `python3` with `scripts/hash.py`, `tesseract`, `gs`, `pdftoppm`, `pdftotext`, `qpdf`, `exiftool`, `soffice`, `pandoc`, `udisksctl`, `gdbus`, `xdg-open`, `kdeconnect-cli`);
   - when you run a copied command: your terminal, only after you press *Run*;
+  - when the Clipboard tab's pane shows an entry that is code: `bat` with fixed arguments and the entry's text on its standard input (its first 500 lines, 64 KiB at most), once per entry and never at rest; for YAML also `python3 -I` with a short built-in script that checks it with PyYAML, the text on its standard input; the same script prints a tidy copy when you press *Format*. Never for a secret, a 2FA code or an entry marked sensitive;
   - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on the Cloud tile or send a file (a drag only passing over it starts nothing), `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
   - when you press *Install*: `pkexec dnf install -y` with that tool's package;
   - at load and after an install: a check of which tools exist;

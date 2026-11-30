@@ -17,7 +17,7 @@ const pkgs = {
     "tesseract": "tesseract", "gs": "ghostscript", "pdftoppm": "poppler-utils", "pdftotext": "poppler-utils",
     "qpdf": "qpdf", "exiftool": "perl-Image-ExifTool", "soffice": "libreoffice-writer", "pandoc": "pandoc-cli",
     "udisksctl": "udisks2", "gdbus": "glib2", "xdg-open": "xdg-utils", "rclone": "rclone",
-    "kdeconnect-cli": "kde-connect"
+    "kdeconnect-cli": "kde-connect", "bat": "bat"
 };
 
 // A relative path could read as an option ("-x"), a 7z list file ("@x") or an ffmpeg protocol ("pipe:x")
