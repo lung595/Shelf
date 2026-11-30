@@ -327,10 +327,20 @@ Item {
             }
         }
 
+        // The last action on this shelf item, or on the one it came from (ui/ActionCard.qml);
+        // a cloud send keeps the lines below
+        ActionCard {
+            id: card
+
+            width: parent.width
+            face: pane.face
+            visible: rec !== null && pane.sending === null
+        }
+
         // A running action: what it does, how far, and a thin wavy bar
         Column {
             width: parent.width
-            visible: pane.face.busy
+            visible: pane.face.busy && !card.visible
             spacing: Theme.spacingXS
 
             StyledText {
@@ -371,7 +381,7 @@ Item {
 
         StyledText {
             width: parent.width
-            visible: !pane.face.busy && text !== ""
+            visible: !pane.face.busy && !card.visible && text !== ""
             elide: Text.ElideRight
             font.pixelSize: Theme.fontSizeSmall
             font.weight: Font.Medium

@@ -1,15 +1,24 @@
 {
+  "%1 computed": {
+    "%1 computed": "%1 calculé"
+  },
   "%1 d ago": {
     "%1 d ago": "il y a %1 j"
   },
   "%1 h ago": {
     "%1 h ago": "il y a %1 h"
   },
+  "%1 left": {
+    "%1 left": "encore %1"
+  },
   "%1 min ago": {
     "%1 min ago": "il y a %1 min"
   },
   "%1 trackers": {
     "%1 trackers": "%1 traqueurs"
+  },
+  "%1: %2": {
+    "%1: %2": "%1 : %2"
   },
   "14 files listed": {
     "14 files listed": "14 fichiers listés"
@@ -26,6 +35,18 @@
   "Add a file to the shelf": {
     "Add a file to the shelf": "Ajouter un fichier au shelf"
   },
+  "Archive extracted": {
+    "Archive extracted": "Archive extraite"
+  },
+  "Audio saved as %1": {
+    "Audio saved as %1": "Audio enregistré en %1"
+  },
+  "Bootable": {
+    "Bootable": "Amorçable"
+  },
+  "Checksum verified": {
+    "Checksum verified": "Somme de contrôle vérifiée"
+  },
   "Clear all?": {
     "Clear all?": "Tout effacer ?"
   },
@@ -34,6 +55,15 @@
   },
   "Clear the history (pinned entries stay)": {
     "Clear the history (pinned entries stay)": "Effacer l'historique (les épinglés restent)"
+  },
+  "Contents listed": {
+    "Contents listed": "Contenu listé"
+  },
+  "Converted to %1": {
+    "Converted to %1": "Converti en %1"
+  },
+  "Copy": {
+    "Copy": "Copier"
   },
   "Could not clear the history": {
     "Could not clear the history": "Impossible d'effacer l'historique"
@@ -122,6 +152,9 @@
   "Could not unpin the entry": {
     "Could not unpin the entry": "Impossible de désépingler l'entrée"
   },
+  "Created": {
+    "Created": "Créée le"
+  },
   "Date": {
     "Date": "Date"
   },
@@ -131,8 +164,14 @@
   "Deletes files for good": {
     "Deletes files for good": "Supprime des fichiers pour de bon"
   },
+  "Details": {
+    "Details": "Détails"
+  },
   "DOCX": {
     "DOCX": "DOCX"
+  },
+  "Does not match": {
+    "Does not match": "Ne correspond pas"
   },
   "Dropped": {
     "Dropped": "Déposé"
@@ -155,6 +194,12 @@
   "Extract": {
     "Extract": "Extraire"
   },
+  "Extracted %1 files": {
+    "Extracted %1 files": "%1 fichiers extraits"
+  },
+  "Extracted 1 file": {
+    "Extracted 1 file": "1 fichier extrait"
+  },
   "Extracted, 14 files": {
     "Extracted, 14 files": "Extrait, 14 fichiers"
   },
@@ -167,8 +212,14 @@
   "File": {
     "File": "Fichier"
   },
+  "File made smaller": {
+    "File made smaller": "Fichier allégé"
+  },
   "File not found": {
     "File not found": "Fichier introuvable"
+  },
+  "File type": {
+    "File type": "Type de fichier"
   },
   "files": {
     "files": "fichiers"
@@ -227,6 +278,9 @@
   "length": {
     "length": "durée"
   },
+  "Length": {
+    "Length": "Durée"
+  },
   "Let go here to drop it": {
     "Let go here to drop it": "Lâche ici pour déposer"
   },
@@ -236,11 +290,20 @@
   "Link": {
     "Link": "Lien"
   },
+  "Listed %1 items": {
+    "Listed %1 items": "%1 éléments listés"
+  },
   "local time": {
     "local time": "heure locale"
   },
+  "Log": {
+    "Log": "Journal"
+  },
   "Maximum pinned entries reached (%1)": {
     "Maximum pinned entries reached (%1)": "Nombre maximal d'entrées épinglées atteint (%1)"
+  },
+  "Metadata removed": {
+    "Metadata removed": "Métadonnées retirées"
   },
   "Minify": {
     "Minify": "Compacter"
@@ -266,6 +329,9 @@
   "No trackers": {
     "No trackers": "Aucun traqueur"
   },
+  "Not bootable": {
+    "Not bootable": "Non amorçable"
+  },
   "Not sensitive": {
     "Not sensitive": "Pas sensible"
   },
@@ -280,6 +346,9 @@
   },
   "pages": {
     "pages": "pages"
+  },
+  "Pages saved as %1": {
+    "Pages saved as %1": "Pages enregistrées en %1"
   },
   "paste": {
     "paste": "coller"
@@ -296,8 +365,17 @@
   "PDF ready": {
     "PDF ready": "PDF prêt"
   },
+  "PDFs merged": {
+    "PDFs merged": "PDF fusionnés"
+  },
+  "Permission was refused.": {
+    "Permission was refused.": "L'autorisation a été refusée."
+  },
   "Phone": {
     "Phone": "Téléphone"
+  },
+  "Picture resized": {
+    "Picture resized": "Image redimensionnée"
   },
   "Pin": {
     "Pin": "Épingler"
@@ -307,6 +385,9 @@
   },
   "pixels": {
     "pixels": "pixels"
+  },
+  "Pixels": {
+    "Pixels": "Pixels"
   },
   "Plain text": {
     "Plain text": "Sans format"
@@ -347,14 +428,8 @@
   "SHA-256": {
     "SHA-256": "SHA-256"
   },
-  "SHA-256 copied": {
-    "SHA-256 copied": "SHA-256 copié"
-  },
-  "SHA-256 differs from the copied hash": {
-    "SHA-256 differs from the copied hash": "SHA-256 différent du hash copié"
-  },
-  "SHA-256 matches the copied hash": {
-    "SHA-256 matches the copied hash": "SHA-256 identique au hash copié"
+  "SHA-256 computed": {
+    "SHA-256 computed": "SHA-256 calculé"
   },
   "Shelf": {
     "Shelf": "Shelf"
@@ -383,6 +458,9 @@
   "size": {
     "size": "taille"
   },
+  "Size": {
+    "Size": "Taille"
+  },
   "Sort lines": {
     "Sort lines": "Trier les lignes"
   },
@@ -398,8 +476,32 @@
   "Text copied": {
     "Text copied": "Texte copié"
   },
+  "Text read (OCR)": {
+    "Text read (OCR)": "Texte lu (OCR)"
+  },
+  "Text read from the PDF": {
+    "Text read from the PDF": "Texte lu dans le PDF"
+  },
   "Text · marked not sensitive": {
     "Text · marked not sensitive": "Texte · marqué non sensible"
+  },
+  "The archive needs a password.": {
+    "The archive needs a password.": "L'archive demande un mot de passe."
+  },
+  "The disk is full.": {
+    "The disk is full.": "Le disque est plein."
+  },
+  "The file could not be read.": {
+    "The file could not be read.": "Le fichier n'a pas pu être lu."
+  },
+  "The file is no longer there.": {
+    "The file is no longer there.": "Le fichier n'est plus là."
+  },
+  "The file is not a valid archive.": {
+    "The file is not a valid archive.": "Le fichier n'est pas une archive valide."
+  },
+  "The file is not a valid ISO image.": {
+    "The file is not a valid ISO image.": "Le fichier n'est pas une image ISO valide."
   },
   "The shelf could not open: the clipboard is back to normal": {
     "The shelf could not open: the clipboard is back to normal": "L'étagère n'a pas pu s'ouvrir : le presse-papiers est revenu à la normale"
@@ -409,6 +511,9 @@
   },
   "This text cannot be converted": {
     "This text cannot be converted": "Ce texte ne peut pas être converti"
+  },
+  "Time taken": {
+    "Time taken": "Temps pris"
   },
   "To date": {
     "To date": "En date"
@@ -421,6 +526,9 @@
   },
   "To PDF": {
     "To PDF": "En PDF"
+  },
+  "Tool": {
+    "Tool": "Outil"
   },
   "trackers": {
     "trackers": "traqueurs"
@@ -439,6 +547,9 @@
   },
   "Valid JSON": {
     "Valid JSON": "JSON valide"
+  },
+  "Volume label": {
+    "Volume label": "Nom du volume"
   },
   "words": {
     "words": "mots"
@@ -508,15 +619,6 @@
   },
   "Not available yet": {
     "Not available yet": "Pas encore disponible"
-  },
-  "Result on the shelf": {
-    "Result on the shelf": "Résultat sur le shelf"
-  },
-  "Matches the copied hash": {
-    "Matches the copied hash": "Identique au hash copié"
-  },
-  "Does not match the copied hash": {
-    "Does not match the copied hash": "Différent du hash copié"
   },
   "Done": {
     "Done": "Terminé"
@@ -971,9 +1073,6 @@
   "ZIP and other archives": {
     "ZIP and other archives": "ZIP et autres archives"
   },
-  "Result next to the original": {
-    "Result next to the original": "Résultat à côté de l'original"
-  },
   "Clean metadata": {
     "Clean metadata": "Nettoyer les métadonnées"
   },
@@ -1090,5 +1189,8 @@
   },
   "Extra text after the value": {
     "Extra text after the value": "Texte en trop après la valeur"
+  },
+  "ZIP archive made": {
+    "ZIP archive made": "Archive ZIP créée"
   }
 }

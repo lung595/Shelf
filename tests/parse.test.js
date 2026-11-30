@@ -34,10 +34,11 @@ eq("7z: a digit inside a file name is no percent", Parse.sevenZipProgress("+ rep
 // --- hash helper ------------------------------------------------------------------
 eq("hash: progress", Parse.hashLine("P 42"), { pct: 42 });
 eq("hash: results", ["sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha1 da39a3ee5e6b4b0d3255bfef95601890afd80709",
-                     "md5 d41d8cd98f00b204e9800998ecf8427e"].map(Parse.hashLine),
+                     "md5 d41d8cd98f00b204e9800998ecf8427e", "sha512 " + "cf83".repeat(32)].map(Parse.hashLine),
    [{ algo: "sha256", hex: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" },
-    { algo: "sha1", hex: "da39a3ee5e6b4b0d3255bfef95601890afd80709" }, { algo: "md5", hex: "d41d8cd98f00b204e9800998ecf8427e" }]);
-eq("hash: anything else is nothing", ["", "P", "P x", "sha512 abcd", "md5 XYZ", "hash.py: No such file or directory: /x"].map(Parse.hashLine),
+    { algo: "sha1", hex: "da39a3ee5e6b4b0d3255bfef95601890afd80709" }, { algo: "md5", hex: "d41d8cd98f00b204e9800998ecf8427e" },
+    { algo: "sha512", hex: "cf83".repeat(32) }]);
+eq("hash: anything else is nothing", ["", "P", "P x", "sha384 abcd", "md5 XYZ", "hash.py: No such file or directory: /x"].map(Parse.hashLine),
    [null, null, null, null, null, null]);
 
 // --- gs ---------------------------------------------------------------------------

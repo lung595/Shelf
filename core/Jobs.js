@@ -37,7 +37,8 @@ function step(parser, line, state) {
     return pct === null || pct === undefined ? null : pct / 100;
 }
 
-const lengths = { "64": "sha256", "40": "sha1", "32": "md5" };
+// The copied hash's length says its algorithm
+const lengths = { "128": "sha512", "64": "sha256", "40": "sha1", "32": "md5" };
 
 // A hash in the clipboard ("<hex>" or sha256sum's "<hex>  name") of a length the helper printed:
 // { algo, verdict: "identical" | "different" }, else null (nothing to compare, copy the hash instead)
