@@ -78,10 +78,10 @@ function secret(text) {
     for (const [type, label, re] of patterns)
         if (re.test(t))
             return { type, label };
-    // exec loops, not matchAll: QML's engine may lack it
-    const jwt = /[\w-]{2,}\.[\w-]{2,}\.[\w-]+/g;
-    for (let m; (m = jwt.exec(t));)
-        if (isJwt(m[0]))
+    // Split into words first and test each one anchored: an unanchored search backtracks
+    // quadratically over a long dot-free run and froze the shell
+    for (const word of t.split(/[^\w.-]+/))
+        if (/^[\w-]{2,}\.[\w-]{2,}\.[\w-]+/.test(word) && isJwt(word))
             return { type: "jwt", label: "JWT" };
     // A card starts with 2-6 (Visa, Mastercard, Amex, Discover...), which keeps millisecond times out
     const card = /(?:^|[^\d-])([2-6](?:[ -]?\d){12,18})(?![\d-])/g;
@@ -197,8 +197,9 @@ function risk(command) {
         add("mkfs");
     if (/([\w:]+)\s*\(\)\s*\{\s*\1\s*\|\s*\1\s*&?\s*\}/.test(command))
         add("fork bomb");
-    // Zero-width, bidi overrides and control characters can hide what really runs; tab and newline are fine
-    if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f­؜​-‏‪-‮⁠-⁤⁦-⁩﻿]/.test(command))
+    // Zero-width, bidi overrides and control characters can hide what really runs; tab and newline are fine.
+    // A carriage return is not: it sends the terminal echo back to column 0 to overwrite what runs.
+    if (/[\u0000-\u0008\u000b-\u001f\u007f­؜​-‏‪-‮⁠-⁤⁦-⁩﻿]/.test(command))
         add("hidden characters");
     return reasons;
 }

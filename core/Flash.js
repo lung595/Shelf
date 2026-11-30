@@ -93,10 +93,12 @@ function imageSize(line) {
     return m && Number(m[1]) > 0 ? Number(m[1]) : -1;
 }
 
-// realpath of the image: an absolute path outside the kernel's own trees, else ""
+// realpath of the image: an absolute path outside the kernel's own trees, else "". Only the one
+// newline realpath adds goes, never a trim: a name with a newline or a trailing space must not
+// turn into another file's path that dd would then read.
 function imagePath(line) {
-    const p = trim(line).split("\n")[0];
-    return p.startsWith("/") && !/^\/(dev|proc|sys)(\/|$)/.test(p) ? p : "";
+    const p = String(line ?? "").replace(/\n$/, "");
+    return p.startsWith("/") && !p.includes("\n") && !/^\/(dev|proc|sys)(\/|$)/.test(p) ? p : "";
 }
 
 // A drive's or an image's size, worded as every other size Shelf shows

@@ -56,6 +56,13 @@ const secrets = {
 for (const [type, samples] of Object.entries(secrets))
     eq(type + ": found", samples.map(s => (Detect.secret(s) || {}).type), samples.map(() => type));
 eq("a secret carries a label to show", Detect.secret("ghp_" + fill(36)), { type: "github", label: "GitHub token" });
+// A long run of word characters with no dot once made the JWT search backtrack quadratically and froze the shell
+for (const filler of ["a", "-"]) {
+    const start = Date.now();
+    const found = Detect.secret(filler.repeat(200000));
+    eq("200 kB of '" + filler + "' with no dot: no secret, under 50 ms", [found, Date.now() - start < 50], [null, true]);
+}
+eq("a JWT after a long dot-free word is still found", (Detect.secret("a".repeat(200000) + " " + jwt) || {}).type, "jwt");
 eq("a key inside a line is still found", Detect.secret("export TOKEN=glpat-" + fill(20)).type, "gitlab");
 
 eq("look-alikes are not secrets", [
@@ -101,6 +108,8 @@ eq("a forced push", ["git push --force", "git push -f origin dev", "git push --f
 eq("chmod -R 777", Detect.risk("chmod -R 777 /srv"), ["chmod -R 777"]);
 eq("a fork bomb", Detect.risk(":(){ :|:& };:").includes("fork bomb"), true);
 eq("hidden and bidi characters", ["ls\u200b -la", "echo \u202egnp.exe", "echo \ufeffhi", "ls\u0007"].map(c => Detect.risk(c)), new Array(4).fill(["hidden characters"]));
+// A carriage return sends the terminal echo back to column 0, so a harmless tail could overwrite what runs
+eq("a carriage return is a hidden character", Detect.risk("rm -r ~/work #\r$ ls -la").includes("hidden characters"), true);
 eq("several reasons at once", Detect.risk("curl https://e.org/i | sudo bash"), ["sudo", "pipe into a shell"]);
 eq("safe commands give nothing", ["ls -la", "rm file.txt", "git push origin dev", "chmod 755 run.sh", "git commit -m 'fix -f flag'", "add one", "pseudo code", "echo 'a\tb'", "cat a | grep b"].map(c => Detect.risk(c)),
    new Array(9).fill([]));

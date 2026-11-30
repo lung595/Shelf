@@ -12,6 +12,11 @@ eq("a file URL as QML prints it decodes once", Drag.pathOf("file:///tmp/a b%25.p
 eq("an encoded file URL decodes", Drag.pathOf("file:///tmp/caf%C3%A9.txt"), "/tmp/café.txt");
 eq("a lone percent is kept as it is", Drag.pathOf("file:///tmp/100%.png"), "/tmp/100%.png");
 eq("a web link has no path", Drag.pathOf("https://example.org/a"), "");
+// One helper for the whole plugin: Drag's and Store's gave different paths for the same URL
+const Store = load("Store.js");
+const urls = ["file://localhost/home/a b.txt", " file:///home/x", "file:///home/100%.txt", "/tmp/a", "https://example.org/a"];
+eq("Drag and Store read a URL the same way", urls.map(Drag.pathOf), urls.map(Store.pathOf));
+eq("... localhost dropped, spaces trimmed, a lone % kept", urls.map(Store.pathOf), ["/home/a b.txt", "/home/x", "/home/100%.txt", "/tmp/a", ""]);
 
 // --- uri --------------------------------------------------------------------------
 eq("each segment is encoded, the slashes stay", Drag.uri("/tmp/a b#1?.png"), "file:///tmp/a%20b%231%3F.png");

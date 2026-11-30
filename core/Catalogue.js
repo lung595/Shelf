@@ -181,8 +181,9 @@ const extra = {
           // The dropped PDF first, then opts.with in order
           action("merge", "merge", "Merge", [
               choice("merge", "Merge", "qpdf", (i, d) => named(i, d, "pdf", "merged"), (i, out, o) => ["--empty", "--pages", safe(i)].concat((o.with || []).map(safe), ["--", safe(out)]))])],
+    // --sandbox: a downloaded document must not pull local files or URLs into the result
     doc: [action("pandoc", "description", "Pandoc", ["md", "html", "docx"].map(ext =>
-              choice(ext, ext.toUpperCase(), "pandoc", (i, d) => named(i, d, ext), (i, out) => [safe(i), "-o", safe(out)])))]
+              choice(ext, ext.toUpperCase(), "pandoc", (i, d) => named(i, d, ext), (i, out) => ["--sandbox", safe(i), "-o", safe(out)])))]
 };
 
 // Its choices are the user's remotes (remotes()); upload() and link() build the commands

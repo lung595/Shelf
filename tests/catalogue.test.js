@@ -58,7 +58,7 @@ eq("doc to PDF with soffice", [argv("doc", "pdf", "", "/h/rapport.docx"), pick("
    [["soffice", "--headless", "--convert-to", "pdf", "--outdir", "/c/job", "/h/rapport.docx"], "/c/job/rapport.pdf"]);
 eq("doc to ZIP with 7z", argv("doc", "zip", "", "/h/rapport.docx"), ["7z", "a", "-bsp1", "-bso0", "-tzip", "-spd", "/c/job/rapport.zip", "/h/rapport.docx"]);
 eq("doc with pandoc", ["md", "html", "docx"].map(c => argv("doc", "pandoc", c, "/h/notes.odt")),
-   [["pandoc", "/h/notes.odt", "-o", "/c/job/notes.md"], ["pandoc", "/h/notes.odt", "-o", "/c/job/notes.html"], ["pandoc", "/h/notes.odt", "-o", "/c/job/notes.docx"]]);
+   [["pandoc", "--sandbox", "/h/notes.odt", "-o", "/c/job/notes.md"], ["pandoc", "--sandbox", "/h/notes.odt", "-o", "/c/job/notes.html"], ["pandoc", "--sandbox", "/h/notes.odt", "-o", "/c/job/notes.docx"]]);
 
 // --- checksum ---------------------------------------------------------------------
 eq("checksum runs the helper, whatever the hash shown", ["sha256", "sha1", "md5"].map(c => argv("file", "checksum", c, "/h/f.bin")),

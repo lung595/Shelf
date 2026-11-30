@@ -1,21 +1,12 @@
 .pragma library
+.import "Store.js" as Store
 // Pure helpers for a row dragged out of the shelf: the file URL another app can
 // read back, and the mime map of the drag. The keys follow quickCapture's
 // FloatWindow.qml (same author), which already drags files to other apps.
 
-// The local path of a path or of a file URL; "" for anything else. QML prints a
-// file URL half decoded (spaces and accents plain, "%" still "%25"), so decoding
-// it once gives the name on disk.
+// The local path of a path or of a file URL; "" for anything else: core/Store.js's, kept as one
 function pathOf(where) {
-    if (where.startsWith("/"))
-        return where;
-    if (!where.startsWith("file://"))
-        return "";
-    try {
-        return decodeURIComponent(where.slice(7));
-    } catch (e) {
-        return where.slice(7); // a lone "%": the URL was never encoded
-    }
+    return Store.pathOf(where);
 }
 
 // A path or a file URL as a file URL with each segment encoded: a "#", "?" or "%"

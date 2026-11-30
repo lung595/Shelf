@@ -5,6 +5,7 @@ import "../core/Catalogue.js" as Catalogue
 import "../core/Details.js" as Details
 import "../core/Jobs.js" as Rules
 import "../core/Parse.js" as Parse
+import "../core/Store.js" as Store
 
 // Runs the Catalogue's choices: a fresh 0700 folder per job under ~/.cache/dms-shelf/jobs/,
 // the duration probe when the choice asks for it, the tool itself with its progress read by
@@ -15,8 +16,8 @@ QtObject {
     id: root
 
     required property var tools                  // run/Tools.qml
-    property string cache: decodeURIComponent(StandardPaths.writableLocation(StandardPaths.GenericCacheLocation).toString().replace(/^file:\/\//, "")) + "/dms-shelf"
-    readonly property string script: decodeURIComponent(Qt.resolvedUrl("../scripts/hash.py").toString().replace(/^file:\/\//, ""))
+    property string cache: Store.pathOf(StandardPaths.writableLocation(StandardPaths.GenericCacheLocation)) + "/dms-shelf"
+    readonly property string script: Store.pathOf(Qt.resolvedUrl("../scripts/hash.py"))
     // Rows: id, kind, label, progress (0..1, -1 while unknown), done, ok, out (result path, "" for
     // none), error (one sentence), text (a tool's printed result: hash, OCR, mount line), verdict
     // ("identical" | "different" | "" when the clipboard held no hash to compare)
@@ -287,16 +288,14 @@ QtObject {
         });
     }
 
-    // The one delete: both paths resolved first, then only what lies strictly inside the cache
+    // Through the shelf's one delete (core/Store.js), which removes only what resolves inside the cache
     function remove(path) {
-        let lines = "";
-        tools.spawn(["realpath", "-e", "--", cache, path], {
-            "stdout": t => lines += t + "\n",
-            "exit": code => {
-                const [base, real] = lines.split("\n");
-                if (code === 0 && Rules.inCache(real ?? "", base ?? ""))
-                    tools.spawn(["rm", "-rf", "--", real], {});
-            }
-        });
+        Store.remove(path, cache, (argv, input, done) => {
+            let lines = "";
+            tools.spawn(argv, {
+                "stdout": t => lines += t + "\n",
+                "exit": code => done(code, lines)
+            });
+        }, () => {});
     }
 }

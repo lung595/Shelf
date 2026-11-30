@@ -164,6 +164,11 @@ eq("lsblk that did not answer offers nothing", [Flash.eligible(null, image, []).
 eq("lsblk's JSON reads", Flash.parse(JSON.stringify({ "blockdevices": [stick()] }))[0].path, "/dev/sda");
 eq("stat's size of a regular file", [Flash.imageSize("2100000000 regular file\n"), Flash.imageSize("4096 directory"), Flash.imageSize("0 regular file"), Flash.imageSize("0 block special file"), Flash.imageSize("")], [2100000000, -1, -1, -1, -1]);
 eq("realpath's answer must be a plain absolute path", ["/home/me/Fedora.iso\n", "relative.iso", "/dev/sda", "/proc/self/fd/3", "/sys/x", ""].map(Flash.imagePath), ["/home/me/Fedora.iso", "", "", "", "", ""]);
+// Only realpath's own newline goes: a name with a newline in it ("<dir>/a\n/x.iso") once became "<dir>/a",
+// and a trailing space was trimmed, so dd and Verify read another file than the one shown
+eq("a path with a newline inside is refused", Flash.imagePath("/d/a\n/x.iso\n"), "");
+eq("a trailing space stays part of the name", Flash.imagePath("/d/img.iso \n"), "/d/img.iso ");
+eq("write refuses an image path with a newline", Flash.write("/r/flash.py", "/d/a\n/x.iso", "/dev/sdb", [{ "path": "/dev/sdb", "id": "usb-X_1-0:0", "size": 8, "serial": "1" }]), null);
 
 // --- the re-check right before writing ----------------------------------------------
 const chosen = out.drives[0];

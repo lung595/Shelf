@@ -3,7 +3,7 @@
 
 // The pure rules behind run/Jobs.qml: which stream carries a choice's progress, how one line
 // of tool output moves the bar, how a finished checksum compares with a hash in the
-// clipboard, and whether a resolved path may be deleted. Pure, so tests/jobs.test.js checks them.
+// clipboard. Pure, so tests/jobs.test.js checks them. Deleting is core/Store.js's remove().
 
 // pdftoppm and rclone report on stderr, every other parser on stdout
 function progressOn(parser) {
@@ -48,9 +48,4 @@ function compare(clip, hashes) {
     if (!algo || !hashes[algo])
         return null;
     return { "algo": algo, "verdict": hashes[algo] === token ? "identical" : "different" };
-}
-
-// real and base are both realpath output: only a path strictly below the cache may go
-function inCache(real, base) {
-    return base.startsWith("/") && base.length > 1 && real.startsWith(base + "/") && !real.split("/").includes("..");
 }

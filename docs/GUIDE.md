@@ -140,7 +140,7 @@ A copied picture's *Convert* or *Shrink* (pane buttons, row menu, or a drag of t
 
 To clear the history, press the sweep icon in the header, then *Clear all?* within 4 seconds. Pinned entries stay. The same thing from a terminal: `dms clipboard clear`.
 
-A command is marked risky when it holds `rm -rf`, `sudo`, `curl | sh`, `dd`, `mkfs`, `--force`, or hidden or bidirectional characters. Shelf never runs a command by itself: *Run* opens your terminal with it.
+A command is marked risky when it holds `rm -rf`, `sudo`, `curl | sh`, `dd`, `mkfs`, `--force`, or hidden or bidirectional characters (a carriage return counts). Shelf never runs a command by itself: *Run* opens your terminal with it, handing the command over in the environment, never on the command line other accounts can read.
 
 ### Copied code
 
@@ -222,7 +222,7 @@ Only the result lands on the shelf; your original stays where it was and is neve
 | --- | --- | --- |
 | Picture | Convert (WebP, PNG, JPG, AVIF), Text (OCR), Shrink | Clean metadata, resize, Ready to share |
 | PDF | Shrink, To images (PNG, JPG), Text | Clean metadata (merging is for [several ticked PDFs](#ticking-several-rows)) |
-| Document | To PDF, ZIP, Checksum | Convert with pandoc (Markdown, HTML, DOCX) |
+| Document | To PDF, ZIP, Checksum | Convert with pandoc (Markdown, HTML, DOCX), sandboxed: the document cannot pull in your files or a web picture |
 | ISO | Checksum, Mount (read-only), Folder, [Flash to USB…](#writing-an-iso-to-a-usb-stick) | |
 | Archive | Extract, Contents, Checksum | |
 | Video | GIF, Shrink, Audio | |

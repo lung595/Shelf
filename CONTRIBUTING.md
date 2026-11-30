@@ -32,7 +32,7 @@ dms ipc call shelf status        # JSON: Islands found, incompatible, gaveUp, mo
 dms ipc call shelf mock on       # made-up rows in both tabs (default only on the offscreen platform)
 dms ipc call shelf demo          # open on made-up rows
 dms ipc call shelf fake image 300 200  # a drag of that kind at x, y (pixels) in the face; an empty kind ends it
-dms ipc call shelf grab out.png  # screenshot of the face, mock mode only
+dms ipc call shelf grab out.png  # screenshot of the face into ~/.cache/dms-shelf/grab-out.png, mock mode only
 dms ipc call plugins disable shelf      # DMS's own clipboard view back
 ```
 
