@@ -77,6 +77,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 
 ### Fixed
 
+- **A cloud send says how it ended with the panel closed.** A send that failed or ended while the panel was closed gave no toast; it now names the item and the outcome, as every other action does.
 - **A folder's Open and ZIP run.** A folder on the shelf offered *Open* and *ZIP* that only said *Not available yet*; they now open it in your file manager and make one ZIP of it. *Apply to all…* on ticked folders offers ZIP and Cloud.
 - **Search acts on what it shows.** Typing a search makes the first row it keeps the current one, and <kbd>Up</kbd>/<kbd>Down</kbd> skip the rows it hides, so <kbd>Enter</kbd>, <kbd>F2</kbd>, <kbd>Ctrl</kbd>+<kbd>S</kbd> and the menu key never act on a file you cannot see.
 - **Tiles keep their names.** An ISO dragged with a favourite folder keeps five tiles at 650 px: each tile is as wide as its name needs, so *Flash to USB…* fits and only *Folder* goes. The Cloud tile and its choices name the account (*Proton Drive*), on one line, not *Send to Pro…*.

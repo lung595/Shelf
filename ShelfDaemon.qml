@@ -692,7 +692,7 @@ Item {
                 }
             });
             ToastService.showError(why);
-            return cloudSaid(id, why, false);
+            return cloudSaid(id, why, false, false);
         }
         cloudOf = Object.assign({}, cloudOf, {
             [id]: {
@@ -722,24 +722,12 @@ Item {
         const said = !ok ? error : (c.share ? I18n.trFor("shelf", "Sent to %1, link copied") : I18n.trFor("shelf", "Sent to %1")).arg(c.remote);
         if (ok || store.indexOf(id) < 0)
             cloudForget(id);
-        cloudSaid(id, said, ok);
+        // A link copied says so in its own toast (Cloud.onLinked); a batch's sends, in the batch's
+        cloudSaid(id, said, ok, !(ok && c.share) && !inBatch(id) && sharing[id] === undefined);
     }
 
-    function cloudSaid(id, said, ok) {
-        const at = store.indexOf(id);
-        if (at >= 0)
-            store.items.set(at, {
-                "op": "",
-                "progress": 0,
-                "done": said,
-                ok
-            });
-        if (acted && acted.model === store.items && acted.id === id) {
-            actedProgress = 1;
-            actedDone = said;
-            actedOk = ok;
-            settle.restart();
-        }
+    function cloudSaid(id, said, ok, toast) {
+        ended(store.items, store.indexOf(id), id, said, ok, toast);
         if (sharing[id] !== undefined)
             shared(id, ok);
         else
@@ -765,6 +753,31 @@ Item {
         const at = store.indexOf(id);
         if (at >= 0 && store.items.get(at).op === "")
             store.items.setProperty(at, "done", "");
+    }
+
+    // An action on a row ended (at: its index in model, -1 when it has none or left): the row and
+    // the tile it started from say how, and so does a toast when no face is open and toast asks
+    // for one, with the item's name, never its content.
+    // shortcut: DMS's toast takes no click action, so it cannot open the panel on the item
+    function ended(model, at, id, said, ok, toast) {
+        const name = at >= 0 ? model.get(at).name ?? "" : "";
+        if (at >= 0)
+            model.set(at, {
+                "op": "",
+                "progress": 0,
+                "done": said,
+                ok
+            });
+        if (acted && acted.model === model && acted.id === id) {
+            actedProgress = 1;
+            actedDone = said;
+            actedOk = ok;
+            settle.restart();
+        }
+        if (!toast || faces.length > 0)
+            return;
+        const text = name !== "" ? I18n.trFor("shelf", "%1: %2").arg(name).arg(said) : said;
+        ok ? ToastService.showInfo(text) : ToastService.showError(text);
     }
 
     // A job ended: its result file goes on the shelf, a printed result to the clipboard (a checksum
@@ -820,28 +833,8 @@ Item {
         }
         jobs.forget(job);
         details = Details.put(details, [id], rec);
-        const at = store.indexOf(id);
-        if (at >= 0)
-            store.items.set(at, {
-                "op": "",
-                "progress": 0,
-                "done": said,
-                "ok": good
-            });
-        if (acted && acted.model === store.items && acted.id === id) {
-            actedProgress = 1;
-            actedDone = said;
-            actedOk = good;
-            settle.restart();
-        }
-        // shortcut: DMS's toast takes no click action, so it cannot open the panel on the item
-        if (faces.length === 0) {
-            const name = at >= 0 ? store.items.get(at).name : "";
-            const text = name !== "" ? I18n.trFor("shelf", "%1: %2").arg(name).arg(said) : said;
-            // A copied picture's copy says it below, without its private name
-            if (!batched && !temps.includes(id))
-                good ? ToastService.showInfo(text) : ToastService.showError(text);
-        }
+        // A copied picture's copy says it below, without its private name
+        ended(store.items, store.indexOf(id), id, said, good, !batched && !temps.includes(id));
         // A copied picture's private copy leaves: only the result stays
         if (temps.includes(id)) {
             temps = temps.filter(t => t !== id);
@@ -983,14 +976,7 @@ Item {
             said,
             ok
         });
-        if (acted && acted.id === "batch") {
-            actedProgress = 1;
-            actedDone = said;
-            actedOk = ok;
-            settle.restart();
-        }
-        if (faces.length === 0)
-            ok ? ToastService.showInfo(said) : ToastService.showError(said);
+        ended(store.items, -1, "batch", said, ok, true);
     }
 
     // "Flash to USB…" (the pane's button, the row menu, a drop on the tile): the pane shows that
@@ -2531,21 +2517,11 @@ Item {
                             root.actedProgress = Math.min(1, progress);
                         if (model === store.items && root.inBatch(row.id))
                             root.batch = Batch.moved(root.batch, row.id, progress);
-                        if (at >= 0 || sending || progress < 1) {
+                        // A made-up row's action ends here, quietly: it ran nothing
+                        if (at >= 0 || sending || progress < 1)
                             model.setProperty(i, "progress", progress);
-                        } else {
-                            if (mine) {
-                                root.actedDone = row.next;
-                                root.actedOk = row.nextOk;
-                                settle.restart();
-                            }
-                            model.set(i, {
-                                "op": "",
-                                "progress": 0,
-                                "done": row.next,
-                                "ok": row.nextOk
-                            });
-                        }
+                        else
+                            root.ended(model, i, row.id, row.next, row.nextOk, false);
                     }
                     if (row.ttl > 0) {
                         if (row.left <= 0)
