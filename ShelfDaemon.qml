@@ -125,8 +125,9 @@ Item {
     // the item's id and its result's: what the pane's action card shows. Memory only; a record goes
     // with the ids that leave the shelf. Replaced whole, like jobOf.
     property var details: ({})
-    // A drop on a tile, { id, action, choice }: the action starts once that row is on the shelf
-    property var waiting: null
+    // Drops on a tile, [{ ids, action, choice }]: an action starts once all its rows are on the
+    // shelf. A row that never comes (store.failed) leaves its entry, so nothing waits forever.
+    property var waiting: []
     // Shelf row id -> { id }: the cloud send on it (cloud.items), kept while it runs or failed;
     // id "" when no account could be offered, so the pane shows the fix. Replaced whole, like jobOf.
     property var cloudOf: ({})
@@ -218,7 +219,13 @@ Item {
         keepAcrossReboots: root.settings.keepAcrossReboots
         isSecret: text => secrets.detected(text) !== null
         onSecret: text => secrets.hold(text)
-        onFailed: ToastService.showError(I18n.trFor("shelf", "Could not add to the shelf"))
+        onFailed: id => {
+            ToastService.showError(I18n.trFor("shelf", "Could not add to the shelf"));
+            root.waiting = root.waiting.map(w => Object.assign({}, w, {
+                    "ids": w.ids.filter(i => i !== id)
+                })).filter(w => w.ids.length > 0);
+            root.landed();
+        }
     }
 
     Secrets {
@@ -880,12 +887,12 @@ Item {
                 tintFrom(row.id, row.url);
             }
         }
-        const at = waiting ? store.indexOf(waiting.id) : -1;
-        if (at < 0)
+        const ready = waiting.filter(w => w.ids.every(id => store.indexOf(id) >= 0));
+        if (ready.length === 0)
             return;
-        const w = waiting;
-        waiting = null;
-        run(store.items, at, w.action, w.choice, true);
+        waiting = waiting.filter(w => !ready.includes(w));
+        for (const w of ready)
+            run(store.items, store.indexOf(w.ids[0]), w.action, w.choice, true);
     }
 
     // A row leaves the shelf by drag. The drag starts from carrier, not from the row:
@@ -1057,11 +1064,11 @@ Item {
         dragging = false;
         const ids = accept(drop);
         if (ids.length > 0 && target)
-            waiting = {
-                "id": ids[0],
-                "action": target.action,
-                "choice": target.choice
-            };
+            waiting = waiting.concat([{
+                    "ids": ids.slice(0, 1),
+                    "action": target.action,
+                    "choice": target.choice
+                }]);
     }
 
     // Click or Enter pastes into the app below, Shift only copies. A clipboard row goes through

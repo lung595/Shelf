@@ -41,8 +41,9 @@ QtObject {
 
     // A text that Detect.secret matches: for the daemon to hand to Secrets. Nothing of it is kept here
     signal secret(string text)
-    // A drop could not be added (vanished, unreadable, cache not writable); the daemon words it
-    signal failed
+    // A drop could not be added (vanished, unreadable, cache not writable); the daemon words it.
+    // id is the one add*() gave out, so whatever waits for that row stops waiting
+    signal failed(string id)
 
     property bool _loaded: false
     property bool _loading: false
@@ -68,7 +69,7 @@ QtObject {
             const name = src.slice(src.lastIndexOf("/") + 1) || src;
             const kind = dir ? "folder" : Actions.kindOf(name);
             if (size < 0)
-                failed();
+                failed(id);
             // shortcut: a folder is always referenced, even under /tmp; copy it once a real case asks
             else if (dir || !Store.needsCopy(src, home, cacheRoot))
                 append(id, kind, name, src, size);
@@ -289,7 +290,7 @@ QtObject {
             if (size >= 0)
                 return append(id, kind, name, dest, size);
             erase(dest);
-            failed();
+            failed(id);
         };
         run(["install", "-d", "-m", "700", "--", cacheRoot], null, made => {
             if (made !== 0)
