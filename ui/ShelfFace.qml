@@ -400,23 +400,23 @@ FocusScope {
         if (k === Qt.Key_Down || k === Qt.Key_Up)
             list.currentIndex = Stack.step(kept, list.currentIndex, k === Qt.Key_Down ? 1 : -1);
         else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && root.onShelf)
-            list.count > 0 && (ctrl ? root.daemon.locate(root.items, list.currentIndex) : root.daemon.launch(root.items, list.currentIndex));
+            root.found > 0 && (ctrl ? root.daemon.locate(root.items, list.currentIndex) : root.daemon.launch(root.items, list.currentIndex));
         else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && root.daemon.queued)
             root.daemon.queueNext();
         else if (k === Qt.Key_Return || k === Qt.Key_Enter)
-            list.count > 0 && root.daemon.paste(root.items, list.currentIndex, ((event.modifiers & Qt.ShiftModifier) !== 0) !== root.daemon.copyFirst);
+            root.found > 0 && root.daemon.paste(root.items, list.currentIndex, ((event.modifiers & Qt.ShiftModifier) !== 0) !== root.daemon.copyFirst);
         else if (k === Qt.Key_F2 && root.onShelf && root.daemon.picked.length > 1)
             root.startBatch();
         else if (k === Qt.Key_F2 && root.it && (root.onShelf ? !root.it.missing : root.daemon.naming(root.items, root.it))) {
             root.previewing = false;
             root.renaming = root.it.id;
-        } else if (k === Qt.Key_C && ctrl && (event.modifiers & Qt.AltModifier) && root.onShelf && list.count > 0)
+        } else if (k === Qt.Key_C && ctrl && (event.modifiers & Qt.AltModifier) && root.onShelf && root.found > 0)
             root.daemon.copyAs(root.items, list.currentIndex, "path");
         else if (k === Qt.Key_C && ctrl && root.onShelf && search.text === "" && list.count > 0)
             root.daemon.copy(root.items, list.currentIndex);
         else if (k === Qt.Key_Delete && search.text === "" && list.count > 0)
             root.daemon.remove(root.items, list.currentIndex);
-        else if (k === Qt.Key_S && ctrl && list.count > 0)
+        else if (k === Qt.Key_S && ctrl && root.found > 0)
             root.daemon.togglePin(root.items, list.currentIndex);
         else if (k === Qt.Key_Tab || k === Qt.Key_Backtab)
             root.daemon.tab = root.onShelf ? "clipboard" : "shelf";
