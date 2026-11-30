@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the QML tests (tests/qml/*.test.qml) offscreen, without Quickshell or DMS:
 # scripts/preview/imports stands in for them. Needs Qt 6 (qml6, qml-qt6 or qml).
-# A QML warning or TypeError printed by a test fails the run.
+# Any line a test prints that is not a print() line (a warning, a TypeError) fails the run.
 # Run from anywhere: sh tests/qml/run.sh [name]   (a name keeps only the tests whose file name contains it)
 # Copied from orbitBluetooth/tests/qml/run.sh (same author), without its device stand-ins
 # and its PySide6 fallback.
@@ -26,9 +26,10 @@ for tool in qml6 qml-qt6 qml /usr/lib64/qt6/bin/qml; do
         timeout 120 "$tool" -I "$root/scripts/preview/imports" "$test" >"$out" 2>&1 || status=$?
         cat "$out"
         [ "$status" -eq 0 ] || exit "$status"
-        # A QML warning or TypeError fails the test too: print() lines
-        # start with "qml:", everything else is the engine speaking
-        if grep -v '^qml: ' "$out" | grep -qE 'Warning|TypeError|ReferenceError|Unable to assign|is not a function|Binding loop|Cannot (read|call|assign)|unavailable|is not a type'; then
+        # Any engine line fails the test too: print() lines start with "qml:", everything
+        # else is the engine speaking. Let through only a picture of a made-up file: the tests'
+        # pretend disk under /d/, and the PDF page peek.test.qml's fake pdftoppm never drew.
+        if grep -v '^qml: ' "$out" | grep -vE 'QML Image: Cannot open: file://(/d/|.*/dms-shelf/preview/.*\.png$)' | grep -q .; then
             echo "FAIL ${test##*/}: QML warnings (listed in the output above)" >&2
             exit 1
         fi
