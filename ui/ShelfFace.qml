@@ -183,9 +183,25 @@ FocusScope {
         menu.show(where?.screen ?? null, (where?.x ?? 0) + x + Theme.spacingXS, top + y + Theme.spacingXS, keyboard === true, top, top + root.height);
     }
 
+    // "Apply to all…": the actions the ticked files share, under the bar it was pressed in
+    function batchMenu() {
+        const where = surface();
+        menu.model = daemon.shelfItems;
+        menu.row = {
+            "id": "batch",
+            "batch": true,
+            "kinds": daemon.batchKinds
+        };
+        menu.transientSurfaceTracker = where?.tracker ?? null;
+        const top = where?.y ?? 0;
+        menu.show(where?.screen ?? null, (where?.x ?? 0) + root.width / 2, top + root.height - Theme.spacingXL, false, top, top + root.height);
+    }
+
     // An entry of the row menu, on the row it was opened on: the face renames and draws the QR
     // code, the daemon does the rest
     function picked(model, id, entry) {
+        if (id === "batch")
+            return daemon.batchPick(entry);
         const at = daemon.indexOf(model, id);
         if (at < 0)
             return;

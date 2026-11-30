@@ -144,4 +144,13 @@ eq("no device", Menu.devices(""), []);
 eq("a file, the = form", Menu.share("a1", "/home/u/-x.png"), ["kdeconnect-cli", "--device=a1", "--share=/home/u/-x.png"]);
 eq("a text that looks like an option stays a value", Menu.shareText("a1", "--help"), ["kdeconnect-cli", "--device=a1", "--share-text=--help"]);
 
+// --- "Apply to all…" of the ticked rows: the shared actions, greyed with Install as a row's ------
+const all = (kinds, has) => Menu.batch(kinds, { "clouds": { "choices": [], "note": "" }, "lacks": (a, c) => kinds.map(k => Cat.lacks(k, a, c, has)).find(n => n) ?? null, "installing": "" });
+eq("two pictures: the shared actions, then the packages a greyed one needs", tree(all(["image", "image"], t => t === "ffmpeg")),
+   [["Convert", ["Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF"]], "Shrink", "Cloud", "Clean metadata", "Resize", "Ready to share", "|", "install", "install"]);
+eq("Ready to share greys without exiftool or rclone; the others stay", flat(all(["image"], t => t === "ffmpeg")).filter(e => e.id === "act" && e.enabled === false).map(e => e.label),
+   ["Cloud", "Clean metadata", "Ready to share"]);
+eq("its installs once each, in the order of the actions: rclone (Cloud), then exiftool", all(["image"], t => t === "ffmpeg").filter(e => e.id === "install").map(e => e.pkg), ["rclone", "perl-Image-ExifTool"]);
+eq("nothing shared: an empty menu", all(["image", "text"], () => true), []);
+
 done();

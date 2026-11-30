@@ -1,19 +1,41 @@
 import QtQuick
 import qs.Services
 import "core/Actions.js" as Actions
+import "core/Batch.js" as Batch
 import "core/Catalogue.js" as Catalogue
 
 // Lot actions11 wired in the daemon, with a fake DMSService, file system and tools: a drop on a
-// tile waits for its rows, and a drop that never lands stops the wait (store.failed names it).
+// tile waits for its rows, and a drop that never lands stops the wait (store.failed names it);
+// several files on a tile, or "Apply to all…", run one batch (core/Batch.js): two jobs at a time,
+// one card that counts, failures by name, Cancel, and a checksum batch's copied hash read once.
 // Every process is written down by a fake runner and ended by hand. Made-up paths only.
 // Run with tests/qml/run.sh.
 Item {
     id: h
 
     property var ids: []
+    property int ran: 0
+    readonly property string hash: "ab".repeat(32)
 
+    function idOf(name) {
+        for (let i = 0; i < daemon.store.items.count; i++)
+            if (daemon.store.items.get(i).name === name)
+                return daemon.store.items.get(i).id;
+        return "";
+    }
     function job(argv0) {
         return fake.calls.filter(c => c.argv[0] === argv0);
+    }
+    // The tool calls of the jobs, past their folder's mkdir
+    function work() {
+        return fake.calls.filter(c => c.argv[0] !== "mkdir");
+    }
+    // Every job's folder is made
+    function go() {
+        fake.calls.filter(c => c.argv[0] === "mkdir" && !c.played).forEach(c => fake.play(c, [], 0));
+    }
+    function sum() {
+        return Actions.tiles("iso")[0];
     }
     function rowOf(id) {
         return daemon.store.items.get(daemon.store.indexOf(id));
@@ -57,7 +79,8 @@ Item {
     // stat answers on the next turn, as a process does, so a drop is not on the shelf at once
     readonly property var disk: (argv, input, done) => {
         const gone = argv.some(a => String(a).includes("gone"));
-        Qt.callLater(() => done(argv[0] === "realpath" ? 1 : argv[0] === "stat" && gone ? 1 : 0, argv[0] === "stat" && !gone ? "2048 regular file\n" : ""));
+        // "test -e" says no: a result moved beside its original is not left behind
+        Qt.callLater(() => done(argv[0] === "realpath" || argv[0] === "test" ? 1 : argv[0] === "stat" && gone ? 1 : 0, argv[0] === "stat" && !gone ? "2048 regular file\n" : ""));
     }
     // Records every process asked for; a step ends one by hand
     QtObject {
@@ -77,6 +100,7 @@ Item {
             };
         }
         function play(call, lines, code) {
+            call.played = true;
             for (let i = 0; call.on.stdout && i < lines.length; i++)
                 call.on.stdout(lines[i]);
             if (code !== undefined)
@@ -108,6 +132,7 @@ Item {
 
     readonly property var steps: [() => {
             daemon.store.runner = Qt.binding(() => h.disk);
+            daemon.files.runner = Qt.binding(() => h.disk);
             daemon.tools.runner = fake;
             daemon.tools.present = {
                 "ffmpeg": true,
@@ -123,6 +148,73 @@ Item {
             tally.check("a drop on a tile waits for its row", daemon.waiting.length, 1);
         }, () => {
             tally.check("a drop that never lands stops the wait", [daemon.waiting, h.job("ffmpeg").length], [[], 0]);
+            // Three pictures on Convert: one batch once all three landed
+            h.drop(["file:///data/a.png", "file:///data/b.png", "file:///data/c.png"]);
+            tally.check("several files on a tile wait together", daemon.waiting.map(w => w.ids.length), [3]);
+        }, () => {
+            tally.check("they make one batch of the tile's action", [daemon.waiting.length, daemon.batch?.files.map(f => f.name), daemon.batch?.label], [0, ["a.png", "b.png", "c.png"], "Convert · PNG"]);
+            tally.check("the tile they were dropped on follows the batch", daemon.acted?.id, "batch");
+            h.go();
+            tally.check("two jobs at a time", [h.job("ffmpeg").length, daemon.batch.files.map(f => f.state)], [2, ["running", "running", "waiting"]]);
+            tally.check("the card counts the first", Batch.counter(daemon.batch), ["%1 of %2", 1, 3]);
+            fake.play(h.job("ffmpeg")[0], [], 0);
+            fake.play(h.job("ffmpeg")[1], [], 1);
+        }, () => {
+            h.go();
+            tally.check("an ended job lets the third start", [h.job("ffmpeg").length, daemon.batch.files.map(f => f.state)], [3, ["done", "failed", "running"]]);
+            tally.check("a failure is kept by name", Batch.failures(daemon.batch), ["b.png"]);
+            tally.check("a batch file's toast stays quiet; the card speaks", daemon.batch.said, "");
+            fake.play(h.job("ffmpeg")[2], [], 0);
+        }, () => {
+            tally.check("over: one line for all, on the card and the tile", [Batch.over(daemon.batch), daemon.batch.said, daemon.batch.ok, daemon.actedDone, daemon.actedOk], [true, "1 of 3 failed", false, "1 of 3 failed", false]);
+            tally.check("each good result lands on the shelf", daemon.store.items.count, 5);
+            // "Apply to all…" on the three ticked pictures
+            daemon.batchClose();
+            daemon.acted = null;
+            const ids = ["a.png", "b.png", "c.png"].map(n => h.idOf(n));
+            daemon.ticks = ids;
+            tally.check("the bar offers Apply to all for ticked files", daemon.stackActions.some(a => a.id === "all"), true);
+            h.ran = fake.calls.length;
+            daemon.batchPick({
+                "id": "act",
+                "action": h.convert(),
+                "choice": "PNG"
+            });
+            tally.check("its pick runs over the ticked files and clears the ticks", [daemon.batch?.files.length, daemon.ticks, daemon.acted], [3, [], null]);
+            h.go();
+        }, () => {
+            const mine = h.job("ffmpeg").filter(c => fake.calls.indexOf(c) >= h.ran);
+            tally.check("two of them run", mine.length, 2);
+            daemon.batchCancel();
+            tally.check("Cancel stops the running and drops the waiting", [mine.map(c => c.killed), daemon.batch.files[2].state], [[true, true], "dropped"]);
+            mine.forEach(c => fake.play(c, [], 1));
+        }, () => {
+            tally.check("a cancelled batch says so", [Batch.over(daemon.batch), daemon.batch.cancelled, daemon.batch.said], [true, true, "Cancelled, 0 of 3 done"]);
+            // A checksum batch: the copied hash is read once, at the start
+            daemon.batchClose();
+            daemon.feed.rows.append({
+                "id": "c1",
+                "kind": "text",
+                "plain": h.hash,
+                "time": 1
+            });
+            face.aimed = {
+                "action": h.sum(),
+                "choice": "SHA-256"
+            };
+            h.ran = fake.calls.length;
+            dms.log = [];
+            h.drop(["file:///data/x.iso", "file:///data/y.iso", "file:///data/z.iso"]);
+        }, () => {
+            h.go();
+            tally.check("the batch holds the copied hash", daemon.batch?.against, h.hash);
+            daemon.feed.rows.setProperty(0, "plain", "something else");
+            const mine = h.work().filter(c => fake.calls.indexOf(c) >= h.ran);
+            fake.play(mine[0], ["sha256 " + h.hash], 0);
+        }, () => {
+            h.go();
+            tally.check("a file started later compares with the same hash", Object.values(daemon.jobs.live).filter(j => !j.ended).map(j => j.opts.against), [h.hash, h.hash]);
+            tally.check("a batch never writes the clipboard", dms.log.filter(m => m === "clipboard.copy"), []);
         }]
 
     Timer {

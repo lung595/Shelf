@@ -17,7 +17,8 @@ DContextMenu {
     id: menu
 
     required property var face
-    // The row it was opened on: its model and a plain copy { id, kind, name, pinned, held, missing }
+    // The row it was opened on: its model and a plain copy { id, kind, name, pinned, held, missing };
+    // for "Apply to all…" { id: "batch", batch: true, kinds }
     property var model: null
     property var row: null
     // "Open with"'s apps for the row, read on each open (daemon.appsFor); null until they come
@@ -29,7 +30,12 @@ DContextMenu {
     property real panelTop: 0
     property real panelBottom: 0
 
-    readonly property var tree: !row ? [] : Entries.entries(row, {
+    readonly property var tree: !row ? [] : row.batch ? Entries.batch(row.kinds, {
+        "clouds": face.daemon.clouds,
+        // A tool missing for any of the kinds greys the action
+        "lacks": (action, choice) => row.kinds.map(k => face.daemon.lacking(model, k, action, choice)).find(n => n) ?? null,
+        "installing": face.daemon.tools.installing
+    }) : Entries.entries(row, {
         "shelf": model === face.daemon.shelfItems,
         "real": model === face.daemon.feed.rows,
         "clouds": face.daemon.clouds,

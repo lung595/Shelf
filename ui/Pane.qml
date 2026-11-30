@@ -407,6 +407,14 @@ Item {
             face: pane.face
         }
 
+        // One action over several files (ui/BatchCard.qml): it takes the place of the cards below
+        BatchCard {
+            id: batchCard
+
+            width: parent.width
+            face: pane.face
+        }
+
         // The last action on this shelf item, or on the one it came from (ui/ActionCard.qml);
         // a cloud send keeps the lines below
         ActionCard {
@@ -414,13 +422,13 @@ Item {
 
             width: parent.width
             face: pane.face
-            visible: rec !== null && pane.sending === null
+            visible: rec !== null && pane.sending === null && !batchCard.visible
         }
 
         // A running action: what it does, how far, and a thin wavy bar
         Column {
             width: parent.width
-            visible: pane.face.busy && !card.visible
+            visible: pane.face.busy && !card.visible && !batchCard.visible
             spacing: Theme.spacingXS
 
             StyledText {
@@ -461,7 +469,7 @@ Item {
 
         StyledText {
             width: parent.width
-            visible: !pane.face.busy && !card.visible && text !== ""
+            visible: !pane.face.busy && !card.visible && !batchCard.visible && text !== ""
             elide: Text.ElideRight
             font.pixelSize: Theme.fontSizeSmall
             font.weight: Font.Medium
@@ -471,7 +479,7 @@ Item {
 
         // A failed cloud send: try again or let it go. No account found: what mends that.
         Row {
-            visible: !pane.face.busy && pane.sending !== null
+            visible: !pane.face.busy && pane.sending !== null && !batchCard.visible
             spacing: Theme.spacingS
 
             DButton {

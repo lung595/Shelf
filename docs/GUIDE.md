@@ -11,7 +11,7 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 - [The Shelf tab](#the-shelf-tab) · [Previews of files](#previews-of-files) · [Text in pictures](#text-in-pictures) · [How long items stay](#how-long-items-stay)
 - [The Clipboard tab](#the-clipboard-tab) · [Copied code](#copied-code) · [The paste queue](#the-paste-queue)
 - [Ticking several rows](#ticking-several-rows)
-- [Dropping onto the Island](#dropping-onto-the-island) · [Actions by kind](#actions-by-kind) · [The action card](#the-action-card) · [Missing tools](#missing-tools)
+- [Dropping onto the Island](#dropping-onto-the-island) · [Actions by kind](#actions-by-kind) · [The action card](#the-action-card) · [Several files at once](#several-files-at-once) · [Missing tools](#missing-tools)
 - [Dragging out](#dragging-out)
 - [The row menu](#the-row-menu) · [Send to a device](#send-to-a-device)
 - [Writing an ISO to a USB stick](#writing-an-iso-to-a-usb-stick)
@@ -193,12 +193,13 @@ Tick a row with the check on its icon (it shows on hover, and on every row once 
 | *Join texts* | Clipboard tab, two texts or more | One new clipboard entry, one text per line; never a secret |
 | *Compare* | Two texts (a shelf text file counts) | A diff as on GitHub in the pane: removed lines in red, added in green, both line numbers, changed words marked, *−N +M lines* on top; side by side after <kbd>Space</kbd>. Each text is cut past about 1 MB; never a secret. Also in the row menu |
 | *Rename…* | Shelf tab, two rows or more, one with a file | One name for all, numbered (as <kbd>F2</kbd>, see [The Shelf tab](#the-shelf-tab)) |
+| *Apply to all…* | Shelf tab, two files or more, all on disk, sharing an action | A menu of the actions the ticked files share (a choice only when all of them have it); one action then runs over each file on its own, as a [batch](#several-files-at-once) |
 
 Ticks belong to the open tab: switching tabs clears them, <kbd>Esc</kbd> or the bar's cross too, and a row that leaves loses its tick. On a narrow panel the bar's buttons keep only their icons; their names show as tooltips.
 
 ## Dropping onto the Island
 
-**Status:** works on `dev`, except the *Install* button of a missing tool's tile. Of several files dropped on a tile, only the first gets the action.
+**Status:** works on `dev`, except the *Install* button of a missing tool's tile.
 
 While something is dragged over the Island, the panel opens on the Shelf tab and a row of flat tiles shows the three handiest actions for its kind (four for an ISO), then **Cloud**. Each tile shows its icon, its name and its default choice.
 
@@ -207,6 +208,8 @@ While something is dragged over the Island, the panel opens on the Shelf tab and
 - **Drop anywhere else**: a plain deposit on the shelf, marked by a light dashed outline.
 
 A shelf file dragged from its own row (not a folder) also gets a **Copy to** tile last, when you have favourite folders ([Settings](#settings), General): rest on it to pick the folder, or drop on it for the first one. It copies, as the menu's *Copy to ›* does.
+
+Several files dropped on one tile run that action over each of them, as a [batch](#several-files-at-once).
 
 Only the result lands on the shelf; your original stays where it was and is never changed. An action whose tool tells how far it is shows a percent; one that does not (a mount, a still picture) shows a spinning ring and no percent. A failed action gets a red seal and one plain sentence. Actions keep running when the Island closes.
 
@@ -240,6 +243,12 @@ Select a shelf item an action ran on, or the result it made, and the pane shows 
 - **Details**, closed at first: the tool, each command as its list of arguments, the time taken and the last 10 lines the tool printed on stderr.
 
 The card lives in memory only: nothing is written to disk, and it goes when the item leaves the shelf. When an action ends with the panel closed, a short toast names the item and the outcome; DMS's toasts take no click, so it cannot open the panel.
+
+### Several files at once
+
+A drop of several files on a tile, or *Apply to all…* in the ticked bar, runs one action over each file: two at a time, each file giving its own result on the shelf. The pane shows one card for the whole batch, on any shelf item while it runs and on its files after: the action, *3 of 8* with the file being worked on, one wavy bar for the batch and *Cancel*. Cancel stops the two running files and skips the rest; files already done keep their result. Once over, one line says how it went (*8 files done*, *2 of 8 failed*) and *Details* names the files that failed; each one's own card says why. *Close* puts the cards back.
+
+A missing tool for any of the files greys the action and offers its install first, as for one file. One batch runs at a time. A checksum batch reads the copied hash once, when it starts, and compares every file with it; it never copies a hash, so your clipboard stays as it was. Files of a batch give no toast each; with the panel closed, one toast gives the count at the end.
 
 ### Missing tools
 
