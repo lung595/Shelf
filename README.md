@@ -126,7 +126,7 @@ binds {
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick it | Tick it |
 | Hold still 0.4 s, then move up or down | Tick it and every row the pointer reaches, on top of the ticked ones; moving back unticks only those; near the list's edge it scrolls | Same |
 | Rest the pointer, or <kbd>↑</kbd> <kbd>↓</kbd> | Show it in the preview pane | Same |
-| Drag | Take it to another app | Take its text to another app (secrets too; a picture leaves as its preview text) |
+| Drag | Take it to another app | Take its text to another app (secrets too; a text leaves whole, a picture as a picture) |
 | <kbd>Delete</kbd> | Remove it from the shelf (your file stays); <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings it back | Remove it from the history; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings it back |
 | A click on *expires in 1 h* | Pin it (an unpinned row says so in its last 2 hours) | |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Pin or unpin it | Same |

@@ -28,4 +28,19 @@ eq("files: CRLF uri-list and the GNOME list, no portal key yet", Drag.mime(["fil
 eq("the portal key rides along when there is one", Drag.mime(["file:///tmp/a"], "k42")["application/vnd.portal.filetransfer"], "k42");
 eq("a web link gets no GNOME file list", Object.keys(Drag.mime(["https://example.org/"], "")), ["text/uri-list"]);
 
+// --- text -------------------------------------------------------------------------
+eq("a text leaves as its words only", Drag.text("two\nlines", false), { "text/plain": "two\nlines" });
+eq("a link also leaves as itself, for an app that opens links", Drag.text(" https://example.org/a\n", true), {
+    "text/plain": " https://example.org/a\n",
+    "text/uri-list": "https://example.org/a\r\n"
+});
+
+// --- picture ----------------------------------------------------------------------
+const shot = Drag.picture("data:image/png;base64,iVBORw0KGgo=");
+eq("a copied picture leaves as its bytes under its own type", Object.keys(shot ?? {}), ["image/png"]);
+eq("every byte, decoded", Array.from(new Uint8Array(shot?.["image/png"] ?? new ArrayBuffer(0))), [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+eq("a thumbnail not read yet gives nothing", Drag.picture(""), null);
+eq("a file picture is not a data URL", Drag.picture("file:///tmp/a.png"), null);
+eq("only a picture's data", Drag.picture("data:text/plain;base64,aGk="), null);
+
 done();

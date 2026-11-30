@@ -279,7 +279,8 @@ Any row can be dragged to another app: files, links, text, secrets too. The same
 
 - Files leave as file links that other apps read back whole, even with `#`, `?` or `%` in their name, plus the list file managers paste from.
 - Flatpak apps receive the file through the document portal, so they can open it despite their sandbox.
-- A clipboard row leaves as its text; a clipboard picture leaves as its preview text, not as a picture.
+- A clipboard text leaves whole, not as the short preview its row shows. A copied picture leaves as the picture itself (its data, no file), for an app that takes a pasted picture; a picture whose thumbnail has not shown yet does not move.
+- A link or a text you dropped on the shelf leaves as itself (a link as a link too), never as the private file Shelf keeps it in; pressed before its words are read, it does not move.
 
 ## The row menu
 

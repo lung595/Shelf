@@ -77,6 +77,7 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 
 ### Fixed
 
+- A clipboard text dragged out of the panel left as its preview, about 100 characters; it now leaves whole. A link or text dropped on the shelf left as the `file://` address of its private cache file; it now leaves as its text, and a link also as a link. A copied picture dragged out left as an empty text; it now leaves as its picture data.
 - **Tiles keep their names.** An ISO dragged with a favourite folder keeps five tiles at 650 px: each tile is as wide as its name needs, so *Flash to USB…* fits and only *Folder* goes. The Cloud tile and its choices name the account (*Proton Drive*), on one line, not *Send to Pro…*.
 - **One progress line.** The tiles' bar, the row, the pane and a running card write progress the same way (*Convert · JPG · 2 %*), from the same value.
 - **Cleaner motion.** <kbd>Space</kbd> hides the list at once while the diff widens, instead of showing it through; the *Leave the Island* note goes as soon as the drop lands, never over the progress line.
@@ -133,5 +134,4 @@ Nothing is released yet. This is what the `dev` branch holds today (version 0.0.
 ### Known
 
 - On the Clipboard tab, a text action's pane button applies its first choice; the row menu has a line for each of the others.
-- Dragging a clipboard row out carries only its preview text.
 - A dropped link or text is named after its file in the cache (`text-<date>.txt`).
