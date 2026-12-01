@@ -29,8 +29,12 @@ Item {
     property string at: ""
     property var path: []
     // The folder's rows, in the shelf rows' own shape (ShelfDaemon.item) and a few roles more:
-    // folder, cloud, denied, partial, conflict, dim, tone, lock, size
-    readonly property ListModel rows: ListModel {}
+    // folder, cloud, denied, partial, conflict, dim, tone, lock, size, age.
+    // Each folder shown is a model of its own (two, turn about): the list takes a new folder
+    // whole, where emptying and filling one model would have every row leave and arrive by itself
+    property ListModel rows: first
+    readonly property ListModel first: ListModel {}
+    readonly property ListModel second: ListModel {}
     // Nothing to show yet: the first listing of a cloud folder is on its way
     property bool loading: false
     // The list shown is being read again
@@ -54,6 +58,8 @@ Item {
     property string child: ""
     // Which way the folder just changed, for the face's motion: 1 deeper, -1 up, 0 a place opened
     signal went(int way)
+    // A cloud folder's first listing has just come
+    signal listed
 
     // The pretend delays, ms: Proton's first listing as measured (3.9 s), a refresh, a transfer.
     // 0 skips the wait; `frozen` holds every wait and transfer where it is (a still picture).
@@ -188,29 +194,32 @@ Item {
     function load() {
         const cloud = at === "proton";
         wait.stop();
-        rows.clear();
         ask = null;
         loading = cloud && !offline && !seen[key] && coldMs > 0;
         refreshing = cloud && !offline && !loading && refreshMs > 0;
-        if (!loading)
-            fill();
+        fill(!loading);
         if ((loading || refreshing) && !frozen) {
             wait.interval = loading ? coldMs : refreshMs;
             wait.start();
         }
     }
 
-    function fill() {
+    // The folder's rows in the other model, which then is the one shown; none while `listed`
+    // is false (its first listing is on its way)
+    function fill(listed) {
         // Offline, only what was listed since the shell started is known
-        const known = !offline || seen[key] === true || path.length === 0;
+        const known = listed && (!offline || seen[key] === true || path.length === 0);
+        const next = rows === first ? second : first;
+        next.clear();
         const list = known ? Places.sorted((tree[key] ?? []).map(e => ({
                         "name": e[0],
                         "folder": e[1] < 0,
                         "time": -e[2],
                         "e": e
                     })), order, hidden) : [];
-        list.forEach(entry => rows.append(row(entry.e)));
-        if (at === "proton" && !offline)
+        list.forEach(entry => next.append(row(entry.e)));
+        rows = next;
+        if (listed && at === "proton" && !offline)
             seen = Object.assign({}, seen, {
                 [key]: true
             });
@@ -440,9 +449,12 @@ Item {
         id: wait
 
         onTriggered: {
-            if (places.loading)
-                places.fill();
+            const first = places.loading;
             places.loading = places.refreshing = false;
+            if (!first)
+                return;
+            places.fill(true);
+            places.listed();
         }
     }
 
@@ -478,4 +490,5 @@ Item {
         }
     }
     onSendingChanged: count()
+    onRowsChanged: count()
 }

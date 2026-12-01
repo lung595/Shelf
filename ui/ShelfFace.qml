@@ -908,6 +908,11 @@ FocusScope {
         function onWent(way) {
             root.arrived(way);
         }
+        // A first listing came: its rows rise into the place the waiting shapes held
+        function onListed() {
+            list.currentIndex = 0;
+            body.arrive(0);
+        }
     }
 
     // A folder listed before is shown at once and read again behind: a thin line says so, just
