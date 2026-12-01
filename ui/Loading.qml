@@ -13,6 +13,9 @@ Item {
     // Where the list ends and the pane starts, as the body splits them
     required property real split
     property real breath: 0
+    // The rows already there (a file sent to a folder not read yet): the shapes wait under
+    // them, and the pane, which shows that row, keeps its place
+    readonly property int taken: loading.face.items.count
 
     // A folder of this computer is read in a few milliseconds: nothing flashes for it
     visible: loading.face.browsing && loading.face.daemon.places.loading && loading.face.daemon.places.at === "proton"
@@ -23,10 +26,11 @@ Item {
     }
 
     Column {
+        y: loading.taken * loading.face.rowHeight
         width: loading.split
 
         Repeater {
-            model: Math.max(0, Math.min(6, Math.floor(loading.height / loading.face.rowHeight)))
+            model: Math.max(0, Math.min(6, Math.floor(loading.height / loading.face.rowHeight)) - loading.taken)
 
             Item {
                 id: ghost
@@ -80,6 +84,7 @@ Item {
         anchors.rightMargin: Theme.spacingL
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.spacingM
+        visible: loading.taken === 0
 
         DCircularWavyProgress {
             anchors.horizontalCenter: parent.horizontalCenter

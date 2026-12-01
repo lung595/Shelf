@@ -401,7 +401,13 @@ Window {
     // The Proton folders "read since the shell started": they show at once, and a file can be
     // put in them without asking the drive (Sauvegardes is not among them)
     function known() {
+        // Read at once, in a film too: they were read before it starts
+        const was = [fake.instant, fake.coldMs];
+        fake.instant = true;
+        fake.coldMs = 0;
         [[], ["Documents"], ["Documents", "Factures"], ["Photos"], ["Projets"]].forEach(path => daemon.places.readCloud(path, list => daemon.places.remember(daemon.places.keyOf("proton", path), list)));
+        fake.instant = was[0];
+        fake.coldMs = was[1];
     }
 
     // A file dropped on the Cloud tile waits for its folder, the drive at `path`

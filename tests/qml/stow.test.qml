@@ -204,7 +204,10 @@ Item {
                     "name": "devis-2026.pdf"
                 }]);
             tally.check("the root never read: nothing to list yet, Put here usable", [places.loading, places.rows.count, h.stow.docked, named("stowPut").enabled], [true, 0, true, true]);
+            const waiting = walk(face, c => c.hasOwnProperty("taken") && c.hasOwnProperty("breath"), [])[0];
+            tally.check("the waiting shapes have the list to themselves", [waiting.visible, waiting.taken], [true, 0]);
             named("stowPut").clicked();
+            tally.check("then they wait under the row of the file on its way", waiting.taken, 1);
             tally.check("Put here sends to the folder shown without waiting for its listing", [h.sentUp().pop(), places.carry, places.loading, places.rows.count, places.rows.get(0).op], ["Proton:devis-2026.pdf", null, true, 1, "Sending"]);
             face.closePlace();
             // Offline: the bar says so and waits
