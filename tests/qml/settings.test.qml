@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Common
+import qs.Services
 import "settings/Keys.js" as Keys
 
 // ShelfSettings.qml against a fake PluginService, handed over after the page is built as DMS
@@ -143,6 +144,18 @@ Item {
         }, () => {
             tally.check("the reset puts every setting back", Keys.read(load), Keys.DEFAULTS);
             tally.check("the widgets show the defaults again", [widget("lifetime").value, widget("emptyAfterDrop").value, widget("host").value], ["24", false, "auto"]);
+            const keys = shortcuts();
+            tally.check("Keyboard shortcuts: Super+S and Super+V unbound, DMS's clipboard on Super+V, each with Bind and one Bind all",
+                        [keys.unbound.length, keys.takenBy(keys.rows[0]), keys.takenBy(keys.rows[1]), buttons(keys).filter(b => b.visible).map(b => b.text)],
+                        [2, "", "Clipboard Manager", ["Bind all (2)", "Bind", "Bind"]]);
+            tally.check("an unbound key shows the keycaps Bind would set", caps(keys), ["Super", "S", "Super", "V"]);
+            buttons(keys)[0].clicked();
+        }, () => {
+            const keys = shortcuts();
+            tally.check("Bind all writes both keys into DMS's keybinds, one after the other",
+                        KeybindsService.saved.map(b => [b.key, b.action, b.desc]),
+                        [["Mod+S", "spawn dms ipc call shelf toggle shelf", "Shelf"], ["Mod+V", "spawn sh -c \"dms ipc call shelf toggle clipboard 2>&1 | grep -qi 'target not found' && dms ipc call clipboard toggle\"", "Shelf Clipboard"]]);
+            tally.check("once bound: no button, the keycaps of the bind", [buttons(keys).filter(b => b.visible).length, caps(keys), KeybindsService.refs], [0, ["Super", "S", "Super", "V"], 1]);
             h.width = 360;
         }, () => {
             tally.check("a narrow page keeps the rail's icons only", view.compact, true);
@@ -191,6 +204,13 @@ Item {
     // The buttons of the favourite folders' card: Add, then one Remove per folder
     function buttons(card) {
         return walk(card, c => c.text !== undefined && c.clicked !== undefined && c.radius !== undefined, []);
+    }
+    // General's Keyboard shortcuts card, and the words of its keycaps
+    function shortcuts() {
+        return walk(pages[0], c => c.settingKey === "shortcuts" && c.rows !== undefined, [])[0];
+    }
+    function caps(card) {
+        return walk(card, c => c.textColor !== undefined && c.text !== undefined, []).map(c => c.text);
     }
     // The Programs page's Install buttons, one per package row
     function installs() {

@@ -3,11 +3,18 @@ import qs.Common
 import qs.Modules.Plugins
 import "Keys.js" as Keys
 
-// How long shelf items stay, what a click on a clipboard row does, the favourite folders "Copy to"
+// The keys that open Shelf, how long shelf items stay, what a click on a clipboard row does, the favourite folders "Copy to"
 // offers, and where the panel's size is set.
 CategoryPage {
     id: page
     category: "general"
+
+    Shortcuts {
+        settingKey: "shortcuts"
+        visible: page.shown("shortcuts")
+        label: page.label("shortcuts")
+        description: page.help("shortcuts")
+    }
 
     SelectionSetting {
         settingKey: "lifetime"

@@ -101,7 +101,9 @@ In **Settings → Plugins**, turn **Shelf** on. From then on, the Island's clipb
 > [!IMPORTANT]
 > **Enabling Shelf does not change your keys.** <kbd>Mod</kbd>+<kbd>V</kbd> keeps calling DMS's own clipboard until you bind it to Shelf yourself.
 
-**niri** (`~/.config/niri/config.kdl`, or the file that holds your DMS binds), in place of your current <kbd>Mod</kbd>+<kbd>V</kbd>:
+**In one click** (niri, Hyprland, mango): Shelf's settings, *General*, *Keyboard shortcuts*, then *Bind all*. It writes the two binds below into DMS's keybinds.
+
+**By hand**, **niri** (`~/.config/niri/config.kdl`, or the file that holds your DMS binds), in place of your current <kbd>Mod</kbd>+<kbd>V</kbd>:
 
 ```kdl
 binds {

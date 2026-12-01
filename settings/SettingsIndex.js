@@ -15,7 +15,7 @@ function _entry(id, category, label, help, keywords) {
 // The categories, in the order of the rail: the id entries name in `category`, the Material
 // icon, and the one-line help beside the page title
 var CATEGORIES = [
-    { "id": "general", "icon": "inventory_2", "name": "General", "help": "How long items stay, what a click does" },
+    { "id": "general", "icon": "inventory_2", "name": "General", "help": "Keys, how long items stay, what a click does" },
     { "id": "secrets", "icon": "key", "name": "Secrets", "help": "What counts as a secret, how long it stays" },
     { "id": "actions", "icon": "bolt", "name": "Actions", "help": "What a quick drop on a tile does" },
     { "id": "cloud", "icon": "cloud", "name": "Cloud", "help": "Sending files with rclone" },
@@ -25,6 +25,7 @@ var CATEGORIES = [
 
 var ENTRIES = [
     // --- general -------------------------------------------------------------------
+    _entry("shortcuts", "general", "Keyboard shortcuts", "Super+S opens Shelf, Super+V its clipboard; Bind adds them to DMS's keybinds", ["keys", "keybind", "bind", "hotkey", "super", "mod", "shortcut", "niri", "hyprland", "toggle", "open"]),
     _entry("lifetime", "general", "Keep shelf items for", "An unpinned item leaves the shelf after this long; pinned items stay", ["expire", "expiry", "duration", "time", "hours", "days", "delete", "how long", "ttl"]),
     _entry("emptyAfterDrop", "general", "Remove an item once it is dropped elsewhere", "Dragging an item into another app takes it off the shelf", ["drag", "move", "clean", "empty", "out", "drop"]),
     _entry("keepAcrossReboots", "general", "Keep the shelf across reboots", "Otherwise only pinned items stay when the session ends", ["restart", "reboot", "session", "logout", "persist", "remember", "boot"]),

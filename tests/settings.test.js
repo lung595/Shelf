@@ -78,7 +78,7 @@ eq("'bitwarden' finds the password manager switch", first(Index.ENTRIES, "bitwar
 
 // --- The index, the keys and the pages agree ----------------------------------------
 const inIndex = new Map(Index.ENTRIES.map(e => [e.id, e]));
-const keyless = ["panelSize", "remotes", "tools", "reset"];
+const keyless = ["shortcuts", "panelSize", "remotes", "tools", "reset"];
 eq("every index id is unique", inIndex.size, Index.ENTRIES.length);
 eq("every setting is in the index", keys.filter(k => !inIndex.has(k)), []);
 eq("the index lists only settings and the keyless rows", Index.ENTRIES.map(e => e.id).filter(id => !(id in Keys.SETTINGS) && !keyless.includes(id)), []);

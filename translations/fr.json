@@ -902,8 +902,8 @@
   "GitHub, GitLab, Slack, Stripe, AWS, Google and OpenAI-style keys": {
     "GitHub, GitLab, Slack, Stripe, AWS, Google and OpenAI-style keys": "Clés GitHub, GitLab, Slack, Stripe, AWS, Google et de type OpenAI"
   },
-  "How long items stay, what a click does": {
-    "How long items stay, what a click does": "Combien de temps restent les éléments, ce que fait un clic"
+  "Keys, how long items stay, what a click does": {
+    "Keys, how long items stay, what a click does": "Les touches, combien de temps restent les éléments, ce que fait un clic"
   },
   "IBANs": {
     "IBANs": "IBAN"
@@ -1765,5 +1765,29 @@
   },
   "· %1 characters": {
     "· %1 characters": "· %1 caractères"
+  },
+  "Keyboard shortcuts": {
+    "Keyboard shortcuts": "Raccourcis clavier"
+  },
+  "Super+S opens Shelf, Super+V its clipboard; Bind adds them to DMS's keybinds": {
+    "Super+S opens Shelf, Super+V its clipboard; Bind adds them to DMS's keybinds": "Super+S ouvre Shelf, Super+V son presse-papiers ; Assigner les ajoute aux raccourcis de DMS"
+  },
+  "Open Shelf": {
+    "Open Shelf": "Ouvrir Shelf"
+  },
+  "Open the clipboard": {
+    "Open the clipboard": "Ouvrir le presse-papiers"
+  },
+  "Replaces %1": {
+    "Replaces %1": "Remplace %1"
+  },
+  "Bind": {
+    "Bind": "Assigner"
+  },
+  "Bind all (%1)": {
+    "Bind all (%1)": "Tout assigner (%1)"
+  },
+  "Binding…": {
+    "Binding…": "Assignation…"
   }
 }
