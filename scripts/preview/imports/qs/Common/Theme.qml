@@ -50,6 +50,8 @@ QtObject {
             "purple": slot(isLightMode ? "#EBDCFF" : "#D3BBFF", isLightMode ? "#5A3A8E" : "#3B1E6B"),
             "pink": slot(isLightMode ? "#FFD9E2" : "#FFB1C6", isLightMode ? "#82294A" : "#5C1130")
         })
+    // What dims a picture under something drawn over it
+    readonly property color scrimColor: "#000000"
     readonly property color outlineHeavy: withAlpha(outline, 0.2)
     readonly property color errorHover: withAlpha(error, 0.12)
     readonly property color errorSelected: withAlpha(error, 0.3)

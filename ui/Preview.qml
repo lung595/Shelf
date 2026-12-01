@@ -347,8 +347,8 @@ Item {
                     text: view.body
                     isMonospace: true
                     font.pixelSize: Theme.fontSizeXLarge * 1.6
-                    // Whichever ink reads on that colour
-                    color: chip.color.hslLightness > 0.55 ? "#1B1B1B" : "#FFFFFF"
+                    // Whichever of the theme's dark and light inks reads on that colour
+                    color: chip.color.hslLightness > 0.55 ? view.type : view.sheet
                 }
 
                 // The same colour from light to dark
@@ -369,7 +369,7 @@ Item {
                             radius: width / 2
                             color: modelData >= 1 ? Qt.lighter(chip.color, modelData) : Qt.darker(chip.color, 1 / modelData)
                             border.width: 1
-                            border.color: Theme.withAlpha("#000000", 0.12)
+                            border.color: Theme.withAlpha(Theme.scrimColor, 0.12)
                         }
                     }
                 }
@@ -433,7 +433,7 @@ Item {
                     width: length.implicitWidth + Theme.spacingS * 2
                     height: length.implicitHeight + Theme.spacingXS
                     radius: Theme.cornerRadiusS
-                    color: Theme.withAlpha("#000000", 0.6)
+                    color: Theme.withAlpha(Theme.scrimColor, 0.6)
 
                     StyledText {
                         id: length
@@ -441,7 +441,8 @@ Item {
                         anchors.centerIn: parent
                         text: "1:24"
                         font.pixelSize: Theme.fontSizeSmall
-                        color: "#FFFFFF"
+                        // Light in both themes, on the scrim
+                        color: view.sheet
                     }
                 }
             }

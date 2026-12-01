@@ -47,6 +47,16 @@ Item {
     Tally {
         id: tally
     }
+    // A colour row's swatch, alone
+    Component {
+        id: swatchC
+        Preview {
+            width: 300
+            height: 200
+            moving: false
+            spatial: null
+        }
+    }
     // A second face at once, as the window beside an Island
     Component {
         id: faceC
@@ -71,6 +81,14 @@ Item {
             Theme.isLightMode = true;
             tally.check("in light mode, the glyph", Qt.colorEqual(face.accentOf({ "kind": "pdf" }), Theme.accents.red.onContainer), true);
             Theme.isLightMode = false;
+            // The swatch's number in the theme's dark ink on a light colour, its light one on a dark colour
+            const inks = ["#F5F5F5", "#202020"].map(c => {
+                const sw = swatchC.createObject(h, { "it": { "kind": "color", "title": c }, "accent": c });
+                const ink = walk(sw, x => x.text === c, [])[0]?.color;
+                sw.destroy();
+                return ink;
+            });
+            tally.check("a swatch's ink is the theme's, by the colour's lightness", [Qt.colorEqual(inks[0], Theme.surface), Qt.colorEqual(inks[1], Theme.surfaceText)], [true, true]);
             // A picture that never gives a colour: its sampler still goes
             h.eye = daemon.tintFrom(-1, "file:///nowhere.heic");
             h.eye.expiry.interval = 50;
