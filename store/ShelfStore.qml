@@ -59,8 +59,9 @@ QtObject {
     Component.onCompleted: load()
     onLifetimeChanged: aim()
 
-    // A dropped file or folder (file:// URL or path). Returns the id the row will have, or ""
-    function addFile(url) {
+    // A dropped file or folder (file:// URL or path). Returns the id the row will have, or "".
+    // after: the id of the row it goes right under (Ctrl+D's copy), else it goes on top
+    function addFile(url, after) {
         const src = Store.pathOf(url);
         if (!src)
             return "";
@@ -72,7 +73,7 @@ QtObject {
                 failed(id);
             // shortcut: a folder is always referenced, even under /tmp; copy it once a real case asks
             else if (dir || !Store.needsCopy(src, home, cacheRoot))
-                append(id, kind, name, src, size);
+                append(id, kind, name, src, size, after);
             else
                 copyIn(id, name, kind, dest => ["install", "-m", "600", "-T", "--", src, dest], null);
         });
@@ -310,8 +311,8 @@ QtObject {
     }
 
     // Newest first, as the face lists them; the state keeps that order
-    function append(id, kind, name, path, size) {
-        items.insert(0, row(id, kind, name, path, size, Date.now(), false, ""));
+    function append(id, kind, name, path, size, after) {
+        items.insert(after ? indexOf(after) + 1 : 0, row(id, kind, name, path, size, Date.now(), false, ""));
         save();
         aim();
     }

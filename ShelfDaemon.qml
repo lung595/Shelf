@@ -1480,6 +1480,18 @@ Item {
         hold(model === shelfItems ? "shelf" : "clipboard", [takeOut(model, index)]);
     }
 
+    // Delete on ticked rows: all of them leave as one removal, one Ctrl+Z brings them all back.
+    // Taken from the bottom up so each keeps its place, and put back from the top down (restore())
+    function removeAll(model, ids) {
+        commit();
+        const at = ids.map(id => indexOf(model, id)).filter(i => i >= 0).sort((a, b) => b - a);
+        const rows = [];
+        for (const i of at)
+            rows.unshift(takeOut(model, i));
+        if (rows.length > 0)
+            hold(model === shelfItems ? "shelf" : "clipboard", rows);
+    }
+
     // Every unpinned row of the open tab, held as one removal. The clipboard lets the held secrets
     // go and, at commit, asks DMS to clear (feed.clear() keeps the pinned entries and a copy made
     // meanwhile); the shelf drops only Shelf's own cache copies, never a file of the user's
@@ -1534,12 +1546,14 @@ Item {
         };
     }
 
-    function hold(tabName, rows, floor) {
+    // trashed: the paths a move to the Trash took, which undo asks gio to put back
+    function hold(tabName, rows, floor, trashed) {
         undo = {
             "tab": tabName,
             rows,
             "ids": rows.filter(r => r.model === feed.rows).map(r => r.row.id),
-            "floor": floor ?? -Infinity
+            "floor": floor ?? -Infinity,
+            "trashed": trashed ?? []
         };
         undoTimer.restart();
         mirror();
@@ -1559,6 +1573,13 @@ Item {
             return null;
         undo = null;
         undoTimer.stop();
+        // The rows come back at once; a file the Trash cannot give back says so, its row then missing
+        if (u.trashed.length > 0)
+            files.untrash(u.trashed, back => {
+                if (back.length < u.trashed.length)
+                    ToastService.showError(I18n.trFor("shelf", "The file could not be restored from the Trash"));
+                store.refresh();
+            });
         for (const r of u.rows)
             if (r.model === store.items)
                 store.put(r.at, r.row);
@@ -1966,15 +1987,61 @@ Item {
             "confirmText": forever ? I18n.trFor("shelf", "Delete permanently") : I18n.trFor("shelf", "Move to the Trash"),
             "cancelText": I18n.trFor("shelf", "Cancel"),
             "danger": forever,
-            "onConfirm": () => files.discard(path, store.home, store.cacheRoot, forever, ok => {
+            "onConfirm": () => forever ? files.discard(path, store.home, store.cacheRoot, true, ok => {
                 if (!ok)
-                    return ToastService.showError(forever ? I18n.trFor("shelf", "The file could not be deleted") : I18n.trFor("shelf", "The file could not be moved to the Trash"));
+                    return ToastService.showError(I18n.trFor("shelf", "The file could not be deleted"));
                 for (let i = store.items.count - 1; i >= 0; i--)
                     if (store.items.get(i).path === path)
                         store.remove(store.items.get(i).id);
-                ToastService.showInfo((forever ? I18n.trFor("shelf", "%1 deleted") : I18n.trFor("shelf", "%1 moved to the Trash")).arg(name));
-            })
+                ToastService.showInfo(I18n.trFor("shelf", "%1 deleted").arg(name));
+            }) : trash([path], () => ToastService.showInfo(I18n.trFor("shelf", "%1 moved to the Trash").arg(name)))
         });
+    }
+
+    // Shift+Delete on ticked rows: every file of the user's among them to the Trash, after one
+    // confirmation that counts them; the others stay. A single one asks as discard() does
+    function discardAll(model, ids) {
+        const mine = ids.map(id => indexOf(model, id)).filter(i => i >= 0 && !gone(model, i) && own(model, i));
+        if (mine.length === 0)
+            return ToastService.showInfo(I18n.trFor("shelf", "Only your own files can be deleted from here"));
+        if (mine.length === 1)
+            return discard(model, mine[0], false);
+        const paths = mine.map(i => fileOf(model, i));
+        const dirs = mine.some(i => model.get(i).kind === "folder");
+        confirm.showWithOptions({
+            "title": (dirs ? I18n.trFor("shelf", "Move %1 items to the Trash?") : I18n.trFor("shelf", "Move %1 files to the Trash?")).arg(paths.length),
+            "message": I18n.trFor("shelf", "They leave the shelf too. You can restore them from the Trash.") + (mine.length < ids.length ? "\n\n" + I18n.trFor("shelf", "Only your own files go; the other ticked rows stay.") : ""),
+            "confirmText": I18n.trFor("shelf", "Move to the Trash"),
+            "cancelText": I18n.trFor("shelf", "Cancel"),
+            "danger": false,
+            "onConfirm": () => trash(paths, n => ToastService.showInfo(I18n.trFor("shelf", "%1 moved to the Trash").arg(n === 1 ? paths[0].slice(paths[0].lastIndexOf("/") + 1) : I18n.trFor("shelf", "%1 files").arg(n))))
+        });
+    }
+
+    // gio trash on each path, one after the other; every row of a file that went leaves the
+    // shelf as one removal Ctrl+Z undoes for 5 s (restore()). said(n) with how many went
+    function trash(paths, said) {
+        const went = [];
+        const next = k => {
+            if (k < paths.length)
+                return files.discard(paths[k], store.home, store.cacheRoot, false, ok => {
+                    if (ok)
+                        went.push(paths[k]);
+                    next(k + 1);
+                });
+            if (went.length < paths.length)
+                ToastService.showError(I18n.trFor("shelf", "The file could not be moved to the Trash"));
+            if (went.length === 0)
+                return;
+            commit();
+            const rows = [];
+            for (let i = store.items.count - 1; i >= 0; i--)
+                if (went.includes(store.items.get(i).path))
+                    rows.unshift(takeOut(store.items, i));
+            hold("shelf", rows, undefined, went);
+            said(went.length);
+        };
+        next(0);
     }
 
     // "Save a copy…": the folder comes from DMS's file browser (saver), the copy never goes over a file
@@ -2096,11 +2163,11 @@ Item {
         files.open(Outgoing.uri(path));
     }
 
-    // Ctrl+Enter on a shelf row: its file, selected in its folder
+    // Ctrl+Enter on a shelf row: its file, selected in its folder (never a dropped text's cache file)
     function locate(model, index) {
         if (gone(model, index))
             return;
-        const path = Outgoing.pathOf(model.get(index).url);
+        const path = fileOf(model, index);
         if (path === "")
             return ToastService.showInfo(I18n.trFor("shelf", "This item has no file to show"));
         reveal(path);
@@ -2119,6 +2186,33 @@ Item {
         if (path !== "")
             return files.copyFile(path, said);
         feed.put(row.plain || row.title, said);
+    }
+
+    // Ctrl+C on ticked rows: their files together (files.copyFiles); one row, or rows without a
+    // file among them, as Ctrl+C on that row
+    function copyAll(model, ids) {
+        const at = ids.map(id => indexOf(model, id)).filter(i => i >= 0 && !gone(model, i));
+        const paths = at.map(i => fileOf(model, i)).filter(p => p !== "");
+        if (paths.length < 2)
+            return at.length > 0 && copy(model, paths.length === 1 ? at.find(i => fileOf(model, i) !== "") : at[0]);
+        files.copyFiles(paths, () => ToastService.showInfo(I18n.trFor("shelf", "%1 files copied").arg(paths.length)));
+    }
+
+    // Ctrl+D on a shelf file of the user's: a copy beside it ("name (copy).ext"), on the shelf
+    // right under the original
+    function duplicate(model, index) {
+        if (gone(model, index))
+            return;
+        if (!own(model, index))
+            return ToastService.showInfo(I18n.trFor("shelf", "Only your own files can be duplicated"));
+        const row = model.get(index);
+        const id = row.id;
+        files.duplicate(fileOf(model, index), row.kind === "folder", to => {
+            if (to === "")
+                return ToastService.showError(I18n.trFor("shelf", "The file could not be duplicated"));
+            store.addFile(to, id);
+            ToastService.showInfo(I18n.trFor("shelf", "%1 duplicated").arg(to.slice(to.lastIndexOf("/") + 1)));
+        });
     }
 
     // The file of a shelf row, "" for a text, a link or a made-up row (which has none of its own)

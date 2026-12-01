@@ -42,6 +42,20 @@ const before = ["e"];
 Stack.sweep(before, five, 0, 4);
 eq("sweep: does not change the ticks it was given", before, ["e"]);
 
+// --- Ctrl+A: every row shown, then none
+eq("tickAll: ticks every shown row after the ticks there were", Stack.tickAll(["x"], ["a", "b"]), ["x", "a", "b"]);
+eq("tickAll: a row ticked already keeps its place", Stack.tickAll(["b"], ["a", "b"]), ["b", "a"]);
+eq("tickAll: every shown row ticked, unticks them and keeps the others", Stack.tickAll(["x", "a", "b"], ["a", "b"]), ["x"]);
+eq("tickAll: no row shown, the ticks as they were", Stack.tickAll(["x"], []), ["x"]);
+
+// --- Home, End, Page Up, Page Down over the rows the search keeps
+const kept = [0, 2, 3, 5, 8];
+eq("page: Home and End go to the first and last kept row", [Stack.page(kept, 3, -1, Infinity), Stack.page(kept, 3, 1, Infinity)], [0, 8]);
+eq("page: a page down and up, n kept rows away", [Stack.page(kept, 0, 1, 2), Stack.page(kept, 8, -1, 3)], [3, 2]);
+eq("page: never past the ends", [Stack.page(kept, 5, 1, 10), Stack.page(kept, 2, -1, 10)], [8, 0]);
+eq("page: from a hidden row, counted from its neighbours", [Stack.page(kept, 4, 1, 1), Stack.page(kept, 4, -1, 1)], [5, 3]);
+eq("page: no kept row, stays put", Stack.page([], 3, 1, 5), 3);
+
 // --- what a stack can do
 eq("nothing ticked: nothing", ids([]), []);
 eq("one file: drag and ZIP", ids([rows[0]]), ["drag", "zip"]);

@@ -1,6 +1,7 @@
 .pragma library
 
 .import "Parse.js" as Parse
+.import "Drag.js" as Drag
 
 // Pure rules for the shelf's own file work: the name an F2 rename may give (checked here so
 // mv is only ever asked for a plain rename in the same folder) and the folder and archive
@@ -46,6 +47,52 @@ function discard(path, home, cache, forever) {
     if (!deletable(path, home, cache))
         return null;
     return forever ? ["rm", "-rf", "--one-file-system", "--", path] : ["gio", "trash", "--", path];
+}
+
+// Ctrl+Z after a move to the Trash: gio's list of the Trash ("trash:///name\tits old path" a line)
+const trashList = ["gio", "trash", "--list"];
+
+// The Trash's URI of the file once at path, "" when it is not there. A path trashed twice is
+// there twice: the last line wins.
+// shortcut: gio lists in no set order, so with two of the same path the older one may come back;
+// read the .trashinfo DeletionDate if that ever shows
+function trashed(listing, path) {
+    let uri = "";
+    for (const line of String(listing ?? "").split("\n")) {
+        const tab = line.indexOf("\t");
+        if (tab > 0 && line.slice(tab + 1) === path && line.startsWith("trash:///"))
+            uri = line.slice(0, tab);
+    }
+    return uri;
+}
+
+// The file back where it was; gio never writes over a file there (no --force). null for any
+// URI that is not the Trash's
+function untrash(uri) {
+    return /^trash:\/\/\/[^\/]/.test(uri) ? ["gio", "trash", "--restore", uri] : null;
+}
+
+// Ctrl+C on several ticked files: DMS's clipboard.copyFile takes one, so wl-copy puts them on the
+// clipboard as one uri-list (CRLF lines, as a file manager copies them; text/plain is offered too)
+function copyFiles(paths) {
+    return ["wl-copy", "--type", "text/uri-list", "--", paths.map(p => Drag.uri(p) + "\r\n").join("")];
+}
+
+// Ctrl+D: the k-th name tried for a duplicate beside its original, as file managers name it:
+// "name (copy).ext", then "name (copy 2).ext" and on (a .tar.* keeps its double extension)
+function copyName(name, k, folder) {
+    const cut = stem(name, folder);
+    return name.slice(0, cut) + (k <= 1 ? " (copy)" : " (copy " + k + ")") + name.slice(cut);
+}
+
+// Whether a path is taken: exit 0 when it is
+function there(path) {
+    return ["test", "-e", path];
+}
+
+// The duplicate itself: cp -n never writes over a file; a folder with all it holds, its symlinks as links
+function duplicate(src, to, folder) {
+    return ["cp", "-n", "-T"].concat(folder ? ["-R"] : [], ["--", src, to]);
 }
 
 // { ok, path, error }: the renamed path, in the same folder. error is a code run/Files.qml

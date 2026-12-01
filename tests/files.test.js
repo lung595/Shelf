@@ -72,4 +72,15 @@ eq("never the root, the home folder, one above it, Shelf's folder or its copies"
 eq("the command: gio trash, rm for good, none when refused", [Files.discard("/mnt/a b", home, cache, false), Files.discard("/mnt/a b", home, cache, true), Files.discard("/home", home, cache, true)], [["gio", "trash", "--", "/mnt/a b"], ["rm", "-rf", "--one-file-system", "--", "/mnt/a b"], null]);
 eq("the folder a file sits in, the home folder as ~", ["/home/me/Downloads/a.iso", "/home/me/a.iso", "/home/me/Projets/", "/mnt/usb/b.pdf", "/a", "/home/meme/x"].map(p => Files.folderOf(p, home)), ["~/Downloads", "~", "~", "/mnt/usb", "/", "/home/meme"]);
 
+// --- Ctrl+Z after the Trash, Ctrl+C on several files, Ctrl+D ----------------------------------
+const list = "trash:///a%20b.txt\t/home/me/a b.txt\ntrash:///c.pdf\t/home/me/c.pdf\ntrash:///a%20b.2.txt\t/home/me/a b.txt\n";
+eq("the Trash's URI of a path, the last line of it, none for a path not there", [Files.trashed(list, "/home/me/c.pdf"), Files.trashed(list, "/home/me/a b.txt"), Files.trashed(list, "/home/me/d"), Files.trashed("", "/x")], ["trash:///c.pdf", "trash:///a%20b.2.txt", "", ""]);
+eq("a line whose tab is in the name is not taken for another path", Files.trashed("trash:///x\t/home/me/a\tb\n", "/home/me/a"), "");
+eq("restore: gio, never --force, only a trash:/// URI", [Files.untrash("trash:///c.pdf"), Files.untrash("file:///c.pdf"), Files.untrash("trash:///"), Files.untrash("--force")], [["gio", "trash", "--restore", "trash:///c.pdf"], null, null, null]);
+eq("several files on the clipboard: one uri-list, CRLF lines, names encoded", Files.copyFiles(["/x/a #1.pdf", "/y/b"]), ["wl-copy", "--type", "text/uri-list", "--", "file:///x/a%20%231.pdf\r\nfile:///y/b\r\n"]);
+eq("a duplicate's names: (copy), then (copy 2)…, before the extension", [1, 2, 3].map(k => Files.copyName("photo.webp", k, false)), ["photo (copy).webp", "photo (copy 2).webp", "photo (copy 3).webp"]);
+eq("a double extension, none, a hidden file and a folder with a dot", [Files.copyName("a.tar.gz", 1, false), Files.copyName("page", 2, false), Files.copyName(".env", 1, false), Files.copyName("v1.2", 1, true)], ["a (copy).tar.gz", "page (copy 2)", ".env (copy)", "v1.2 (copy)"]);
+eq("the copy: cp -n, a folder with -R", [Files.duplicate("/x/a", "/x/a (copy)", false), Files.duplicate("/x/d", "/x/d (copy)", true)], [["cp", "-n", "-T", "--", "/x/a", "/x/a (copy)"], ["cp", "-n", "-T", "-R", "--", "/x/d", "/x/d (copy)"]]);
+eq("whether a copy's name is taken: test -e on its path", Files.there("/x/a (copy)"), ["test", "-e", "/x/a (copy)"]);
+
 done();

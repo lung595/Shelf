@@ -52,6 +52,22 @@ function step(keptRows, from, way) {
     return to ?? from;
 }
 
+// Ctrl+A: ids are the rows shown (the search kept them). Ticks them all on top of the ticks there
+// are, or unticks them when every one is ticked already
+function tickAll(ticks, ids) {
+    return ids.length > 0 && ids.every(id => ticks.includes(id)) ? ticks.filter(t => !ids.includes(t)) : ticks.concat(ids.filter(id => !ticks.includes(id)));
+}
+
+// Home, End (n Infinity), Page Up and Page Down: n kept rows away from the current one, way -1
+// up or 1 down, never past the first or last kept row
+function page(keptRows, from, way, n) {
+    if (keptRows.length === 0)
+        return from;
+    const at = keptRows.indexOf(from);
+    const here = at >= 0 ? at : way > 0 ? keptRows.filter(i => i < from).length - 1 : keptRows.filter(i => i < from).length;
+    return keptRows[Math.max(0, Math.min(keptRows.length - 1, here + way * Math.min(n, keptRows.length)))];
+}
+
 // Ticks are ids, not indexes, so a reorder keeps them; an id no row has any more is dropped
 function prune(ticks, rows) {
     return ticks.filter(id => rows.some(r => r.id === id));

@@ -71,6 +71,47 @@ QtObject {
         }, r => r?.error ? failed(I18n.trFor("shelf", "Could not copy the file")) : then());
     }
 
+    // Several files at once (Ctrl+C on the ticked rows): clipboard.copyFile takes one path, so
+    // wl-copy offers them as one uri-list (core/Files.js)
+    function copyFiles(paths, then) {
+        run(Rules.copyFiles(paths), code => code === 0 ? then() : failed(I18n.trFor("shelf", "Could not copy the files")));
+    }
+
+    // Ctrl+Z after a move to the Trash: each path back from the Trash, where gio listed it.
+    // done(paths): the ones that came back
+    function untrash(paths, done) {
+        run(Rules.trashList, (code, out) => {
+            const back = [];
+            const next = k => {
+                if (k >= paths.length)
+                    return done(back);
+                const argv = code === 0 ? Rules.untrash(Rules.trashed(out, paths[k])) : null;
+                if (!argv)
+                    return next(k + 1);
+                run(argv, ok => {
+                    if (ok === 0)
+                        back.push(paths[k]);
+                    next(k + 1);
+                });
+            };
+            next(0);
+        });
+    }
+
+    // Ctrl+D: a copy beside the original, "name (copy).ext", then "(copy 2)" and on, never over a
+    // file. done(path): the copy, "" when it could not be made.
+    // shortcut: a file made between test and cp is skipped by cp -n, which exits 0, as save() says
+    function duplicate(src, folder, done, k) {
+        const n = k || 1;
+        const dir = src.slice(0, src.lastIndexOf("/"));
+        const to = dir + "/" + Rules.copyName(src.slice(src.lastIndexOf("/") + 1), n, folder);
+        run(Rules.there(to), there => {
+            if (there === 0)
+                return n < 50 ? duplicate(src, folder, done, n + 1) : done("");
+            run(Rules.duplicate(src, to, folder), code => done(code === 0 ? to : ""));
+        });
+    }
+
     // F2: a new name in the same folder. mv -n never writes over a file, and says nothing when
     // it skips: only the file's identity (device and inode, the link itself for a symlink) at
     // both paths tells whether it moved. done({ ok, path, error }): error is a sentence for a
@@ -162,7 +203,7 @@ QtObject {
     function save(src, dir, done, k) {
         const n = k || 1;
         const to = dir + "/" + Rules.placeName(src.slice(src.lastIndexOf("/") + 1), n);
-        run(["test", "-e", to], there => {
+        run(Rules.there(to), there => {
             if (there === 0)
                 return n < 50 ? save(src, dir, done, n + 1) : done("");
             run(["cp", "-n", "-T", "--", src, to], code => done(code === 0 ? to : ""));
