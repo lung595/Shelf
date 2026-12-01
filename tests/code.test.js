@@ -129,21 +129,28 @@ eq("Python's None", Code.validJson("{\"a\": None}").error, "Unexpected character
 eq("deep nesting stops", Code.validJson("[".repeat(1500)).error, "Nested too deeply");
 
 // --- ansi ------------------------------------------------------------------------------
+// Made-up accent slots: the fill and the glyph named after the slot
+const acc = Object.fromEntries(["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"].map(n => [n, { "container": "fill-" + n, "onContainer": "glyph-" + n }]));
+const dark = Code.inks(acc, false, "muted");
+const light = Code.inks(acc, true, "muted");
+eq("inks: black muted, white the card's, the six colours their accent slot, bright as plain", [dark.slice(0, 8), dark.slice(8), light.slice(1, 3)],
+   [["muted", "fill-red", "fill-green", "fill-yellow", "fill-blue", "fill-purple", "fill-teal", ""], ["muted", "fill-red", "fill-green", "fill-yellow", "fill-blue", "fill-purple", "fill-teal", ""], ["glyph-red", "glyph-green"]]);
+eq("inks: a theme without accents leaves the card's ink", [Code.inks(undefined, false, "muted").filter(i => i !== "").length, Code.ansi("\x1b[31ma")], [2, ["a"]]);
 // As bat --theme=ansi prints a Python line
 const batPy = "\x1b[35mdef\x1b[0m \x1b[34mf\x1b[0m(\x1b[36mx\x1b[0m):\n\t\x1b[35mreturn\x1b[0m x";
-eq("ansi: colours become spans, tabs four spaces", Code.ansi(batPy), [
-    "<span style=\"color:#D7A6F5;\">def</span> <span style=\"color:#8AB4F8;\">f</span>(<span style=\"color:#7FD4D9;\">x</span>):",
-    "    <span style=\"color:#D7A6F5;\">return</span> x"]);
-eq("ansi: escapes the text", Code.ansi("\x1b[31m<a & b>\x1b[0m"), ["<span style=\"color:#F28B82;\">&lt;a &amp; b&gt;</span>"]);
-eq("ansi: bold, italic, underline, reset", Code.ansi("\x1b[1;3;4mx\x1b[22my\x1b[0mz"), ["<span style=\"font-weight:bold;font-style:italic;text-decoration:underline;\">x</span><span style=\"font-style:italic;text-decoration:underline;\">y</span>z"]);
-eq("ansi: bright and 256-colour basics", Code.ansi("\x1b[92ma\x1b[38;5;1mb\x1b[38;5;200mc"), ["<span style=\"color:#C2E5A8;\">a</span><span style=\"color:#F28B82;\">b</span>c"]);
-eq("ansi: true colour and backgrounds ignored", Code.ansi("\x1b[38;2;1;2;3;41ma\x1b[49;39mb"), ["ab"]);
-eq("ansi: white is the card's ink", Code.ansi("\x1b[37mw\x1b[0m"), ["w"]);
-eq("ansi: a colour runs on across lines", Code.ansi("\x1b[32m# a\nb\x1b[0m\n"), ["<span style=\"color:#A8D58A;\"># a</span>", "<span style=\"color:#A8D58A;\">b</span>"]);
-eq("ansi: other escapes and control characters dropped", Code.ansi("\x1b[2Ka\x1b]x\rb\x07"), ["axb"]);
-eq("ansi: light card picks darker inks", Code.ansi("\x1b[31ma\x1b[92mb", true), ["<span style=\"color:#C5221F;\">a</span><span style=\"color:#116329;\">b</span>"]);
-eq("ansi: bright white is the light card's ink too", Code.ansi("\x1b[97mw", true), ["w"]);
-eq("ansi: empty lines kept, empty output none", [Code.ansi("a\n\nb"), Code.ansi("")], [["a", "", "b"], []]);
+eq("ansi: colours become spans, tabs four spaces", Code.ansi(batPy, dark), [
+    "<span style=\"color:fill-purple;\">def</span> <span style=\"color:fill-blue;\">f</span>(<span style=\"color:fill-teal;\">x</span>):",
+    "    <span style=\"color:fill-purple;\">return</span> x"]);
+eq("ansi: escapes the text", Code.ansi("\x1b[31m<a & b>\x1b[0m", dark), ["<span style=\"color:fill-red;\">&lt;a &amp; b&gt;</span>"]);
+eq("ansi: bold, italic, underline, reset", Code.ansi("\x1b[1;3;4mx\x1b[22my\x1b[0mz", dark), ["<span style=\"font-weight:bold;font-style:italic;text-decoration:underline;\">x</span><span style=\"font-style:italic;text-decoration:underline;\">y</span>z"]);
+eq("ansi: bright and 256-colour basics", Code.ansi("\x1b[92ma\x1b[38;5;1mb\x1b[38;5;200mc", dark), ["<span style=\"color:fill-green;\">a</span><span style=\"color:fill-red;\">b</span>c"]);
+eq("ansi: true colour and backgrounds ignored", Code.ansi("\x1b[38;2;1;2;3;41ma\x1b[49;39mb", dark), ["ab"]);
+eq("ansi: white is the card's ink", Code.ansi("\x1b[37mw\x1b[0m", dark), ["w"]);
+eq("ansi: a colour runs on across lines", Code.ansi("\x1b[32m# a\nb\x1b[0m\n", dark), ["<span style=\"color:fill-green;\"># a</span>", "<span style=\"color:fill-green;\">b</span>"]);
+eq("ansi: other escapes and control characters dropped", Code.ansi("\x1b[2Ka\x1b]x\rb\x07", dark), ["axb"]);
+eq("ansi: light card picks darker inks", Code.ansi("\x1b[31ma\x1b[92mb", light), ["<span style=\"color:glyph-red;\">a</span><span style=\"color:glyph-green;\">b</span>"]);
+eq("ansi: bright white is the light card's ink too", Code.ansi("\x1b[97mw", light), ["w"]);
+eq("ansi: empty lines kept, empty output none", [Code.ansi("a\n\nb", dark), Code.ansi("", dark)], [["a", "", "b"], []]);
 
 eq("plain: escaped lines", Code.plain("<x>\n\ty\n"), ["&lt;x&gt;", "    y"]);
 
