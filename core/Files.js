@@ -33,6 +33,13 @@ function deletable(path, home, cache) {
     return !(String(home ?? "") + "/").startsWith(p + "/");
 }
 
+// The folder a path sits in, as the row menu and the confirmation say it: "~" for the home folder
+function folderOf(path, home) {
+    const dir = String(path ?? "").replace(/\/+$/, "").replace(/\/[^\/]*$/, "") || "/";
+    const h = String(home ?? "").replace(/\/+$/, "");
+    return h !== "" && (dir === h || dir.startsWith(h + "/")) ? "~" + dir.slice(h.length) : dir;
+}
+
 // The command that does it: gio trash, or rm (a folder with all it holds, never past its file
 // system) for a delete for good; null for a path deletable() refuses
 function discard(path, home, cache, forever) {

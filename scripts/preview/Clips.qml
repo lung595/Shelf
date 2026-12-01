@@ -52,7 +52,58 @@ QtObject {
         };
     }
 
+    function shift(down) {
+        const event = {
+            "key": Qt.Key_Shift,
+            "modifiers": down ? Qt.ShiftModifier : Qt.NoModifier
+        };
+        down ? face.key(event) : face.keyUp(event);
+    }
+
     readonly property var timelines: ({
+            // A file from another window carried to the Cloud tile and let go on it: its row only
+            // passes through the shelf (a dashed edge, the cloud in the ring), says it is up, then
+            // leaves upward
+            "send": (() => {
+                    const tiles = () => Actions.tiles("video", false, daemon.clouds);
+                    const from = Qt.point(win.width * 0.3, win.height * 0.85);
+                    const tile = () => cell(tiles().findIndex(t => t.icon === "cloud_upload"), tiles().length, 0, Theme.buttonHeightM);
+                    return [[0, () => {
+                                daemon.dragKind = "video";
+                                daemon.dragging = true;
+                                face.dragAt(from.x, from.y);
+                            }], [700, 1600, t => glide(from, tile())(t)], [2900, () => {
+                                face.land();
+                                daemon.dragging = false;
+                                win.passing({});
+                                daemon.working = true;
+                            }],
+                        // The made-up send takes 3 s (the daemon's tick); the row stays up a moment, as daemon.pass() keeps it
+                        [5900 + daemon.passBeat, () => daemon.shelfItems.remove(0)], [8200]];
+                })(),
+            // The row menu on a file of the user's: Shift pressed, let go, pressed again; the
+            // file's card fills and the menu keeps its width
+            "card": [[0, () => {
+                        win.kept();
+                        face.select(2);
+                    }], [300, () => {
+                        press(Qt.Key_Menu);
+                        face.menu.keyboardNavigation = false;
+                    }], [1800, () => shift(true)], [3400, () => shift(false)], [4800, () => shift(true)], [6400]],
+            // Two files dropped again: no second row, the list goes to the first and both say so for 1.5 s
+            "here": (() => {
+                    const from = Qt.point(win.width * 0.75, win.height * 0.9);
+                    const to = Qt.point(win.width * 0.22, win.height * 0.45);
+                    return [[0, () => {
+                                win.kept();
+                                daemon.dragKind = "pdf";
+                                daemon.dragging = true;
+                                face.dragAt(from.x, from.y);
+                            }], [700, 1500, t => glide(from, to)(t)], [2000, () => {
+                                daemon.dragging = false;
+                                daemon.point(["k3", "k1"], true);
+                            }], [5400]];
+                })(),
             // A slow step, a fast sweep down, a fast way back up, one row: the tab springs and stretches
             "hover": [[100, 900, hover(0, 2)], [1700, 1950, hover(2, 5)], [2900, 3150, hover(5, 0)], [4100, 4500, hover(0, 1)], [5400]],
             // The first shelf row (a picture) carried over the tiles: Convert spreads its formats,

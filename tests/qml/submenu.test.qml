@@ -50,8 +50,9 @@ Item {
     function key(k, modifiers) {
         face.key(h.ev(k, modifiers));
     }
+    // Every entry's words, the file's card among them (a row the menu draws itself)
     function texts() {
-        return face.menu.menuItems.filter(i => i.type === "item").map(i => i.text);
+        return face.menu.menuItems.filter(i => i.type !== "separator").map(i => i.text ?? i.says);
     }
     function entry(text) {
         return face.menu.menuItems.find(i => i.text === text);
@@ -295,10 +296,49 @@ Item {
             const shown = face.menu.shown.items;
             tally.check("on a short panel the level fits, More holds the rest, Remove stays last", [Menu.height(shown, face.menu.size) <= h.height - face.menu.menuMargin * 2, h.texts().includes("More"), h.texts().slice(-2)], [true, true, ["Remove from the shelf", "Move file to Trash…"]]);
             // Shift held while the menu is open: the file's entry deletes it for good, until Shift is let go
+            const wide = face.menu.naturalMenuWidth;
             h.key(Qt.Key_Shift, Qt.ShiftModifier);
-            const held = h.texts().slice(-1)[0];
+            const held = [h.texts().slice(-1)[0], face.menu.naturalMenuWidth === wide];
             face.keyUp(h.ev(Qt.Key_Shift, 0));
-            tally.check("Shift swaps Move to Trash for Delete permanently, live", [held, h.texts().slice(-1)[0]], ["Delete file permanently…", "Move file to Trash…"]);
+            tally.check("Shift swaps Move to Trash for Delete permanently, live, and the menu keeps its width", [held, h.texts().slice(-1)[0], face.menu.naturalMenuWidth === wide, wide >= face.menu.cardWidth], [["Delete file permanently…", true], "Move file to Trash…", true, true]);
+            // The file's entry is a card the menu draws: DMS's menu never selects it, the keys still reach it
+            const menu = face.menu;
+            const rows = menu.usable.length;
+            tally.check("the card is no row of DMS's, and says the folder the file sits in", [menu.menuItems[menu.menuItems.length - 1].type, menu.usable.some(e => e.span === "card"), menu.row.where, h.walk(face, c => c.objectName === "trashCard", []).length], ["component", false, "/made/up", 1]);
+            h.key(Qt.Key_Up);
+            const up = [menu.onCard, menu.selectedMenuIndex, menu.keyboardNavigation];
+            h.key(Qt.Key_Down);
+            const wrapped = [menu.onCard, menu.selectedMenuIndex];
+            h.key(Qt.Key_Up);
+            h.key(Qt.Key_Up);
+            const above = [menu.onCard, menu.usable[menu.selectedMenuIndex].label];
+            h.key(Qt.Key_Down);
+            tally.check("Up from the first row reaches the card, Down wraps to the first, Down from Remove reaches it again", [up, wrapped, above, menu.onCard, menu.selectedMenuIndex, rows > 2], [[true, -1, true], [false, 0], [false, "Remove from the shelf"], true, -1, true]);
+            h.key(Qt.Key_Return);
+            const asks = daemon.confirm;
+            tally.check("Enter on the card asks, the file in the title, its folder under it, no danger style for the Trash", [menu.renderActive, asks.shouldBeVisible, asks.confirmTitle, asks.confirmMessage.split("\n")[0], asks.confirmButtonText, asks.danger], [false, true, "Move “photo.png” to the Trash?", "In /made/up", "Move to the Trash", false]);
+            asks._activate(0);
+            // Shift pressed once the menu is open, then Enter on the card: for good, in the danger style
+            h.key(Qt.Key_Menu);
+            h.key(Qt.Key_Up);
+            h.key(Qt.Key_Shift, Qt.ShiftModifier);
+            const kept = menu.onCard;
+            h.key(Qt.Key_Return, Qt.ShiftModifier);
+            face.keyUp(h.ev(Qt.Key_Shift, 0));
+            tally.check("Shift keeps the keys on the card; Enter then asks to delete for good, in the danger style", [kept, asks.shouldBeVisible, asks.confirmTitle, asks.confirmMessage.includes("This cannot be undone."), asks.confirmButtonText, asks.danger], [true, true, "Delete “photo.png” permanently?", true, "Delete permanently", true]);
+            asks._activate(0);
+            tally.check("Cancel leaves the file and its row alone", [h.ran.some(a => a[0] === "rm" || a[0] === "gio"), h.at("photo.png") >= 0], [false, true]);
+            // A folder of the user's: its own words in both confirmations
+            const store = daemon.store;
+            store.items.insert(0, store.row("dir", "folder", "Projets", "/made/up/Projets", 0, Date.now(), false, ""));
+            daemon.discard(store.items, 0, false);
+            const soft = [asks.confirmTitle, asks.confirmMessage, asks.confirmButtonText, asks.danger];
+            asks._activate(0);
+            daemon.discard(store.items, 0, true);
+            tally.check("a folder: the Trash gives it back, the delete for good takes everything in it", [soft, asks.confirmTitle, asks.confirmMessage, asks.confirmButtonText, asks.danger], [["Move “Projets” to the Trash?", "In /made/up\n\nThe folder leaves the shelf too. You can restore it from the Trash.", "Move to the Trash", false], "Delete “Projets” permanently?", "In /made/up\n\nThe folder and everything in it are erased from the disk, not moved to the Trash. This cannot be undone.", "Delete permanently", true]);
+            asks._activate(0);
+            store.items.remove(0);
+            h.key(Qt.Key_Menu);
             h.aim("more");
             h.key(Qt.Key_Right);
             tally.check("More opens with its back row", [face.menu.trail, h.texts()[0]], [["more"], "More"]);

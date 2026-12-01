@@ -39,7 +39,7 @@ Shelf lives in DMS's Island, in the place of its clipboard view. One panel, two 
 - **Several at once.** Tick rows, then drag them all, ZIP them, merge PDFs, join texts, rename the files under one name (`trip 01`, `trip 02`...), or *Apply to all…* one action to each file. Tick two texts and *Compare* shows what changed as GitHub does, long unchanged runs folded. The paste queue gives your copies back one paste after another.
 - **Private mode.** The eye button, or `dms ipc call shelf private on`, and nothing you copy is kept for 10 minutes (5 to 60, in Settings), not even in DMS's history.
 - **An ISO onto a USB stick.** *Flash to USB…* lists only USB sticks (never the system's drive, never the one holding the image), asks before it erases anything, shows the progress, and can read the stick back to check it.
-- **Cloud through rclone.** Send a file to one of your rclone remotes, or send it and copy a public link, with a progress bar. The file goes into a `Shelf/` folder: the same file already there counts as sent, another file of that name is replaced (Proton Drive and Google Drive keep the old one as a revision). The network is used only for these gestures.
+- **Cloud through rclone.** Send a file to one of your rclone remotes, or send it and copy a public link, with a progress bar. The file goes into a `Shelf/` folder: the same file already there counts as sent, another file of that name is replaced (Proton Drive and Google Drive keep the old one as a revision). A file dropped straight on the Cloud tile only passes through the shelf; a shelf file with a copy on an account wears a small cloud and names the account. The network is used only for these gestures.
 - **Nothing on screen at rest.** No bar pill, no widget: Shelf shows only when the Island opens. Where no Island can host it, the same panel opens just under the bar.
 
 ## Getting started
@@ -137,7 +137,7 @@ binds {
 | <kbd>Delete</kbd> | Remove it from the shelf (your file stays); <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings it back | Remove it from the history; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings it back |
 | A click on *expires in 1 h* | Pin it (an unpinned row says so in its last 2 hours) | |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Pin or unpin it | Same |
-| Right-click, <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd> | The row's menu: pin, save a copy, rename, show in folder, every action of its kind, send to a device | Pin, mark sensitive, the text actions, send to a device or show a QR code |
+| Right-click, <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd> | The row's menu: pin, save a copy, rename, show in folder, every action of its kind, send to a device; for a file of yours, a card to move it to the Trash (<kbd>Shift</kbd> held: delete it for good), reached with <kbd>↑</kbd> <kbd>↓</kbd> too | Pin, mark sensitive, the text actions, send to a device or show a QR code |
 
 A setting swaps click and <kbd>Shift</kbd>+click on the Clipboard tab, for those who would rather copy first.
 

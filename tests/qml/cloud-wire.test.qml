@@ -259,9 +259,55 @@ Item {
                 "urls": ["file:///data/photo.webp"],
                 "accept": () => {}
             });
-            tally.check("a file on the shelf already: sent, never twice on it, its row shown", [daemon.store.items.count - count, h.flown - flown, daemon.passing, h.selected, daemon.here, fake.last().argv.slice(2, 3)], [0, 0, [], daemon.store.indexOf(h.photo), h.photo, ["/data/photo.webp"]]);
+            tally.check("a file on the shelf already: sent, never twice on it, its row shown", [daemon.store.items.count - count, h.flown - flown, daemon.passing, h.selected, daemon.here, fake.last().argv.slice(2, 3)], [0, 0, [], daemon.store.indexOf(h.photo), [h.photo], ["/data/photo.webp"]]);
             fake.play(fake.last(), [], 0);
             tally.check("once up it stays: it was on the shelf before", daemon.store.indexOf(h.photo) >= 0, true);
+            // Two files already there, on the shelf itself: both rows say so, the list goes to the first
+            daemon.face = {
+                "target": () => null,
+                "land": () => h.flown++,
+                "select": at => h.selected = at
+            };
+            h.selected = -1;
+            daemon.dragDrop({
+                "urls": ["file:///data/keep.pdf", "file:///data/photo.webp", "file:///data/keep.pdf"],
+                "accept": () => {}
+            });
+            tally.check("several files already there: each row says so once, the first is shown, nothing lands", [daemon.store.items.count - count, h.flown - flown, daemon.here, h.selected], [0, 0, [keep, h.photo], daemon.store.indexOf(keep)]);
+            // One of them with a new file: the new one lands on top, so the list stays where it is
+            h.selected = -1;
+            h.before = h.flown;
+            daemon.dragDrop({
+                "urls": ["file:///data/photo.webp", "file:///data/fresh.txt"],
+                "accept": () => {}
+            });
+        }, () => {
+            tally.check("with something new: it lands, the row already there still says so, the list does not move", [daemon.store.items.get(0).name, h.flown - h.before, daemon.here, h.selected], ["fresh.txt", 1, [h.photo], -1]);
+            // A face watching: a row passing through says it is up for a moment before it leaves
+            daemon.face = {
+                "target": () => ({
+                        "action": h.cloudAction(),
+                        "choice": "Send to proton"
+                    }),
+                "land": () => {},
+                "select": () => {},
+                "showTile": () => {}
+            };
+            daemon.faces = [daemon.face];
+            daemon.passBeat = 1;
+            daemon.dragDrop({
+                "urls": ["file:///data/clip.mkv"],
+                "accept": () => {}
+            });
+        }, () => {
+            h.trip = daemon.store.items.get(0).id;
+            h.before = ToastService.shown;
+            fake.play(fake.last(), [], 0);
+            const row = daemon.store.items.get(daemon.store.indexOf(h.trip));
+            tally.check("seen by a face, a row that is up stays a moment to say so, still passing", [row?.done, row?.ok, daemon.passing, daemon.leaving.map(l => l.id), ToastService.shown - h.before], ["Sent to proton", true, [h.trip], [h.trip], 0]);
+        }, () => {
+            tally.check("then it leaves, and a toast says where it went", [daemon.store.indexOf(h.trip), daemon.passing, daemon.leaving, ToastService.said.slice(-1)[0].trim()], [-1, [], [], "clip.mkv: Sent to proton"]);
+            daemon.faces = [];
             daemon.face = null;
         }]
 

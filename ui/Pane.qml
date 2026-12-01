@@ -32,7 +32,7 @@ Item {
     readonly property alias more: more
     readonly property var deeds: {
         const all = Actions.actions(pane.face.kind, pane.face.remote);
-        const room = Math.floor((pane.width - mark.width - Theme.spacingM * 2) / button) - (pin.visible ? 2 : 1);
+        const room = Math.floor((pane.width - mark.width - aloft.room - Theme.spacingM * 2) / button) - (pin.visible ? 2 : 1);
         return all.slice(0, Math.max(1, room));
     }
 
@@ -203,6 +203,65 @@ Item {
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.Medium
                 color: mark.tone
+            }
+        }
+
+        // Where a copy of this shelf file already is, beside its format: "On Proton Drive" while
+        // every button of the kind still fits beside it, else the cloud alone (the row names the
+        // account under its title). It says, it does nothing.
+        Rectangle {
+            id: aloft
+
+            readonly property string where: pane.face.onShelf ? pane.face.it?.cloud ?? "" : ""
+            readonly property bool shown: where !== ""
+            // In words it would push a button of this kind into the three dots
+            readonly property real wordy: Theme.fontSizeMedium + Theme.spacingXS + name.implicitWidth + Theme.spacingS * 3
+            readonly property bool terse: Math.floor((pane.width - mark.width - wordy - Theme.spacingM * 2) / pane.button) - (pin.visible ? 2 : 1) < Actions.actions(pane.face.kind, pane.face.remote).length
+            // What it takes from the buttons beside it, known before it has grown
+            readonly property real room: shown ? said.width + Theme.spacingS * 3 : 0
+
+            objectName: "aloft"
+            anchors.verticalCenter: parent.verticalCenter
+            visible: width > 0.5
+            width: shown ? said.width + Theme.spacingS * 2 : 0
+            height: mark.height
+            radius: Math.min(height / 2, Theme.cornerRadiusFull)
+            color: Theme.secondaryContainer
+            opacity: shown ? 1 : 0
+            clip: true
+
+            Behavior on width {
+                Motion.Spatial {}
+            }
+            Behavior on opacity {
+                Motion.Effect {}
+            }
+
+            Row {
+                id: said
+
+                x: Theme.spacingS
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Theme.spacingXS
+
+                DIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "cloud_done"
+                    filled: true
+                    size: Theme.fontSizeMedium
+                    color: Theme.onSecondaryContainer
+                }
+                StyledText {
+                    id: name
+
+                    objectName: "aloftName"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: !aloft.terse
+                    text: I18n.trFor("shelf", "On %1").arg(aloft.where)
+                    font.pixelSize: Theme.fontSizeSmall
+                    font.weight: Font.Medium
+                    color: Theme.onSecondaryContainer
+                }
             }
         }
     }

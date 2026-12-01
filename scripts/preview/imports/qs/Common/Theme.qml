@@ -21,11 +21,14 @@ QtObject {
     property color secondary: light ? "#625B71" : "#CCC2DC"
     property color tertiary: light ? "#7D5260" : "#EFB8C8"
     property color error: light ? "#B3261E" : "#F2B8B5"
-    property color onError: light ? "#FFFFFF" : "#601410"
+    // The "on…" colours get their value in Component.onCompleted: given where they are declared,
+    // a property of that name is read as a signal handler and stays black (DMS sets its own
+    // through Bindings)
+    property color onError
     property color errorContainer: light ? "#F9DEDC" : "#8C1D18"
-    property color onErrorContainer: light ? "#410E0B" : "#F9DEDC"
+    property color onErrorContainer
     property color secondaryContainer: light ? "#E8DEF8" : "#4A4458"
-    property color onSecondaryContainer: light ? "#1D192B" : "#E8DEF8"
+    property color onSecondaryContainer
     property color warning: light ? "#8A5100" : "#FFB95C"
     property color success: "#4CAF50"
     property color surface: light ? "#FEF7FF" : "#141218"
@@ -37,7 +40,7 @@ QtObject {
     property color surfaceVariantText: light ? "#49454F" : "#CAC4D0"
     // The context menu's: its selected row, its lines, a destructive row's states
     property color tertiaryContainer: light ? "#FFD8E4" : "#633B48"
-    property color onTertiaryContainer: light ? "#31111D" : "#FFD8E4"
+    property color onTertiaryContainer
     // DMS's categorical accents (DCommon/Common/Accents.js derives them from primary): per slot,
     // a container fill and the glyph that reads on it. Fixed stand-ins here
     readonly property var accents: ({
@@ -139,5 +142,12 @@ QtObject {
     // The bar's height for its inner padding, at DMS's default bar size
     function barThickness(innerPadding, dpr) {
         return 32 + innerPadding;
+    }
+
+    Component.onCompleted: {
+        onError = light ? "#FFFFFF" : "#601410";
+        onErrorContainer = light ? "#410E0B" : "#F9DEDC";
+        onSecondaryContainer = light ? "#1D192B" : "#E8DEF8";
+        onTertiaryContainer = light ? "#31111D" : "#FFD8E4";
     }
 }

@@ -7,6 +7,7 @@ import qs.Services
 import "../core/Actions.js" as Actions
 import "../core/Drag.js" as Outgoing
 import "../core/Feed.js" as Feed
+import "../core/Files.js" as FileRules
 import "../core/Help.js" as Help
 import "../core/Hover.js" as Hover
 import "../core/Queue.js" as Queue
@@ -227,7 +228,9 @@ FocusScope {
             "pinned": row.pinned === true,
             "held": daemon.held(items, row),
             "missing": row.missing === true,
-            "own": daemon.own(items, at)
+            "own": daemon.own(items, at),
+            // The folder the file sits in, for the card of its Trash entry
+            "where": FileRules.folderOf(daemon.fileOf(items, at), daemon.store.home)
         };
         menu.transientSurfaceTracker = where?.tracker ?? null;
         // Its levels stay inside the panel: the top and bottom of the face on the screen
@@ -449,13 +452,13 @@ FocusScope {
         if (menu.renderActive) {
             event.accepted = true;
             if (k === Qt.Key_Down)
-                menu.selectNext();
+                menu.move(1);
             else if (k === Qt.Key_Up)
-                menu.selectPrevious();
+                menu.move(-1);
             else if (k === Qt.Key_Right)
                 menu.openSelected();
             else if (k === Qt.Key_Return || k === Qt.Key_Enter)
-                menu.activateSelected();
+                menu.pick();
             else if (k === Qt.Key_Escape || k === Qt.Key_Left)
                 menu.back(true);
             else if (k === Qt.Key_Menu)
@@ -936,10 +939,20 @@ FocusScope {
                     to: 1
                 }
             }
+            // The row says what shrink and rise mean for it (ui/Row.qml): one that only passed
+            // through leaves upward while the rows under it close the gap, any other shrinks away
             remove: Transition {
                 Motion.Effect {
-                    properties: "opacity,scale"
+                    property: "opacity"
                     to: 0
+                }
+                Motion.Effect {
+                    property: "shrink"
+                    to: 1
+                }
+                Motion.Spatial {
+                    property: "rise"
+                    to: 1
                 }
             }
             // A row pushed down while it still fades in loses its add transition: finish the fade

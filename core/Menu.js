@@ -115,18 +115,22 @@ function entries(row, on) {
     for (const group of [acts, installs, sends])
         if (group.length > 0)
             out.push(item("", "", ""), ...group);
-    out.push(item("", "", ""), item("delete", on.shelf ? "playlist_remove" : "delete", on.shelf ? tr("Remove from the shelf") : tr("Delete"), {
+    // The shelf's Remove only takes the row away: neither red nor a bin. The clipboard's Delete erases the entry.
+    out.push(item("", "", ""), on.shelf ? item("delete", "playlist_remove", tr("Remove from the shelf")) : item("delete", "delete", tr("Delete"), {
         "danger": true
     }));
     // The file itself, in a section of its own after Remove, so the two are never taken for each
     // other: only the user's own file (on.own), never Shelf's copy. Shift held (on.shift) swaps the
-    // Trash for a delete for good; each asks first.
+    // Trash for a delete for good; each asks first. The menu draws it as a card of two lines
+    // (span: its height is the menu's size.card, not a row's).
     if (on.shelf && on.own && !row.missing) {
         const folder = row.kind === "folder";
         out.push(item("", "", ""), on.shift ? item("erase", "delete_forever", folder ? tr("Delete folder permanently…") : tr("Delete file permanently…"), {
-            "danger": true
+            "danger": true,
+            "span": "card"
         }) : item("trash", "delete", folder ? tr("Move folder to Trash…") : tr("Move file to Trash…"), {
-            "danger": true
+            "danger": true,
+            "span": "card"
         }));
     }
     if (row.missing)
@@ -182,9 +186,10 @@ function batch(kinds, on) {
 }
 
 // The height a level takes in DContextMenu: its rows, its lines, the gaps between them and its
-// padding. size: { row, line, gap, pad }, the menu's own (ui/RowMenu.qml reads them)
+// padding; an entry with a span is that high (the file's card). size: { row, line, gap, pad, card },
+// the menu's own (ui/RowMenu.qml reads them)
 function height(list, size) {
-    return size.pad * 2 + list.reduce((h, e) => h + (e.id === "" ? size.line : size.row), 0) + Math.max(0, list.length - 1) * size.gap;
+    return size.pad * 2 + list.reduce((h, e) => h + (e.id === "" ? size.line : size[e.span] ?? size.row), 0) + Math.max(0, list.length - 1) * size.gap;
 }
 
 // No line first, last or twice in a row

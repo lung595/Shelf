@@ -44,6 +44,15 @@ import "../../core/Queue.js" as Queue
 // private (private mode on: the header's minutes left, the hint at the foot), diff and diff-wide
 // (two made-up texts ticked and compared, in the pane then after Space), identical (two texts
 // that differ only by their line endings).
+// passing (a file dropped straight on the Cloud tile, 42 % sent: a dashed edge, the cloud in the
+// ring), sent and sent-words (files of the user's on the real shelf, four with a copy on a cloud
+// account: the cloud on their corner, the account under their name, the pane's chip as the
+// cloud alone beside the ISO's buttons or, in a panel wide enough for them all, in words), trash-card,
+// trash-card-shift and trash-card-keys (the Menu key on the ISO: the file's card at the foot of
+// its menu, at rest, with Shift held, and reached with the keys), ask-trash and ask-forever (its
+// two confirmations), here (two files dropped again: their rows say so).
+// "fr" among the arguments shows the plugin's French (translations/fr.json, read with
+// QML_XHR_ALLOW_FILE_READ=1; face.sh and demo.sh pass both for SHELF_LANG=fr).
 // batch-running (eight made-up pictures on the real shelf in one Convert batch: one done, one
 // failed, two running, the card's "3 of 8", its bar, Cancel and Details open on the failed name),
 // ready-share (a made-up picture on the real shelf, exiftool and rclone missing: the Menu key,
@@ -369,7 +378,94 @@ Window {
         face.select(0);
     }
 
+    // Files of the user's on the real shelf (made-up rows have no file of their own), in a folder
+    // of the home folder; none is read
+    function kept() {
+        daemon.mock = false;
+        daemon.tab = "shelf";
+        [["image", "capture-island.png", 2202009], ["pdf", "devis-2026.pdf", 348160], ["iso", "Fedora-Workstation-45.iso", 2576980378], ["doc", "notes-reunion.md", 3072], ["archive", "sources.zip", 12582912], ["video", "demo.mp4", 50331648]].forEach((f, i) => daemon.store.items.append(Object.assign(daemon.store.row("k" + i, f[0], f[1], daemon.store.home + "/Téléchargements/" + f[1], f[2], Date.now() - i * 60000, false, ""), {
+                "src": ""
+            })));
+        face.select(0);
+    }
+
+    // A file dropped straight on the Cloud tile: its row on top, the send under way
+    function passing(more) {
+        daemon.shelfItems.insert(0, daemon.item(Object.assign({
+            "kind": "video",
+            "title": "rush-lisbonne-4k.mp4",
+            "sub": Actions.fileLine("video", "rush-lisbonne-4k.mp4", 1932735283),
+            "op": I18n.trFor("shelf", "Send to %1").arg("Proton Drive"),
+            "next": I18n.trFor("shelf", "Sent to %1").arg("Proton Drive"),
+            "nextOk": true
+        }, more)));
+        daemon.passing = [daemon.shelfItems.get(0).id];
+    }
+
+    // Four of the user's files have a copy on a cloud account; row `current` is in the pane
+    function clouded(current) {
+        return [() => kept(), () => {
+                [[0, "Proton Drive"], [2, "Proton Drive"], [3, "Google Drive"], [5, "Proton Drive"]].forEach(c => daemon.store.items.setProperty(c[0], "cloud", c[1]));
+                face.select(current);
+            }, () => {}];
+    }
+
+    // The Menu key on the ISO; no row selected, unless `keys` goes up to the file's card
+    function menued(shift, keys) {
+        return [() => kept(), () => face.select(2), () => {
+                face.key({
+                    "key": Qt.Key_Menu,
+                    "modifiers": Qt.NoModifier
+                });
+                face.menu.keyboardNavigation = false;
+            }, () => {
+                if (keys)
+                    face.key({
+                        "key": Qt.Key_Up,
+                        "modifiers": Qt.NoModifier
+                    });
+                face.menu.shift = shift;
+            }, () => {}];
+    }
+
+    // The confirmation of the ISO's Trash, or of its delete for good
+    function asked(forever) {
+        return [() => kept(), () => face.select(2), () => {
+                daemon.confirm.parent = sheet;
+                daemon.discard(daemon.store.items, 2, forever);
+            }, () => {}];
+    }
+
+    Component.onCompleted: {
+        if (args.indexOf("fr") < 0)
+            return;
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../translations/fr.json"), false);
+        xhr.send();
+        I18n.table = JSON.parse(xhr.responseText);
+    }
+
     readonly property var steps: ({
+            "passing": [() => daemon.tab = "shelf", () => {
+                    passing({
+                        "progress": 0.42
+                    });
+                    // The daemon's tick would send it to its end before the picture
+                    daemon.working = false;
+                    face.select(1);
+                }, () => {}],
+            // The ISO has five buttons (the cloud alone), the Markdown file fewer (in words)
+            "sent": clouded(2),
+            "sent-words": clouded(3),
+            "trash-card": menued(false, false),
+            "trash-card-shift": menued(true, false),
+            "trash-card-keys": menued(false, true),
+            "ask-trash": asked(false),
+            "ask-forever": asked(true),
+            "here": [() => kept(), () => {
+                    face.select(1);
+                    daemon.here = ["k1", "k3"];
+                }, () => {}],
             // The batch is set by hand: its jobs would need real tools
             "batch-running": [() => {
                     const names = ["vacances-01.jpg", "vacances-02.jpg", "vacances-03.jpg", "vacances-04.jpg", "plage-coucher-de-soleil-panorama.jpg", "vacances-06.jpg", "vacances-07.jpg", "vacances-08.jpg"];

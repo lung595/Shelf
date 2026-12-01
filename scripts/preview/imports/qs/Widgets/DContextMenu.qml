@@ -42,7 +42,7 @@ Item {
 
     function menuItemsHeight() {
         const shown = menuItems.filter(item => !item.hidden);
-        return shown.reduce((h, item) => h + (item.type === "separator" ? Theme.spacingXS + Theme.dividerWidth : itemHeight), 0) + Math.max(0, shown.length - 1) * Theme.groupedListGap;
+        return shown.reduce((h, item) => h + (item.type === "separator" ? Theme.spacingXS + Theme.dividerWidth : item.type === "component" ? item.height ?? 0 : itemHeight), 0) + Math.max(0, shown.length - 1) * Theme.groupedListGap;
     }
     function open(screen, x, y, fromKeyboard) {
         targetScreen = screen;
@@ -130,14 +130,22 @@ Item {
                     required property int index
 
                     readonly property bool line: modelData.type === "separator"
+                    // As DMS's menu: a row the caller draws itself, of its own height, never selected
+                    readonly property bool part: modelData.type === "component"
                     readonly property int itemIndex: root.menuItems.slice(0, index).filter(item => item.type === "item" && !item.hidden).length
                     readonly property bool selected: root.keyboardNavigation && !line && itemIndex === root.selectedMenuIndex
                     readonly property bool usable: modelData.enabled !== false
                     readonly property color ink: !usable ? Theme.onSurface_38 : modelData.isDestructive ? Theme.error : selected ? Theme.onTertiaryContainer : Theme.surfaceText
 
                     width: column.width
-                    height: line ? Theme.spacingXS + Theme.dividerWidth : root.itemHeight
+                    height: line ? Theme.spacingXS + Theme.dividerWidth : part ? modelData.height ?? 0 : root.itemHeight
                     visible: !modelData.hidden
+
+                    Loader {
+                        anchors.fill: parent
+                        active: entry.part && root.renderActive
+                        sourceComponent: entry.modelData.component ?? null
+                    }
 
                     Rectangle {
                         visible: entry.line
@@ -147,7 +155,7 @@ Item {
                         color: Theme.outlineHeavy
                     }
                     Rectangle {
-                        visible: !entry.line
+                        visible: !entry.line && !entry.part
                         anchors.fill: parent
                         radius: root.itemRadius
                         color: !entry.usable ? "transparent" : entry.modelData.isDestructive ? (entry.selected ? Theme.errorSelected : area.containsMouse ? Theme.errorHover : "transparent") : entry.selected ? Theme.tertiaryContainer : area.containsMouse ? Theme.withAlpha(Theme.surfaceText, Theme.stateLayerHover) : "transparent"
