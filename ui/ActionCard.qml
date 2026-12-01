@@ -70,6 +70,7 @@ Column {
         // DMS's look for a share it cannot tell
         DCircularWavyProgress {
             id: spin
+            strokeWidth: 2
 
             objectName: "cardSpin"
             anchors.verticalCenter: parent.verticalCenter
@@ -102,6 +103,7 @@ Column {
     }
 
     M3WaveProgress {
+        lineWidth: 1.5
         visible: card.running && card.progress >= 0
         width: parent.width
         height: Theme.spacingM

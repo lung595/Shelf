@@ -105,6 +105,7 @@ Rectangle {
                 spacing: Theme.spacingS
 
                 DCircularWavyProgress {
+                    strokeWidth: 2
                     anchors.verticalCenter: parent.verticalCenter
                     width: Theme.iconSize - 4
                     height: width

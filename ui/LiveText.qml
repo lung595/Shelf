@@ -109,7 +109,7 @@ Item {
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
-                height: 2
+                height: 1.5
                 radius: 1
                 color: Theme.withAlpha(Qt.lighter(text.ink, 1.5), 0.95)
             }

@@ -1017,7 +1017,7 @@ FocusScope {
 
                 ShapePath {
                     strokeColor: Theme.withAlpha(Theme.primary, 0.7)
-                    strokeWidth: 1.5
+                    strokeWidth: 1
                     strokeStyle: ShapePath.DashLine
                     dashPattern: [4, 3]
                     fillColor: Theme.withAlpha(Theme.primary, 0.05)

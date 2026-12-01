@@ -368,7 +368,7 @@ Item {
                             height: width
                             radius: width / 2
                             color: modelData >= 1 ? Qt.lighter(chip.color, modelData) : Qt.darker(chip.color, 1 / modelData)
-                            border.width: 2
+                            border.width: 1
                             border.color: Theme.withAlpha("#000000", 0.12)
                         }
                     }

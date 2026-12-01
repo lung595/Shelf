@@ -229,7 +229,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: Theme.buttonHeightS
         height: width
-        strokeWidth: 3
+        strokeWidth: 2
         value: model.ttl > 0 ? model.left / model.ttl : -1
         ringColor: value < 0.2 ? Theme.error : line.accent
 
@@ -278,6 +278,7 @@ Item {
     }
 
     DCircularWavyProgress {
+        strokeWidth: 2
         anchors.fill: lead
         anchors.margins: -2
         visible: line.busy
@@ -309,7 +310,7 @@ Item {
             height: width
             radius: width / 2
             color: line.ticked ? Theme.primary : Theme.surfaceContainerHighest
-            border.width: line.ticked ? 0 : 1.5
+            border.width: line.ticked ? 0 : 1
             border.color: Theme.outline
             scale: pick.wanted ? 1 : 0
 

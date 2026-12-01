@@ -53,6 +53,7 @@ Column {
     }
 
     M3WaveProgress {
+        lineWidth: 1.5
         width: parent.width
         height: Theme.spacingM
         value: card.batch !== null ? Batch.progress(card.batch) : 0

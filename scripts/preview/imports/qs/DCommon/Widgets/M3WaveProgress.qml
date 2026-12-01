@@ -8,19 +8,20 @@ Item {
     property bool isPlaying: false
     property color fillColor: Theme.primary
     property color playheadColor: Theme.primary
+    property real lineWidth: 2
 
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: 2
-        radius: 1
+        height: bar.lineWidth
+        radius: height / 2
         color: Theme.withAlpha(Theme.surfaceText, 0.16)
     }
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width * Math.max(0, Math.min(1, bar.value))
-        height: 2
-        radius: 1
+        height: bar.lineWidth
+        radius: height / 2
         color: bar.fillColor
     }
 }

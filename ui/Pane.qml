@@ -603,6 +603,7 @@ Item {
                 spacing: Theme.spacingS
 
                 M3WaveProgress {
+                    lineWidth: 1.5
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - (stop.visible ? stop.width + parent.spacing : 0)
                     height: Theme.spacingM
