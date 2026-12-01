@@ -97,6 +97,7 @@ function sheet(tr) {
         [[tr("Space")], tr("Widen or narrow the preview")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
         [["Menu", tr("Shift+F10")], tr("Open the row menu")],
+        [["/"], tr("Search (or just type)")],
         [["Tab"], tr("Switch tabs")],
         [[tr("Del")], tr("Remove the row")],
         [[tr("Shift+Del")], tr("Shelf: move the file itself to the Trash, after a confirmation")],

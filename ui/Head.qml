@@ -17,6 +17,11 @@ Item {
 
     height: Theme.buttonHeightS
 
+    function openSearch() {
+        head.face.wantSearch = true;
+        head.face.focusFace();
+    }
+
     DButtonGroup {
         id: pill
 
@@ -64,24 +69,85 @@ Item {
             keyForwardTargets: [head.forward]
             placeholderText: head.face.onShelf ? I18n.trFor("shelf", "Search the shelf") : I18n.trFor("shelf", "Search the clipboard")
 
+            // Opens with the expressive spring; closes on a calm curve, no overshoot, the words
+            // fading first so the pill folds back empty into its icon
             Behavior on width {
-                Motion.Spatial {}
+                NumberAnimation {
+                    duration: head.face.searching ? Theme.expressiveDurations.expressiveDefaultSpatial : Theme.expressiveDurations.expressiveFastSpatial
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: head.face.searching ? Theme.expressiveCurves.expressiveDefaultSpatial : Theme.expressiveCurves.emphasizedDecel
+                }
+            }
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: head.face.searching ? Theme.expressiveDurations.expressiveEffects : Theme.expressiveDurations.expressiveFastSpatial
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: head.face.searching ? Theme.expressiveCurves.expressiveEffects : Theme.expressiveCurves.standard
+                }
             }
         }
 
-        DActionButton {
+        // The search icon and its "/" key, one target: both fold away as the field unfolds
+        // from the same spot, and come back as it folds
+        Item {
+            id: lens
+
+            objectName: "lens"
+
             anchors.verticalCenter: parent.verticalCenter
-            visible: !head.face.searching
-            buttonSize: Theme.buttonHeightS
-            iconSize: Theme.iconSize
-            iconName: "search"
-            iconColor: Theme.surfaceVariantText
-            tooltipText: I18n.trFor("shelf", "Search (or just type)")
-            onClicked: {
-                head.face.wantSearch = true;
-                head.face.focusFace();
+            width: head.face.searching ? 0 : glass.width + slash.width
+            height: Theme.buttonHeightS
+            visible: width > 0.5
+            opacity: head.face.searching ? 0 : 1
+
+            Behavior on width {
+                Motion.Spatial {}
+            }
+            Behavior on opacity {
+                Motion.Effect {}
+            }
+
+            DActionButton {
+                id: glass
+
+                anchors.verticalCenter: parent.verticalCenter
+                buttonSize: Theme.buttonHeightS
+                iconSize: Theme.iconSize
+                iconName: "search"
+                iconColor: Theme.surfaceVariantText
+                tooltipText: I18n.trFor("shelf", "Search (/ or just type)")
+                scale: head.face.searching ? 0.6 : 1
+                onClicked: head.openSearch()
+
+                Behavior on scale {
+                    Motion.Spatial {}
+                }
+            }
+
+            DKeycap {
+                id: slash
+
+                objectName: "slash"
+
+                anchors.left: glass.right
+                anchors.verticalCenter: parent.verticalCenter
+                text: "/"
+                opacity: lensHover.hovered ? 1 : 0.7
+
+                Behavior on opacity {
+                    Motion.Effect {}
+                }
+
+                TapHandler {
+                    onTapped: head.openSearch()
+                }
+            }
+
+            HoverHandler {
+                id: lensHover
             }
         }
+
 
         // The paste queue: an icon on the clipboard tab; once on, a pill with its counter, "2 of 5"
         // for the next paste, on both tabs until a press stops it

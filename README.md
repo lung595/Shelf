@@ -145,7 +145,7 @@ Hold <kbd>Shift</kbd>, <kbd>Ctrl</kbd> or <kbd>Ctrl</kbd>+<kbd>Alt</kbd> alone f
 
 | In the panel | Action |
 | --- | --- |
-| Type | Search (the field unfolds from its icon) |
+| / or type | Search (the field unfolds from its icon) |
 | <kbd>Tab</kbd> | Switch tabs |
 | **+** (Shelf tab) | Add files with DMS's file picker |
 | <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab | Put the newest clipboard entry on the shelf |

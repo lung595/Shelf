@@ -27,7 +27,7 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 
 **Status:** works on `dev`.
 
-Shelf replaces the clipboard view of DMS's Island while it is enabled. The panel has one header line: the two tabs as a pill (**Shelf** and **Clipboard**), a search icon that unfolds into a field as soon as you type, and **+** to add files. Below, the list on the left and the preview of the current row on the right, drawn as one surface in the item's own colour: the row flows into the pane.
+Shelf replaces the clipboard view of DMS's Island while it is enabled. The panel has one header line: the two tabs as a pill (**Shelf** and **Clipboard**), a search icon with its <kbd>/</kbd> key that unfolds into a field when you press <kbd>/</kbd> or start typing, and **+** to add files. Below, the list on the left and the preview of the current row on the right, drawn as one surface in the item's own colour: the row flows into the pane.
 
 - The pane follows the current row: rest the pointer on a row for a moment, or move with <kbd>↑</kbd> <kbd>↓</kbd>. <kbd>Space</kbd> widens the preview over the list.
 - The row's tab of the surface goes to the row under the pointer at once and follows the pointer over the rows; the pane's content waits until the pointer rests, so a sweep over the list loads nothing. For that short moment <kbd>Enter</kbd>, <kbd>F2</kbd>, <kbd>Delete</kbd>, <kbd>Space</kbd> and the menu key still act on the row the pane shows. The new preview slides in over the old one; a picture stays until the next one is read, and a copied picture shows a small copy first.
@@ -405,6 +405,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
 | Hold still 0.4 s, then move up or down | Sweep: tick the row and every row up to the pointer (see [Ticking several rows](#ticking-several-rows)) |
 | <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> or right click | Open the [row menu](#the-row-menu); <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks, <kbd>→</kbd> or <kbd>Enter</kbd> opens a submenu, <kbd>←</kbd> or <kbd>Esc</kbd> goes back |
+| <kbd>/</kbd> | Search (or just type) |
 | <kbd>Tab</kbd> | Switch tabs |
 | <kbd>Delete</kbd> | Remove the row |
 | <kbd>Shift</kbd>+<kbd>Delete</kbd> | Shelf: move the file itself to the Trash, after a confirmation (permanent delete: the row menu, <kbd>Shift</kbd> held) |

@@ -553,6 +553,8 @@ FocusScope {
             root.daemon.remove(root.items, list.currentIndex);
         else if (k === Qt.Key_S && ctrl && root.found > 0)
             root.daemon.togglePin(root.items, list.currentIndex);
+        else if (k === Qt.Key_Slash && !ctrl && !root.searching)
+            root.wantSearch = true;
         else if (k === Qt.Key_Tab || k === Qt.Key_Backtab)
             root.daemon.tab = root.onShelf ? "clipboard" : "shelf";
         else if ((k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)) && root.it) {
