@@ -19,12 +19,13 @@ Column {
     width: parent ? parent.width : 0
     spacing: Theme.spacingS
 
-    readonly property bool can: KeybindsService.available && KeybindsService.currentProvider !== ""
+    readonly property bool can: KeybindsService.available
     // The compositor's name for the mod key in a bind ("Mod" in niri), and the key it stands for
     readonly property string mod: KeybindsService.modSymbol || KeybindsService.modKey
-    // Every bind DMS read, again after each save: {action, desc, keys: [{key}]}
+    // Every bind DMS read, again after each save: {action, desc, keys: [{key}]}. DMS sets
+    // displayList right after that list, so reading it here follows each load
     readonly property var binds: {
-        KeybindsService._dataVersion;
+        KeybindsService.displayList;
         return KeybindsService.getFlatBinds() || [];
     }
 
@@ -81,10 +82,11 @@ Column {
 
     readonly property var unbound: rows.filter(row => keysOf(row).length === 0)
 
-    // DMS saves one bind at a time: Bind all waits for each save before the next
+    // DMS saves one bind at a time: Bind all waits for each save before the next. The
+    // buttons are greyed while a save runs, so a click never finds the queue busy
     property var queue: []
     function bind(list) {
-        queue = queue.concat(list.filter(row => !queue.includes(row)));
+        queue = list;
         next();
     }
     function next() {
@@ -199,7 +201,7 @@ Column {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: card.can && !line.bound
                         enabled: !KeybindsService.saving
-                        text: card.queue.includes(line.modelData) ? I18n.trFor("shelf", "Binding…") : I18n.trFor("shelf", "Bind")
+                        text: I18n.trFor("shelf", "Bind")
                         onClicked: card.bind([line.modelData])
                     }
                 }

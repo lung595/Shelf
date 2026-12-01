@@ -10,7 +10,7 @@ QtObject {
     property string modKey: "Super"
     property string modSymbol: "Mod"
     property bool saving: false
-    property int _dataVersion: 0
+    property var displayList: []
     property var flat: [
         {
             "action": "spawn dms ipc call clipboard toggle",
@@ -45,7 +45,7 @@ QtObject {
         interval: 30
         onTriggered: {
             root.flat = root.flat.filter(b => !b.keys.some(k => k.key === data.key)).concat([{ "action": data.action, "desc": data.desc, "keys": [{ "key": data.key }] }]);
-            root._dataVersion++;
+            root.displayList = [];
             root.saving = false;
             root.bindSaveCompleted(true);
         }
