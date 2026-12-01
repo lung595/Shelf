@@ -292,6 +292,15 @@ Item {
             tally.check("two notches of the wheel on a word: larger, the word still under the pointer, its box with it", [Math.round(stage.zoom * 100), Math.round(where().x - was.x), Math.round(where().y - was.y), pill.visible, t.zoomed], [156, 0, 0, true, true]);
             stage.drag(-9999, -9999);
             tally.check("a drag moves the picture, never past its edge", [Math.round(stage.ox + frame.width * (stage.zoom - 1)), Math.round(stage.oy + frame.height * (stage.zoom - 1))], [0, 0]);
+            const under = find(stage, o => o.objectName === "stageBack");
+            t.press(at(2)[0], at(2)[1], false);
+            t.release(at(2)[0], at(2)[1]);
+            under.moved = true;
+            under.clicked(null);
+            tally.check("zoomed in: a drag beside the text moves the picture and keeps the selection", ocr.picked, true);
+            under.moved = false;
+            under.clicked(null);
+            tally.check("zoomed in: a click beside the text lets it go", ocr.picked, false);
             stage.zoomBy(-9, aim.x, aim.y);
             tally.check("the wheel back: the whole picture again, where it was", [stage.zoom, stage.ox, stage.oy, pill.visible], [1, 0, 0, false]);
             t.press(at(2)[0], at(2)[1], false);
@@ -329,8 +338,15 @@ Item {
             t.press(at(5)[0], at(5)[1], true);
             t.release(at(5)[0], at(5)[1]);
             tally.check("Shift and a click stretch the selection", [ocr.anchor, ocr.head, marks()], [0, 5, 3]);
+            const quote = Array.from(line.children).find(o => o.iconName === undefined && o.text !== undefined);
+            line.width = 160;
+            tally.check("a long selection stays on one line inside the line under the picture", [quote.lineCount, quote.truncated, quote.height <= line.height], [1, true, true]);
+            line.width = Qt.binding(() => line.parent.width);
             click(t.width - 2, t.height - 2);
             tally.check("a click beside the text lets it go", ocr.picked, false);
+            click(at(2)[0], at(2)[1]);
+            find(face, o => o.objectName === "paneBack").clicked(null);
+            tally.check("a click on the pane beside the picture lets it go too", ocr.picked, false);
             tally.check("Ctrl+A takes every word, unless a search is typed", [ocr.key({
                     "key": Qt.Key_A,
                     "modifiers": Qt.ControlModifier

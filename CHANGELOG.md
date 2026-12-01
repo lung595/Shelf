@@ -23,6 +23,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - <kbd>Ctrl</kbd>+<kbd>C</kbd> on a shelf row says *Copied* on the row, with a sheen, in place of a notification while the panel is open.
 - With a Proton Drive remote in rclone, the Shelf tab asks the drive for its quota when it opens (at most every ten minutes) and reads its root when a drag of a file starts over the panel. See [Privacy](README.md#privacy).
 
+### Fixed
+
+- A click beside a picture's selected text lets the selection go: on the picture zoomed in, on the space around it, or anywhere on the pane.
+- A long selection of a picture's text stays on its one line under the picture, cut in the middle, instead of spilling over the size above it.
+
 ## 1.2.0 - 2026-12-01
 
 The keys that open Shelf, bound from its settings in one click.

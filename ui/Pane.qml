@@ -143,9 +143,12 @@ Item {
         Motion.Spatial {}
     }
 
-    // Keeps clicks away from the list while the pane covers it
+    // Keeps clicks away from the list while the pane covers it; a click on the pane beside the
+    // picture's text lets its selection go, as a click beside it on the picture does
     MouseArea {
+        objectName: "paneBack"
         anchors.fill: parent
+        onClicked: pane.face.daemon.ocr.clear()
     }
 
     Row {
