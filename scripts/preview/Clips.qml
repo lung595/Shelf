@@ -73,7 +73,70 @@ QtObject {
         });
     }
 
+    // proto(cloudfs) --------------------------------------------------------------------------
+    // The second shelf row (a PDF) carried to the Cloud tile, the last of the action tiles, in
+    // that look. hold: the drag rests there until the drive opens; else it is let go at once.
+    function toCloud(look, hold) {
+        const from = Qt.point(win.width * 0.3, win.height * 0.62);
+        const tile = () => {
+            const n = Actions.tiles(daemon.dragKind).length;
+            return cell(n - 1, n, 0, Theme.buttonHeightM);
+        };
+        return [[0, () => {
+                    win.known();
+                    daemon.places.look = look;
+                    daemon.grabbed = {
+                        "model": daemon.shelfItems,
+                        "id": daemon.shelfItems.get(1).id
+                    };
+                    daemon.dragKind = daemon.shelfItems.get(1).kind;
+                }], [700, () => {
+                    daemon.dragging = true;
+                    face.dragAt(from.x, from.y);
+                }], [1400, 2200, t => glide(from, tile())(t)]].concat(hold ? [] : [[2450, () => drop()]]);
+    }
+
+    function drop() {
+        daemon.dragDrop({
+            "accept": () => {}
+        });
+        daemon.grabbed = null;
+    }
+
+    // The middle of the list row of that name, in the face
+    function rowAt(name) {
+        const body = win.find(face, "body");
+        const top = body.mapToItem(face, 0, 0);
+        return Qt.point(top.x + body.width * 0.3, top.y + (win.placed(name) + 0.5) * Theme.listItemHeight);
+    }
+
+    // A glide from wherever the pointer is
+    function reach(to) {
+        let from = null;
+        return t => {
+            from = from ?? Qt.point(face.dragPos.x, face.dragPos.y);
+            glide(from, to())(t);
+        };
+    }
+
+    function type(at, word) {
+        return word.split("").map((_, i) => [at + i * 220, () => face.search.text = word.slice(0, i + 1)]);
+    }
+
+    readonly property var fsCard: name => () => win.find(face, "fs").spot(name)
+
     readonly property var timelines: ({
+            // A. Ressort: the drag rests on the Cloud tile, the drive takes the panel; it rests
+            // on Documents, then on Factures, each opens under it; let go, the file is sent there
+            "fs-ressort": toCloud("ressort", true).concat([[3500, 4100, reach(() => rowAt("Documents"))], [5300, 5900, reach(() => rowAt("Factures"))], [7100, 7700, reach(() => Qt.point(win.width * 0.7, win.height * 0.6))], [8300, () => drop()], [12600]]),
+            // B. Colonnes: let go on the tile at once; the keys walk the columns, each row says
+            // what it holds; Ctrl+Enter puts the file in the folder shown
+            "fs-colonnes": toCloud("colonnes", false).concat([[4000, () => press(Qt.Key_Right)], [5200, () => press(Qt.Key_Down)], [6400, () => press(Qt.Key_Right)], [7400, () => press(Qt.Key_Down)], [8000, () => press(Qt.Key_Down)], [8600, () => press(Qt.Key_Down)], [10000, () => mod(Qt.Key_Return, Qt.ControlModifier)], [14200]]),
+            // C. Palette: let go on the tile at once; the recent folders are there, "fact" finds
+            // Factures among every folder, Enter sends it there
+            "fs-palette": toCloud("palette", false).concat([[4200, () => press(Qt.Key_Down)], [4800, () => press(Qt.Key_Up)]], type(5600, "fact"), [[7600, () => press(Qt.Key_Down)], [8300, () => press(Qt.Key_Up)], [9200, () => press(Qt.Key_Return)], [13400]]),
+            // D. Grille: as A, on large cards: each swells under the drag, then opens
+            "fs-grille": toCloud("grille", true).concat([[3500, 4100, reach(fsCard("Documents"))], [5300, 5900, reach(fsCard("Factures"))], [7100, 7700, reach(() => Qt.point(win.width * 0.6, win.height * 0.7))], [8300, () => drop()], [12600]]),
             // The places from the keys: ↑ reaches the row of tiles, → to Proton, Enter opens it (its
             // tile hops to the header and is the breadcrumb's first pill, the folder's rows rise
             // into place, a thin line says it is read again), down two folders, a file, back up

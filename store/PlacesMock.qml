@@ -56,6 +56,22 @@ Item {
     property var sending: ({})
     // The folder just left on the way up: the face makes its row the current one again
     property string child: ""
+
+    // proto(cloudfs): a file dropped on the Cloud tile is put in a folder of the drive, in the
+    // whole panel. `look` is the direction shown: "" (the places as they were), "ressort" (this
+    // browser, its folders spring-loaded), "colonnes", "palette" or "grille" (ui/CloudFs.qml).
+    property string look: ""
+    // What is being put away: { names, kind, size, held }. held: the drag is still held (the
+    // folders open under it); false: it was dropped first and waits for its folder. null: nothing.
+    property var carry: null
+    // The folder row a held drag rests on: a drop there goes into it
+    property string aim: ""
+    // The last folders something was sent to, newest first: the first things offered
+    property var recent: [["Documents", "Factures"], ["Photos"], ["Projets", "shelf"]]
+    // The cloud accounts (rclone remotes); the first is the one browsed
+    property var accounts: ["Proton"]
+    // The Cloud tile was dropped on: the face opens the drive
+    signal picking
     // Which way the folder just changed, for the face's motion: 1 deeper, -1 up, 0 a place opened
     signal went(int way)
     // A cloud folder's first listing has just come
@@ -180,6 +196,7 @@ Item {
             "denied": state.denied,
             "partial": state.partial,
             "conflict": state.conflict,
+            "passing": more.passing === true,
             "dim": may.dim,
             "tone": note?.[1] ?? "",
             "lock": !may.drag,
@@ -241,6 +258,7 @@ Item {
         path = [];
         loading = refreshing = false;
         ask = null;
+        letGo();
         rows.clear();
     }
 
@@ -368,6 +386,22 @@ Item {
     // Something was dropped on a place's tile, or on the folder being browsed. Here, a name
     // already taken is never replaced: its row waits for "Keep both".
     function receive(place, files) {
+        // proto(cloudfs): dropped on the Cloud tile at once: it waits for its folder
+        if (place === "cloud") {
+            take(files, daemon.dragKind, false);
+            picking();
+            return;
+        }
+        // A held drag let go on a folder's row goes into that folder
+        if (place === at && aim !== "") {
+            const into = aim;
+            aim = "";
+            return put(path.concat([into]));
+        }
+        if (place === at && carry) {
+            recent = [path.slice()].concat(recent.filter(r => r.join("/") !== path.join("/"))).slice(0, 4);
+            carry = null;
+        }
         if (place !== at) {
             sending = Object.assign({}, sending, {
                 [place]: 0
@@ -382,8 +416,92 @@ Item {
                     "cloud": "local"
                 } : {
                     "op": I18n.trFor("shelf", "Sending"),
-                    "cloud": "local"
+                    "cloud": "local",
+                    "passing": look !== ""
                 }])));
+    }
+
+    // proto(cloudfs) ------------------------------------------------------------------------
+    function take(names, kind, held) {
+        carry = {
+            "names": names,
+            "kind": kind || Actions.kindOf(names[0] ?? ""),
+            "size": 348160,
+            "held": held
+        };
+    }
+
+    // The carried files go to that folder, which is then the one shown: no listing is needed to
+    // send (rclone copyto), so a folder never read shows its rows when they come
+    function put(to) {
+        if (!carry)
+            return;
+        const names = carry.names;
+        // The palette is a way in: the folder chosen shows as the browser shows every folder
+        if (look === "palette")
+            look = "ressort";
+        if (to.join("/") !== path.join("/")) {
+            path = to;
+            seen = Object.assign({}, seen, {
+                [key]: true
+            });
+            load();
+            went(0);
+        }
+        receive(at, names);
+        carry = null;
+    }
+
+    // Esc: nothing is sent, the file stays where it was
+    function letGo() {
+        carry = null;
+        aim = "";
+    }
+
+    // Straight to a folder (a crumb, a column, a search result)
+    function goto(to) {
+        path = to.slice();
+        load();
+        went(0);
+    }
+
+    // What a folder of the drive holds, as [{ name, folder, size, min, kind, cloud }]; null when
+    // it was not listed since the shell started (only the drive could tell)
+    function listOf(at) {
+        const k = "proton:" + at.join("/");
+        if (!seen[k])
+            return null;
+        return Places.sorted((tree[k] ?? []).map(e => ({
+                        "name": e[0],
+                        "folder": e[1] < 0,
+                        "size": Math.max(0, e[1]),
+                        "min": e[2],
+                        "kind": e[1] < 0 ? "folder" : Actions.kindOf(e[0]),
+                        "cloud": e[1] < 0 ? "" : e[3]?.cloud ?? "online"
+                    })), "name", hidden);
+    }
+
+    // Every folder of the drive, flat, as the background index holds them (the real one:
+    // rclone lsf -R --dirs-only, once, kept in memory): { path, name, where, count }
+    function folders() {
+        const out = [];
+        const walk = at => (tree["proton:" + at.join("/")] ?? []).filter(e => e[1] < 0).forEach(e => {
+                const next = at.concat([e[0]]);
+                out.push({
+                    "path": next,
+                    "name": e[0],
+                    "where": at.join(" › "),
+                    "count": (tree["proton:" + next.join("/")] ?? []).length
+                });
+                walk(next);
+            });
+        walk([]);
+        return out;
+    }
+
+    function age(min) {
+        const a = Places.when(min);
+        return a.length > 1 ? I18n.trFor("shelf", a[0]).arg(a[1]) : I18n.trFor("shelf", a[0]);
     }
 
     function keepBoth(index) {
@@ -434,7 +552,9 @@ Item {
                 "progress": 0,
                 "cloud": at === "proton" ? "local" : "",
                 "lock": false,
-                "sub": Actions.fileLine(kind, r.title, r.size)
+                "sub": Actions.fileLine(kind, r.title, r.size),
+                "done": r.passing ? I18n.trFor("shelf", "On Proton") : "",
+                "ok": true
             });
         }
         const next = {};

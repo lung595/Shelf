@@ -49,7 +49,16 @@ FocusScope {
     readonly property bool remote: items === daemon.feed.rows
     readonly property bool dropHot: daemon.dragging
     // A shelf row is being dragged, not something from outside
-    readonly property bool leaving: daemon.grabbed !== null
+    readonly property bool leaving: daemon.grabbed !== null && places.carry === null
+    // proto(cloudfs): a file is being put in a folder of the drive; the look that draws its own
+    // body (ui/CloudFs.qml); the folder row a held drag rests on and how far its ring is
+    readonly property bool placing: browsing && places.carry !== null
+    readonly property bool altBody: browsing && ["colonnes", "palette", "grille"].includes(places.look)
+    property string springName: ""
+    property int springAt: -1
+    property real springT: 0
+    property point sprungAt: Qt.point(-99, -99)
+    readonly property var fs: fsLoad.item
     readonly property int rowHeight: Theme.listItemHeight
     // Space widens the pane over the list
     property bool previewing: false
@@ -412,6 +421,80 @@ FocusScope {
     // Called by the daemon's DropArea, the only drop target of the Island
     function dragAt(x, y) {
         dragPos = Qt.point(x, y);
+        springAim();
+    }
+
+    // proto(cloudfs): the drag rested on the Cloud tile (ui/Tiles.qml's hold), still held: the
+    // drive takes the whole panel, and its folders open under the drag
+    function spring() {
+        const g = daemon.grabbed;
+        const at = g ? daemon.indexOf(g.model, g.id) : -1;
+        places.take([at >= 0 ? g.model.get(at).title : ""], daemon.dragKind, true);
+        openDrive();
+    }
+
+    function openDrive() {
+        const i = places.tiles.findIndex(tile => tile.id === "proton");
+        if (i < 0)
+            return;
+        const from = Qt.rect(width - Theme.spacingM - width / 4, tiles.y, width / 4 - Theme.spacingM, Theme.buttonHeightM);
+        tileFocus = -1;
+        places.open("proton");
+        if (moving)
+            hop.go(from, crumbRect(), true, "cloud", strip.name(places.tiles[i]), i, true);
+    }
+
+    // The folder under a held drag: after springMs on it, it opens (Finder's spring-loaded folders)
+    function springAim() {
+        if (!placing || !dropHot || places.loading)
+            return springTo(-1, "");
+        // A folder just opened under the drag: its rows arm only once the pointer has moved, or
+        // a pointer at rest would fall through folder after folder
+        if (Math.abs(dragPos.x - sprungAt.x) + Math.abs(dragPos.y - sprungAt.y) < Theme.spacingM)
+            return springTo(-1, "");
+        sprungAt = Qt.point(-99, -99);
+        if (altBody) {
+            const name = fs.hit(dragPos.x, dragPos.y);
+            return springTo(name === "" ? -1 : 0, name);
+        }
+        const p = list.mapFromItem(root, dragPos.x, dragPos.y);
+        const i = p.x >= 0 && p.x < list.width && p.y >= 0 && p.y < list.height ? list.indexAt(p.x, p.y + list.contentY) : -1;
+        const row = i >= 0 ? items.get(i) : null;
+        // The pane says what the row under the drag holds
+        if (i >= 0)
+            list.currentIndex = i;
+        springTo(row && row.folder && !row.denied ? i : -1, row?.folder && !row.denied ? row.title : "");
+    }
+
+    function springTo(i, name) {
+        places.aim = name;
+        if (name === springName)
+            return;
+        springName = name;
+        springAt = i;
+        wind.stop();
+        springT = 0;
+        if (name !== "")
+            wind.start();
+    }
+
+    NumberAnimation {
+        id: wind
+
+        target: root
+        property: "springT"
+        from: 0
+        to: 1
+        // shortcut: fixed 700 ms; the real one reads a setting, as Finder's spring-loading speed
+        duration: 700
+        onFinished: {
+            const name = root.springName;
+            root.sprungAt = root.dragPos;
+            root.springName = "";
+            root.springAt = -1;
+            root.places.aim = "";
+            root.places.goto(root.places.path.concat([name]));
+        }
     }
 
     // What a drop would do now: null for a plain drop, else the tile or the choice under the pointer
@@ -420,6 +503,11 @@ FocusScope {
         if (browsing)
             return leaving ? null : {
                 "place": places.at
+            };
+        // proto(cloudfs): let go on the Cloud tile before it springs: the file waits for its folder
+        if (places.look !== "" && tiles.base[tiles.hot]?.icon === "cloud_upload")
+            return {
+                "place": "cloud"
             };
         if (strip.hot >= 0)
             return {
@@ -547,6 +635,20 @@ FocusScope {
             return false;
         }
         const quiet = search.text === "";
+        // proto(cloudfs): the looks that draw their own body have their own keys; a file dropped
+        // first is put in the folder shown with Ctrl+Enter, → opens a folder as Enter does
+        if (fs?.key(event))
+            return true;
+        if (placing && !altBody && enter && ctrl) {
+            places.put(places.path);
+            return true;
+        }
+        if (placing && !altBody && k === Qt.Key_Right && it?.folder) {
+            openRow(list.currentIndex);
+            return true;
+        }
+        if (altBody && (k === Qt.Key_Space || k === Qt.Key_Down || k === Qt.Key_Up) && quiet)
+            return true;
         // "Send back to Proton" waits for its yes: Enter gives it, Esc takes it back, nothing else moves
         if (places.ask) {
             if (enter || k === Qt.Key_Escape)
@@ -908,6 +1010,11 @@ FocusScope {
         function onWent(way) {
             root.arrived(way);
         }
+        function onPicking() {
+            root.openDrive();
+            // The palette is a search: its field is open from the start
+            root.wantSearch = root.places.look === "palette";
+        }
         // A first listing came: its rows rise into the place the waiting shapes held
         function onListed() {
             list.currentIndex = 0;
@@ -1082,7 +1189,12 @@ FocusScope {
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
         anchors.topMargin: Theme.spacingS
-        anchors.bottomMargin: Theme.spacingS
+        // proto(cloudfs): the bar of a file dropped first docks under the body
+        anchors.bottomMargin: Theme.spacingS + (root.fs?.docked ? root.fs.dock : 0)
+
+        Behavior on anchors.bottomMargin {
+            Motion.Spatial {}
+        }
 
         onGoalChanged: chase()
 
@@ -1124,7 +1236,7 @@ FocusScope {
         // The shared surface, in the colour of what it shows
         Shape {
             anchors.fill: parent
-            visible: root.it !== null
+            visible: root.it !== null && !root.altBody
             preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
@@ -1150,7 +1262,7 @@ FocusScope {
             width: body.cut
             // Gone at once on Space: the pane grows over it and its text would show through the
             // pane's tint; it fades back in when the pane shrinks
-            visible: !root.previewing
+            visible: !root.previewing && !root.altBody
             opacity: root.previewing ? 0 : 1
             enabled: !root.previewing
             clip: true
@@ -1238,6 +1350,19 @@ FocusScope {
             current: list.currentIndex
         }
 
+        // proto(cloudfs): the three other bodies, and the bar of a file dropped first
+        // (loaded only while a look is on: the face is as it was without one)
+        Loader {
+            id: fsLoad
+
+            anchors.fill: parent
+            active: root.places.look !== ""
+
+            sourceComponent: CloudFs {
+                face: root
+            }
+        }
+
         // Two ticked texts compared, in the pane's place while it shows
         Compare {
             anchors.fill: parent
@@ -1248,7 +1373,7 @@ FocusScope {
         // No row: how to fill the shelf, the empty history, or a search that found nothing
         Empty {
             anchors.fill: parent
-            visible: root.found === 0 && !root.dropHot && !(root.remote && root.daemon.feed.loading) && !(root.browsing && root.places.loading)
+            visible: root.found === 0 && !root.dropHot && !(root.remote && root.daemon.feed.loading) && !(root.browsing && root.places.loading) && !root.altBody
             face: root
         }
 
@@ -1335,7 +1460,7 @@ FocusScope {
 
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.leaving && strip.hot < 0 ? I18n.trFor("shelf", "Leave the Island to drop it elsewhere") : strip.hot >= 0 ? strip.aim : root.browsing ? I18n.trFor("shelf", "Let go to put it in %1").arg(root.places.path[root.places.path.length - 1] ?? root.places.names[root.places.at]) : I18n.trFor("shelf", "Let go here to drop it")
+                        text: root.leaving && strip.hot < 0 ? I18n.trFor("shelf", "Leave the Island to drop it elsewhere") : strip.hot >= 0 ? strip.aim : root.browsing ? I18n.trFor("shelf", "Let go to put it in %1").arg(root.places.aim !== "" ? root.places.aim : root.places.path[root.places.path.length - 1] ?? root.places.names[root.places.at]) : I18n.trFor("shelf", "Let go here to drop it")
                         font.pixelSize: Theme.fontSizeSmall
                         font.weight: Font.Medium
                         color: Theme.primaryText
@@ -1395,7 +1520,7 @@ FocusScope {
 
         Repeater {
             // What the keys do now (core/Help.js): renaming, a missing file, the paste queue, a removal to undo
-            model: Help.hints({
+            model: root.placing && root.places.carry.held ? [["", I18n.trFor("shelf", "Rest on a folder to open it · let go to send")]] : root.placing ? (root.places.look === "palette" ? [["↵", I18n.trFor("shelf", "put here")], ["→", I18n.trFor("shelf", "open")], ["Ctrl+N", I18n.trFor("shelf", "new folder")], [I18n.trFor("shelf", "Esc"), I18n.trFor("shelf", "cancel")]] : [[root.places.look === "colonnes" ? "→" : "↵", I18n.trFor("shelf", "open")], ["Ctrl+↵", I18n.trFor("shelf", "put here")], ["⌫", I18n.trFor("shelf", "back")], [I18n.trFor("shelf", "Esc"), I18n.trFor("shelf", "cancel")]]) : Help.hints({
                 "shelf": root.onShelf,
                 "empty": root.found === 0,
                 "previewing": root.previewing,

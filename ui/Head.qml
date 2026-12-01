@@ -94,7 +94,7 @@ Item {
             clip: true
             focus: true
             keyForwardTargets: [head.forward]
-            placeholderText: head.browsing ? I18n.trFor("shelf", "Filter this folder") : head.face.onShelf ? I18n.trFor("shelf", "Search the shelf") : I18n.trFor("shelf", "Search the clipboard")
+            placeholderText: head.browsing && head.face.places.look === "palette" ? I18n.trFor("shelf", "Search a folder of the drive") : head.browsing ? I18n.trFor("shelf", "Filter this folder") : head.face.onShelf ? I18n.trFor("shelf", "Search the shelf") : I18n.trFor("shelf", "Search the clipboard")
 
             Behavior on width {
                 Motion.Spatial {}

@@ -2038,5 +2038,62 @@
   },
   "tries again": {
     "tries again": "réessaie"
+  },
+  "%1 of %2 folders": {
+    "%1 of %2 folders": "%1 dossier(s) sur %2"
+  },
+  "Recent": {
+    "Recent": "Récents"
+  },
+  "All folders": {
+    "All folders": "Tous les dossiers"
+  },
+  "Not read yet. It is listed when you open it (about 1 s).": {
+    "Not read yet. It is listed when you open it (about 1 s).": "Pas encore lu. Son contenu se lit à l'ouverture (environ 1 s)."
+  },
+  "items · read %1": {
+    "items · read %1": "éléments · lu %1"
+  },
+  "downloads the preview": {
+    "downloads the preview": "télécharge l'aperçu"
+  },
+  "too large to preview": {
+    "too large to preview": "trop lourd pour un aperçu"
+  },
+  "New folder “%1”": {
+    "New folder “%1”": "Nouveau dossier « %1 »"
+  },
+  "in %1": {
+    "in %1": "dans %1"
+  },
+  "%1 files": {
+    "%1 files": "%1 fichiers"
+  },
+  "Offline · it leaves once Proton answers": {
+    "Offline · it leaves once Proton answers": "Hors ligne · il partira dès que Proton répond"
+  },
+  "to %1": {
+    "to %1": "vers %1"
+  },
+  "Send later": {
+    "Send later": "Envoyer plus tard"
+  },
+  "Put here": {
+    "Put here": "Ranger ici"
+  },
+  "put here": {
+    "put here": "ranger ici"
+  },
+  "new folder": {
+    "new folder": "nouveau dossier"
+  },
+  "Search a folder of the drive": {
+    "Search a folder of the drive": "Chercher un dossier du drive"
+  },
+  "On Proton": {
+    "On Proton": "Sur Proton"
+  },
+  "Rest on a folder to open it · let go to send": {
+    "Rest on a folder to open it · let go to send": "Reste sur un dossier pour l'ouvrir · lâche pour envoyer"
   }
 }

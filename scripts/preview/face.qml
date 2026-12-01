@@ -399,7 +399,53 @@ Window {
         };
     }
 
+    // proto(cloudfs): the Proton folders "listed since the shell started" (Sauvegardes is not)
+    function known() {
+        daemon.places.seen = {
+            "proton:": true,
+            "proton:Documents": true,
+            "proton:Documents/Factures": true,
+            "proton:Photos": true,
+            "proton:Projets": true
+        };
+    }
+
+    // A file dropped on the Cloud tile waits for its folder, in that look, the drive at `path`
+    function carried(look, path) {
+        known();
+        daemon.places.look = look;
+        daemon.places.receive("cloud", ["devis-2026.pdf"]);
+        if ((path ?? []).length > 0)
+            daemon.places.goto(path);
+    }
+
+    // The row of that name under the keys, in the looks of ui/CloudFs.qml
+    function onRow(name) {
+        const fs = find(face, "fs");
+        fs.cur = Math.max(0, fs.here.findIndex(e => e.name === name));
+    }
+
     readonly property var steps: ({
+            // proto(cloudfs): a file dropped on the Cloud tile, the drive in the whole panel.
+            // fs-ressort (the place browser, the file waiting in its bar), fs-colonnes (on a
+            // folder: what it holds), fs-colonnes-file (on a file: its figures), fs-colonnes-root
+            // (two accounts), fs-palette (recent folders first), fs-palette-search ("fact"),
+            // fs-palette-none (nothing found: make the folder), fs-grille, fs-cold (never listed:
+            // 3.9 s), fs-offline.
+            "fs-ressort": [() => carried("ressort", ["Documents"]), () => face.select(placed("Factures"))],
+            "fs-colonnes": [() => carried("colonnes", ["Documents"]), () => onRow("Factures")],
+            "fs-colonnes-file": [() => carried("colonnes", ["Documents", "Factures"]), () => onRow("facture-0412.pdf")],
+            "fs-colonnes-root": [() => daemon.places.accounts = ["Proton", "kDrive"], () => carried("colonnes", []), () => onRow("Sauvegardes")],
+            "fs-palette": [() => carried("palette", [])],
+            "fs-palette-search": [() => carried("palette", []), () => face.search.text = "fact"],
+            "fs-palette-none": [() => carried("palette", []), () => face.search.text = "impôts 2027"],
+            "fs-grille": [() => carried("grille", []), () => onRow("Projets")],
+            "fs-cold": [() => {
+                    daemon.places.coldMs = 3900;
+                    daemon.places.look = "ressort";
+                    daemon.places.receive("cloud", ["devis-2026.pdf"]);
+                }],
+            "fs-offline": [() => known(), () => daemon.places.proton = "offline", () => carried("ressort", []), () => daemon.places.seen = Object.assign({}, daemon.places.seen)],
             // The places (store/PlacesMock.qml, made-up files). places-all: a drive and a phone
             // too; places-keys: the keys on the row of tiles, a reduced tile opened; drag-places:
             // a drag over the Proton chip under the action tiles
@@ -689,6 +735,13 @@ Window {
     // The places' pretend waits and transfers stand still in a picture, and a folder shows at
     // once unless a state asks for the wait; a film keeps them all
     Component.onCompleted: {
+        // "fr" among the arguments: the plugin's French (QML_XHR_ALLOW_FILE_READ=1)
+        if (args.indexOf("fr") >= 0) {
+            const xhr = new XMLHttpRequest();
+            xhr.open("GET", Qt.resolvedUrl("../../translations/fr.json"), false);
+            xhr.send();
+            I18n.table = JSON.parse(xhr.responseText);
+        }
         if (win.frames)
             return;
         daemon.places.frozen = true;

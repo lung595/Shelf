@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
@@ -78,6 +79,77 @@ Item {
         anchors.fill: parent
         radius: line.face.bend
         color: line.ticked && !line.ListView.isCurrentItem ? Theme.withAlpha(line.accent, 0.1) : Theme.withAlpha(Theme.surfaceText, hover.hovered && !line.ListView.isCurrentItem && (!line.face.fxShapeFirst || line.face.pinned) ? 0.04 : 0)
+    }
+
+    // proto(cloudfs): a file on its way to the drive wears the "Outline" look chosen for a file
+    // that only passes through: a dashed edge, a place held; once sent the edge goes and a small
+    // cloud leaves upward
+    readonly property bool passing: model.passing === true && line.busy
+    // A held drag rests on this folder: its ring fills, then it opens (ShelfFace.springAt)
+    readonly property bool sprung: line.placed && line.face.springAt === line.at
+
+    Shape {
+        anchors.fill: parent
+        opacity: line.passing ? 1 : 0
+        visible: opacity > 0
+        preferredRendererType: Shape.CurveRenderer
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
+
+        ShapePath {
+            strokeColor: Theme.withAlpha(Theme.primary, 0.7)
+            strokeWidth: 1.5
+            strokeStyle: ShapePath.DashLine
+            dashPattern: [4, 3]
+            fillColor: Theme.withAlpha(Theme.primary, 0.05)
+
+            PathRectangle {
+                x: 1
+                y: 2
+                width: line.width - 2
+                height: line.height - 4
+                radius: line.face.bend
+            }
+        }
+    }
+
+    DIcon {
+        id: flown
+
+        x: lead.x + (lead.width - width) / 2
+        y: lead.y
+        name: "cloud_done"
+        size: Theme.iconSize - 4
+        color: Theme.primary
+        opacity: 0
+
+        ParallelAnimation {
+            running: model.passing === true && model.done !== "" && line.face.moving
+
+            Motion.Spatial {
+                target: flown
+                property: "y"
+                from: lead.y
+                to: lead.y - line.height * 1.4
+            }
+            SequentialAnimation {
+                PropertyAction {
+                    target: flown
+                    property: "opacity"
+                    value: 1
+                }
+                PauseAnimation {
+                    duration: Theme.expressiveDurations.expressiveDefaultSpatial * 0.5
+                }
+                Motion.Effect {
+                    target: flown
+                    property: "opacity"
+                    to: 0
+                }
+            }
+        }
     }
 
     // The current row says so too: the pointer may be back on it before another row took its place
@@ -248,12 +320,12 @@ Item {
         width: Theme.buttonHeightS
         height: width
         strokeWidth: 2
-        value: model.ttl > 0 ? model.left / model.ttl : -1
-        ringColor: value < 0.2 ? Theme.error : line.accent
+        value: line.sprung ? line.face.springT : model.ttl > 0 ? model.left / model.ttl : -1
+        ringColor: line.sprung ? Theme.primary : value < 0.2 ? Theme.error : line.accent
 
         ClippingRectangle {
             anchors.fill: parent
-            radius: model.kind === "color" || model.ttl > 0 || line.busy ? width / 2 : Theme.cornerRadiusM
+            radius: model.kind === "color" || model.ttl > 0 || line.busy || line.sprung ? width / 2 : Theme.cornerRadiusM
             color: model.tint !== "" ? model.tint : Theme.withAlpha(line.accent, 0.16)
 
             Behavior on radius {
@@ -289,7 +361,7 @@ Item {
                 anchors.centerIn: parent
                 visible: model.tint === "" && ((model.src === "" && line.small === "") || line.gone)
                 filled: model.folder === true
-                name: Actions.glyph[model.kind] ?? "draft"
+                name: line.passing ? "cloud_upload" : line.sprung ? "folder_open" : Actions.glyph[model.kind] ?? "draft"
                 size: Theme.iconSize - 4
                 color: line.accent
             }
