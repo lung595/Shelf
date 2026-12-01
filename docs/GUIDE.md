@@ -390,26 +390,33 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | --- | --- |
 | <kbd>Mod</kbd>+<kbd>S</kbd> / <kbd>Mod</kbd>+<kbd>V</kbd> | Open the Shelf or Clipboard tab; the other key switches tabs, the same key again closes (once bound, see the [README](../README.md#3-bind-the-keys)) |
 | <kbd>↑</kbd> <kbd>↓</kbd> | Move between rows |
+| <kbd>Home</kbd> <kbd>End</kbd> | With nothing typed in the search: the first or last row (with words typed, the field's own) |
+| <kbd>PgUp</kbd> <kbd>PgDn</kbd> | A page of rows up or down |
+| <kbd>Shift</kbd>+<kbd>↑</kbd> <kbd>Shift</kbd>+<kbd>↓</kbd> | Tick on from the current row, as a file manager extends a selection; going back unticks what the run added |
 | <kbd>Enter</kbd> or click | Clipboard tab: paste into the app you were in; while the [paste queue](#the-paste-queue) waits, <kbd>Enter</kbd> pastes its next entry |
 | <kbd>Shift</kbd>+<kbd>Enter</kbd> or <kbd>Shift</kbd>+click | Clipboard tab: copy only |
 | Click | Shelf tab: select the row and hold its preview |
 | <kbd>Enter</kbd> or double-click | Shelf tab: open the file in its default app |
-| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Shelf tab: show the file in its folder |
-| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Shelf tab: copy the file (a link or a text as text). With text selected on a picture, on both tabs: copy that text |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Shelf tab: show the file in its folder. Clipboard tab, on a copied path: show it in its folder |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Shelf tab: copy the file (a link or a text as text); with rows ticked, their files together, for a file manager to paste. With text selected on a picture, on both tabs: copy that text |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> | Shelf tab: copy the file's path as text (the row menu's *Copy as* has its name, its text and its picture too) |
 | <kbd>Ctrl</kbd>+<kbd>V</kbd> | Shelf tab, with nothing typed in the search: put the newest clipboard entry on the shelf (a secret is held, never written) |
-| <kbd>Ctrl</kbd>+<kbd>A</kbd> | On a picture with text, with nothing typed in the search: select all its text (see [Text in pictures](#text-in-pictures)) |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | On a picture with text, with nothing typed in the search: select all its text (see [Text in pictures](#text-in-pictures)). Otherwise tick every row shown (the search applies; with words typed, the first press selects them in the field); again when all are ticked, untick them |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Shelf tab, a file of yours: duplicate it beside the original as *name (copy).ext*, then *(copy 2)*, never over a file; the copy's row comes right under the original's |
+| <kbd>Ctrl</kbd>+<kbd>O</kbd> | Shelf tab: add files with the file picker, as **+** does |
 | Click, click again, drag, <kbd>Shift</kbd>+click on a picture | Select its text: a block, all of it, from letter to letter, up to a word |
 | <kbd>F2</kbd> | Shelf tab: rename the file, or the ticked files together with a number each. Clipboard tab: name a pinned entry. <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels |
 | <kbd>Space</kbd> | Widen or narrow the preview |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
 | Hold still 0.4 s, then move up or down | Sweep: tick the row and every row up to the pointer (see [Ticking several rows](#ticking-several-rows)) |
 | <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> or right click | Open the [row menu](#the-row-menu); <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks, <kbd>→</kbd> or <kbd>Enter</kbd> opens a submenu, <kbd>←</kbd> or <kbd>Esc</kbd> goes back |
-| <kbd>/</kbd> | Search (or just type) |
+| <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>F</kbd> | Search (or just type) |
 | <kbd>Tab</kbd> | Switch tabs |
-| <kbd>Delete</kbd> | Remove the row |
-| <kbd>Shift</kbd>+<kbd>Delete</kbd> | Shelf: move the file itself to the Trash, after a confirmation (permanent delete: the row menu, <kbd>Shift</kbd> held) |
-| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Bring back the row, or the rows of *Clear all*, removed in the last 5 seconds |
+| <kbd>Ctrl</kbd>+<kbd>1</kbd> <kbd>Ctrl</kbd>+<kbd>2</kbd> | Go to the Shelf or the Clipboard tab |
+| <kbd>Delete</kbd> | Remove the row, or every ticked row as one removal |
+| <kbd>Backspace</kbd> | With the search closed, as <kbd>Delete</kbd>; with words typed, it edits them |
+| <kbd>Shift</kbd>+<kbd>Delete</kbd> | Shelf: move the file itself to the Trash, after a confirmation; with rows ticked, every file of yours among them after one confirmation that counts them (permanent delete: the row menu, <kbd>Shift</kbd> held) |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Bring back the row, the ticked rows, or the rows of *Clear all*, removed in the last 5 seconds; after a move to the Trash, the files come back from the Trash too |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Pin or unpin the row |
 | <kbd>Esc</kbd> | Close the row menu, then the key sheet, then let the text selected on a picture go, then the QR code, then the preview, then the search, then untick the rows, then close the Island |
 | <kbd>F1</kbd> | Show or hide every key of the panel; <kbd>Esc</kbd> hides it too |

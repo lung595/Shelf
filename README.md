@@ -122,8 +122,9 @@ binds {
 | <kbd>Enter</kbd> | Open it in its default app (a link in your browser) | Paste; while the paste queue waits, paste its next entry |
 | Double-click | Open it | |
 | <kbd>Shift</kbd>+click | | Copy only |
-| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Show the file in its folder | |
-| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copy the file (a link or a text as text); with text selected on a picture, that text | With text selected on a picture, that text |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Show the file in its folder | A copied path: show it in its folder |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copy the file (a link or a text as text); with rows ticked, their files together; with text selected on a picture, that text | With text selected on a picture, that text |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Duplicate your file beside it, as *name (copy).ext*; the copy comes right under it | |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> | Copy the file's path as text | |
 | Click, click again, drag on a picture | Select its text: a block, all of it, letter to letter; <kbd>Ctrl</kbd>+<kbd>A</kbd> all of it | Same |
 | <kbd>F2</kbd> | Rename the file, in the same folder; with several rows ticked, all of them under one name, numbered | Name a pinned entry |
@@ -131,10 +132,12 @@ binds {
 | Wheel on a picture | Zoom in and out about the pointer. Zoomed in, drag to move it | Same |
 | <kbd>Alt</kbd> held over a picture | A loupe, twice as large, on a pointer that goes half as far | Same |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick it | Tick it |
+| <kbd>Shift</kbd>+<kbd>↑</kbd> <kbd>↓</kbd> | Tick on from it, as a file manager does | Same |
 | Hold still 0.4 s, then move up or down | Tick it and every row the pointer reaches, on top of the ticked ones; moving back unticks only those; near the list's edge it scrolls | Same |
 | Rest the pointer, or <kbd>↑</kbd> <kbd>↓</kbd> | Show it in the preview pane (the row's tab follows the pointer at once, the pane once it rests) | Same |
 | Drag | Take it to another app | Take its text to another app (secrets too; a text leaves whole, a picture as a picture) |
-| <kbd>Delete</kbd> | Remove it from the shelf (your file stays); <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings it back | Remove it from the history; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings it back |
+| <kbd>Delete</kbd>, or <kbd>Backspace</kbd> with the search closed | Remove it from the shelf (your file stays); with rows ticked, all of them; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings them back | Remove it from the history; the same with rows ticked |
+| <kbd>Shift</kbd>+<kbd>Delete</kbd> | Move your file to the Trash after a confirmation; with rows ticked, your files among them after one; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s takes them out of the Trash | |
 | A click on *expires in 1 h* | Pin it (an unpinned row says so in its last 2 hours) | |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Pin or unpin it | Same |
 | Right-click, <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd> | The row's menu: pin, save a copy, rename, show in folder, every action of its kind, send to a device; for a file of yours, a card to move it to the Trash (<kbd>Shift</kbd> held: delete it for good), reached with <kbd>↑</kbd> <kbd>↓</kbd> too | Pin, mark sensitive, the text actions, send to a device or show a QR code |
@@ -145,9 +148,12 @@ Hold <kbd>Shift</kbd>, <kbd>Ctrl</kbd> or <kbd>Ctrl</kbd>+<kbd>Alt</kbd> alone f
 
 | In the panel | Action |
 | --- | --- |
-| / or type | Search (the field unfolds from its icon) |
+| / , <kbd>Ctrl</kbd>+<kbd>F</kbd> or type | Search (the field unfolds from its icon) |
 | <kbd>Tab</kbd> | Switch tabs |
-| **+** (Shelf tab) | Add files with DMS's file picker |
+| <kbd>Ctrl</kbd>+<kbd>1</kbd> / <kbd>Ctrl</kbd>+<kbd>2</kbd> | Go to the Shelf / Clipboard tab |
+| <kbd>Home</kbd> <kbd>End</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd> | First or last row (search empty), a page up or down |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | Tick every row shown; again to untick them (on a picture with text, search empty: select its text) |
+| **+** or <kbd>Ctrl</kbd>+<kbd>O</kbd> (Shelf tab) | Add files with DMS's file picker |
 | <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab | Put the newest clipboard entry on the shelf |
 | The sweep icon in the header | Clear the tab: press it, then *Clear all?* within 4 seconds. Pinned items stay, your files too; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings the rows back |
 | The queue button (Clipboard tab) | Start or stop the paste queue |

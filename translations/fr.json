@@ -1325,12 +1325,6 @@
   "Clipboard: copy only": {
     "Clipboard: copy only": "Clipboard : copier seulement"
   },
-  "Shelf: show the file in its folder": {
-    "Shelf: show the file in its folder": "Shelf : montrer le fichier dans son dossier"
-  },
-  "Shelf: copy the file · Text selected on a picture: copy it": {
-    "Shelf: copy the file · Text selected on a picture: copy it": "Shelf : copier le fichier · Texte sélectionné sur une image : le copier"
-  },
   "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry": {
     "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry": "Shelf : renommer le fichier, ou les fichiers cochés d'un coup · Clipboard : nommer une entrée épinglée"
   },
@@ -1348,12 +1342,6 @@
   },
   "Switch tabs": {
     "Switch tabs": "Changer d'onglet"
-  },
-  "Remove the row": {
-    "Remove the row": "Retirer la ligne"
-  },
-  "Bring back what was just removed (5 s)": {
-    "Bring back what was just removed (5 s)": "Remettre ce qui vient d'être retiré (5 s)"
   },
   "Pin or unpin the row": {
     "Pin or unpin the row": "Épingler ou désépingler la ligne"
@@ -1411,9 +1399,6 @@
   },
   "name": {
     "name": "nommer"
-  },
-  "A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it": {
-    "A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it": "Le texte d'une image, recherche vide : tout sélectionner. Glisser, double, triple ou Maj+clic en sélectionne une partie"
   },
   "Drag me to an app": {
     "Drag me to an app": "Glisse-moi vers une app"
@@ -1826,9 +1811,6 @@
   "Shift+Del": {
     "Shift+Del": "Maj+Suppr"
   },
-  "Shelf: move the file itself to the Trash, after a confirmation": {
-    "Shelf: move the file itself to the Trash, after a confirmation": "Shelf : mettre le fichier lui-même à la corbeille, après confirmation"
-  },
   "Install %1 with your package manager": {
     "Install %1 with your package manager": "Installez %1 avec votre gestionnaire de paquets"
   },
@@ -1900,5 +1882,92 @@
   },
   "add the clipboard": {
     "add the clipboard": "ajouter le presse-papiers"
+  },
+  "%1 duplicated": {
+    "%1 duplicated": "%1 dupliqué"
+  },
+  "%1 files": {
+    "%1 files": "%1 fichiers"
+  },
+  "%1 files copied": {
+    "%1 files copied": "%1 fichiers copiés"
+  },
+  "Bring back what was just removed or moved to the Trash (5 s)": {
+    "Bring back what was just removed or moved to the Trash (5 s)": "Remettre ce qui vient d'être retiré ou mis à la corbeille (5 s)"
+  },
+  "Could not copy the files": {
+    "Could not copy the files": "Impossible de copier les fichiers"
+  },
+  "End": {
+    "End": "Fin"
+  },
+  "Home": {
+    "Home": "Début"
+  },
+  "PgUp": {
+    "PgUp": "PgPréc"
+  },
+  "PgDn": {
+    "PgDn": "PgSuiv"
+  },
+  "First or last row (search empty), a page up or down": {
+    "First or last row (search empty), a page up or down": "Première ou dernière ligne (recherche vide), une page plus haut ou plus bas"
+  },
+  "Go to the Shelf or Clipboard tab": {
+    "Go to the Shelf or Clipboard tab": "Aller à l'onglet Shelf ou Presse-papiers"
+  },
+  "In the Trash ·": {
+    "In the Trash ·": "À la corbeille ·"
+  },
+  "Move %1 files to the Trash?": {
+    "Move %1 files to the Trash?": "Mettre %1 fichiers à la corbeille ?"
+  },
+  "Move %1 items to the Trash?": {
+    "Move %1 items to the Trash?": "Mettre %1 éléments à la corbeille ?"
+  },
+  "Only your own files can be duplicated": {
+    "Only your own files can be duplicated": "Seuls vos propres fichiers peuvent être dupliqués"
+  },
+  "Only your own files go; the other ticked rows stay.": {
+    "Only your own files go; the other ticked rows stay.": "Seuls vos propres fichiers partent ; les autres lignes cochées restent."
+  },
+  "Remove the row, or the ticked rows (⌫ with the search closed)": {
+    "Remove the row, or the ticked rows (⌫ with the search closed)": "Retirer la ligne, ou les lignes cochées (⌫ recherche fermée)"
+  },
+  "Shelf: add a file": {
+    "Shelf: add a file": "Shelf : ajouter un fichier"
+  },
+  "Shelf: copy the file, or the ticked files · Text selected on a picture: copy it": {
+    "Shelf: copy the file, or the ticked files · Text selected on a picture: copy it": "Shelf : copier le fichier, ou les fichiers cochés · Texte sélectionné sur une image : le copier"
+  },
+  "Shelf: duplicate the file beside it, as “name (copy)”": {
+    "Shelf: duplicate the file beside it, as “name (copy)”": "Shelf : dupliquer le fichier à côté, en « nom (copy) »"
+  },
+  "Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation": {
+    "Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation": "Shelf : mettre le fichier lui-même, ou les fichiers cochés, à la corbeille, après une confirmation"
+  },
+  "Shelf: show the file in its folder · Clipboard: a copied path's folder": {
+    "Shelf: show the file in its folder · Clipboard: a copied path's folder": "Shelf : montrer le fichier dans son dossier · Presse-papiers : le dossier d'un chemin copié"
+  },
+  "Shift+↑": {
+    "Shift+↑": "Maj+↑"
+  },
+  "Shift+↓": {
+    "Shift+↓": "Maj+↓"
+  },
+  "The file could not be duplicated": {
+    "The file could not be duplicated": "Le fichier n'a pas pu être dupliqué"
+  },
+  "The file could not be restored from the Trash": {
+    "The file could not be restored from the Trash": "Le fichier n'a pas pu être restauré depuis la corbeille"
+  },
+  "They leave the shelf too. You can restore them from the Trash.": {
+    "They leave the shelf too. You can restore them from the Trash.": "Ils quittent aussi l'étagère. Vous pouvez les restaurer depuis la corbeille."
+  },
+  "Tick every row shown, again to untick them · A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it": {
+    "Tick every row shown, again to untick them · A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it": "Cocher toutes les lignes affichées, à nouveau pour les décocher · Le texte d'une image, recherche vide : tout sélectionner. Glisser, double, triple ou Maj+clic en sélectionne une partie"
+  },
+  "Tick on from the current row": {
+    "Tick on from the current row": "Cocher à partir de la ligne courante"
   }
 }

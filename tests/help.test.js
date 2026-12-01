@@ -19,6 +19,7 @@ eq("a missing file: Delete removes it", keys(at({ gone: true })), ["Del", "Tab",
 eq("the paste queue: Enter says which entry it pastes", at({ shelf: false, queue: ["%1 of %2", 2, 3] })[0], ["↵", "paste 2 of 3"]);
 eq("previewing: back, next, open", keys(at({ previewing: true })), ["Space", "↑↓", "↵", "F1"]);
 eq("a removal held: the undo hint alone, no keycap before its word", at({ undo: true, renaming: true }), [["", "Removed ·"], ["Ctrl+Z", "undo"]]);
+eq("a move to the Trash held: it says so", at({ undo: "trash" })[0], ["", "In the Trash ·"]);
 eq("private mode: the foot says nothing copied is kept, whatever the row", [at({ shelf: false, private: true }), keys(at({ shelf: false, private: true, previewing: true, empty: true }))], [[["", "Private · nothing copied is kept"], ["Tab", "Shelf"], ["F1", "help"]], ["", "Tab", "F1"]]);
 eq("private mode: a removal or a rename still comes first", [keys(at({ private: true, undo: true })), keys(at({ private: true, renaming: true }))], [["", "Ctrl+Z"], ["↵", "Esc"]]);
 eq("never more than four hints", [{}, { shelf: false }, { gone: true }, { previewing: true }, { shelf: false, queue: ["", 1, 2], nameable: true }, { shelf: false, private: true }].every(s => at(s).length <= 4), true);
@@ -41,6 +42,7 @@ eq("Ctrl on a shelf file: folder, copy, pin, tick; the clipboard's Ctrl+V has no
 eq("Ctrl on a shelf text: no folder, so Ctrl+V shows; a pinned, ticked row says unpin and untick", [keys(heldAt("ctrl", { file: false })), heldAt("ctrl", { pinned: true, ticked: true }).slice(2)], [["C", "S", "Space", "V"], [["S", "unpin"], ["Space", "untick"]]]);
 eq("Ctrl with words in the search: no copy and no Ctrl+V, they go to the search", keys(heldAt("ctrl", { typed: true })), ["↵", "S", "Space"]);
 eq("Ctrl on the clipboard: pin and tick; on an empty shelf: Ctrl+V alone; on an empty clipboard: nothing", [keys(heldAt("ctrl", { shelf: false, file: false })), heldAt("ctrl", { row: false, file: false }), heldAt("ctrl", { shelf: false, row: false, file: false })], [["S", "Space"], [["V", "add the clipboard"]], []]);
+eq("Ctrl on a copied path on the clipboard: its folder, first", keys(heldAt("ctrl", { shelf: false, file: false, path: true })), ["↵", "S", "Space"]);
 eq("Ctrl while a removal waits: Z undoes it, first", heldAt("ctrl", { undo: true })[0], ["Z", "undo"]);
 eq("Ctrl+Alt on a shelf file: C copies its path; nothing for a text or on the clipboard", [heldAt("alt+ctrl", {}), heldAt("alt+ctrl", { file: false }), heldAt("alt+ctrl", { shelf: false })], [[["C", "copy path"]], [], []]);
 eq("never more than four, and none without a chord", [["shift", "ctrl", "alt+ctrl"].every(c => [{}, { undo: true }, { shelf: false }, { file: false }].every(m => heldAt(c, m).length <= 4)), heldAt("", {})], [true, []]);
@@ -53,7 +55,7 @@ const wanted = new Set();
 for (const line of rows)
     for (const m of line.split("|")[1].matchAll(/<kbd>[^<]+<\/kbd>(?:\+<kbd>[^<]+<\/kbd>)*(?!\+click)/g))
         wanted.add(m[0].replace(/<\/?kbd>/g, ""));
-const named = { "↵": "Enter", "Del": "Delete" };
+const named = { "↵": "Enter", "Del": "Delete", "⌫": "Backspace" };
 const listed = new Set(Help.sheet(tr).flatMap(e => e[0]).map(k => k.split("+").map(p => named[p] ?? p).join("+")));
 eq("the guide's table has keys to check", wanted.size > 15, true);
 eq("the F1 sheet lists every key of the guide", [...wanted].filter(k => !listed.has(k)), []);

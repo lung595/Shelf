@@ -6,13 +6,13 @@
 .pragma library
 
 // The hint line for the face's state s: { shelf, empty, previewing, renaming, gone, undo, queue,
-// nameable }. queue is core/Queue.js's counter ([text, n, total]) or null; nameable, a pinned
+// nameable }. undo is "trash" when the removal waiting is a move to the Trash. queue is core/Queue.js's counter ([text, n, total]) or null; nameable, a pinned
 // clipboard row F2 can name. A hint is [key, word]; key "" draws no keycap. At most four hints:
 // the French words fill the narrowest panel (500 px) with four. The batch rename's field has its
 // own line (ui/BatchName.qml), so the face shows none of these meanwhile.
 function hints(s, tr) {
     if (s.undo)
-        return [["", tr("Removed ·")], ["Ctrl+Z", tr("undo")]];
+        return [["", s.undo === "trash" ? tr("In the Trash ·") : tr("Removed ·")], ["Ctrl+Z", tr("undo")]];
     if (s.renaming)
         return [["↵", tr("rename")], [tr("Esc"), tr("cancel")]];
     const tab = ["Tab", s.shelf ? tr("Clipboard") : tr("Shelf")];
@@ -54,8 +54,8 @@ function chord(h) {
 }
 
 // What the chord's next key does for the face's state s: { shelf, row (a current row), file (a
-// file that is still there), own (a file of the user's), typed (words in the search), undo,
-// queue, copyFirst, pinned, ticked }. Only what ShelfFace.key() would do now, the row's own
+// file that is still there), own (a file of the user's), path (a copied path on the clipboard),
+// typed (words in the search), undo, queue, copyFirst, pinned, ticked }. Only what ShelfFace.key() would do now, the row's own
 // keys first; a hint is [key, word, tone], tone "warn" for the key that takes the file away. At
 // most four, as hints(); none leaves the foot as it is.
 function held(chord, s, tr) {
@@ -70,7 +70,7 @@ function held(chord, s, tr) {
         return out;
     if (s.undo)
         out.push(["Z", tr("undo")]);
-    if (s.shelf && s.file)
+    if (s.shelf && s.file || !s.shelf && s.path)
         out.push(["↵", tr("folder")]);
     if (s.shelf && s.row && !s.typed)
         out.push(["C", tr("copy")]);
@@ -85,23 +85,28 @@ function held(chord, s, tr) {
 function sheet(tr) {
     return [
         [["↑", "↓"], tr("Move between rows")],
+        [[tr("Home"), tr("End"), tr("PgUp"), tr("PgDn")], tr("First or last row (search empty), a page up or down")],
+        [[tr("Shift+↑"), tr("Shift+↓")], tr("Tick on from the current row")],
         [["↵"], tr("Shelf: open the file · Clipboard: paste, or the paste queue's next entry")],
         [[tr("Shift+↵")], tr("Clipboard: copy only")],
-        [["Ctrl+↵"], tr("Shelf: show the file in its folder")],
-        [["Ctrl+C"], tr("Shelf: copy the file · Text selected on a picture: copy it")],
+        [["Ctrl+↵"], tr("Shelf: show the file in its folder · Clipboard: a copied path's folder")],
+        [["Ctrl+C"], tr("Shelf: copy the file, or the ticked files · Text selected on a picture: copy it")],
         // The mouse's ways to select a picture's text ride on Ctrl+A's line: the sheet lists keys
-        [["Ctrl+A"], tr("A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it")],
+        [["Ctrl+A"], tr("Tick every row shown, again to untick them · A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it")],
+        [["Ctrl+D"], tr("Shelf: duplicate the file beside it, as “name (copy)”")],
+        [["Ctrl+O"], tr("Shelf: add a file")],
         [["F2"], tr("Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry")],
         [["Ctrl+Alt+C"], tr("Shelf: copy the file's path as text")],
         [["Ctrl+V"], tr("Shelf, search empty: put the newest clipboard entry on the shelf")],
         [[tr("Space")], tr("Widen or narrow the preview")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
         [["Menu", tr("Shift+F10")], tr("Open the row menu")],
-        [["/"], tr("Search (or just type)")],
+        [["/", "Ctrl+F"], tr("Search (or just type)")],
         [["Tab"], tr("Switch tabs")],
-        [[tr("Del")], tr("Remove the row")],
-        [[tr("Shift+Del")], tr("Shelf: move the file itself to the Trash, after a confirmation")],
-        [["Ctrl+Z"], tr("Bring back what was just removed (5 s)")],
+        [["Ctrl+1", "Ctrl+2"], tr("Go to the Shelf or Clipboard tab")],
+        [[tr("Del"), "⌫"], tr("Remove the row, or the ticked rows (⌫ with the search closed)")],
+        [[tr("Shift+Del")], tr("Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation")],
+        [["Ctrl+Z"], tr("Bring back what was just removed or moved to the Trash (5 s)")],
         [["Ctrl+S"], tr("Pin or unpin the row")],
         [[tr("Esc")], tr("Close the menu, the picture's selection, the QR code, the preview, the search, the ticks, then the panel")],
         [["F1"], tr("Show or hide these keys")],
