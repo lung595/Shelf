@@ -1,0 +1,1031 @@
+import QtQuick
+import QtCore
+import qs.Common
+import "../core/Actions.js" as Actions
+import "../core/Cloud.js" as CloudRules
+import "../core/Drag.js" as Outgoing
+import "../core/Drive.js" as Drive
+import "../core/Jobs.js" as Jobs
+import "../core/Menu.js" as Menu
+import "../core/Places.js" as Places
+import "../core/Store.js" as Store
+
+// The places of the Shelf tab: Recents, Downloads, Screenshots, the Proton Drive remote of
+// rclone, a mounted USB drive, a phone KDE Connect reaches. It reads what the row of tiles
+// says (glance, each time the row shows), lists the folder being browsed, brings a cloud file
+// down before it opens, is kept or leaves by drag, sends a changed copy back after a yes, copies
+// a drop into a folder of this computer and puts one in a folder of the drive.
+// core/Drive.js holds every command and reads every answer; this file only starts them, through
+// the daemon's tools (or `runner`: the tests and the previews play each program by hand).
+// A listing is kept in memory until the shell ends, never written: a folder read before shows at
+// once and is read again behind. The drive sends no notice of a change (ChangeNotify is false on
+// Proton): it is read on open and on F5. A downloaded file lands in the cache, in a folder named
+// by a hash of its folder on the drive (Drive.drop), so nothing else of the drive's names is on disk.
+Item {
+    id: places
+
+    required property var daemon
+    // { spawn(argv, on) }: null for the daemon's tools
+    property var runner: null
+    // With the made-up rows on, nothing of this computer is read or shown: no tile, unless a
+    // preview plays the programs itself
+    readonly property bool ready: !daemon.mock || runner !== null
+
+    // Where the local places are. shortcut: Screenshots is the Pictures folder's "Screenshots",
+    // where niri and GNOME write; read the compositor's own setting when one differs
+    property string downloadsDir: Store.pathOf(StandardPaths.writableLocation(StandardPaths.DownloadLocation))
+    property string shotsDir: Store.pathOf(StandardPaths.writableLocation(StandardPaths.PicturesLocation)) + "/Screenshots"
+    property string marks: Store.pathOf(StandardPaths.writableLocation(StandardPaths.GenericDataLocation)) + "/recently-used.xbel"
+    readonly property string cache: daemon.store.cacheRoot
+
+    // The place being browsed, "" at rest, and the folders under its root
+    property string at: ""
+    property var path: []
+    // The folder's rows, in the shelf rows' own shape (ShelfDaemon.item) and a few roles more
+    // (line()). Each folder shown is a model of its own (two, turn about): the list takes a new
+    // folder whole, where emptying and filling one model would have every row leave and arrive by itself
+    property ListModel rows: first
+    readonly property ListModel first: ListModel {}
+    readonly property ListModel second: ListModel {}
+    // Nothing to show yet: the first listing of this folder is on its way
+    property bool loading: false
+    // The list shown is being read again
+    property bool refreshing: false
+    // The folder shown could not be read, and was never read before
+    property bool fault: false
+    // Dot files show (Ctrl+H)
+    property bool hidden: false
+    // The rclone remote browsed, "" when rclone has no Proton Drive; its state (core/Places.js,
+    // tiles) and its room, { used, total } once rclone about told it
+    property string remote: ""
+    property string proton: "none"
+    property var quota: null
+    // A mounted USB drive (Drive.usb) and the first phone KDE Connect reaches ({ id, name }), or null
+    property var usb: null
+    property var phone: null
+    // The drive cannot be asked now: only what was read or downloaded before is there
+    readonly property bool offline: at === "proton" && proton !== "ok"
+    // "Send back to Proton" was pressed on that row and waits for its yes: { id }, else null
+    property var ask: null
+    // The places a drop is being sent to: { place: 0 to 1, or -1 when it cannot be told }
+    property var sending: ({})
+    // The folder just left on the way up: the face makes its row the current one again
+    property string child: ""
+
+    // A file is being put in a folder of the drive: { files: [{ path, name }], kind, held }.
+    // held: the drag is still held (the folders open under it); false: it was dropped first and
+    // waits for its folder in the bar (ui/Stow.qml). null: nothing.
+    property var carry: null
+    // The folder a held drag rests on, as a path: a drop there goes into it. null for none
+    property var aim: null
+    // What is typed while a file waits: the recent folders and those already read are searched
+    property string query: ""
+    // The last folders something was sent to, newest first. Memory only.
+    property var recent: []
+    // The files on their way to the drive: [{ id (run/Cloud.qml's send), key, name, size, over }]
+    property var ups: []
+
+    // The Cloud tile was dropped on: the face opens the drive
+    signal picking
+    // Which way the folder just changed, for the face's motion: 1 deeper, -1 up, 0 a place opened
+    signal went(int way)
+    // A folder's first listing has just come; the list shown changed when it was read again
+    signal listed
+    signal renewing
+    signal renewed
+    // A sentence for a toast: what went wrong, what was done while no row could say it
+    signal failed(string reason)
+    signal said(string words)
+    // The session ended: the daemon opens a terminal on rclone's own questions
+    signal mend
+
+    // Every listing read since the shell started: "place:folder/folder" -> [entry], and for the
+    // drive's folders the downloaded copies found there, key -> { name: { time } }
+    property var seen: ({})
+    property var copies: ({})
+    // What the tiles say, from the last glance
+    property var newest: null
+    property var tally: ({
+            "today": 0,
+            "running": 0
+        })
+    property var shot: null
+    property real glancedAt: 0
+    property real quotaAt: 0
+    // A folder's rows shown at most (as the pane's own listings, core/Files.js)
+    readonly property int cap: 500
+    property int serial: 0
+    // The folder whose rows are shown now
+    property string shownFor: ""
+    // key -> [done]: a listing asked for twice is read once
+    property var asked: ({})
+
+    readonly property var names: ({
+            "recents": I18n.trFor("shelf", "Recents"),
+            "downloads": I18n.trFor("shelf", "Downloads"),
+            "screenshots": I18n.trFor("shelf", "Screenshots"),
+            "proton": I18n.trFor("shelf", "Proton"),
+            "usb": usb?.name ?? "",
+            "phone": phone?.name ?? ""
+        })
+    readonly property var tiles: Places.tiles({
+        "recent": newest ? {
+            "name": newest.name
+        } : null,
+        "downloads": tally,
+        "shots": shot ? {
+            "src": Outgoing.uri(shot.path),
+            "min": Math.max(0, (glancedAt - shot.time) / 60000)
+        } : null,
+        "proton": Object.assign({
+            "state": places.proton
+        }, places.quota ?? {
+            "used": 0,
+            "total": 0
+        }),
+        "usb": places.usb,
+        "phone": places.phone,
+        "sending": places.sending
+    })
+    readonly property string key: keyOf(at, path)
+    // The newest first where a place is a pile, by name where it is a tree
+    readonly property string order: path.length === 0 && ["recents", "downloads", "screenshots"].includes(at) ? "new" : "name"
+
+    // The drive stopped or started answering: its rows are greyed, or not any more
+    onOfflineChanged: {
+        if (at !== "proton" || loading)
+            return;
+        renewing();
+        show();
+        renewed();
+    }
+
+    function keyOf(place, sub) {
+        return place + ":" + sub.join("/");
+    }
+
+    // Starts a program; done(code, stdout, stderr) once it ended. null for no program: done(-1)
+    function run(argv, done, more) {
+        if (!argv)
+            return done(-1, "", "");
+        const out = [], err = [];
+        return (runner ?? daemon.tools).spawn(argv, Object.assign({
+            "stdout": line => out.push(line),
+            "stderr": line => {
+                // The last lines say why it failed; a long transfer's stats are not kept
+                if (err.push(line) > 20)
+                    err.shift();
+                more?.stderr?.(line);
+            },
+            "exit": code => done(code, out.join("\n"), err.join("\n"))
+        }, more?.env ? {
+            "env": more.env
+        } : {}));
+    }
+
+    function tagged(dir, list) {
+        return list.map(e => Object.assign(e, {
+                "path": dir + "/" + e.name
+            }));
+    }
+
+    // The folder of this computer behind a place and the folders under its root; "" for none
+    function dirOf(place, sub) {
+        const base = place === "downloads" ? downloadsDir : place === "screenshots" ? shotsDir : place === "usb" ? usb?.mount ?? "" : "";
+        return base === "" ? "" : [base].concat(sub).join("/");
+    }
+
+    // --- what is read ---------------------------------------------------------------------------
+
+    // The row of tiles shows: what each tile says is read again, at most every 2 s. Nothing
+    // polls: a drive plugged while the panel is open shows at the next open, or on F5.
+    function glance(force) {
+        if (!ready || !force && Date.now() - glancedAt < 2000)
+            return;
+        glancedAt = Date.now();
+        readRecents(() => {});
+        run(Drive.lsblk, (code, out) => {
+            usb = code === 0 ? Drive.usb(out) : null;
+            if (!usb && at === "usb")
+                close();
+        });
+        if (runner !== null || daemon.tools.has("kdeconnect-cli"))
+            run(Drive.phones(), (code, out) => phone = code === 0 ? Menu.devices(out)[0] ?? null : null);
+        if (remote === "")
+            return run(Drive.remotes(), (code, out) => {
+                remote = code === 0 ? Drive.protonOf(out) : "";
+                proton = remote === "" ? "none" : "ok";
+                room(true);
+            });
+        room(proton !== "ok");
+    }
+
+    // The drive's quota, asked at most every ten minutes; its answer also tells whether the
+    // drive answers at all
+    function room(force) {
+        if (remote === "" || !force && Date.now() - quotaAt < Drive.quotaAge)
+            return;
+        quotaAt = Date.now();
+        run(Drive.about(remote), (code, out, err) => {
+            if (code === 0) {
+                quota = Drive.quota(out);
+                proton = "ok";
+            } else
+                proton = Drive.failure(code, err) === "expired" ? "expired" : "offline";
+        });
+    }
+
+    // Downloads, Screenshots and the files used lately, then Recents made of the three:
+    // done(list). The tiles take their words from the same read.
+    function readRecents(done) {
+        const lists = [[], [], []];
+        const uses = {};
+        let left = 3;
+        const end = () => {
+            if (--left > 0)
+                return;
+            const list = Drive.recents(lists, uses);
+            remember(keyOf("recents", []), list);
+            remember(keyOf("downloads", []), lists[0]);
+            remember(keyOf("screenshots", []), lists[1]);
+            newest = list[0] ?? null;
+            tally = Drive.downloads(lists[0], new Date().setHours(0, 0, 0, 0));
+            shot = Places.sorted(lists[1].filter(e => Actions.kindOf(e.name) === "image"), "new", false)[0] ?? null;
+            done(list);
+        };
+        run(Drive.folder(downloadsDir), (code, out) => {
+            lists[0] = tagged(downloadsDir, Drive.entries(out));
+            end();
+        });
+        run(Drive.folder(shotsDir), (code, out) => {
+            lists[1] = tagged(shotsDir, Drive.entries(out));
+            end();
+        });
+        run(Drive.read(marks), (code, out) => {
+            const used = code === 0 ? Drive.xbel(out) : [];
+            used.forEach(m => uses[m.path] = m.time);
+            run(Drive.stat(Drive.candidates(used)), (status, found) => {
+                lists[2] = Drive.entries(found).map(e => Object.assign(e, {
+                        "path": e.name,
+                        "name": e.name.slice(e.name.lastIndexOf("/") + 1)
+                    }));
+                end();
+            });
+        });
+    }
+
+    // One folder of this computer: done(list), or done(null) when it cannot be read
+    function readFolder(dir, done) {
+        run(dir === "" ? null : Drive.folder(dir), (code, out) => {
+            const list = tagged(dir, Drive.entries(out));
+            done(code === 0 || list.length > 0 ? list : null);
+        });
+    }
+
+    // One folder of the drive, and the copies of its files already downloaded: done(list), or
+    // done(null) when the drive did not answer (its state then says why). Asked twice, read once.
+    function readCloud(where, done) {
+        const want = keyOf("proton", where);
+        if (asked[want])
+            return asked[want].push(done);
+        asked[want] = [done];
+        const end = list => {
+            const waiting = asked[want];
+            delete asked[want];
+            waiting.forEach(each => each(list));
+        };
+        run(Drive.folder(Drive.drop(cache, remote, where)), (found, mine) => {
+            const here = {};
+            Drive.entries(mine).forEach(e => here[e.name] = {
+                    "time": e.time
+                });
+            run(remote === "" ? null : Drive.listing(remote, where), (code, out, err) => {
+                const list = code === 0 ? Drive.listed(out) : null;
+                if (list) {
+                    copies = Object.assign({}, copies, {
+                        [want]: here
+                    });
+                    proton = "ok";
+                    return end(list);
+                }
+                const why = Drive.failure(code, err);
+                if (why !== "missing")
+                    proton = why === "expired" ? "expired" : "offline";
+                end(null);
+            });
+        });
+    }
+
+    function remember(key, list) {
+        seen = Object.assign({}, seen, {
+            [key]: list
+        });
+    }
+
+    // The current folder's rows: one read before shows at once and is read again behind; one
+    // never read has nothing to show until its listing comes
+    function load() {
+        const want = key;
+        const had = seen[want];
+        const before = JSON.stringify([had, copies[want]]);
+        ask = null;
+        fault = false;
+        loading = !had;
+        refreshing = !!had;
+        // (read again in place, the rows shown stay as they are until the answer differs)
+        if (shownFor !== want || !had)
+            show();
+        const done = list => {
+            if (list)
+                remember(want, list);
+            if (key !== want)
+                return;
+            loading = refreshing = false;
+            fault = !list && !had;
+            if (!list || had && JSON.stringify([list, copies[want]]) === before)
+                return;
+            if (had)
+                renewing();
+            show();
+            had ? renewed() : listed();
+        };
+        if (at === "proton")
+            readCloud(path.slice(), done);
+        else if (at === "recents")
+            readRecents(done);
+        else
+            readFolder(dirOf(at, path), done);
+    }
+
+    // One row, every role set: a ListModel takes its roles from its first row.
+    //   folder, denied, partial   what it is, as find or the drive said
+    //   cloud      "": a file of this computer; "online", "local", "changed" (Drive.copyState)
+    //   dim, tone, lock   greyed, the colour of its line, not to be dragged (core/Places.js)
+    //   size, age, stamp  its figures, and its modification time (ms)
+    //   path, name its file on this computer ("" for one on the drive only)
+    //   dest       a folder a waiting file can be put in, as "a/b" (a recent one, a search
+    //              result): Enter opens it; recent: it was a destination lately
+    //   passing, up  a file on its way to the drive, and its send in run/Cloud.qml
+    function line(fields) {
+        return Object.assign(daemon.item({
+            "id": "place" + ++serial
+        }), {
+            "pinned": false,
+            "time": 0,
+            "folder": false,
+            "cloud": "",
+            "denied": false,
+            "partial": false,
+            "passing": false,
+            "recent": false,
+            "dest": "",
+            "up": "",
+            "dim": false,
+            "tone": "",
+            "lock": false,
+            "size": 0,
+            "age": "",
+            "stamp": 0,
+            "path": "",
+            "name": ""
+        }, fields);
+    }
+
+    function when(time) {
+        if (!(time > 0))
+            return "";
+        const a = Places.when(Math.max(0, (Date.now() - time) / 60000));
+        return a.length > 1 ? I18n.trFor("shelf", a[0]).arg(a[1]) : I18n.trFor("shelf", a[0]);
+    }
+
+    // The row of one entry of a listing, in the folder `where` of the place shown
+    function row(e) {
+        const name = e.name;
+        const partial = Places.partial(name);
+        const kind = e.folder ? "folder" : Actions.kindOf(name.replace(/\.(part|crdownload)$/i, ""));
+        const cloud = at === "proton" && !e.folder ? Drive.copyState(e.time, copies[key]?.[name]) : "";
+        // Its file on this computer: its own path, or a downloaded copy's; none for the drive's
+        // folders and for what is on the drive only
+        const file = at !== "proton" ? e.path : cloud === "local" || cloud === "changed" ? Drive.landing(cache, remote, path, name) : "";
+        const state = {
+            "folder": e.folder,
+            "denied": e.denied === true,
+            "partial": partial,
+            "cloud": cloud,
+            "offline": offline
+        };
+        const may = Places.can(state);
+        const note = Places.note(state);
+        const age = when(e.time);
+        return line({
+            "kind": kind,
+            "title": name,
+            "sub": note ? I18n.trFor("shelf", note[0]) : [partial ? I18n.trFor("shelf", "Still downloading") : e.folder ? "" : Actions.fileLine(kind, name, e.size), age].filter(s => s !== "").join(" · "),
+            "src": kind === "image" && file !== "" && !partial ? Outgoing.uri(file) : "",
+            "url": file !== "" && !state.denied ? Outgoing.uri(file) : "",
+            "folder": e.folder,
+            "cloud": cloud,
+            "denied": state.denied,
+            "partial": partial,
+            "dim": may.dim,
+            "tone": note?.[1] ?? "",
+            "lock": !may.drag,
+            "size": e.size,
+            "age": age,
+            "stamp": e.time,
+            "path": file,
+            "name": name
+        });
+    }
+
+    // The drive's folders read since the shell started, by their path alone
+    function known() {
+        const out = {};
+        for (const k in seen)
+            if (k.startsWith("proton:"))
+                out[k.slice(7)] = seen[k];
+        return out;
+    }
+
+    // The rows of the folder shown, in the other model, which then is the one shown. While a
+    // file waits for its folder: at the drive's root the recent destinations come first, and
+    // typed words show the folders they find instead of the folder's own rows.
+    function show() {
+        const next = rows === first ? second : first;
+        shownFor = key;
+        const placing = carry !== null && at === "proton";
+        next.clear();
+        // (none while the first listing is on its way: the waiting shapes have the list)
+        if (placing && !loading && (query !== "" || path.length === 0))
+            Drive.folders(recent, known(), query).filter(f => query !== "" || f.recent).forEach(f => next.append(line({
+                    "kind": "folder",
+                    "title": f.path[f.path.length - 1],
+                    "sub": [names.proton].concat(f.path.slice(0, -1)).join(" › "),
+                    "folder": true,
+                    "recent": f.recent,
+                    "dest": f.path.join("/"),
+                    "lock": true
+                })));
+        if (!(placing && query !== "")) {
+            ups.filter(u => u.key === key).forEach(u => next.append(passing(u)));
+            Places.sorted((seen[key] ?? []).slice(), order, hidden).slice(0, cap).forEach(e => next.append(row(e)));
+        }
+        rows = next;
+    }
+
+    // --- moving about ---------------------------------------------------------------------------
+
+    function open(id) {
+        if (id === "proton" && proton === "expired")
+            return mend();
+        at = id;
+        path = [];
+        query = "";
+        load();
+        went(0);
+    }
+
+    // Back to the shelf and its tiles
+    function close() {
+        at = "";
+        path = [];
+        loading = refreshing = fault = false;
+        ask = null;
+        letGo();
+        rows.clear();
+        shownFor = "";
+        glance(true);
+    }
+
+    // Enter or a double click: a folder opens here, a file in its app (a cloud file comes down first)
+    function enter(index) {
+        const r = rows.get(index);
+        if (!r || r.denied || r.missing || r.partial || r.op !== "")
+            return;
+        if (r.dest !== "")
+            return goto(r.dest.split("/"));
+        if (r.folder) {
+            path = path.concat([r.title]);
+            query = "";
+            load();
+            return went(1);
+        }
+        if (r.cloud === "online")
+            return fetch(index, file => launch(file));
+        launch(r.path);
+    }
+
+    function launch(file) {
+        // A made-up file opens nothing
+        if (daemon.mock || file === "")
+            return;
+        daemon.close();
+        daemon.files.open(Outgoing.uri(file));
+    }
+
+    // Up one folder; from a place's root, back to the shelf. true while a place is still open
+    function up() {
+        if (path.length === 0) {
+            close();
+            return false;
+        }
+        jump(path.length - 1);
+        return true;
+    }
+
+    // A click on a crumb: that many folders under the root
+    function jump(depth) {
+        if (depth >= path.length)
+            return;
+        child = path[depth];
+        path = path.slice(0, depth);
+        query = "";
+        load();
+        went(-1);
+    }
+
+    // Straight to a folder (a recent destination, a search result, a folder a drag rested on)
+    function goto(to) {
+        path = to.slice();
+        query = "";
+        load();
+        went(0);
+    }
+
+    // F5: the folder shown is read again, and the drive asked whether it answers
+    function refresh() {
+        if (at === "" || at === "proton")
+            room(true);
+        at === "" ? glance(true) : load();
+    }
+
+    // What the cloud folder of that row holds, as the pane lists it ({ total, entries }); null
+    // when only the drive could tell (not read since the shell started). A folder of this
+    // computer is listed by the face itself (run/Files.qml).
+    function peek(index) {
+        const r = rows.get(index);
+        if (!r?.folder || at !== "proton")
+            return null;
+        const list = seen[r.dest !== "" ? "proton:" + r.dest : keyOf(at, path.concat([r.title]))];
+        if (!list)
+            return null;
+        return {
+            "total": list.length,
+            "entries": Places.sorted(list.slice(), "name", hidden)
+        };
+    }
+
+    // rclone makes no public link on Proton Drive: the drive's own site, in the browser
+    function web() {
+        daemon.opened(Drive.site);
+    }
+
+    function toggleHidden() {
+        hidden = !hidden;
+        if (at !== "")
+            show();
+    }
+
+    // Typed while a file waits for its folder
+    function seek(words) {
+        if (query === words)
+            return;
+        query = words;
+        if (at === "proton" && carry)
+            show();
+    }
+
+    // --- a file of the drive on this computer ---------------------------------------------------
+
+    function set(id, values) {
+        const i = daemon.indexOf(rows, id);
+        if (i >= 0)
+            rows.set(i, values);
+        return i >= 0;
+    }
+
+    function moved(id) {
+        return line => {
+            const pct = Jobs.step("rclone", line, {});
+            if (pct !== null)
+                set(id, {
+                    "progress": pct
+                });
+        };
+    }
+
+    // A cloud file comes down to the cache: its row wears the ring, then is a file like any
+    // other; then(file) once it is there
+    function fetch(index, then) {
+        const r = rows.get(index);
+        if (!r || r.cloud !== "online" || r.op !== "" || offline)
+            return;
+        const id = r.id, name = r.title, stamp = r.stamp, kind = r.kind, want = key, where = path.slice();
+        const file = Drive.landing(cache, remote, where, name);
+        if (file === "")
+            return;
+        rows.set(index, {
+            "op": I18n.trFor("shelf", "Downloading"),
+            "progress": 0,
+            "lock": true,
+            "done": ""
+        });
+        run(Drive.room(cache, Drive.drop(cache, remote, where)), made => run(made === 0 ? Drive.download(remote, where.concat([name]), file) : null, (code, out, err) => {
+                if (code !== 0) {
+                    const why = made === 0 ? Drive.failure(code, err) : "";
+                    if (why === "offline" || why === "expired")
+                        proton = why;
+                    return set(id, {
+                        "op": "",
+                        "progress": 0,
+                        "lock": false,
+                        "missing": why === "missing",
+                        "dim": why === "missing",
+                        "done": I18n.trFor("shelf", "The download failed"),
+                        "ok": false
+                    });
+                }
+                copies = Object.assign({}, copies, {
+                    [want]: Object.assign({}, copies[want], {
+                        [name]: {
+                            "time": stamp
+                        }
+                    })
+                });
+                set(id, {
+                    "op": "",
+                    "progress": 0,
+                    "cloud": "local",
+                    "lock": false,
+                    "path": file,
+                    "url": Outgoing.uri(file),
+                    "src": kind === "image" ? Outgoing.uri(file) : ""
+                });
+                then?.(file);
+            }, {
+                "stderr": moved(id)
+            }));
+    }
+
+    // Space: a file that is on the drive only comes down for its preview when it is small
+    // enough (Drive.previewMax); a larger one keeps its figures, and the pane says why
+    function glimpse(index) {
+        const r = rows.get(index);
+        if (r && !r.folder && r.cloud === "online" && r.size <= Drive.previewMax)
+            fetch(index);
+    }
+
+    // "Keep": the file goes on the shelf, the row says so. A file of the drive is copied there:
+    // the shelf deletes its own copies when a row leaves, never the one that may be sent back.
+    function keep(index) {
+        const r = rows.get(index);
+        if (!r || r.folder || r.op !== "" || r.partial || r.missing)
+            return;
+        const id = r.id, own = r.cloud !== "";
+        const shelve = file => {
+            if (daemon.mock)
+                daemon.shelfItems.insert(0, daemon.item({
+                    "kind": r.kind,
+                    "title": r.title,
+                    "sub": Actions.fileLine(r.kind, r.title, r.size),
+                    "src": r.src
+                }));
+            else if (daemon.store.idOfPath(Outgoing.uri(file)) === "")
+                daemon.store.addFile(file, "", own);
+            set(id, {
+                "done": I18n.trFor("shelf", "Kept on the shelf"),
+                "ok": true
+            });
+        };
+        r.cloud === "online" ? fetch(index, shelve) : shelve(r.path);
+    }
+
+    // Ctrl+C: the file itself on the clipboard, as a file manager's copy puts it
+    function copy(index) {
+        const r = rows.get(index);
+        if (!r || r.folder || r.op !== "" || r.partial || r.missing)
+            return;
+        const id = r.id;
+        const put = file => {
+            const mark = () => set(id, {
+                    "done": I18n.trFor("shelf", "Copied"),
+                    "ok": true
+                });
+            daemon.mock ? mark() : daemon.files.copyFile(file, mark);
+        };
+        r.cloud === "online" ? fetch(index, put) : put(r.path);
+    }
+
+    // "Send back to Proton" asks first: the online version is never replaced silently
+    function sendBack(index) {
+        const r = rows.get(index);
+        if (r?.cloud === "changed" && r.op === "" && !offline)
+            ask = {
+                "id": r.id
+            };
+    }
+
+    function answer(yes) {
+        const r = ask ? rows.get(daemon.indexOf(rows, ask.id)) : null;
+        ask = null;
+        if (!yes || !r)
+            return;
+        const id = r.id, want = key, name = r.title, kind = r.kind, size = r.size;
+        set(id, {
+            "op": I18n.trFor("shelf", "Sending"),
+            "progress": 0,
+            "tone": "",
+            "lock": true,
+            "done": ""
+        });
+        run(Drive.sendBack(r.path, remote, path.concat([name])), (code, out, err) => {
+            if (code !== 0) {
+                const why = Drive.failure(code, err);
+                if (why === "offline" || why === "expired")
+                    proton = why;
+                return set(id, {
+                    "op": "",
+                    "progress": 0,
+                    "tone": "warn",
+                    "lock": false,
+                    "done": I18n.trFor("shelf", CloudRules.errors.upload),
+                    "ok": false
+                });
+            }
+            // The drive's file now carries this copy's time: read again, the row is "local"
+            set(id, {
+                "op": "",
+                "progress": 0,
+                "cloud": "local",
+                "lock": false,
+                "sub": Actions.fileLine(kind, name, size),
+                "done": I18n.trFor("shelf", "On Proton"),
+                "ok": true
+            });
+            relist(want);
+        }, {
+            "stderr": moved(id),
+            "env": CloudRules.env
+        });
+    }
+
+    // --- what is dropped ------------------------------------------------------------------------
+
+    // Something was dropped on a place's tile, or on the folder being browsed: files as
+    // [{ path, name }]. On the drive's tile it waits for its folder; on a folder of the drive it
+    // is sent there; into a folder of this computer it is copied, never over a file; to the
+    // phone it is shared.
+    function receive(place, files) {
+        if (files.length === 0)
+            return;
+        if (place === "cloud" || place === "proton" && at !== "proton") {
+            take(files, false);
+            return picking();
+        }
+        const into = aim;
+        aim = null;
+        // On the drive's folder shown, or on the folder row the drag rested on: what a held
+        // drag carried is these very files
+        if (place === "proton") {
+            carry = null;
+            query = "";
+            return send(files, into ?? path);
+        }
+        if (place === "phone")
+            return share(files);
+        const dir = dirOf(place, place === at ? into ?? path : []);
+        if (dir === "")
+            return;
+        busy(place, -1);
+        let left = files.length, bad = 0;
+        files.forEach(f => daemon.files.save(f.path, dir, to => {
+                bad += to === "" ? 1 : 0;
+                if (--left > 0)
+                    return;
+                busy(place);
+                if (bad > 0)
+                    failed(I18n.trFor("shelf", "Could not copy to %1").arg(names[place]));
+                else if (place !== at)
+                    said(I18n.trFor("shelf", "Copied to %1").arg(names[place]));
+                place === at ? load() : glance(true);
+            }));
+    }
+
+    function share(files) {
+        const to = phone;
+        busy("phone", -1);
+        let left = files.length, bad = 0;
+        files.forEach(f => run(Menu.share(to.id, f.path), code => {
+                bad += code === 0 ? 0 : 1;
+                if (--left > 0)
+                    return;
+                busy("phone");
+                bad > 0 ? failed(I18n.trFor("shelf", "Could not send to %1").arg(to.name)) : said(I18n.trFor("shelf", "Sent to %1").arg(to.name));
+            }));
+    }
+
+    // A tile wears its ring while a drop is on its way there; no fraction: the ring goes
+    function busy(place, fraction) {
+        const next = Object.assign({}, sending);
+        delete next[place];
+        if (fraction !== undefined)
+            next[place] = fraction;
+        sending = next;
+    }
+
+    // Files to put in a folder of the drive. held: the drag is still held over the panel (its
+    // files are told at the drop).
+    function take(files, held) {
+        carry = {
+            "files": files,
+            "kind": files.length === 1 ? Actions.kindOf(files[0].name) : "file",
+            "held": held
+        };
+        // The recent destinations join the folder shown
+        if (at === "proton")
+            show();
+    }
+
+    // The carried files go to that folder, which is then the one shown: sending needs no
+    // listing, so a folder never read shows its rows when they come
+    function put(to) {
+        if (!carry)
+            return;
+        const files = carry.files;
+        carry = null;
+        aim = null;
+        query = "";
+        send(files, to);
+    }
+
+    // Esc: nothing is sent, the file stays where it was
+    function letGo() {
+        const was = carry !== null;
+        carry = null;
+        aim = null;
+        query = "";
+        if (was && at === "proton")
+            show();
+    }
+
+    // Each file to that folder of the drive through run/Cloud.qml, as a send from the shelf goes
+    // (the same file already there counts as sent, another of that name is replaced); the folder
+    // is the one shown until the last has its check
+    function send(files, to) {
+        const where = keyOf("proton", to);
+        recent = Drive.recalled(recent, to);
+        ups = ups.concat(files.map(f => ({
+                    "id": daemon.cloud.send(f.path, {
+                        "remote": remote,
+                        "share": false
+                    }, f.name, to.join("/")),
+                    "key": where,
+                    "name": CloudRules.fileName(f.name),
+                    "over": false
+                })));
+        if (at !== "proton" || where !== key) {
+            at = "proton";
+            path = to.slice();
+            load();
+            went(0);
+        } else
+            show();
+        follow();
+    }
+
+    // The row of a file on its way to the drive
+    function passing(u) {
+        const kind = Actions.kindOf(u.name);
+        return line({
+            "kind": kind,
+            "title": u.name,
+            "op": I18n.trFor("shelf", "Sending"),
+            "passing": true,
+            "up": u.id,
+            "cloud": "local",
+            "lock": true,
+            "name": u.name
+        });
+    }
+
+    // The sends' progress on their rows, and on the drive's tile for when the shelf is back
+    function follow() {
+        const sends = daemon.cloud.items;
+        const live = ups.filter(u => !u.over);
+        let sum = 0;
+        for (const u of live) {
+            const s = daemon.cloud.indexOf(u.id);
+            const progress = s >= 0 ? sends.get(s).progress : 0;
+            sum += progress;
+            for (let i = 0; i < rows.count; i++)
+                if (rows.get(i).up === u.id && rows.get(i).op !== "")
+                    rows.setProperty(i, "progress", progress);
+        }
+        busy("proton", live.length > 0 ? sum / live.length : undefined);
+    }
+
+    // A send ended: its row has its check, or says why not; the folder is read again a moment
+    // later, and the file is then a row like the others
+    function landed(id, ok, error) {
+        const u = ups.find(x => x.id === id);
+        if (!u)
+            return;
+        const sends = daemon.cloud.items;
+        const already = sends.get(daemon.cloud.indexOf(id))?.already === true;
+        const words = !ok ? error : (already ? I18n.trFor("shelf", "Already on %1") : I18n.trFor("shelf", "Sent to %1")).arg(names.proton);
+        for (let i = 0; i < rows.count; i++)
+            if (rows.get(i).up === id)
+                rows.set(i, {
+                    "op": "",
+                    "progress": 0,
+                    "done": words,
+                    "ok": ok
+                });
+        ups = ups.filter(x => x.id !== id);
+        daemon.cloud.forget(id);
+        follow();
+        // No face to read the row: a toast says it, with the file's name
+        if (daemon.faces.length === 0)
+            ok ? said(I18n.trFor("shelf", "%1: %2").arg(u.name).arg(words)) : failed(I18n.trFor("shelf", "%1: %2").arg(u.name).arg(words));
+        if (ok)
+            relist(u.key);
+    }
+
+    // That folder of the drive changed: read again once its check was seen
+    function relist(want) {
+        again.want = want;
+        again.restart();
+    }
+
+    Timer {
+        id: again
+
+        property string want: ""
+
+        interval: 1500
+        onTriggered: {
+            if (places.key === want && places.at !== "")
+                places.load();
+            else {
+                // Not shown any more: the next visit reads it first
+                const rest = Object.assign({}, places.seen);
+                delete rest[want];
+                places.seen = rest;
+            }
+        }
+    }
+
+    Connections {
+        target: places.daemon.cloud.items
+
+        function onDataChanged() {
+            if (places.ups.length > 0)
+                places.follow();
+        }
+    }
+
+    Connections {
+        target: places.daemon.cloud
+
+        function onFinished(id, ok, error) {
+            places.landed(id, ok, error);
+        }
+    }
+
+    // A drag starts over the panel: the drive's root is read now, so that it is there when the
+    // drag reaches the Cloud tile (Proton's first listing takes about 4 s)
+    Connections {
+        target: places.daemon
+
+        function onDraggingChanged() {
+            if (places.daemon.dragging && places.ready && places.proton === "ok" && !places.seen["proton:"])
+                places.readCloud([], list => list && places.remember("proton:", list));
+            // A held drag that left the panel, or ended elsewhere: nothing waits for a folder
+            if (!places.daemon.dragging && places.carry?.held)
+                places.letGo();
+        }
+    }
+
+    // --- a drive, a session ---------------------------------------------------------------------
+
+    // The file system is unmounted, then the drive powered off; a file still open there keeps it
+    function eject() {
+        const drive = usb;
+        if (!drive)
+            return;
+        const steps = Drive.eject(drive);
+        run(steps[0], code => {
+            if (code !== 0)
+                return failed(I18n.trFor("shelf", "%1 is in use and could not be ejected").arg(drive.name));
+            if (at === "usb")
+                close();
+            usb = null;
+            run(steps[1], () => said(I18n.trFor("shelf", "%1 can be unplugged").arg(drive.name)));
+        });
+    }
+
+    // The session is mended in a terminal; F5 or the next open asks the drive again
+    function reconnect() {
+        mend();
+    }
+}

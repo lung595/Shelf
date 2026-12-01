@@ -21,6 +21,9 @@ import "../core/Store.js" as Store
 // passes through: its row wears a dashed edge while it is sent and leaves upward once it is up. A
 // file a copy of which is on a cloud account wears a small cloud on its leading visual. A file
 // dropped again says "Already on the shelf" for a moment.
+// The rows of a place being browsed (ui/Places.qml) are drawn here too: a folder shows a chevron
+// and opens on a double click, a file not ready to leave (still downloading, on the drive only)
+// is not dragged, and none is ticked, renamed or given the row menu.
 Item {
     id: line
 
@@ -32,12 +35,18 @@ Item {
     readonly property var entry: model
     readonly property int at: index
     // The clipboard's backend already searched its rows
-    readonly property bool shown: Stack.shows(model.title ?? "", line.face.search.text, line.face.remote)
+    // A row on its way out has no title any more
+    // (and while a file waits for its folder, the places did the search: every row they give shows)
+    readonly property bool shown: line.face.placing || Stack.shows(model.title ?? "", line.face.search.text, line.face.remote)
     readonly property bool secret: model.kind === "secret" || model.kind === "otp"
     readonly property bool busy: model.op !== ""
     // Its file went missing (store.refresh): greyed as DMS greys a disabled control, only Remove left
     readonly property bool gone: model.missing === true
-    readonly property color accent: gone ? Theme.onSurface_38 : line.face.accentOf(model)
+    // A place's row (folder, cloud, lock, dim and tone are its roles alone)
+    readonly property bool placed: line.face.browsing
+    // Greyed: gone, or a place's row that cannot be read or reached now
+    readonly property bool dim: gone || model.dim === true
+    readonly property color accent: dim ? Theme.onSurface_38 : line.face.accentOf(model)
     // The name given to a pinned clipboard entry (F2), its title then; a shelf row has none
     readonly property string label: model.label ?? ""
     // F2 was pressed on this row: its title is a field
@@ -47,7 +56,7 @@ Item {
     // Hours before this shelf row leaves, in its last 2 h; 0 otherwise (core/Store.js)
     // shortcut: read on each build, so it refreshes only when the face opens or the row repaints;
     // give the row a minute Timer if the hour must turn while the panel stays open
-    readonly property int expiring: line.face.onShelf ? Store.expiresIn(model, line.face.daemon.store.lifetime * 3600000, Date.now()) : 0
+    readonly property int expiring: line.face.onShelf && !placed ? Store.expiresIn(model, line.face.daemon.store.lifetime * 3600000, Date.now()) : 0
     // The status line shows it: nothing busier says something else there
     readonly property bool soon: expiring > 0 && !busy && model.done === "" && !(model.ttl > 0) && !gone
     // Dropped straight on the Cloud tile (daemon.passing): on the shelf only while it is sent.
@@ -56,7 +65,8 @@ Item {
     readonly property bool transit: line.face.onShelf && line.face.daemon.passing.includes(model.id) && !(model.done !== "" && !model.ok) && model.pinned !== true
     readonly property bool sent: transit && model.done !== ""
     // The account a copy of this shelf file is on (store.setCloud), "" for none
-    readonly property string onCloud: line.face.onShelf ? model.cloud ?? "" : ""
+    // (a place's row has a role of that name too: where a file of the drive is, not an account)
+    readonly property string onCloud: line.face.onShelf && !line.face.browsing ? model.cloud ?? "" : ""
     // Dropped again while on the shelf (daemon.here, about 1.5 s): the row says so, no second row
     readonly property bool here: line.face.onShelf && line.face.daemon.here.includes(model.id)
     // How a removed row goes. The list's remove transition (ShelfFace) runs `shrink` and `rise`
@@ -132,6 +142,12 @@ Item {
         radius: line.face.bend
         color: line.ticked && !line.ListView.isCurrentItem ? Theme.withAlpha(line.accent, 0.1) : Theme.withAlpha(Theme.surfaceText, hover.hovered && !line.ListView.isCurrentItem && (!line.face.fxShapeFirst || line.face.pinned) ? 0.04 : 0)
     }
+
+    // A file on its way to a folder of the drive (store/PlaceStore.qml): a plain row, its ring
+    // and how far it is, as any running action
+    readonly property bool passing: model.passing === true && line.busy
+    // A held drag rests on this folder: its ring fills, then it opens (ShelfFace.springAt)
+    readonly property bool sprung: line.placed && line.face.springAt === line.at
 
     // Already here: the row breathes once in its colour, in quickly, out slowly
     Rectangle {
@@ -226,12 +242,14 @@ Item {
 
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        drag.target: line.gone || sweeping ? null : ghost
+        drag.target: line.gone || sweeping || model.lock === true ? null : ghost
         // The list must not take the press for a scroll while it sweeps
         preventStealing: sweeping
         pressAndHoldInterval: 400
         // Qt sends no click after it, so a hold released in place only ticks this row
         onPressAndHold: mouse => {
+            if (line.placed)
+                return;
             sweeping = true;
             line.face.sweepFrom(line.at, mapToItem(line.ListView.view, mouse.x, mouse.y).y);
         }
@@ -247,7 +265,8 @@ Item {
             line.grabToImage(result => line.shot = result);
             // The portal key must exist before the drag leaves the shell; the dwell that made
             // this row current usually started it already
-            line.face.daemon.prepare(line.face.items, line.at);
+            if (!line.placed)
+                line.face.daemon.prepare(line.face.items, line.at);
         }
         onReleased: {
             unsweep();
@@ -257,7 +276,7 @@ Item {
         onClicked: mouse => {
             if (dragged)
                 return;
-            if (mouse.modifiers & Qt.ControlModifier)
+            if (mouse.modifiers & Qt.ControlModifier && !line.placed)
                 line.face.daemon.tick(model.id);
             else if (line.face.onShelf)
                 line.face.select(line.at);
@@ -266,7 +285,9 @@ Item {
         }
         // Comes on the second press, which also starts its own drag if the pointer moves on
         onDoubleClicked: mouse => {
-            if (!dragged && line.face.onShelf && !(mouse.modifiers & Qt.ControlModifier))
+            if (!dragged && line.placed)
+                line.face.openRow(line.at);
+            else if (!dragged && line.face.onShelf && !(mouse.modifiers & Qt.ControlModifier))
                 line.face.daemon.launch(line.face.items, line.at);
         }
         drag.onActiveChanged: {
@@ -277,6 +298,10 @@ Item {
                 return;
             }
             press.dragged = true;
+            // A file that is on the drive only comes down first: its row wears the ring, and
+            // leaves with the next drag
+            if (line.placed && model.cloud === "online")
+                return line.face.daemon.places.fetch(line.at);
             // shortcut: a made-up row has no file, so it leaves as its name; real rows carry their file.
             // grab() swaps in a history text's whole text, a copied picture's bytes, a dropped text's words
             line.face.daemon.grab(line.face.items, line.at, model.url !== "" ? {
@@ -289,6 +314,7 @@ Item {
 
     // A right click opens the row menu where the pointer is
     TapHandler {
+        enabled: !line.placed
         acceptedButtons: Qt.RightButton
         onTapped: point => {
             const at = line.mapToItem(line.face, point.position.x, point.position.y);
@@ -354,12 +380,12 @@ Item {
         width: Theme.buttonHeightS
         height: width
         strokeWidth: 2
-        value: model.ttl > 0 ? model.left / model.ttl : -1
-        ringColor: value < 0.2 ? Theme.error : line.accent
+        value: line.sprung ? line.face.springT : model.ttl > 0 ? model.left / model.ttl : -1
+        ringColor: line.sprung ? Theme.primary : value < 0.2 ? Theme.error : line.accent
 
         ClippingRectangle {
             anchors.fill: parent
-            radius: model.kind === "color" || model.ttl > 0 || line.busy || line.sent ? width / 2 : Theme.cornerRadiusM
+            radius: model.kind === "color" || model.ttl > 0 || line.busy || line.sprung || line.sent ? width / 2 : Theme.cornerRadiusM
             color: line.sent ? line.accent : model.tint !== "" ? model.tint : Theme.withAlpha(line.accent, 0.16)
 
             Behavior on color {
@@ -399,9 +425,9 @@ Item {
                 anchors.centerIn: parent
                 visible: model.tint === "" && ((model.src === "" && line.small === "") || line.gone || line.transit)
                 // Passing through: on its way up, then up there
-                name: line.sent ? "cloud_done" : line.transit ? "cloud_upload" : Actions.glyph[model.kind] ?? "draft"
+                name: line.sent ? "cloud_done" : line.transit || line.passing ? "cloud_upload" : line.sprung ? "folder_open" : model.recent === true ? "history" : Actions.glyph[model.kind] ?? "draft"
                 size: Theme.iconSize - 4
-                filled: line.sent
+                filled: line.sent || model.folder === true
                 color: line.sent ? Theme.surface : line.accent
             }
         }
@@ -423,7 +449,7 @@ Item {
     Item {
         id: pick
 
-        readonly property bool wanted: line.ticked || hover.hovered || line.face.daemon.ticks.length > 0
+        readonly property bool wanted: !line.placed && (line.ticked || hover.hovered || line.face.daemon.ticks.length > 0)
 
         x: lead.x + lead.width - width / 2 - Theme.spacingXS / 2
         y: lead.y + lead.height - height / 2 - Theme.spacingXS / 2
@@ -551,7 +577,7 @@ Item {
     Column {
         anchors.left: lead.right
         anchors.leftMargin: Theme.spacingM
-        anchors.right: seal.left
+        anchors.right: tail.left
         anchors.rightMargin: Theme.spacingXS
         anchors.verticalCenter: parent.verticalCenter
         visible: !line.editing
@@ -568,7 +594,7 @@ Item {
             elide: line.label === "" && !line.secret && Actions.files.includes(model.kind) ? Text.ElideMiddle : Text.ElideRight
             font.pixelSize: Theme.fontSizeMedium
             // Passing through: lighter than a row that stays
-            color: line.gone ? Theme.onSurface_38 : line.transit ? Theme.surfaceVariantText : Theme.surfaceText
+            color: line.dim ? Theme.onSurface_38 : line.transit ? Theme.surfaceVariantText : Theme.surfaceText
 
             Behavior on color {
                 Motion.Tint {}
@@ -584,7 +610,7 @@ Item {
             visible: text !== ""
             objectName: "status"
             text: line.here && !line.busy ? I18n.trFor("shelf", "Already on the shelf") : line.busy ? line.face.progressText(model.op, model.progress) : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.expiring > 0 ? I18n.trFor("shelf", "expires in %1 h").arg(line.expiring) : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : line.onCloud !== "" ? [model.sub, line.onCloud].filter(s => s !== "").join(" · ") : model.sub
-            color: line.busy || line.gone || line.here ? line.accent : model.done !== "" ? (model.ok ? Theme.success : Theme.error) : line.soon ? Theme.primary : Theme.surfaceVariantText
+            color: line.busy || line.dim || line.here ? line.accent : model.done !== "" ? (model.ok ? Theme.success : Theme.error) : model.tone === "warn" ? Theme.warning : line.soon ? Theme.primary : Theme.surfaceVariantText
 
             // "Already on the shelf" comes in, it does not blink in
             NumberAnimation on opacity {
@@ -636,6 +662,22 @@ Item {
                 return;
             event.accepted = true;
         }
+    }
+
+    // A place's row: a folder leads further, a cloud file already downloaded says so, one changed
+    // here asks for a look
+    DIcon {
+        id: tail
+
+        readonly property string glyph: !line.placed || seal.landed || line.busy ? "" : model.folder === true ? "chevron_right" : model.cloud === "changed" ? "sync_problem" : model.cloud === "local" ? "offline_pin" : ""
+
+        anchors.right: seal.left
+        anchors.verticalCenter: parent.verticalCenter
+        visible: glyph !== ""
+        width: visible ? size + Theme.spacingXS : 0
+        name: glyph
+        size: Theme.fontSizeXLarge
+        color: line.dim ? Theme.onSurface_38 : model.tone === "warn" ? Theme.warning : model.folder === true ? Theme.surfaceVariantText : Theme.primary
     }
 
     // The check that lands when an action ends, or when the row was dropped elsewhere

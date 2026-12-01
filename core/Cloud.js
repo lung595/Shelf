@@ -53,9 +53,10 @@ function fileName(name) {
     return /^\.*$/.test(base) ? "file" : base;
 }
 
-// The same file already in Shelf/ is skipped (see already()), another of that name replaced
-function upload(src, remote, name) {
-    return Catalogue.upload(src, remote, fileName(name));
+// The same file already in Shelf/ is skipped (see already()), another of that name replaced.
+// dir: a folder of the remote instead of Shelf/ (the places: "a/b", "" for the root)
+function upload(src, remote, name, dir) {
+    return Catalogue.upload(src, remote, fileName(name), dir);
 }
 
 function link(remote, name) {

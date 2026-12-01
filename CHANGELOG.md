@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Added
+
+- **Places.** A row under the header of the Shelf tab: Recents, Downloads, Screenshots, Proton Drive (an rclone remote, with its quota), a USB drive while one is mounted (with *Eject*) and a phone while KDE Connect reaches one. A click opens the place in the panel: <kbd>Enter</kbd> into a folder, <kbd>Backspace</kbd> up, <kbd>Esc</kbd> back to the shelf, typing to filter, <kbd>Ctrl</kbd>+<kbd>S</kbd> to keep a file on the shelf. See [Places](docs/GUIDE.md#places).
+- **Proton Drive in the panel.** A folder read before shows at once and is read again behind; a file comes down before it opens, is kept or leaves by drag; a copy you changed is sent back only after you confirm. Its file names stay in memory.
+- **A folder of the drive for what you send.** The Cloud tile is the drive: rest on it and it opens under the drag, its folders too; or drop at once and choose the folder from the keys, the recent ones first. *Put here* (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>) sends to the folder shown.
+- **Drop on a place**: a file is copied to Downloads or to the USB drive, never over another, or sent to the phone.
+
+### Changed
+
+- With a Proton Drive remote in rclone, the Shelf tab asks the drive for its quota when it opens (at most every ten minutes) and reads its root when a drag of a file starts over the panel. See [Privacy](README.md#privacy).
+
 ## 1.2.0 - 2026-12-01
 
 The keys that open Shelf, bound from its settings in one click.

@@ -133,7 +133,8 @@ Item {
     }
 
     // A comparison of two ticked texts (ui/Compare.qml) takes its place
-    visible: pane.face.it !== null && pane.face.daemon.diff === null
+    // A place's row has its own pane (ui/PlacePane.qml)
+    visible: pane.face.it !== null && pane.face.daemon.diff === null && !pane.face.browsing
     clip: true
 
     Component {

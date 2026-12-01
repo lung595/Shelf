@@ -84,11 +84,12 @@ QtObject {
         return Cloud.setup(terminal);
     }
 
-    // choice: one of choices; name: the file's name under Shelf/, the source's own name when empty
-    function send(src, choice, name) {
+    // choice: one of choices; name: the file's name under Shelf/, the source's own name when empty;
+    // dir: a folder of the remote instead of Shelf/ (store/Places.qml: "a/b", "" for the root)
+    function send(src, choice, name, dir) {
         const id = "cloud-" + Date.now().toString(36) + "-" + made++;
         items.append({ id, "remote": choice.remote, "name": Cloud.fileName(name || src), "share": choice.share === true, "progress": 0, "done": false, "ok": false, "sent": false, "already": false, "error": "" });
-        tasks[id] = { src, "proc": null, "cancelled": false };
+        tasks[id] = { src, dir, "proc": null, "cancelled": false };
         upload(id);
         return id;
     }
@@ -143,7 +144,7 @@ QtObject {
         const r = items.get(indexOf(id));
         const sharing = r.share;
         set(id, { "progress": 0 });
-        step(id, Cloud.upload(tasks[id].src, r.remote, r.name), {
+        step(id, Cloud.upload(tasks[id].src, r.remote, r.name, tasks[id].dir), {
             "env": Cloud.env,
             // Only stats lines move the bar; rclone's other lines (file names, errors) are dropped
             "stderr": line => {

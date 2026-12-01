@@ -414,7 +414,9 @@ Item {
             daemon.files.runner = files;
             daemon.store.remove(h.ids["card.png"]);
             pick("bad.png");
-        }, () => {
+            // A row just left: the offscreen clock moves in large steps, and the 300 ms before
+            // tesseract starts may take two of them
+        }, () => {}, () => {
             answer(take("tesseract")[0], "", 1);
             tally.check("tesseract cannot read it: said, nothing kept", [said(), ocr.failed, ocr.reading, ocr.kept.keys.length], ["tesseract cannot read this picture", true, false, 2]);
             ocr.guard.interval = 50;

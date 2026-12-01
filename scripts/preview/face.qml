@@ -59,6 +59,13 @@ import "../../core/Queue.js" as Queue
 // failed, two running, the card's "3 of 8", its bar, Cancel and Details open on the failed name),
 // ready-share (a made-up picture on the real shelf, exiftool and rclone missing: the Menu key,
 // then More ›, with Ready to share greyed and its two Install entries).
+// The places (ui/Places.qml and store/PlaceStore.qml on FakePlaces.qml's made-up files;
+// shelf-rest and shelf-empty show their row at rest): places-all, places-hover, places-keys,
+// drag-places, proton-reconnect, proton-sent, proton-cold, proton-refresh, proton-folder,
+// proton-deep, proton-filter, proton-download, proton-large, proton-offline,
+// proton-offline-unread, proton-changed, proton-confirm, downloads, folder-empty, denied,
+// recents, screenshots, usb, and a file put in a folder of the drive: fs-ressort, fs-recents,
+// fs-search, fs-cold, fs-offline, fs-sending, fs-tile, fs-held; each is described where `steps` sets it up.
 // "light" and "still" are read by the stub Theme.
 // Frames mode (demo.sh): with "frames" among the arguments, <state> is a clip of Clips.qml and
 // <out.png> a folder: the clip plays on the animation clock and is grabbed 30 times a second of
@@ -71,6 +78,8 @@ Window {
     readonly property string scene: args[2] ?? ""
     readonly property string out: args[3] ?? ""
     readonly property bool frames: args.indexOf("frames") >= 0
+    // The made-up programs of the places (FakePlaces.qml), for Clips.qml
+    readonly property alias madeUp: fake
     // The animation clock in ms (frames mode): it moves with the frames, not the wall clock
     property real clock: 0
     property int shots: 0
@@ -380,6 +389,49 @@ Window {
         face.select(0);
     }
 
+    // A place opened as a click on its tile opens it, then the folders of `path` entered one by one
+    function browse(id, path) {
+        face.openPlace(daemon.places.tiles.findIndex(t => t.id === id));
+        (path ?? []).forEach(name => face.openRow(placed(name)));
+    }
+
+    // The row of that name in the folder shown
+    function placed(name) {
+        for (let i = 0; i < daemon.places.rows.count; i++)
+            if (daemon.places.rows.get(i).title === name)
+                return i;
+        return -1;
+    }
+
+    // A drive and a phone are there: the row of places holds its six tiles
+    function plugged() {
+        fake.stick = fake.phone = true;
+        daemon.places.glance(true);
+    }
+
+    // The Proton folders "read since the shell started": they show at once, and a file can be
+    // put in them without asking the drive (Sauvegardes is not among them)
+    function known() {
+        // Read at once, in a film too: they were read before it starts
+        const was = [fake.instant, fake.coldMs];
+        fake.instant = true;
+        fake.coldMs = 0;
+        [[], ["Documents"], ["Documents", "Factures"], ["Photos"], ["Projets"]].forEach(path => daemon.places.readCloud(path, list => daemon.places.remember(daemon.places.keyOf("proton", path), list)));
+        fake.instant = was[0];
+        fake.coldMs = was[1];
+    }
+
+    // A file dropped on the Cloud tile waits for its folder, the drive at `path`
+    function carried(path) {
+        daemon.places.recent = [["Documents", "Factures"], ["Photos"], ["Projets", "shelf"]];
+        daemon.places.receive("cloud", [{
+                "path": fake.root + "/Documents/devis-2026.pdf",
+                "name": "devis-2026.pdf"
+            }]);
+        if ((path ?? []).length > 0)
+            daemon.places.goto(path);
+    }
+
     // Files of the user's on the real shelf (made-up rows have no file of their own), in a folder
     // of the home folder; none is read
     function kept() {
@@ -451,6 +503,14 @@ Window {
     }
 
     Component.onCompleted: {
+        // "pics=DIR": the made-up home of the places, where pictures.sh drew the screenshots
+        const pics = args.find(a => a.startsWith("pics="));
+        if (pics)
+            fake.root = pics.slice(5);
+        // The Cloud tile's own accounts (the state "cloud", the film "send"): no drive in the places
+        fake.linked = !["cloud", "send"].includes(scene);
+        fake.wire(daemon);
+        daemon.places.glance(true);
         if (args.indexOf("fr") < 0)
             return;
         const xhr = new XMLHttpRequest();
@@ -460,6 +520,85 @@ Window {
     }
 
     readonly property var steps: ({
+            // A file dropped on the Cloud tile, the drive in the whole panel (ui/Stow.qml's bar).
+            // fs-ressort: in a folder, the file waiting; fs-recents: at the root, the recent
+            // destinations first; fs-search: typed words find folders already read; fs-cold: the
+            // root never read, "Put here" usable all the same; fs-offline; fs-sending: put in
+            // the folder shown, on its way; fs-held: the drag still held over a folder.
+            "fs-ressort": [() => known(), () => carried(["Documents"]), () => face.select(placed("Factures"))],
+            "fs-recents": [() => known(), () => carried([])],
+            "fs-search": [() => known(), () => carried([]), () => face.search.text = "fact"],
+            "fs-cold": [() => fake.coldMs = 600000, () => carried([])],
+            "fs-offline": [() => known(), () => fake.net = "offline", () => daemon.places.refresh(), () => carried([])],
+            "fs-sending": [() => known(), () => carried(["Documents"]), () => daemon.places.put(["Documents"])],
+            // fs-tile: a file dragged over the tiles, the Cloud tile being the drive
+            "fs-tile": [() => plugged(), () => {
+                    daemon.dragKind = "pdf";
+                    daemon.dragging = true;
+                }, () => face.dragAt(Theme.spacingM + tilesWidth * 0.9, tilesTop + Theme.buttonHeightM / 2)],
+            "fs-held": [() => known(), () => {
+                    daemon.dragKind = "pdf";
+                    daemon.dragging = true;
+                    face.spring();
+                }, () => {
+                    const top = find(face, "body").mapToItem(face, 0, 0);
+                    face.dragAt(top.x + 120, top.y + (placed("Documents") + 0.5) * Theme.listItemHeight);
+                }],
+            // The places (store/PlaceStore.qml on FakePlaces.qml's made-up files). places-all: a
+            // drive and a phone too; places-keys: the keys on the row of tiles, a reduced tile
+            // opened; drag-places: a drag over the Downloads chip under the action tiles
+            "places-all": [() => plugged()],
+            // The pointer on a tile that kept only its badge: it opens, as under the keys
+            "places-hover": [() => plugged(), () => find(face, "place-proton").parent.hovered = 1],
+            "places-keys": [() => plugged(), () => face.key({
+                        "key": Qt.Key_Up,
+                        "modifiers": Qt.NoModifier
+                    }), () => [0, 1].forEach(() => face.key({
+                            "key": Qt.Key_Right,
+                            "modifiers": Qt.NoModifier
+                        }))],
+            "drag-places": [() => {
+                    plugged();
+                    daemon.dragKind = daemon.shelfItems.get(0).kind;
+                    daemon.dragging = true;
+                }, () => face.dragAt(Theme.spacingM + tilesWidth / 6, tilesTop + Theme.buttonHeightM + Theme.spacingS + Theme.buttonHeightS / 2)],
+            // proton-reconnect: the session ended, the tile says so; proton-sent: files on their
+            // way to the drive while the shelf is shown
+            "proton-reconnect": [() => fake.net = "expired", () => daemon.places.refresh()],
+            "proton-sent": [() => daemon.places.sending = {
+                        "proton": 0.4
+                    }],
+            // Proton: the first listing on its way; a folder read before, read again behind;
+            // a folder under its breadcrumb, folders first; a path too long for the header
+            "proton-cold": [() => fake.coldMs = 600000, () => browse("proton")],
+            "proton-refresh": [() => known(), () => fake.warmMs = 600000, () => browse("proton", ["Documents"]), () => face.select(placed("CV-2026.pdf"))],
+            "proton-folder": [() => browse("proton", ["Documents", "Factures"]), () => face.select(placed("facture-0412.pdf"))],
+            "proton-deep": [() => browse("proton", ["Documents", "Factures", "2025"]), () => face.select(1)],
+            "proton-filter": [() => browse("proton", ["Documents", "Factures"]), () => face.search.text = "nov"],
+            // A cloud file coming down before it opens or leaves: the ring on its row
+            "proton-download": [() => browse("proton", ["Documents"]), () => {
+                    const at = placed("relevé-novembre.pdf");
+                    face.select(at);
+                    daemon.places.fetch(at);
+                }],
+            // Space on a file of the drive too large to come down for a preview
+            "proton-large": [() => browse("proton"), () => face.select(placed("film-vacances.mp4")), () => face.key({
+                        "key": Qt.Key_Space,
+                        "modifiers": Qt.NoModifier
+                    })],
+            // Offline: the last list greyed, but for what was downloaded; a folder never read
+            "proton-offline": [() => known(), () => fake.net = "offline", () => browse("proton"), () => face.select(placed("Passeport.pdf"))],
+            "proton-offline-unread": [() => known(), () => fake.net = "offline", () => browse("proton", ["Sauvegardes"])],
+            // Opened, then changed here: Send back to Proton, and its second yes
+            "proton-changed": [() => browse("proton"), () => face.select(placed("budget-2026.xlsx"))],
+            "proton-confirm": [() => browse("proton"), () => face.select(placed("budget-2026.xlsx")), () => daemon.places.sendBack(placed("budget-2026.xlsx"))],
+            // Downloads: a download still on its way; an empty folder; one that may not be read
+            "downloads": [() => browse("downloads"), () => face.select(0)],
+            "folder-empty": [() => browse("downloads", ["Nouveau dossier"])],
+            "denied": [() => browse("downloads"), () => face.select(placed("partage-root"))],
+            "recents": [() => browse("recents")],
+            "screenshots": [() => browse("screenshots"), () => face.select(1)],
+            "usb": [() => plugged(), () => browse("usb"), () => face.select(placed("présentation.pptx"))],
             "passing": [() => daemon.tab = "shelf", () => {
                     passing({
                         "progress": 0.42
@@ -714,6 +853,17 @@ Window {
 
     ShelfDaemon {
         id: daemon
+    }
+
+    // The places read made-up files: FakePlaces.qml plays every program they start. In a picture
+    // its transfers stand still and its answers come at once; a film keeps the waits.
+    FakePlaces {
+        id: fake
+
+        instant: !win.frames
+        frozen: !win.frames
+        coldMs: win.frames ? 3900 : 0
+        warmMs: win.frames ? 1400 : 0
     }
 
     // The daemon's 50 ms tick runs while it holds a face and would move progress and

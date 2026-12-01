@@ -24,9 +24,12 @@ Item {
     readonly property var daemon: face.daemon
     readonly property var tools: daemon.tools
     readonly property var store: daemon.store
-    // Only a file of the real shelf: never a dropped text, a made-up row or one gone missing
-    readonly property bool real: it !== null && face.onShelf && face.items === store.items && Actions.files.includes(it.kind)
-                                 && it.missing !== true && (it.path ?? "") !== ""
+    // The place pane's own (ui/PlacePane.qml): it previews the rows of a place being browsed
+    property bool place: false
+    // Only a file of the real shelf, or of a place being browsed that is on this computer (a
+    // file of the drive once downloaded): never a dropped text, a made-up row or one gone missing
+    readonly property bool real: it !== null && face.onShelf && (place ? face.browsing && !daemon.mock : face.items === store.items) && Actions.files.includes(it.kind)
+                                 && it.missing !== true && it.folder !== true && (it.path ?? "") !== ""
     readonly property string form: real ? Peek.form(it.name || it.path, "") : ""
     readonly property string path: form !== "" ? it.path : ""
     // The package of a missing program: the plain preview stays, with its Install

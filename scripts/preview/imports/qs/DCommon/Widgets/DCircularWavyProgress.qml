@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Shapes
 import qs.Common
 
-// Stands in for DMS's DCircularWavyProgress offscreen: a plain arc (no wave), from the top
+// Stands in for DMS's DCircularWavyProgress offscreen: a plain arc (no wave), from the top;
+// three quarters of a turn, held still, when the progress is not known
 Item {
     id: ring
     property bool indeterminate: false
@@ -24,7 +25,7 @@ Item {
                 radiusX: Math.max(0, ring.width / 2 - ring.strokeWidth / 2)
                 radiusY: Math.max(0, ring.height / 2 - ring.strokeWidth / 2)
                 startAngle: -90
-                sweepAngle: Math.max(0, Math.min(1, ring.progress)) * 360
+                sweepAngle: ring.indeterminate ? 270 : Math.max(0, Math.min(1, ring.progress)) * 360
             }
         }
     }

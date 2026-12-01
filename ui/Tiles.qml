@@ -48,7 +48,18 @@ Item {
     readonly property var sizes: widths(needs, hot >= 0 ? hot : spread) ?? widths(needs.map(() => 0), hot >= 0 ? hot : spread) ?? []
 
     function need(tile) {
-        return Theme.iconSize + Theme.spacingS + metrics.advanceWidth(I18n.trFor("shelf", tile.label)) + Theme.spacingS * 2;
+        return Theme.iconSize + Theme.spacingS + metrics.advanceWidth(name(tile)) + Theme.spacingS * 2;
+    }
+
+    // The Cloud tile is the drive of the places when they know one (face.driveTile): one entry,
+    // under the drive's own name and with what its place says (its quota), dropped on to send
+    // and rested on to browse
+    function drive(tile) {
+        return tile.icon === "cloud_upload" && tiles.face.driveTile;
+    }
+
+    function name(tile) {
+        return drive(tile) ? tiles.face.places.names.proton : I18n.trFor("shelf", tile.label);
     }
 
     // The tiles' widths with tile `lit` aimed (-1 for none): even shares, the lit tile a little wider
@@ -94,7 +105,8 @@ Item {
     }
     property int hotChoice: -1
     readonly property bool aimed: hot >= 0 || hotChoice >= 0
-    readonly property bool offering: tiles.face.dropHot && base.length > 0
+    // Not over a place being browsed: what is dropped there goes into its folder
+    readonly property bool offering: tiles.face.dropHot && base.length > 0 && !tiles.face.browsing
     readonly property bool running: tiles.face.daemon.acted !== null && !offering
 
     // Judged together on each move: going down from a tile into its choices
@@ -152,6 +164,10 @@ Item {
 
         interval: 550
         onTriggered: {
+            // Rested on, the Cloud tile opens the drive in the whole panel, the drag still held
+            // (ShelfFace.spring), when the places know the drive
+            if (tiles.hot >= 0 && tiles.base[tiles.hot].icon === "cloud_upload" && tiles.face.driveTile)
+                return tiles.face.spring();
             // The accounts are listed the first time the Cloud tile is rested on: rclone may
             // reach each remote, so a drag only passing over it starts nothing
             if (tiles.hot >= 0 && tiles.base[tiles.hot].icon === "cloud_upload")
@@ -193,6 +209,7 @@ Item {
                 required property int index
                 readonly property var need: tiles.lack(modelData, "")
                 readonly property bool lit: index === tiles.hot || index === tiles.spread
+                readonly property bool drive: tiles.drive(modelData)
                 readonly property color ink: need ? Theme.onSurface_38 : lit ? Theme.primaryText : Theme.surfaceText
                 // The lit tile takes a little room from the others, as M3 button groups do (tiles.widths)
                 width: tiles.sizes[index] ?? 0
@@ -245,7 +262,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
 
                         StyledText {
-                            text: I18n.trFor("shelf", tile.modelData.label)
+                            text: tiles.name(tile.modelData)
                             font.pixelSize: Theme.fontSizeMedium
                             font.weight: Font.Medium
                             color: tile.ink
@@ -253,7 +270,7 @@ Item {
 
                         // What a drop here does right away; a chevron says there are other choices
                         Row {
-                            visible: tile.modelData.choices.length > 0 || tile.need !== null
+                            visible: tile.modelData.choices.length > 0 || tile.need !== null || tile.drive && choiceLine.text !== ""
                             spacing: 2
 
                             StyledText {
@@ -276,13 +293,13 @@ Item {
                                     // A greyed tile only says Install: the package's name, too long here
                                     // ("Install ffmpeg-f…"), comes in full in the note under the tiles
                                     // once aimed, as a tooltip would (a drag gets no hover)
-                                    text: !tile.need ? tiles.short(tiles.face.daemon.chosen(tiles.face.daemon.dragKind, tile.modelData)) : tile.need.can === false ? I18n.trFor("shelf", "Missing") : tiles.face.daemon.tools.installing === tile.need.pkg ? I18n.trFor("shelf", "Installing…") : I18n.trFor("shelf", "Install")
+                                    text: tile.drive && !tile.need ? tiles.face.driveLine : !tile.need ? tiles.short(tiles.face.daemon.chosen(tiles.face.daemon.dragKind, tile.modelData)) : tile.need.can === false ? I18n.trFor("shelf", "Missing") : tiles.face.daemon.tools.installing === tile.need.pkg ? I18n.trFor("shelf", "Installing…") : I18n.trFor("shelf", "Install")
                                 }
                             }
 
                             DIcon {
                                 anchors.verticalCenter: parent.verticalCenter
-                                visible: tile.modelData.choices.length > 0
+                                visible: tile.modelData.choices.length > 0 && !tile.drive
                                 name: "keyboard_arrow_down"
                                 size: Theme.fontSizeMedium
                                 color: tile.ink

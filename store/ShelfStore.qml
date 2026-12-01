@@ -61,7 +61,9 @@ QtObject {
 
     // A dropped file or folder (file:// URL or path). Returns the id the row will have, or "".
     // after: the id of the row it goes right under (Ctrl+D's copy), else it goes on top
-    function addFile(url, after) {
+    // own: the shelf takes a copy of its own whatever the file (a download of the places, which
+    // the shelf must not delete with its row)
+    function addFile(url, after, own) {
         const src = Store.pathOf(url);
         if (!src)
             return "";
@@ -72,7 +74,7 @@ QtObject {
             if (size < 0)
                 failed(id);
             // shortcut: a folder is always referenced, even under /tmp; copy it once a real case asks
-            else if (dir || !Store.needsCopy(src, home, cacheRoot))
+            else if (dir || !(own || Store.needsCopy(src, home, cacheRoot)))
                 append(id, kind, name, src, size, after);
             else
                 copyIn(id, name, kind, dest => ["install", "-m", "600", "-T", "--", src, dest], null);
