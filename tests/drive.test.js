@@ -44,8 +44,8 @@ eq("recently-used.xbel: local files, decoded, each once, at their last use", mar
 eq("no list, no mark", [Drive.xbel(""), Drive.xbel(null)], [[], []]);
 eq("the newest marks are the ones asked about", [Drive.candidates(marks), Drive.candidates(Array.from({ "length": 260 }, (_, i) => ({ "path": "/f" + i, "time": i }))).length], [["/home/u/b.png", "/home/u/Rapport final & co.pdf"], 200]);
 const file = (path, time, more) => Object.assign({ "path": path, "name": path.slice(path.lastIndexOf("/") + 1), "folder": false, "size": 1, "time": time, "denied": false }, more);
-const recent = Drive.recents([[file("/d/new.pdf", 300), file("/d/dir", 900, { "folder": true }), file("/d/.hidden", 950)], [file("/s/shot.png", 200), file("/d/new.pdf", 300)], [file("/h/old.odt", 50)]], { "/h/old.odt": 400, "/h/gone.pdf": 250 });
-eq("Recents: each file once, the newest use first, no folder, no dot file", recent.map(e => [e.name, e.time]), [["old.odt", 400], ["new.pdf", 300], ["shot.png", 200]]);
+const recent = Drive.recents([[file("/d/new.pdf", 300), file("/d/dir", 900, { "folder": true }), file("/d/.hidden", 950), file("/d/big.iso.part", 990)], [file("/s/shot.png", 200), file("/d/new.pdf", 300)], [file("/h/old.odt", 50)]], { "/h/old.odt": 400, "/h/gone.pdf": 250 });
+eq("Recents: each file once, the newest use first, no folder, no dot file, no download on its way", recent.map(e => [e.name, e.time]), [["old.odt", 400], ["new.pdf", 300], ["shot.png", 200]]);
 eq("Recents holds twenty rows", Drive.recents([Array.from({ "length": 30 }, (_, i) => file("/d/f" + i, i))], {}).length, 20);
 eq("Downloads: today's files, and those still on their way", Drive.downloads([file("/d/a.pdf", 1000), file("/d/b.pdf", 10), file("/d/c.iso.part", 1000), file("/d/e.zip.crdownload", 5), file("/d/dir", 1000, { "folder": true })], 500), { "today": 1, "running": 2 });
 

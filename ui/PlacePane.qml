@@ -1,7 +1,7 @@
 import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
-import "../core/Actions.js" as Actions
+import "../core/Drive.js" as Drive
 import "../core/Parse.js" as Parse
 import "../core/Places.js" as Rules
 
@@ -10,8 +10,8 @@ import "../core/Places.js" as Rules
 // middle (a folder shows what it holds before it is entered), then the Depot's figures. When the
 // row has something to settle, a card says it in one sentence above the figures, with the one
 // button that settles it: a cloud file coming down, a local copy changed (sent back to the drive
-// only after a second yes), a name already taken (never replaced: "Keep both"), a file that
-// went, a folder that may not be read.
+// only after a second yes), a file that went, a folder that may not be read, a file too large
+// to come down for a mere preview.
 Item {
     id: pane
 
@@ -75,22 +75,12 @@ Item {
                 "title": I18n.trFor("shelf", "No permission"),
                 "line": I18n.trFor("shelf", "Your account may not read this folder.")
             };
-        if (it.conflict)
-            return {
-                "tone": "warn",
-                "icon": "file_copy",
-                "title": I18n.trFor("shelf", "Already in this folder"),
-                "line": I18n.trFor("shelf", "Nothing was replaced. Keep both sends it as %1.").arg(Rules.keepBoth(it.title, pane.titles())),
-                "yes": [I18n.trFor("shelf", "Keep both"), "file_copy", "both"],
-                "no": [I18n.trFor("shelf", "Cancel"), "drop"]
-            };
         if (it.partial)
             return {
                 "tone": "",
                 "icon": "downloading",
-                "title": pane.face.progressText(I18n.trFor("shelf", "Still downloading"), it.progress),
-                "line": I18n.trFor("shelf", "It opens and leaves by drag once it is whole."),
-                "progress": it.progress
+                "title": I18n.trFor("shelf", "Still downloading"),
+                "line": I18n.trFor("shelf", "It opens and leaves by drag once it is whole.")
             };
         if (it.op !== "")
             return {
@@ -115,30 +105,31 @@ Item {
                 "title": I18n.trFor("shelf", "Offline"),
                 "line": I18n.trFor("shelf", "Not downloaded yet: it opens once Proton answers.")
             };
+        // Space on a large file of the drive: its figures stay, nothing comes down
+        if (pane.face.previewing && it.cloud === "online" && !it.folder && it.size > Drive.previewMax)
+            return {
+                "tone": "",
+                "icon": "visibility_off",
+                "title": I18n.trFor("shelf", "Too large for a preview"),
+                "line": I18n.trFor("shelf", "Over %1, a file comes down only to be opened.").arg(Parse.size(Drive.previewMax)),
+                "yes": [I18n.trFor("shelf", "Download and open"), "download", "open"]
+            };
         return null;
     }
     readonly property color tone: pane.card?.tone === "error" ? Theme.error : pane.card?.tone === "warn" ? Theme.warning : pane.face.accent
-
-    function titles() {
-        return Array.from({
-            "length": source.rows.count
-        }, (_, i) => source.rows.get(i).title);
-    }
 
     function settle(deed) {
         if (deed === "replace" || deed === "keep")
             source.answer(deed === "replace");
         else if (deed === "refresh")
             source.refresh();
-        else if (deed === "both")
-            source.keepBoth(pane.current);
-        else if (deed === "drop")
-            source.dismiss(pane.current);
+        else if (deed === "open")
+            pane.face.openRow(pane.current);
         else if (deed === "back")
             source.sendBack(pane.current);
     }
 
-    visible: pane.face.browsing && it !== null && !pane.face.altBody
+    visible: pane.face.browsing && it !== null
     clip: true
 
     Component {
@@ -278,8 +269,9 @@ Item {
         accent: pane.face.accent
         moving: pane.face.moving
         spatial: spatial
-        // What a folder holds, when it is known without asking the drive
-        listing: pane.it?.folder && !pane.it.denied ? pane.source.peek(pane.current) : null
+        // What a folder holds: on the drive, when it is known without asking it; on this
+        // computer, read as the shelf's folders and archives are (run/Files.qml)
+        listing: pane.it?.folder && pane.cloud ? pane.source.peek(pane.current) : pane.face.listing
         wide: pane.face.previewing
 
         Behavior on opacity {
@@ -350,6 +342,7 @@ Item {
                     height: Theme.spacingM
                     visible: pane.card?.progress !== undefined
                     value: pane.card?.progress ?? 0
+                    lineWidth: 1.5
                     isPlaying: visible && pane.face.moving
                     fillColor: pane.tone
                     playheadColor: pane.tone

@@ -70,10 +70,12 @@ function keep(items, now, lifetimeMs, newSession, acrossReboots) {
 // Cache entries that no item and no write in progress uses. names are paths under root as
 // find -maxdepth 2 -printf %P gives them: the top level, and jobs/<id> for each job's folder,
 // which goes whole once no item lies in it. "jobs" itself stays; deeper names are left to
-// their top-level folder.
+// their top-level folder. "drive" stays too, with all it holds: the files of the cloud drive
+// downloaded from the places (core/Drive.js, drop), one of which may hold changes not sent back.
+// shortcut: those copies are never swept; sweep the unchanged ones when the folder grows
 function orphans(names, paths, root) {
     const used = n => paths.some(p => p === root + "/" + n || p.startsWith(root + "/" + n + "/"));
-    return names.filter(n => n && n !== "jobs" && (!n.includes("/") || /^jobs\/[^/]+$/.test(n)) && !used(n));
+    return names.filter(n => n && n !== "jobs" && n !== "drive" && (!n.includes("/") || /^jobs\/[^/]+$/.test(n)) && !used(n));
 }
 
 // realRoot and real are realpath answers. Only a file strictly inside a folder named dms-shelf

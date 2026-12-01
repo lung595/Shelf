@@ -1856,9 +1856,6 @@
   "%1 y ago": {
     "%1 y ago": "il y a %1 ans"
   },
-  "Already in this folder": {
-    "Already in this folder": "Déjà dans ce dossier"
-  },
   "Back to the shelf (Esc)": {
     "Back to the shelf (Esc)": "Revenir au shelf (Échap)"
   },
@@ -1901,9 +1898,6 @@
   "It was moved or deleted since this list was read.": {
     "It was moved or deleted since this list was read.": "Il a été déplacé ou supprimé depuis la lecture de cette liste."
   },
-  "Keep both": {
-    "Keep both": "Garder les deux"
-  },
   "Keep on the shelf (Ctrl+S)": {
     "Keep on the shelf (Ctrl+S)": "Garder sur le shelf (Ctrl+S)"
   },
@@ -1916,9 +1910,6 @@
   "Local copy changed": {
     "Local copy changed": "Copie locale modifiée"
   },
-  "Name already taken": {
-    "Name already taken": "Nom déjà pris"
-  },
   "No permission": {
     "No permission": "Accès refusé"
   },
@@ -1927,9 +1918,6 @@
   },
   "Not found": {
     "Not found": "Introuvable"
-  },
-  "Nothing was replaced. Keep both sends it as %1.": {
-    "Nothing was replaced. Keep both sends it as %1.": "Rien n'a été remplacé. Garder les deux l'envoie sous le nom %1."
   },
   "Offline": {
     "Offline": "Hors ligne"
@@ -2039,53 +2027,8 @@
   "tries again": {
     "tries again": "réessaie"
   },
-  "%1 of %2 folders": {
-    "%1 of %2 folders": "%1 dossier(s) sur %2"
-  },
-  "Recent": {
-    "Recent": "Récents"
-  },
-  "All folders": {
-    "All folders": "Tous les dossiers"
-  },
-  "Not read yet. It is listed when you open it (about 1 s).": {
-    "Not read yet. It is listed when you open it (about 1 s).": "Pas encore lu. Son contenu se lit à l'ouverture (environ 1 s)."
-  },
-  "items · read %1": {
-    "items · read %1": "éléments · lu %1"
-  },
-  "downloads the preview": {
-    "downloads the preview": "télécharge l'aperçu"
-  },
-  "too large to preview": {
-    "too large to preview": "trop lourd pour un aperçu"
-  },
-  "New folder “%1”": {
-    "New folder “%1”": "Nouveau dossier « %1 »"
-  },
-  "in %1": {
-    "in %1": "dans %1"
-  },
-  "%1 files": {
-    "%1 files": "%1 fichiers"
-  },
-  "Offline · it leaves once Proton answers": {
-    "Offline · it leaves once Proton answers": "Hors ligne · il partira dès que Proton répond"
-  },
-  "to %1": {
-    "to %1": "vers %1"
-  },
-  "Send later": {
-    "Send later": "Envoyer plus tard"
-  },
-  "Put here": {
-    "Put here": "Ranger ici"
-  },
   "put here": {
     "put here": "ranger ici"
-  },
-  "new folder": {
-    "new folder": "nouveau dossier"
   },
   "Search a folder of the drive": {
     "Search a folder of the drive": "Chercher un dossier du drive"
@@ -2095,5 +2038,32 @@
   },
   "Rest on a folder to open it · let go to send": {
     "Rest on a folder to open it · let go to send": "Reste sur un dossier pour l'ouvrir · lâche pour envoyer"
+  },
+  "%1 can be unplugged": {
+    "%1 can be unplugged": "%1 peut être débranché"
+  },
+  "%1 is in use and could not be ejected": {
+    "%1 is in use and could not be ejected": "%1 est en cours d'utilisation et n'a pas pu être éjecté"
+  },
+  "Could not copy to %1": {
+    "Could not copy to %1": "Copie vers %1 impossible"
+  },
+  "Download and open": {
+    "Download and open": "Télécharger et ouvrir"
+  },
+  "Drop a file on %1 to send it": {
+    "Drop a file on %1 to send it": "Déposez un fichier sur %1 pour l'envoyer"
+  },
+  "Over %1, a file comes down only to be opened.": {
+    "Over %1, a file comes down only to be opened.": "Au-delà de %1, un fichier n'est téléchargé que pour être ouvert."
+  },
+  "Sending…": {
+    "Sending…": "Envoi…"
+  },
+  "The download failed": {
+    "The download failed": "Le téléchargement a échoué"
+  },
+  "Too large for a preview": {
+    "Too large for a preview": "Trop lourd pour un aperçu"
   }
 }

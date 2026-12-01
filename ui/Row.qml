@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Shapes
 import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
@@ -33,7 +32,8 @@ Item {
     readonly property int at: index
     // The clipboard's backend already searched its rows
     // A row on its way out has no title any more
-    readonly property bool shown: Stack.shows(model.title ?? "", line.face.search.text, line.face.remote)
+    // (and while a file waits for its folder, the places did the search: every row they give shows)
+    readonly property bool shown: line.face.placing || Stack.shows(model.title ?? "", line.face.search.text, line.face.remote)
     readonly property bool secret: model.kind === "secret" || model.kind === "otp"
     readonly property bool busy: model.op !== ""
     // Its file went missing (store.refresh): greyed as DMS greys a disabled control, only Remove left
@@ -81,76 +81,11 @@ Item {
         color: line.ticked && !line.ListView.isCurrentItem ? Theme.withAlpha(line.accent, 0.1) : Theme.withAlpha(Theme.surfaceText, hover.hovered && !line.ListView.isCurrentItem && (!line.face.fxShapeFirst || line.face.pinned) ? 0.04 : 0)
     }
 
-    // proto(cloudfs): a file on its way to the drive wears the "Outline" look chosen for a file
-    // that only passes through: a dashed edge, a place held; once sent the edge goes and a small
-    // cloud leaves upward
+    // A file on its way to a folder of the drive (store/PlaceStore.qml): a plain row, its ring
+    // and how far it is, as any running action
     readonly property bool passing: model.passing === true && line.busy
     // A held drag rests on this folder: its ring fills, then it opens (ShelfFace.springAt)
     readonly property bool sprung: line.placed && line.face.springAt === line.at
-
-    Shape {
-        anchors.fill: parent
-        opacity: line.passing ? 1 : 0
-        visible: opacity > 0
-        preferredRendererType: Shape.CurveRenderer
-
-        Behavior on opacity {
-            Motion.Effect {}
-        }
-
-        ShapePath {
-            strokeColor: Theme.withAlpha(Theme.primary, 0.7)
-            strokeWidth: 1.5
-            strokeStyle: ShapePath.DashLine
-            dashPattern: [4, 3]
-            fillColor: Theme.withAlpha(Theme.primary, 0.05)
-
-            PathRectangle {
-                x: 1
-                y: 2
-                width: line.width - 2
-                height: line.height - 4
-                radius: line.face.bend
-            }
-        }
-    }
-
-    DIcon {
-        id: flown
-
-        x: lead.x + (lead.width - width) / 2
-        y: lead.y
-        name: "cloud_done"
-        size: Theme.iconSize - 4
-        color: Theme.primary
-        opacity: 0
-
-        ParallelAnimation {
-            running: model.passing === true && model.done !== "" && line.face.moving
-
-            Motion.Spatial {
-                target: flown
-                property: "y"
-                from: lead.y
-                to: lead.y - line.height * 1.4
-            }
-            SequentialAnimation {
-                PropertyAction {
-                    target: flown
-                    property: "opacity"
-                    value: 1
-                }
-                PauseAnimation {
-                    duration: Theme.expressiveDurations.expressiveDefaultSpatial * 0.5
-                }
-                Motion.Effect {
-                    target: flown
-                    property: "opacity"
-                    to: 0
-                }
-            }
-        }
-    }
 
     // The current row says so too: the pointer may be back on it before another row took its place
     HoverHandler {
@@ -361,7 +296,7 @@ Item {
                 anchors.centerIn: parent
                 visible: model.tint === "" && ((model.src === "" && line.small === "") || line.gone)
                 filled: model.folder === true
-                name: line.passing ? "cloud_upload" : line.sprung ? "folder_open" : Actions.glyph[model.kind] ?? "draft"
+                name: line.passing ? "cloud_upload" : line.sprung ? "folder_open" : model.recent === true ? "history" : Actions.glyph[model.kind] ?? "draft"
                 size: Theme.iconSize - 4
                 color: line.accent
             }
@@ -504,11 +439,11 @@ Item {
     }
 
     // A place's row: a folder leads further, a cloud file already downloaded says so, one changed
-    // here or whose name is taken asks for a look
+    // here asks for a look
     DIcon {
         id: tail
 
-        readonly property string glyph: !line.placed || seal.landed || line.busy ? "" : model.folder === true ? "chevron_right" : model.conflict === true ? "error" : model.cloud === "changed" ? "sync_problem" : model.cloud === "local" ? "offline_pin" : ""
+        readonly property string glyph: !line.placed || seal.landed || line.busy ? "" : model.folder === true ? "chevron_right" : model.cloud === "changed" ? "sync_problem" : model.cloud === "local" ? "offline_pin" : ""
 
         anchors.right: seal.left
         anchors.verticalCenter: parent.verticalCenter

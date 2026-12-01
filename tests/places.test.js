@@ -1,6 +1,6 @@
 // core/Places.js: the row of places (which tiles, what each says), how wide each tile is and
-// which keep their name, the breadcrumb and its fold, the order of a folder's rows, the name an
-// upload takes beside one of the same name, and what a row's state allows.
+// which keep their name, the breadcrumb and its fold, the order of a folder's rows, and what a
+// row's state allows.
 // Run from the plugin root: gjs tests/places.test.js (or every file: sh tests/run.sh)
 imports.searchPath.unshift(imports.system.programPath ? imports.system.programPath.replace(/\/[^\/]*$/, "") : "tests");
 const { load, eq, done } = imports.lib;
@@ -26,6 +26,8 @@ eq("a drive wears its own name and can be ejected", [tile({ usb: { name: "SanDis
 eq("a phone takes drops and has nothing to open", [tile({ phone: { name: "Pixel 8" } }, "phone").does, tile({ phone: { name: "Pixel 8" } }, "phone").drop], ["send", true]);
 eq("drops go to Downloads, Proton, the drive and the phone only", of({ usb: { name: "U", size: 1 }, phone: { name: "P" } }).filter(t => t.drop).map(t => t.id), ["downloads", "proton", "usb", "phone"]);
 eq("a drop on its way shows on its tile", [tile({ sending: { proton: 0.4 } }, "proton").detail, tile({ sending: { proton: 0.4 } }, "proton").busy, tile({ sending: { proton: 0.4 } }, "downloads").busy], [["Sending · %1 %", 40], true, false]);
+eq("a copy that cannot say how far it is: a ring, no figure", [tile({ sending: { downloads: -1 } }, "downloads").detail, tile({ sending: { downloads: -1 } }, "downloads").fill, tile({ sending: { proton: 0.4 } }, "proton").fill], [["Sending…"], -1, 0.4]);
+eq("a quota not told yet: no figure, no ring", [tile({ proton: { state: "ok", used: 0, total: 0 } }, "proton").detail, tile({ proton: { state: "ok", used: 0, total: 0 } }, "proton").fill], [null, -1]);
 
 eq("a file's age: minutes, hours, days, then months and years", [Places.when(0), Places.when(5), Places.when(180), Places.when(4320), Places.when(1440 * 45), Places.when(1440 * 800)], [["just now"], ["%1 min ago", 5], ["%1 h ago", 3], ["%1 d ago", 3], ["%1 mo ago", 1], ["%1 y ago", 2]]);
 
@@ -72,11 +74,6 @@ eq("Ctrl+H shows dot files", names(Places.sorted(files.slice(), "new", true))[0]
 
 eq("a download still on its way", ["a.iso.part", "b.zip.crdownload", "c.PART", "part.txt", "a.partial"].map(Places.partial), [true, true, true, false, false]);
 
-eq("beside a file of the same name: (2)", Places.keepBoth("facture.pdf", ["facture.pdf"]), "facture (2).pdf");
-eq("then (3) when (2) is taken", Places.keepBoth("facture.pdf", ["facture.pdf", "facture (2).pdf"]), "facture (3).pdf");
-eq("a name that ends in (2) counts on", Places.keepBoth("facture (2).pdf", ["facture (2).pdf"]), "facture (3).pdf");
-eq("no extension, a dot file", [Places.keepBoth("LISEZMOI", []), Places.keepBoth(".profile", [])], ["LISEZMOI (2)", ".profile (2)"]);
-eq("only the last extension moves", Places.keepBoth("sauvegarde.tar.gz", []), "sauvegarde.tar (2).gz");
 
 const can = row => Places.can(row);
 eq("a local file: open, drag, keep", can({}), { open: true, drag: true, keep: true, fetch: false, dim: false });
@@ -89,6 +86,6 @@ eq("offline: a file on the drive only is greyed and stays there", can({ cloud: "
 eq("offline: what was downloaded still opens", [can({ cloud: "local", offline: true }).open, can({ cloud: "local", offline: true }).dim, can({ cloud: "changed", offline: true }).dim], [true, false, false]);
 eq("offline: a folder is greyed but still opens on what is known", [can({ folder: true, offline: true }).open, can({ folder: true, offline: true }).dim], [true, true]);
 
-eq("what a row has to say", [Places.note({ missing: true }), Places.note({ denied: true }), Places.note({ conflict: true }), Places.note({ cloud: "changed" }), Places.note({ cloud: "online" })], [["Not found", "error"], ["No permission", ""], ["Name already taken", "warn"], ["Changed here", "warn"], null]);
+eq("what a row has to say", [Places.note({ missing: true }), Places.note({ denied: true }), Places.note({ cloud: "changed" }), Places.note({ cloud: "online" })], [["Not found", "error"], ["No permission", ""], ["Changed here", "warn"], null]);
 
 done();

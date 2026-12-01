@@ -232,7 +232,9 @@ function read(path) {
 function xbel(text) {
     const out = [], had = {};
     const plain = s => s.replace(/&(amp|lt|gt|quot|apos);/g, (_, n) => ({ "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'" })[n]);
-    for (const m of String(text ?? "").matchAll(/<bookmark\s([^>]*)>/g)) {
+    // (a loop on exec: the shell's JavaScript engine has no matchAll)
+    const mark = /<bookmark\s([^>]*)>/g;
+    for (let m = mark.exec(String(text ?? "")); m !== null; m = mark.exec(String(text ?? ""))) {
         const attr = name => new RegExp("\\b" + name + "=\"([^\"]*)\"").exec(m[1])?.[1] ?? "";
         const href = plain(attr("href"));
         if (!href.startsWith("file:///"))
@@ -256,14 +258,14 @@ function candidates(marks) {
     return marks.slice().sort((a, b) => b.time - a.time).slice(0, 200).map(m => m.path);
 }
 
-// Recents: the files of the given lists ([{ path, name, size, time, ... }], folders and dot
-// files left out), each path once, the newest first. A file used lately (uses: path -> time)
+// Recents: the files of the given lists ([{ path, name, size, time, ... }]; folders, dot files
+// and downloads still on their way left out), each path once, the newest first. A file used lately (uses: path -> time)
 // counts from that use when it is later than its last change.
 function recents(lists, uses) {
     const by = {};
     for (const list of lists)
         for (const e of list)
-            if (!e.folder && !e.name.startsWith(".") && !by[e.path])
+            if (!e.folder && !e.name.startsWith(".") && !/\.(part|crdownload)$/i.test(e.name) && !by[e.path])
                 by[e.path] = Object.assign({}, e, { "time": Math.max(e.time, uses[e.path] ?? 0) });
     return Object.keys(by).map(p => by[p]).sort((a, b) => b.time - a.time).slice(0, recentCap);
 }

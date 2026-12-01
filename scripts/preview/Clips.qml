@@ -52,15 +52,6 @@ QtObject {
         };
     }
 
-    // The Proton folders already listed "since the shell started": they show at once, read again behind
-    function warm() {
-        daemon.places.seen = {
-            "proton:": true,
-            "proton:Documents": true,
-            "proton:Documents/Factures": true
-        };
-    }
-
     // The row of that name in the place's folder made the current one, as a click does
     function pick(name) {
         face.select(win.placed(name));
@@ -73,27 +64,14 @@ QtObject {
         });
     }
 
-    // proto(cloudfs) --------------------------------------------------------------------------
-    // The second shelf row (a PDF) carried to the Cloud tile, the last of the action tiles, in
-    // that look. hold: the drag rests there until the drive opens; else it is let go at once.
-    function toCloud(look, hold) {
-        const from = Qt.point(win.width * 0.3, win.height * 0.62);
-        const tile = () => {
-            const n = Actions.tiles(daemon.dragKind).length;
-            return cell(n - 1, n, 0, Theme.buttonHeightM);
+    // The second shelf row (a PDF) is a file of the made-up home, and is taken by its row
+    function lift() {
+        daemon.shelfItems.setProperty(1, "url", "file://" + win.madeUp.root + "/Documents/devis-2026.pdf");
+        daemon.grabbed = {
+            "model": daemon.shelfItems,
+            "id": daemon.shelfItems.get(1).id
         };
-        return [[0, () => {
-                    win.known();
-                    daemon.places.look = look;
-                    daemon.grabbed = {
-                        "model": daemon.shelfItems,
-                        "id": daemon.shelfItems.get(1).id
-                    };
-                    daemon.dragKind = daemon.shelfItems.get(1).kind;
-                }], [700, () => {
-                    daemon.dragging = true;
-                    face.dragAt(from.x, from.y);
-                }], [1400, 2200, t => glide(from, tile())(t)]].concat(hold ? [] : [[2450, () => drop()]]);
+        daemon.dragKind = daemon.shelfItems.get(1).kind;
     }
 
     function drop() {
@@ -103,79 +81,33 @@ QtObject {
         daemon.grabbed = null;
     }
 
-    // The middle of the list row of that name, in the face
-    function rowAt(name) {
-        const body = win.find(face, "body");
-        const top = body.mapToItem(face, 0, 0);
-        return Qt.point(top.x + body.width * 0.3, top.y + (win.placed(name) + 0.5) * Theme.listItemHeight);
-    }
-
-    // A glide from wherever the pointer is
-    function reach(to) {
-        let from = null;
-        return t => {
-            from = from ?? Qt.point(face.dragPos.x, face.dragPos.y);
-            glide(from, to())(t);
-        };
-    }
-
-    function type(at, word) {
-        return word.split("").map((_, i) => [at + i * 220, () => face.search.text = word.slice(0, i + 1)]);
-    }
-
-    readonly property var fsCard: name => () => win.find(face, "fs").spot(name)
-
     readonly property var timelines: ({
-            // A. Ressort: the drag rests on the Cloud tile, the drive takes the panel; it rests
-            // on Documents, then on Factures, each opens under it; let go, the file is sent there
-            "fs-ressort": toCloud("ressort", true).concat([[3500, 4100, reach(() => rowAt("Documents"))], [5300, 5900, reach(() => rowAt("Factures"))], [7100, 7700, reach(() => Qt.point(win.width * 0.7, win.height * 0.6))], [8300, () => drop()], [12600]]),
-            // B. Colonnes: let go on the tile at once; the keys walk the columns, each row says
-            // what it holds; Ctrl+Enter puts the file in the folder shown
-            "fs-colonnes": toCloud("colonnes", false).concat([[4000, () => press(Qt.Key_Right)], [5200, () => press(Qt.Key_Down)], [6400, () => press(Qt.Key_Right)], [7400, () => press(Qt.Key_Down)], [8000, () => press(Qt.Key_Down)], [8600, () => press(Qt.Key_Down)], [10000, () => mod(Qt.Key_Return, Qt.ControlModifier)], [14200]]),
-            // C. Palette: let go on the tile at once; the recent folders are there, "fact" finds
-            // Factures among every folder, Enter sends it there
-            "fs-palette": toCloud("palette", false).concat([[4200, () => press(Qt.Key_Down)], [4800, () => press(Qt.Key_Up)]], type(5600, "fact"), [[7600, () => press(Qt.Key_Down)], [8300, () => press(Qt.Key_Up)], [9200, () => press(Qt.Key_Return)], [13400]]),
-            // D. Grille: as A, on large cards: each swells under the drag, then opens
-            "fs-grille": toCloud("grille", true).concat([[3500, 4100, reach(fsCard("Documents"))], [5300, 5900, reach(fsCard("Factures"))], [7100, 7700, reach(() => Qt.point(win.width * 0.6, win.height * 0.7))], [8300, () => drop()], [12600]]),
             // The places from the keys: ↑ reaches the row of tiles, → to Proton, Enter opens it (its
             // tile hops to the header and is the breadcrumb's first pill, the folder's rows rise
             // into place, a thin line says it is read again), down two folders, a file, back up
             // with Backspace onto the folder just left, and Esc gives the shelf back
-            "places": [[0, () => warm()], [500, () => press(Qt.Key_Up)], [900, () => press(Qt.Key_Right)], [1200, () => press(Qt.Key_Right)], [1500, () => press(Qt.Key_Right)], [2300, () => press(Qt.Key_Return)], [4300, () => press(Qt.Key_Return)], [5500, () => press(Qt.Key_Down)], [6000, () => press(Qt.Key_Return)], [7200, () => press(Qt.Key_Down)], [7500, () => press(Qt.Key_Down)], [7800, () => press(Qt.Key_Down)], [9200, () => press(Qt.Key_Backspace)], [10300, () => press(Qt.Key_Backspace)], [11400, () => press(Qt.Key_Escape)], [13000]],
+            "places": [[0, () => win.known()], [500, () => press(Qt.Key_Up)], [900, () => press(Qt.Key_Right)], [1200, () => press(Qt.Key_Right)], [1500, () => press(Qt.Key_Right)], [2300, () => press(Qt.Key_Return)], [4300, () => press(Qt.Key_Return)], [5500, () => press(Qt.Key_Down)], [6000, () => press(Qt.Key_Return)], [7200, () => press(Qt.Key_Down)], [7500, () => press(Qt.Key_Down)], [7800, () => press(Qt.Key_Down)], [9200, () => press(Qt.Key_Backspace)], [10300, () => press(Qt.Key_Backspace)], [11400, () => press(Qt.Key_Escape)], [13000]],
             // Six places in the default panel: the tiles that kept only their badge open under the
             // keys and close behind them; the drive is opened, then ejected from the header
             "places-keys": [[0, () => win.plugged()], [600, () => press(Qt.Key_Up)], [1300, () => press(Qt.Key_Right)], [2000, () => press(Qt.Key_Right)], [2700, () => press(Qt.Key_Right)], [3400, () => press(Qt.Key_Right)], [4100, () => press(Qt.Key_Right)], [4900, () => press(Qt.Key_Left)], [5700, () => press(Qt.Key_Return)], [7400, () => press(Qt.Key_Down)], [7800, () => press(Qt.Key_Down)], [8200, () => press(Qt.Key_Down)], [9400, () => daemon.places.eject()], [9400, () => face.arrived(0)], [11000]],
             // Proton for the first time since the shell started: 3.9 s with nothing to list, as
             // measured, then its rows; a file that is on the drive only is asked for (Enter, or
-            // the start of a drag): the ring on its row, then it is a file like any other
+            // the start of a drag): the ring on its row, then it is a file like any other, kept
             "proton-cold": [[600, () => face.openPlace(3)], [5400, () => pick("Passeport.pdf")], [6200, () => press(Qt.Key_Return)], [9600, () => mod(Qt.Key_S, Qt.ControlModifier)], [11200]],
-            // A shelf row carried to the Proton chip: the action tiles come down, the places step
-            // under them as chips, the drop goes to the drive and its tile counts it in
+            // A shelf row carried to the Downloads chip: the action tiles come down, the places
+            // step under them as chips, the file is copied there and the tile says so
             "places-drop": (() => {
                     const from = Qt.point(win.width * 0.3, win.height * 0.5);
-                    // The chips' band, under the action tiles; Proton is the second of two
-                    const chip = () => Qt.point(Theme.spacingM + win.tilesWidth * 0.75, win.tilesTop + Theme.buttonHeightM + Theme.spacingS + Theme.buttonHeightS / 2);
-                    return [[0, () => {
-                                daemon.grabbed = {
-                                    "model": daemon.shelfItems,
-                                    "id": daemon.shelfItems.get(1).id
-                                };
-                                daemon.dragKind = daemon.shelfItems.get(1).kind;
-                            }], [700, () => {
+                    // The chips' band, under the action tiles; Downloads is the first
+                    const chip = () => Qt.point(Theme.spacingM + win.tilesWidth * 0.2, win.tilesTop + Theme.buttonHeightM + Theme.spacingS + Theme.buttonHeightS / 2);
+                    return [[0, () => lift()], [700, () => {
                                 daemon.dragging = true;
                                 face.dragAt(from.x, from.y);
-                            }], [1500, 2600, t => glide(from, chip())(t)], [3600, () => daemon.dragDrop({
-                                    "accept": () => {}
-                                })], [3600, () => daemon.grabbed = null], [7400]];
+                            }], [1500, 2600, t => glide(from, chip())(t)], [3600, () => drop()], [4600, () => face.openPlace(1)], [7400]];
                 })(),
-            // A file dropped on the folder shown, its name already there: nothing is replaced, the
-            // card offers Keep both, and it is sent as "facture-0412 (2).pdf". Then a file changed
-            // on this computer: Send back to Proton asks before it replaces the online one.
-            "proton-conflict": [[0, () => {
-                        warm();
-                        daemon.places.refreshMs = 0;
-                        win.browse("proton", ["Documents", "Factures"]);
-                    }], [900, () => daemon.places.receive("proton", ["facture-0412.pdf"])], [1000, () => face.select(0)], [3200, () => daemon.places.keepBoth(0)], [6600, () => press(Qt.Key_Backspace)], [7300, () => press(Qt.Key_Backspace)], [8200, () => pick("budget-2026.xlsx")], [9600, () => daemon.places.sendBack(win.placed("budget-2026.xlsx"))], [11600, () => press(Qt.Key_Return)], [15000]],
+            // A file changed on this computer: Send back to Proton asks before it replaces the
+            // online one, then sends it
+            "proton-changed": [[0, () => win.known()], [600, () => face.openPlace(3)], [2400, () => pick("budget-2026.xlsx")], [4000, () => daemon.places.sendBack(win.placed("budget-2026.xlsx"))], [6000, () => press(Qt.Key_Return)], [11000]],
             // A slow step, a fast sweep down, a fast way back up, one row: the tab springs and stretches
             "hover": [[100, 900, hover(0, 2)], [1700, 1950, hover(2, 5)], [2900, 3150, hover(5, 0)], [4100, 4500, hover(0, 1)], [5400]],
             // The first shelf row (a picture) carried over the tiles: Convert spreads its formats,

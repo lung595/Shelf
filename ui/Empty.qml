@@ -12,7 +12,7 @@ Item {
 
     required property var face
     readonly property string query: empty.face.search.text
-    readonly property string mode: query !== "" ? "search" : empty.face.browsing ? (empty.face.daemon.places.offline ? "offline" : "folder") : empty.face.onShelf ? "shelf" : "clipboard"
+    readonly property string mode: query !== "" ? "search" : empty.face.browsing ? (empty.face.placing && query !== "" ? "search" : empty.face.daemon.places.offline ? "offline" : empty.face.daemon.places.fault ? "fault" : "folder") : empty.face.onShelf ? "shelf" : "clipboard"
     readonly property var shapes: ["cookie9", "clover4", "sunny", "gem", "flower", "arch"]
     property int step: 0
 
@@ -57,6 +57,7 @@ Item {
                         "search": "search_off",
                         "folder": "folder_open",
                         "offline": "cloud_off",
+                        "fault": "folder_off",
                         "shelf": "inventory_2",
                         "clipboard": "content_paste"
                     })[empty.mode]
@@ -71,7 +72,7 @@ Item {
             wrapMode: Text.WordWrap
             maximumLineCount: 3
             elide: Text.ElideRight
-            text: empty.mode === "search" ? I18n.trFor("shelf", "Nothing for “%1”").arg(empty.query) : empty.mode === "folder" ? I18n.trFor("shelf", "This folder is empty.") : empty.mode === "offline" ? I18n.trFor("shelf", "Offline, and this folder was not read before.") : empty.mode === "shelf" ? I18n.trFor("shelf", "Drop files, links or text on the Island to keep them here a while.") : I18n.trFor("shelf", "What you copy shows up here.")
+            text: empty.mode === "search" ? I18n.trFor("shelf", "Nothing for “%1”").arg(empty.query) : empty.mode === "folder" ? I18n.trFor("shelf", "This folder is empty.") : empty.mode === "offline" ? I18n.trFor("shelf", "Offline, and this folder was not read before.") : empty.mode === "fault" ? I18n.trFor("shelf", "This folder cannot be read") : empty.mode === "shelf" ? I18n.trFor("shelf", "Drop files, links or text on the Island to keep them here a while.") : I18n.trFor("shelf", "What you copy shows up here.")
             font.pixelSize: Theme.fontSizeMedium
             color: Theme.surfaceVariantText
         }
@@ -84,12 +85,12 @@ Item {
 
             DKeycap {
                 anchors.verticalCenter: parent.verticalCenter
-                text: empty.mode === "search" ? I18n.trFor("shelf", "Esc") : empty.mode === "folder" ? "⌫" : empty.mode === "offline" ? "F5" : "+"
+                text: empty.mode === "search" ? I18n.trFor("shelf", "Esc") : empty.mode === "folder" || empty.mode === "fault" ? "⌫" : empty.mode === "offline" ? "F5" : "+"
             }
 
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
-                text: empty.mode === "search" ? I18n.trFor("shelf", "clears the search") : empty.mode === "folder" ? I18n.trFor("shelf", "goes back") : empty.mode === "offline" ? I18n.trFor("shelf", "tries again") : I18n.trFor("shelf", "picks files")
+                text: empty.mode === "search" ? I18n.trFor("shelf", "clears the search") : empty.mode === "folder" || empty.mode === "fault" ? I18n.trFor("shelf", "goes back") : empty.mode === "offline" ? I18n.trFor("shelf", "tries again") : I18n.trFor("shelf", "picks files")
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.surfaceVariantText
             }

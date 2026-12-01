@@ -5,10 +5,9 @@
 
 // The places of the Shelf tab: the row of tiles (Recents, Downloads, Screenshots, Proton Drive, a
 // USB drive, a phone), how wide each tile is, the breadcrumb of the folder being browsed, the
-// order and the wording of its rows, and the name an upload takes when its own is taken.
+// order and the wording of its rows, and what a row's state allows.
 // Pure, so tests/places.test.js pins every rule; ui/Places.qml, ui/Crumbs.qml and
-// ui/PlacePane.qml draw them, and the places source (store/PlacesMock.qml until the real one
-// is written) holds the files.
+// ui/PlacePane.qml draw them, and store/PlaceStore.qml reads the files (core/Drive.js).
 
 // Marks a string the face translates later (I18n.trFor), so tests/i18n.test.js finds it
 function tr(s) {
@@ -56,7 +55,7 @@ function tiles(s) {
             "drop": p === "ok", "does": p === "expired" ? "reconnect" : "open",
             "tone": p === "expired" ? "error" : p === "offline" ? "off" : "",
             "fill": p === "ok" && s.proton.total > 0 ? s.proton.used / s.proton.total : -1,
-            "detail": p === "expired" ? [tr("Reconnect")] : p === "offline" ? [tr("Offline")] : quota(s.proton.used, s.proton.total)
+            "detail": p === "expired" ? [tr("Reconnect")] : p === "offline" ? [tr("Offline")] : s.proton.total > 0 ? quota(s.proton.used, s.proton.total) : null
         });
     if (s.usb)
         list.push({
@@ -68,11 +67,12 @@ function tiles(s) {
             "id": "phone", "icon": "smartphone", "label": s.phone.name, "named": true, "rank": 4, "firm": true, "drop": true, "does": "send",
             "detail": [tr("Drop to send")]
         });
-    // s.sending: { id: 0 to 1 }, a drop on that tile on its way there
+    // s.sending: { id: 0 to 1 }, a drop on that tile on its way there; -1 when how far cannot be told
     return list.map(t => Object.assign({
         "named": false, "detail": null, "tone": "", "fill": -1, "busy": false, "src": "", "drop": false, "does": "open", "firm": false, "eject": false
     }, t, s.sending?.[t.id] === undefined ? {} : {
-        "busy": true, "tone": "live", "firm": true, "detail": [tr("Sending · %1 %"), Math.round(s.sending[t.id] * 100)]
+        "busy": true, "tone": "live", "firm": true, "fill": s.sending[t.id],
+        "detail": s.sending[t.id] < 0 ? [tr("Sending…")] : [tr("Sending · %1 %"), Math.round(s.sending[t.id] * 100)]
     }));
 }
 
@@ -195,20 +195,6 @@ function partial(name) {
     return /\.(part|crdownload)$/i.test(name);
 }
 
-// The name a file takes beside one of the same name: "name (2).ext", then (3)…; never the name
-// of a file already there (`taken`). A name that ends in "(n)" counts on from n.
-function keepBoth(name, taken) {
-    const dot = name.lastIndexOf(".");
-    const ext = dot > 0 ? name.slice(dot) : "";
-    const stem = (dot > 0 ? name.slice(0, dot) : name).replace(/ \((\d+)\)$/, "");
-    const from = Number(/ \((\d+)\)$/.exec(dot > 0 ? name.slice(0, dot) : name)?.[1] ?? 1);
-    for (let n = from + 1; ; n++) {
-        const next = stem + " (" + n + ")" + ext;
-        if (!taken.includes(next))
-            return next;
-    }
-}
-
 // What may be done with a row now, from its state:
 //   folder, missing (it went since the list was read), denied (no permission), partial (a
 //   download still on its way), cloud ("": a local file; "online": on the drive only; "local":
@@ -235,8 +221,6 @@ function note(row) {
         return [tr("Not found"), "error"];
     if (row.denied === true)
         return [tr("No permission"), ""];
-    if (row.conflict === true)
-        return [tr("Name already taken"), "warn"];
     if (row.cloud === "changed")
         return [tr("Changed here"), "warn"];
     return null;

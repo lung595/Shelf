@@ -8,7 +8,7 @@
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: demo.sh OUTDIR [clip,...] [light]}
-clips=${2:-drop,drop-light,running,tabs,ocr,empty,flash,compare,places,places-light,places-keys,proton-cold,places-drop,proton-conflict}
+clips=${2:-drop,drop-light,running,tabs,ocr,empty,flash,compare,places,places-light,places-keys,proton-cold,places-drop,proton-changed}
 theme=${3:-dark}
 dms=${DMS_QML:-/usr/share/quickshell/dms}
 mkdir -p -m 700 "$out"
@@ -18,6 +18,8 @@ trap 'rm -rf "$work"' EXIT
 cp -r "$here/imports" "$work/imports"
 # The stub Theme's wallpaper sits beside its imports
 cp -r "$here/mock" "$work/mock"
+# The made-up home of the places, with its pictures
+sh "$here/pictures.sh" "$work/home"
 w="$dms/DCommon/Widgets"
 if [ -f "$w/DCircularWavyProgress.qml" ] && [ -f "$dms/Widgets/MorphShape.qml" ]; then
     cp "$w/DCircularWavyProgress.qml" "$w/DMaterialShape.qml" "$w/MaterialShapes.js" "$w/MaterialShapeData.js" "$w/DLogoShape.js" "$work/imports/qs/DCommon/Widgets/"
@@ -35,6 +37,7 @@ for clip in $(echo "$clips" | tr ',' ' '); do
     set -- 650 550 "${clip%-light}" "$frames" frames
     { [ "$theme" = light ] || [ "$clip" != "${clip%-light}" ]; } && set -- "$@" light
     [ -n "${FR:-}" ] && set -- "$@" fr
+    set -- "$@" "pics=$work/home"
     # One frame of the animation clock per render, whatever the grab costs (see face.qml)
     if ! (cd "$here" && QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QT_SCALE_FACTOR=${SCALE:-2} \
         QSG_RENDER_LOOP=basic QT_QUICK_BACKEND=rhi QSG_RHI_BACKEND=opengl QSG_FIXED_ANIMATION_STEP=1 \

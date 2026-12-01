@@ -1,13 +1,16 @@
 import QtQuick
 import qs.Common
 import "ui"
+import "scripts/preview"
 
-// The places of the Shelf tab on the made-up source (store/PlacesMock.qml), no wait and no
-// motion of its own: the row of tiles and its keys, a place opened in the face (its rows in the
-// list, the breadcrumb, the keys that go down, up and out), the filter, hidden files, Keep, a
-// cloud file that comes down before it opens, "Send back" and its second yes, a name already
-// taken and "Keep both", a session to reconnect, what a drop aims at, a drive ejected, and no
-// tile at all without the made-up rows.
+// The places of the Shelf tab, the real source (store/PlaceStore.qml) on programs played by hand
+// (scripts/preview/FakePlaces.qml: find, cat, lsblk, kdeconnect-cli, udisksctl and rclone on
+// made-up files): what the tiles say and which commands told them, a place opened in the face
+// (its rows, the breadcrumb, the keys that go down, up and out), the filter, hidden files, a
+// cloud file that comes down before it opens, Keep, "Send back" and its second yes, Space on a
+// large file, Recents, a session to reconnect, a drop copied into Downloads and one shared with
+// the phone, a drive ejected, a first listing that takes its time, the drive offline, and no
+// tile at all while the made-up rows are on with nothing to play the programs.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -45,10 +48,34 @@ Item {
     function at(title) {
         return titles().indexOf(title);
     }
+    function row(title) {
+        return places.rows.get(at(title));
+    }
+    // The commands asked for so far that hold every one of these words, each as one line
+    function ran() {
+        const words = Array.from(arguments);
+        return fake.calls.filter(argv => words.every(w => argv.includes(w))).map(argv => argv.join(" "));
+    }
+    function copies() {
+        return fake.calls.filter(argv => argv[1] === "copyto");
+    }
+    // What was sent to the drive: every rclone copyto whose target is on it
+    function sentUp() {
+        return copies().filter(argv => argv[3].startsWith("Proton:")).map(argv => argv[3]);
+    }
 
     readonly property var places: daemon.places
+    property var before: null
+    property int shelf: 0
+    property int downs: 0
     readonly property var crumbs: named("placeBack").parent.parent
+    readonly property string devis: "/d/Documents/devis.pdf"
 
+    FakePlaces {
+        id: fake
+
+        moveMs: 50
+    }
     ShelfDaemon {
         id: daemon
     }
@@ -61,14 +88,18 @@ Item {
         id: tally
     }
 
-    Component.onCompleted: {
-        places.frozen = true;
-        places.coldMs = places.refreshMs = 0;
-    }
+    Component.onCompleted: fake.wire(daemon)
 
     readonly property var steps: [() => {
             const strip = named("place-proton").parent;
+            const tile = id => places.tiles.find(t => t.id === id);
             tally.check("four tiles under the header on the shelf tab", [strip.shown, strip.height, places.tiles.map(t => t.id)], [true, Theme.buttonHeightM, ["recents", "downloads", "screenshots", "proton"]]);
+            tally.check("Recents names the newest file, not a download on its way", tile("recents").detail, ["%1", "facture-0412.pdf"]);
+            tally.check("Downloads counts what is on its way", [tile("downloads").detail, tile("downloads").busy], [["%1 in progress", 1], true]);
+            tally.check("Screenshots shows the last capture", tile("screenshots").src, "file:///d/Pictures/Screenshots/Capture%20du%202026-12-01%2018-02-11.png");
+            tally.check("Proton says its quota, from rclone about", [tile("proton").detail, h.ran("about")], [["%1 / %2 GB", "12", "200"], ["timeout 30 rclone about Proton: --json --contimeout 10s --timeout 30s --retries 1 --low-level-retries 2"]]);
+            tally.check("the remote is found by its type", [places.remote, h.ran("listremotes")], ["Proton", ["rclone listremotes --long"]]);
+            tally.check("nothing of the drive is listed before it is opened", h.ran("lsjson"), []);
             tally.check("every name fits at 650", strip.plan.shown, [true, true, true, true]);
             tally.check("the shelf is still the list", [face.browsing, face.items === daemon.shelfItems], [false, true]);
             daemon.tab = "clipboard";
@@ -86,7 +117,10 @@ Item {
             [0, 1, 2].forEach(() => h.press(Qt.Key_Right));
             h.press(Qt.Key_Return);
             tally.check("Enter on the Proton tile opens it in the face", [face.browsing, places.at, face.tileFocus, face.items === places.rows], [true, "proton", -1, true]);
-            tally.check("folders first, then files by name", h.titles(), ["Documents", "Photos", "Projets", "Sauvegardes", "budget-2026.xlsx", "notes-voyage.md", "Passeport.pdf"]);
+            tally.check("its root is listed, with a deadline", h.ran("lsjson"), ["timeout 60 rclone lsjson Proton: --no-mimetype --contimeout 10s --timeout 30s --retries 1 --low-level-retries 2"]);
+            tally.check("folders first, then files by name", h.titles(), ["Documents", "Photos", "Projets", "Sauvegardes", "budget-2026.xlsx", "film-vacances.mp4", "notes-voyage.md", "Passeport.pdf"]);
+            tally.check("a file is on the drive only, downloaded, or changed here", [h.row("Passeport.pdf").cloud, h.row("notes-voyage.md").cloud, h.row("budget-2026.xlsx").cloud, h.row("Documents").cloud], ["online", "local", "changed", ""]);
+            tally.check("only a downloaded file has a file to drag", [h.row("Passeport.pdf").url, h.row("notes-voyage.md").url.startsWith("file:///"), h.row("notes-voyage.md").url.includes("/dms-shelf/drive/"), h.row("notes-voyage.md").lock], ["", true, true, false]);
             tally.check("the tiles give way", strip.shown, false);
             tally.check("the shelf pane steps back for the place's", [face.it.title, face.it.folder], ["Documents", true]);
         }, () => {
@@ -95,7 +129,7 @@ Item {
             tally.check("Enter on a folder enters it", [places.path, h.titles()[1]], [["Documents"], "Factures"]);
             face.select(h.at("Factures"));
             h.press(Qt.Key_Return);
-            tally.check("and again, deeper", [places.path, h.crumbs.list.map(c => c.label)], [["Documents", "Factures"], ["Proton", "Documents", "Factures"]]);
+            tally.check("and again, deeper", [places.path, h.crumbs.list.map(c => c.label), h.ran("lsjson").length], [["Documents", "Factures"], ["Proton", "Documents", "Factures"], 3]);
             tally.check("a drop here goes into the folder shown", face.target(), {
                 "place": "proton"
             });
@@ -111,104 +145,171 @@ Item {
             tally.check("Esc clears the filter first", [face.search.text, face.browsing], ["", true]);
             tally.check("the shelf's own keys do nothing here", [h.press(Qt.Key_Delete), h.press(Qt.Key_F2), h.press(Qt.Key_Space, Qt.ControlModifier), places.rows.count, daemon.ticks, face.renaming], [true, true, true, 7, [], null]);
             // A cloud file comes down before it opens
-            const cv = h.at("attestation-domicile.pdf");
-            face.select(cv);
+            face.select(h.at("attestation-domicile.pdf"));
             h.press(Qt.Key_Return);
-            tally.check("Enter on a file that is on the drive only downloads it", [places.rows.get(cv).op, places.rows.get(cv).lock, places.busyRows], ["Downloading", true, 1]);
-            for (let i = 0; i < 60; i++)
-                places.step();
-            tally.check("then it is a file like any other", [places.rows.get(cv).op, places.rows.get(cv).cloud, places.rows.get(cv).lock, places.busyRows], ["", "local", false, 0]);
-            const shelf = daemon.shelfItems.count;
+            tally.check("Enter on a file that is on the drive only downloads it", [face.it.op, face.it.lock], ["Downloading", true]);
+            const got = h.copies()[0];
+            const cache = daemon.store.cacheRoot;
+            tally.check("into a private folder of the cache named by a hash", [h.ran("install")[0].startsWith("install -d -m 700 -- " + cache + " " + cache + "/drive " + cache + "/drive/"), got[2], /\/dms-shelf\/drive\/[0-9a-f]{16}\/attestation-domicile\.pdf$/.test(got[3])], [true, "Proton:Documents/attestation-domicile.pdf", true]);
+            // (the fake's clock is moved by hand: a Timer offscreen fires when it pleases)
+            fake.step();
+            const file = h.row("attestation-domicile.pdf");
+            tally.check("then it is a file like any other", [file.op, file.cloud, file.lock, file.url.endsWith("/attestation-domicile.pdf")], ["", "local", false, true]);
+            h.shelf = daemon.shelfItems.count;
             h.press(Qt.Key_S, Qt.ControlModifier);
-            tally.check("Ctrl+S keeps it on the shelf", [daemon.shelfItems.count - shelf, daemon.shelfItems.get(0).title, places.rows.get(cv).done], [1, "attestation-domicile.pdf", "Kept on the shelf"]);
+            tally.check("Ctrl+S keeps it on the shelf", [daemon.shelfItems.count - h.shelf, daemon.shelfItems.get(0).title, face.it.done], [1, "attestation-domicile.pdf", "Kept on the shelf"]);
             face.select(h.at("Contrats"));
             h.press(Qt.Key_S, Qt.ControlModifier);
-            tally.check("a folder is not kept", daemon.shelfItems.count - shelf, 1);
+            tally.check("a folder is not kept", daemon.shelfItems.count - h.shelf, 1);
             places.jump(0);
             tally.check("a click on the place's pill goes back to its root", [places.path, face.it.title], [[], "Documents"]);
-        }, () => {
             // Changed here: sent back only after a second yes
-            const budget = h.at("budget-2026.xlsx");
-            face.select(budget);
-            tally.check("a file changed here says so", [places.rows.get(budget).cloud, places.rows.get(budget).sub], ["changed", "Changed here"]);
+            face.select(h.at("budget-2026.xlsx"));
+            tally.check("a file changed here says so", [face.it.cloud, face.it.sub], ["changed", "Changed here"]);
             named("placeYes").clicked();
-            tally.check("Send back asks first", [places.ask?.id === places.rows.get(budget).id, places.rows.get(budget).op], [true, ""]);
+            tally.check("Send back asks first", [places.ask?.id === face.it.id, face.it.op], [true, ""]);
             h.press(Qt.Key_Escape);
-            tally.check("Esc takes the question back, and nothing else", [places.ask, face.browsing, places.rows.get(budget).op], [null, true, ""]);
+            tally.check("Esc takes the question back, and nothing else", [places.ask, face.browsing, face.it.op, h.sentUp()], [null, true, "", []]);
             named("placeYes").clicked();
             h.press(Qt.Key_Down);
             tally.check("no other key moves while it asks", face.it.title, "budget-2026.xlsx");
             h.press(Qt.Key_Return);
-            tally.check("Enter is the yes: it is sent", [places.ask, places.rows.get(budget).op], [null, "Sending"]);
-            // A name already taken is never replaced
-            places.receive("proton", ["Passeport.pdf", "nouveau.txt"]);
-            tally.check("a dropped file of a new name is sent", [places.rows.get(0).title, places.rows.get(0).op, places.rows.get(0).conflict], ["nouveau.txt", "Sending", false]);
-            tally.check("one whose name is taken waits", [places.rows.get(1).title, places.rows.get(1).conflict, places.rows.get(1).op, places.rows.get(1).sub], ["Passeport.pdf", true, "", "Name already taken"]);
-            face.select(1);
-            named("placeYes").clicked();
-            tally.check("Keep both sends it under a new name", [places.rows.get(1).title, places.rows.get(1).conflict, places.rows.get(1).op, h.titles().filter(t => t === "Passeport.pdf").length], ["Passeport (2).pdf", false, "Sending", 1]);
+            tally.check("Enter is the yes: the copy replaces the drive's file", [places.ask, face.it.op, h.sentUp(), h.copies().pop()[2].endsWith("/budget-2026.xlsx")], [null, "Sending", ["Proton:budget-2026.xlsx"], true]);
+            fake.step();
+            tally.check("once sent it is a downloaded file again", [h.row("budget-2026.xlsx").op, h.row("budget-2026.xlsx").cloud, h.row("budget-2026.xlsx").done], ["", "local", "On Proton"]);
+            // Space: a small file comes down for its preview, a large one does not
+            face.select(h.at("film-vacances.mp4"));
+            h.downs = h.copies().length;
+            h.press(Qt.Key_Space);
+            tally.check("Space on a large file of the drive brings nothing down", [face.previewing, face.it.op, h.copies().length - h.downs, named("placeCard").visible], [true, "", 0, true]);
+            h.press(Qt.Key_Space);
+            face.select(h.at("Passeport.pdf"));
+            h.press(Qt.Key_Space);
+            tally.check("on a small one, its file comes down for the preview", [face.previewing, face.it.op, h.copies().pop()[2]], [true, "Downloading", "Proton:Passeport.pdf"]);
+            fake.step();
+            tally.check("and it is then a downloaded file", [face.it.op, face.it.cloud], ["", "local"]);
+            h.press(Qt.Key_Space);
             h.press(Qt.Key_Escape);
             tally.check("Esc gives the shelf back", [face.browsing, places.at, face.items === daemon.shelfItems], [false, "", true]);
         }, () => {
             // Downloads: the newest first, hidden files on Ctrl+H, a download on its way stays put
             face.openPlace(1);
             tally.check("Downloads lists the newest first", [h.titles()[0], h.titles()[1], h.titles().includes(".cache-installateur")], ["Fedora-Workstation-45.iso.part", "facture-0412.pdf", false]);
-            tally.check("a download on its way is not dragged", [places.rows.get(0).partial, places.rows.get(0).lock, places.rows.get(0).kind], [true, true, "iso"]);
+            tally.check("a download on its way is not dragged", [places.rows.get(0).partial, places.rows.get(0).lock, places.rows.get(0).kind, places.rows.get(0).sub.startsWith("Still downloading")], [true, true, "iso", true]);
             h.press(Qt.Key_Return);
-            tally.check("nor opened", [places.rows.get(0).op, places.path], ["Downloading", []]);
+            tally.check("nor opened", [places.rows.get(0).op, places.path, face.browsing], ["", [], true]);
+            tally.check("a file of this computer has its own path, and a picture its thumbnail", [h.row("facture-0412.pdf").url, h.row("fond-écran.jpg").src], ["file:///d/Downloads/facture-0412.pdf", "file:///d/Downloads/fond-%C3%A9cran.jpg"]);
             h.press(Qt.Key_H, Qt.ControlModifier);
             tally.check("Ctrl+H shows hidden files", h.titles().includes(".cache-installateur"), true);
             h.press(Qt.Key_H, Qt.ControlModifier);
             face.select(h.at("partage-root"));
             h.press(Qt.Key_Return);
-            tally.check("a folder that may not be read is not entered", [places.path, face.it.dim], [[], true]);
+            tally.check("a folder that may not be read is not entered", [places.path, face.it.dim, face.it.sub], [[], true, "No permission"]);
             face.select(h.at("Nouveau dossier"));
             h.press(Qt.Key_Return);
-            tally.check("an empty folder says so", [places.path, face.found], [["Nouveau dossier"], 0]);
+            tally.check("an empty folder says so", [places.path, face.found, places.fault], [["Nouveau dossier"], 0, false]);
             h.press(Qt.Key_Backspace);
             h.press(Qt.Key_Backspace);
             tally.check("Backspace from a place's root gives the shelf back", [face.browsing, places.at], [false, ""]);
+            // Recents: Downloads, Screenshots and the files used lately, the newest first
+            face.openPlace(0);
+            tally.check("Recents mixes the three, the newest first", h.titles().slice(0, 4), ["facture-0412.pdf", "Capture du 2026-12-01 18-02-11.png", "billets-train.pdf", "Capture du 2026-12-01 17-03-11.png"]);
+            tally.check("a file used lately is there, one that went is not, nor a folder or a download on its way", [h.titles().includes("notes-réunion.md"), h.titles().includes("ancien-contrat.pdf"), h.titles().includes("Nouveau dossier"), h.titles().includes("Fedora-Workstation-45.iso.part"), h.ran("cat")[0]], [true, false, false, false, "cat -- /d/recently-used.xbel"]);
+            tally.check("nothing is dropped into Recents", face.target(), null);
+            face.closePlace();
             // A session that ended: the tile reconnects, it does not open
-            places.proton = "expired";
+            fake.net = "expired";
+            h.press(Qt.Key_F5);
+            tally.check("F5 on the shelf asks the drive again: its session ended", [places.proton, places.tiles[3].does, places.tiles[3].detail], ["expired", "reconnect", ["Reconnect"]]);
             face.openPlace(3);
-            tally.check("Proton's tile reconnects first", [face.browsing, places.proton], [false, "ok"]);
+            tally.check("Proton's tile reconnects, it does not open", face.browsing, false);
+            fake.net = "ok";
+            h.press(Qt.Key_F5);
+            tally.check("and answers again", [places.proton, places.tiles[3].does], ["ok", "open"]);
             // A drive and a phone
-            places.usb = {
-                "name": "SanDisk",
-                "size": 30.8e9
-            };
-            places.phone = {
-                "name": "Pixel 8"
-            };
-            tally.check("a drive and a phone join the row", places.tiles.map(t => t.id).slice(4), ["usb", "phone"]);
+            fake.stick = fake.phone = true;
+            h.press(Qt.Key_F5);
+            tally.check("a drive and a phone join the row, under their own names", [places.tiles.map(t => t.id).slice(4), places.tiles[4].label, places.tiles[5].label, places.usb.mount, h.ran("lsblk").length > 1, h.ran("kdeconnect-cli", "-a")[0]], [["usb", "phone"], "SanDisk", "Pixel 8", "/run/media/demo/SANDISK", true, "timeout 5 kdeconnect-cli -a --id-name-only"]);
             face.openPlace(5);
             tally.check("a phone has nothing to browse", face.browsing, false);
             daemon.dragKind = "image";
             daemon.dragging = true;
-            // The row's height follows on the spatial curve: two steps for it to rest
-        }, () => {}, () => {
+            // The row's height follows on the spatial curve: three steps for it to rest
+        }, () => {}, () => {}, () => {
             const strip = named("place-proton").parent;
             tally.check("while something is dragged the places are slim chips under the action tiles", [strip.rail, Math.round(strip.height), strip.plan.shown], [true, Theme.buttonHeightS, [false, true, false, true, true, true]]);
             const top = strip.mapToItem(face, 0, 0);
-            face.dragAt(top.x + strip.lefts[3] + 10, top.y + 10);
+            face.dragAt(top.x + strip.lefts[1] + 10, top.y + 10);
             tally.check("a chip under the pointer is where the drop goes", [face.target(), strip.aim], [{
-                    "place": "proton"
-                }, "Upload to Proton"]);
+                    "place": "downloads"
+                }, "Copy to Downloads"]);
+            h.shelf = daemon.shelfItems.count;
             daemon.dragDrop({
-                "accept": () => {}
+                "accept": () => {},
+                "urls": ["file://" + h.devis]
             });
-            tally.check("the drop is on its way there, the shelf unchanged", [daemon.dragging, places.sending, daemon.shelfItems.count], [false, {
-                    "proton": 0
-                }, 7]);
-            for (let i = 0; i < 60; i++)
-                places.step();
-            tally.check("and arrives", places.sending, {});
+            tally.check("the file is copied there, never over one, the shelf unchanged", [daemon.dragging, h.ran("cp"), h.ran("test"), daemon.shelfItems.count - h.shelf, places.sending], [false, ["cp -n -T -- /d/Documents/devis.pdf /d/Downloads/devis.pdf"], ["test -e /d/Downloads/devis.pdf"], 0, {}]);
+            daemon.dragging = true;
+            face.dragAt(top.x + strip.lefts[5] + 10, top.y + 10);
+            daemon.dragDrop({
+                "accept": () => {},
+                "urls": ["file://" + h.devis]
+            });
+            tally.check("a drop on the phone is shared with it", [h.ran("--share=" + h.devis), places.sending], [["kdeconnect-cli --device=a1b2c3d4_e5f6 --share=/d/Documents/devis.pdf"], {
+                    "phone": -1
+                }]);
+            fake.step();
+            tally.check("the tile's ring goes once the phone has it", places.sending, {});
+            face.openPlace(1);
+            tally.check("the copy is in Downloads", h.titles().includes("devis.pdf"), true);
+            face.closePlace();
             face.openPlace(4);
-            named("eject").clicked();
-            tally.check("ejecting the drive being browsed gives the shelf back", [face.browsing, places.usb, places.tiles.some(t => t.id === "usb")], [false, null, false]);
-            daemon.mock = false;
-        }, () => {}, () => {
-            tally.check("without the made-up rows there is no tile: the real source is not written yet", [named("place-proton").parent.shown, named("place-proton").parent.height < Theme.spacingS], [false, true]);
+            tally.check("the drive is browsed as a folder", [places.at, h.titles()], ["usb", ["Photos", "System Volume Information", "Fedora-Workstation-45.iso", "présentation.pptx"]]);
+            places.eject();
+            tally.check("ejecting the drive being browsed unmounts it, powers it off and gives the shelf back", [face.browsing, places.usb, places.tiles.some(t => t.id === "usb"), fake.calls.filter(argv => argv[0] === "udisksctl").map(argv => argv.join(" "))], [false, null, false, ["udisksctl unmount -b /dev/sda1 --no-user-interaction", "udisksctl power-off -b /dev/sda --no-user-interaction"]]);
+            // A first listing takes its time: nothing to show, then the folder whole in a new model
+            places.seen = {};
+            fake.warm = {};
+            fake.coldMs = fake.warmMs = 50;
+            face.openPlace(3);
+            h.before = places.rows;
+            tally.check("a cloud folder never listed has nothing to show yet", [places.loading, places.rows.count, face.found], [true, 0, 0]);
+            fake.step();
+            tally.check("then its rows come, as a model of their own", [places.loading, places.rows.count, places.rows !== h.before, face.items === places.rows, face.it.title], [false, 8, true, true, "Documents"]);
+            h.press(Qt.Key_Return);
+            fake.step();
+            h.press(Qt.Key_Backspace);
+            tally.check("a folder listed before shows at once, read again behind", [places.loading, places.refreshing, places.rows.count, face.it.title], [false, true, 8, "Documents"]);
+            fake.step();
+            tally.check("and the reading ends, the list as it was", [places.refreshing, places.rows.count], [false, 8]);
+            // The drive read again holds one more file: the list follows, the current row stays
+            face.select(h.at("Passeport.pdf"));
+            fake.drive = Object.assign({}, fake.drive, {
+                "": fake.drive[""].concat([["arrivé.txt", 12, 0]])
+            });
+            h.press(Qt.Key_F5);
+            fake.step();
+            tally.check("F5 reads the folder again: what changed on the drive shows, the row stays the current one", [h.titles().includes("arrivé.txt"), face.it.title], [true, "Passeport.pdf"]);
+            fake.net = "offline";
+            h.press(Qt.Key_F5);
+            fake.step();
+            tally.check("the drive does not answer: offline, the last list stays", [places.proton, places.offline, places.rows.count, places.fault], ["offline", true, 9, false]);
+            face.select(h.at("film-vacances.mp4"));
+            h.downs = h.copies().length;
+            h.press(Qt.Key_Return);
+            tally.check("offline: a file on the drive only is greyed and stays there", [face.it.dim, face.it.op, h.row("notes-voyage.md").dim, h.copies().length - h.downs], [true, "", false, 0]);
+            face.select(h.at("Sauvegardes"));
+            h.press(Qt.Key_Return);
+            fake.step();
+            tally.check("a folder never read has nothing to show offline", [places.path, face.found, places.fault, places.loading], [["Sauvegardes"], 0, true, false]);
+            fake.net = "ok";
+            h.press(Qt.Key_F5);
+            fake.step();
+            tally.check("F5 tries the drive again", [places.proton, places.offline, h.titles()], ["ok", false, ["2026-11.tar.zst"]]);
+            face.closePlace();
+            places.runner = null;
+        }, () => {
+            tally.check("made-up rows and no program played: nothing of this computer shows, no tile", [daemon.mock, places.runner === null, places.ready, named("place-proton").parent.shown], [true, true, false, false]);
         }]
 
     Timer {

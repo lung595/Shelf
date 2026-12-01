@@ -14,6 +14,7 @@ import "core/Detect.js" as Detect
 import "core/Details.js" as Details
 import "core/Diff.js" as Diff
 import "core/Drag.js" as Outgoing
+import "core/Drive.js" as Drive
 import "core/Feed.js" as Feed
 import "core/Files.js" as FileRules
 import "core/Flash.js" as FlashRules
@@ -360,14 +361,18 @@ Item {
         onFailed: reason => ToastService.showError(reason)
     }
 
-    // The places of the Shelf tab (ui/Places.qml), browsed in the face. MOCKUP: made-up files
-    // until the real source is written; shown only with the made-up rows on.
+    // The places of the Shelf tab (ui/Places.qml), browsed in the face: folders of this
+    // computer, the cloud drive, a USB drive, a phone
     readonly property alias places: places
 
-    PlacesMock {
+    PlaceStore {
         id: places
 
         daemon: root
+        onFailed: reason => ToastService.showError(reason)
+        onSaid: words => ToastService.showInfo(words)
+        // rclone asks its own questions (the password, the second factor) in a terminal
+        onMend: Quickshell.execDetached(Drive.reconnect(SessionData.resolveTerminal(), places.remote))
     }
 
     function item(fields) {
@@ -1365,27 +1370,42 @@ Item {
             away();
     }
 
+    // The files of what is dragged, as [{ path, name }]: the grabbed row's (the ticked rows' for a
+    // stack), else the dropped URLs that are files
+    function dragFiles(drop) {
+        const rows = grabbed ? (grabbed.stack ?? [grabbed.id]).map(id => grabbed.model.get(indexOf(grabbed.model, id))).filter(row => row) : null;
+        const paths = rows ? rows.map(row => Outgoing.pathOf(row.url ?? "")) : Array.from(drop?.urls ?? [], url => Outgoing.pathOf(url.toString()));
+        return paths.filter(path => path !== "").map(path => ({
+                    "path": path,
+                    "name": path.slice(path.lastIndexOf("/") + 1)
+                }));
+    }
+
     function dragDrop(drop) {
         const target = face?.target() ?? null;
-        // On a place's tile, or on the folder being browsed: sent there, not kept on the shelf
-        if (target?.place) {
+        // On a place's tile, or on the folder being browsed: its files go there, not on the shelf.
+        // (A text has no file to send: it is dropped as anywhere else.)
+        const files = target?.place ? dragFiles(drop) : [];
+        if (files.length > 0) {
             drop.accept(Qt.CopyAction);
-            dragging = false;
             if (grabbed)
                 grabbed.home = true;
-            const at = grabbed ? indexOf(grabbed.model, grabbed.id) : -1;
-            places.receive(target.place, at >= 0 ? [grabbed.model.get(at).title] : Array.from(drop.urls ?? [], url => decodeURIComponent(String(url).split("/").pop())));
+            // Before the drag is over: the folder it rests on is still aimed at
+            places.receive(target.place, files);
+            dragging = false;
             return;
         }
+        // Only a tile's action goes on from here: a place takes files alone
+        const tile = target?.action ? target : null;
         if (grabbed) {
             dragging = false;
             grabbed.home = true;
             const at = indexOf(grabbed.model, grabbed.id);
             // Back on the shelf: only a tile does something, on a row still there
-            if (!target || at < 0)
+            if (!tile || at < 0)
                 return;
             drop.accept(Qt.CopyAction);
-            run(grabbed.model, at, target.action, target.choice, true);
+            run(grabbed.model, at, tile.action, tile.choice, true);
             return;
         }
         drop.accept(Qt.CopyAction);
@@ -1397,13 +1417,13 @@ Item {
         dragging = false;
         const ids = accept(drop);
         // Several files on a tile: one batch of that action, once they all landed
-        if (ids.length > 0 && target)
+        if (ids.length > 0 && tile)
             waiting = waiting.concat([{
                     ids,
-                    "action": target.action,
-                    "choice": target.choice,
+                    "action": tile.action,
+                    "choice": tile.choice,
                     "fromTile": true,
-                    "passing": target.action.icon === "cloud_upload" && !cloudFixes.includes(target.choice) ? ids.filter(id => !old.includes(id)) : []
+                    "passing": tile.action.icon === "cloud_upload" && !cloudFixes.includes(tile.choice) ? ids.filter(id => !old.includes(id)) : []
                 }]);
         // Rows that landed already (a file probed at once) start their action now
         landed();

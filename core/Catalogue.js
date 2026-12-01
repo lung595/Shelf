@@ -251,9 +251,11 @@ function remotes(stdout) {
 
 // A "/" in the name would make sub-folders under Shelf/. A file of that name already there with
 // the same size and checksum is skipped (nothing sent: rclone exits with 9, the send counts as
-// done); a different one is replaced (Proton Drive and Google Drive keep the old one as a revision)
-function upload(src, remote, name) {
-    return ["rclone", "copyto", safe(src), remote + ":Shelf/" + name.replace(/\//g, "_"), "--checksum", "--error-on-no-transfer", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"];
+// done); a different one is replaced (Proton Drive and Google Drive keep the old one as a revision).
+// dir: a folder of the remote chosen in the places ("a/b", "" for its root) instead of Shelf/
+function upload(src, remote, name, dir) {
+    const into = dir === undefined ? "Shelf/" : dir === "" ? "" : dir + "/";
+    return ["rclone", "copyto", safe(src), remote + ":" + into + name.replace(/\//g, "_"), "--checksum", "--error-on-no-transfer", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"];
 }
 
 function link(remote, name) {

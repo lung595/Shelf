@@ -52,21 +52,10 @@ Shelf is a composite plugin with a single daemon. The daemon holds every bit of 
 | Preview | `ui/Preview.qml` | Picture, page, terminal, link card, code, swatch, shape |
 | Zoom | `ui/Zoomable.qml` | The zooming stage of a picture and of a PDF page, with the Live Text overlay |
 | Tiles | `ui/Tiles.qml` | The four tiles while dragging, and the second row of choices |
-| Places | `ui/Places.qml`, `ui/Crumbs.qml`, `ui/PlacePane.qml`, `ui/Loading.qml` | The row of places under the header, and a place browsed in the face: its breadcrumb, its pane, its first listing. A mockup on made-up files for now |
-| Motion | `ui/Motion.qml` | Spatial, effect and tint motions from DMS's expressive theme tokens |
-| Kinds and secrets | `core/Detect.js` | Kind of an entry, secret shapes (Luhn, mod 97), mask, link trackers, risky commands |
-| Catalogue | `core/Catalogue.js` | Every action as an argv array, its tool and Fedora packages, results under new names in the output folder |
-| Progress | `core/Parse.js` | Progress readers for ffmpeg, 7z, Ghostscript, pdftoppm, rclone and `scripts/hash.py` |
-| Feed | `core/Feed.js` | Paging of DMS's history, at most two pictures read at a time |
-| Vault | `core/Vault.js` | Which secrets may be deleted from DMS's history (newer than the load, not pinned) |
-| Actions | `core/Actions.js` | The kinds of items, their icons, and each kind's tiles and quick actions |
-| Places rules | `core/Places.js` | The tiles and what each says, their widths in a narrow row, the breadcrumb and its fold, the order of a folder's rows, "Keep both" names, what a row's state allows |
-| Hover | `core/Hover.js` | The tab that joins a row to the pane: the pull of a moving pointer, the spring of its edges, the cap on its stretch |
-| Drag | `core/Drag.js` | The data of an outgoing drag: `text/uri-list` (CRLF), `x-special/gnome-copied-files`, the document portal key |
-| Clipboard feed | `store/ClipFeed.qml` | Reads DMS's history through its backend, page by page |
-| Secrets | `store/Secrets.qml` | Memory-only secret store with deadlines and one timer |
-| Shelf store | `store/ShelfStore.qml` | The shelf's items, their private copies in `~/.cache/dms-shelf/`, the state file |
-| Places source | `store/PlacesMock.qml` | **Mockup**: the made-up files and pretend transfers behind the places; the real source (folders, rclone, udisks, KDE Connect) will keep its interface and replace it |
+| Places | `ui/Places.qml`, `ui/Crumbs.qml`, `ui/PlacePane.qml`, `ui/Loading.qml` | The row of places under the header, and a place browsed in the face: its breadcrumb, its pane, its first listing |
+| Places rules | `core/Places.js` | The tiles and what each says, their widths in a narrow row, the breadcrumb and its fold, the order of a folder's rows, what a row's state allows |
+| Places commands | `core/Drive.js` | Every command of the places as an argument array, and each answer read back: `find`, `recently-used.xbel`, `rclone lsjson`, `about` and `copyto`, `lsblk`, `udisksctl`, `kdeconnect-cli` |
+| Places source | `store/PlaceStore.qml` | What the tiles say, the folder being browsed, downloads from the drive into the cache's `drive/`, drops copied or sent; listings in memory only. `scripts/preview/FakePlaces.qml` plays its programs for the tests and the previews |
 | Password managers | `store/Watch.qml` | Holds a copy marked `x-kde-passwordManagerHint` as a secret |
 | Runners | `run/*.qml` | Processes the daemon starts: tools and installs, jobs, files, Live Text, cloud, Flash to USB |
 | Settings | `ShelfSettings.qml`, `settings/` | The settings page: search, categories, one page each |

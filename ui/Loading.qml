@@ -2,7 +2,7 @@ import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
 
-// A cloud folder listed for the first time (Proton: about 4 s): the rows to come as soft
+// A folder of the cloud drive listed for the first time (Proton: about 4 s): the rows to come as soft
 // shapes that breathe, and a line that says what is being waited for. The breath runs only
 // while the face moves (face.moving); held still otherwise. A folder listed before never shows
 // this: its rows are there at once (ShelfFace's thin line says it is being read again).
@@ -14,7 +14,8 @@ Item {
     required property real split
     property real breath: 0
 
-    visible: loading.face.browsing && loading.face.daemon.places.loading
+    // A folder of this computer is read in a few milliseconds: nothing flashes for it
+    visible: loading.face.browsing && loading.face.daemon.places.loading && loading.face.daemon.places.at === "proton"
 
     FrameAnimation {
         running: loading.visible && loading.face.moving
@@ -85,6 +86,7 @@ Item {
             width: Theme.buttonHeightM
             height: width
             indeterminate: true
+            strokeWidth: 2
             color: Theme.primary
         }
 

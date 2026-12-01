@@ -36,6 +36,7 @@ eq("upload into Shelf/ with JSON stats", Cloud.upload("/c/job/photo.webp", "gdri
 eq("the upload's names are made safe", [Cloud.upload("-x", "r", "../-x")[2], Cloud.upload("/h/a", "r", "a/..")[3]], ["./-x", "r:Shelf/file"]);
 eq("link", [Cloud.link("gdrive", "photo.webp"), Cloud.link("gdrive", "/c/job/../.."), Cloud.link("gdrive", "-o")],
    [["rclone", "link", "gdrive:Shelf/photo.webp"], ["rclone", "link", "gdrive:Shelf/file"], ["rclone", "link", "gdrive:Shelf/o"]]);
+eq("a folder chosen in the places takes Shelf/'s place, the root too", [Cloud.upload("/h/a.pdf", "Proton", "a.pdf", "Documents/Factures")[3], Cloud.upload("/h/a.pdf", "Proton", "../a.pdf", "")[3], Cloud.upload("/h/a.pdf", "Proton", "a.pdf", "Documents").slice(4, 6)], ["Proton:Documents/Factures/a.pdf", "Proton:a.pdf", ["--checksum", "--error-on-no-transfer"]]);
 eq("every command is an array of strings", [Cloud.listing(), Cloud.features("a"), Cloud.upload("/a", "a", "a"), Cloud.link("a", "a"), Cloud.setup("foot")]
    .every(v => Array.isArray(v) && v.every(s => typeof s === "string")), true);
 

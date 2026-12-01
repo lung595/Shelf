@@ -153,9 +153,6 @@ Item {
         onTriggered: {
             // The accounts are listed the first time the Cloud tile is rested on: rclone may
             // reach each remote, so a drag only passing over it starts nothing
-            // proto(cloudfs): rested on, the Cloud tile opens the drive in the whole panel
-            if (tiles.hot >= 0 && tiles.base[tiles.hot].icon === "cloud_upload" && tiles.face.places.look !== "")
-                return tiles.face.spring();
             if (tiles.hot >= 0 && tiles.base[tiles.hot].icon === "cloud_upload")
                 tiles.face.daemon.cloud.load();
             if (tiles.hot >= 0 && tiles.base[tiles.hot].choices.length > 1)

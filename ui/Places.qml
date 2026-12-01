@@ -100,8 +100,17 @@ Item {
     visible: height > 0
     opacity: shown ? 1 : 0
     clip: true
-    Component.onCompleted: Qt.callLater(() => strip.live = true)
-    onShownChanged: hovered = -1
+    Component.onCompleted: {
+        Qt.callLater(() => strip.live = true);
+        if (shown)
+            source.glance();
+    }
+    // What the tiles say is read each time the row shows (the panel opens, a place closes)
+    onShownChanged: {
+        hovered = -1;
+        if (shown)
+            source.glance();
+    }
 
     Behavior on height {
         enabled: strip.live
@@ -245,7 +254,7 @@ Item {
                 DRingGauge {
                     anchors.fill: parent
                     visible: !tile.chip && !tile.modelData.busy && tile.modelData.fill >= 0
-                    strokeWidth: 3
+                    strokeWidth: 2
                     value: tile.modelData.fill
                     ringColor: tile.lit ? Theme.primaryText : tile.modelData.fill > 0.9 ? Theme.error : Theme.primary
                 }
@@ -255,6 +264,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: -2
                     visible: !tile.chip && tile.modelData.busy
+                    strokeWidth: 2
                     progress: Math.max(0, tile.modelData.fill)
                     indeterminate: tile.modelData.fill < 0
                     color: tile.lit ? Theme.primaryText : Theme.primary
