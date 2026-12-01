@@ -38,6 +38,18 @@ QtObject {
     // The context menu's: its selected row, its lines, a destructive row's states
     property color tertiaryContainer: light ? "#FFD8E4" : "#633B48"
     property color onTertiaryContainer: light ? "#31111D" : "#FFD8E4"
+    // DMS's categorical accents (DCommon/Common/Accents.js derives them from primary): per slot,
+    // a container fill and the glyph that reads on it. Fixed stand-ins here
+    readonly property var accents: ({
+            "red": slot(isLightMode ? "#FFDAD5" : "#FFB4A9", isLightMode ? "#8C1D18" : "#5F1410"),
+            "orange": slot(isLightMode ? "#FFDCC2" : "#FFB77C", isLightMode ? "#7A3E00" : "#4F2500"),
+            "yellow": slot(isLightMode ? "#F5E28A" : "#E3C76A", isLightMode ? "#5C4A00" : "#3A2F00"),
+            "green": slot(isLightMode ? "#C8EDB0" : "#A8D891", isLightMode ? "#245A12" : "#163A08"),
+            "teal": slot(isLightMode ? "#B5EEE4" : "#86D5C8", isLightMode ? "#005047" : "#00332D"),
+            "blue": slot(isLightMode ? "#D6E3FF" : "#AAC7FF", isLightMode ? "#1D4785" : "#0A305F"),
+            "purple": slot(isLightMode ? "#EBDCFF" : "#D3BBFF", isLightMode ? "#5A3A8E" : "#3B1E6B"),
+            "pink": slot(isLightMode ? "#FFD9E2" : "#FFB1C6", isLightMode ? "#82294A" : "#5C1130")
+        })
     readonly property color outlineHeavy: withAlpha(outline, 0.2)
     readonly property color errorHover: withAlpha(error, 0.12)
     readonly property color errorSelected: withAlpha(error, 0.3)
@@ -105,6 +117,17 @@ QtObject {
             "damping": springSpecs[name][1] / f,
             "mass": 1
         };
+    }
+
+    function slot(container, onContainer) {
+        return {
+            "container": Qt.color(container),
+            "onContainer": Qt.color(onContainer)
+        };
+    }
+
+    function accent(name) {
+        return accents[name] ?? null;
     }
 
     function withAlpha(c, a) {

@@ -150,15 +150,19 @@ FocusScope {
         return true;
     }
 
-    // An item's own colour: the copied colour, a dropped picture's dominant colour, or
-    // its kind's hue, brought to one lightness so text and icons read on the surface.
-    // Kinds without a hue take the theme's.
+    // An item's colour: its kind's accent slot from the theme (Theme.accents: its fill reads on a
+    // dark surface, its glyph on a light one), else its own (the copied colour, a dropped
+    // picture's dominant colour) brought to one lightness so text and icons read on the surface.
+    // Kinds with neither take the theme's. A hue a kind with a slot kept from before is not read.
     function accentOf(entry) {
         if (!entry)
             return Theme.primary;
         if (entry.tint)
             return entry.tint;
-        const raw = entry.hue || Actions.hue[entry.kind] || "";
+        const slot = Theme.accents?.[Actions.hue[entry.kind] ?? ""];
+        if (slot)
+            return Theme.isLightMode ? slot.onContainer : slot.container;
+        const raw = entry.hue || "";
         const own = raw === "" ? null : Qt.tint(raw, "transparent");
         if (!own || own.hslSaturation < 0.08)
             return entry.kind === "secret" || entry.kind === "otp" ? Theme.tertiary : onShelf ? Theme.primary : Theme.secondary;

@@ -66,6 +66,11 @@ Item {
     // Each step runs, then waits for the face's motion (500 ms at the stub's speed) to settle
     readonly property var steps: [() => {
             tally.check("the daemon holds the face", daemon.face === face, true);
+            const red = Theme.accents.red;
+            tally.check("a kind's colour is its DMS accent slot: the fill on dark, the glyph on light; the theme's without one; an old hex hue is not read", [Qt.colorEqual(face.accentOf({ "kind": "pdf", "hue": "#00FF00" }), red.container), Qt.colorEqual(face.accentOf({ "kind": "text" }), Theme.primary)], [true, true]);
+            Theme.isLightMode = true;
+            tally.check("in light mode, the glyph", Qt.colorEqual(face.accentOf({ "kind": "pdf" }), Theme.accents.red.onContainer), true);
+            Theme.isLightMode = false;
             // A picture that never gives a colour: its sampler still goes
             h.eye = daemon.tintFrom(-1, "file:///nowhere.heic");
             h.eye.expiry.interval = 50;

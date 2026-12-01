@@ -60,4 +60,6 @@ eq("a band still opening, or with nothing in it, holds nothing", [Actions.cell(1
 
 eq("a colour with a broken number gives no colour", [Actions.rgbOf("rgb(., ., .)"), Actions.rgbOf("rgb(1..2, 3, 4)")], [null, null]);
 
+eq("every kind's hue is one of DMS's accent slots", Object.values(Actions.hue).filter(h => !["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"].includes(h)), []);
+
 done();
