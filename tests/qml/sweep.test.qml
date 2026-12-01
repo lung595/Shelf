@@ -11,7 +11,8 @@ import "ui"
 Item {
     id: h
     width: 650
-    height: 360
+    // Short enough for the list to scroll, the row of places included (64 px since it is there)
+    height: 424
 
     function walk(item, keep, out) {
         for (const child of item.children) {

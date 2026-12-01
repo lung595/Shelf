@@ -94,7 +94,8 @@ Item {
     }
     property int hotChoice: -1
     readonly property bool aimed: hot >= 0 || hotChoice >= 0
-    readonly property bool offering: tiles.face.dropHot && base.length > 0
+    // Not over a place being browsed: what is dropped there goes into its folder
+    readonly property bool offering: tiles.face.dropHot && base.length > 0 && !tiles.face.browsing
     readonly property bool running: tiles.face.daemon.acted !== null && !offering
 
     // Judged together on each move: going down from a tile into its choices

@@ -360,6 +360,16 @@ Item {
         onFailed: reason => ToastService.showError(reason)
     }
 
+    // The places of the Shelf tab (ui/Places.qml), browsed in the face. MOCKUP: made-up files
+    // until the real source is written; shown only with the made-up rows on.
+    readonly property alias places: places
+
+    PlacesMock {
+        id: places
+
+        daemon: root
+    }
+
     function item(fields) {
         return Object.assign({
             "id": ++serial,
@@ -1357,6 +1367,16 @@ Item {
 
     function dragDrop(drop) {
         const target = face?.target() ?? null;
+        // On a place's tile, or on the folder being browsed: sent there, not kept on the shelf
+        if (target?.place) {
+            drop.accept(Qt.CopyAction);
+            dragging = false;
+            if (grabbed)
+                grabbed.home = true;
+            const at = grabbed ? indexOf(grabbed.model, grabbed.id) : -1;
+            places.receive(target.place, at >= 0 ? [grabbed.model.get(at).title] : Array.from(drop.urls ?? [], url => decodeURIComponent(String(url).split("/").pop())));
+            return;
+        }
         if (grabbed) {
             dragging = false;
             grabbed.home = true;

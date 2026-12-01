@@ -52,7 +52,67 @@ QtObject {
         };
     }
 
+    // The Proton folders already listed "since the shell started": they show at once, read again behind
+    function warm() {
+        daemon.places.seen = {
+            "proton:": true,
+            "proton:Documents": true,
+            "proton:Documents/Factures": true
+        };
+    }
+
+    // The row of that name in the place's folder made the current one, as a click does
+    function pick(name) {
+        face.select(win.placed(name));
+    }
+
+    function mod(key, modifiers) {
+        face.key({
+            key,
+            modifiers
+        });
+    }
+
     readonly property var timelines: ({
+            // The places from the keys: ↑ reaches the row of tiles, → to Proton, Enter opens it (its
+            // tile hops to the header and is the breadcrumb's first pill, the folder's rows rise
+            // into place, a thin line says it is read again), down two folders, a file, back up
+            // with Backspace onto the folder just left, and Esc gives the shelf back
+            "places": [[0, () => warm()], [500, () => press(Qt.Key_Up)], [900, () => press(Qt.Key_Right)], [1200, () => press(Qt.Key_Right)], [1500, () => press(Qt.Key_Right)], [2300, () => press(Qt.Key_Return)], [4300, () => press(Qt.Key_Return)], [5500, () => press(Qt.Key_Down)], [6000, () => press(Qt.Key_Return)], [7200, () => press(Qt.Key_Down)], [7500, () => press(Qt.Key_Down)], [7800, () => press(Qt.Key_Down)], [9200, () => press(Qt.Key_Backspace)], [10300, () => press(Qt.Key_Backspace)], [11400, () => press(Qt.Key_Escape)], [13000]],
+            // Six places in the default panel: the tiles that kept only their badge open under the
+            // keys and close behind them; the drive is opened, then ejected from the header
+            "places-keys": [[0, () => win.plugged()], [600, () => press(Qt.Key_Up)], [1300, () => press(Qt.Key_Right)], [2000, () => press(Qt.Key_Right)], [2700, () => press(Qt.Key_Right)], [3400, () => press(Qt.Key_Right)], [4100, () => press(Qt.Key_Right)], [4900, () => press(Qt.Key_Left)], [5700, () => press(Qt.Key_Return)], [7400, () => press(Qt.Key_Down)], [7800, () => press(Qt.Key_Down)], [8200, () => press(Qt.Key_Down)], [9400, () => daemon.places.eject()], [9400, () => face.arrived(0)], [11000]],
+            // Proton for the first time since the shell started: 3.9 s with nothing to list, as
+            // measured, then its rows; a file that is on the drive only is asked for (Enter, or
+            // the start of a drag): the ring on its row, then it is a file like any other
+            "proton-cold": [[600, () => face.openPlace(3)], [5400, () => pick("Passeport.pdf")], [6200, () => press(Qt.Key_Return)], [9600, () => mod(Qt.Key_S, Qt.ControlModifier)], [11200]],
+            // A shelf row carried to the Proton chip: the action tiles come down, the places step
+            // under them as chips, the drop goes to the drive and its tile counts it in
+            "places-drop": (() => {
+                    const from = Qt.point(win.width * 0.3, win.height * 0.5);
+                    // The chips' band, under the action tiles; Proton is the second of two
+                    const chip = () => Qt.point(Theme.spacingM + win.tilesWidth * 0.75, win.tilesTop + Theme.buttonHeightM + Theme.spacingS + Theme.buttonHeightS / 2);
+                    return [[0, () => {
+                                daemon.grabbed = {
+                                    "model": daemon.shelfItems,
+                                    "id": daemon.shelfItems.get(1).id
+                                };
+                                daemon.dragKind = daemon.shelfItems.get(1).kind;
+                            }], [700, () => {
+                                daemon.dragging = true;
+                                face.dragAt(from.x, from.y);
+                            }], [1500, 2600, t => glide(from, chip())(t)], [3600, () => daemon.dragDrop({
+                                    "accept": () => {}
+                                })], [3600, () => daemon.grabbed = null], [7400]];
+                })(),
+            // A file dropped on the folder shown, its name already there: nothing is replaced, the
+            // card offers Keep both, and it is sent as "facture-0412 (2).pdf". Then a file changed
+            // on this computer: Send back to Proton asks before it replaces the online one.
+            "proton-conflict": [[0, () => {
+                        warm();
+                        daemon.places.refreshMs = 0;
+                        win.browse("proton", ["Documents", "Factures"]);
+                    }], [900, () => daemon.places.receive("proton", ["facture-0412.pdf"])], [1000, () => face.select(0)], [3200, () => daemon.places.keepBoth(0)], [6600, () => press(Qt.Key_Backspace)], [7300, () => press(Qt.Key_Backspace)], [8200, () => pick("budget-2026.xlsx")], [9600, () => daemon.places.sendBack(win.placed("budget-2026.xlsx"))], [11600, () => press(Qt.Key_Return)], [15000]],
             // A slow step, a fast sweep down, a fast way back up, one row: the tab springs and stretches
             "hover": [[100, 900, hover(0, 2)], [1700, 1950, hover(2, 5)], [2900, 3150, hover(5, 0)], [4100, 4500, hover(0, 1)], [5400]],
             // The first shelf row (a picture) carried over the tiles: Convert spreads its formats,

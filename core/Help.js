@@ -5,7 +5,7 @@
 .pragma library
 
 // The hint line for the face's state s: { shelf, empty, previewing, renaming, gone, undo, queue,
-// nameable }. queue is core/Queue.js's counter ([text, n, total]) or null; nameable, a pinned
+// nameable, tiles, browse }. queue is core/Queue.js's counter ([text, n, total]) or null; nameable, a pinned
 // clipboard row F2 can name. A hint is [key, word]; key "" draws no keycap. At most four hints:
 // the French words fill the narrowest panel (500 px) with four. The batch rename's field has its
 // own line (ui/BatchName.qml), so the face shows none of these meanwhile.
@@ -16,6 +16,24 @@ function hints(s, tr) {
         return [["↵", tr("rename")], [tr("Esc"), tr("cancel")]];
     const tab = ["Tab", s.shelf ? tr("Clipboard") : tr("Shelf")];
     const help = ["F1", tr("help")];
+    // The row of places has the keys (↑ from the first row of the shelf)
+    if (s.tiles)
+        return [["←→", tr("place")], ["↵", tr("open")], ["↓", tr("shelf")], help];
+    // A place is browsed (s.browse: { folder, offline, stuck, asking, typing }): ⌫ goes up a
+    // folder, then back to the shelf; while a filter is typed it is the field's, so Esc is shown.
+    // stuck: a row that cannot be opened now. asking: "Send back" waits for its yes.
+    if (s.browse && !s.previewing) {
+        if (s.browse.asking)
+            return [["", tr("Replace the online version?")], ["↵", tr("replace")], [tr("Esc"), tr("cancel")]];
+        const back = s.browse.typing ? [tr("Esc"), tr("clear")] : ["⌫", tr("back")];
+        if (s.browse.offline)
+            return [["", tr("Offline · downloaded files only")], back, ["F5", tr("retry")]];
+        if (s.empty)
+            return [back, ["F5", tr("refresh")], help];
+        if (s.browse.stuck)
+            return [back, tab, help];
+        return s.browse.folder ? [["↵", tr("open")], back, tab, help] : [["↵", tr("open")], [tr("Space"), tr("expand")], ["Ctrl+S", tr("keep")], back];
+    }
     // Private mode on the Clipboard tab: the foot says nothing copied is kept, until it ends
     if (s.private)
         return [["", tr("Private · nothing copied is kept")], tab, help];

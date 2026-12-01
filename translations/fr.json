@@ -1840,5 +1840,203 @@
   },
   "Shelf: move the file itself to the Trash, after a confirmation": {
     "Shelf: move the file itself to the Trash, after a confirmation": "Shelf : mettre le fichier lui-même à la corbeille, après confirmation"
+  },
+  "%1 / %2 GB": {
+    "%1 / %2 GB": "%1 / %2 Go"
+  },
+  "%1 in progress": {
+    "%1 in progress": "%1 en cours"
+  },
+  "%1 mo ago": {
+    "%1 mo ago": "il y a %1 mois"
+  },
+  "%1 today": {
+    "%1 today": "%1 aujourd'hui"
+  },
+  "%1 y ago": {
+    "%1 y ago": "il y a %1 ans"
+  },
+  "Already in this folder": {
+    "Already in this folder": "Déjà dans ce dossier"
+  },
+  "Back to the shelf (Esc)": {
+    "Back to the shelf (Esc)": "Revenir au shelf (Échap)"
+  },
+  "Changed here": {
+    "Changed here": "Modifié ici"
+  },
+  "Copy the file (Ctrl+C)": {
+    "Copy the file (Ctrl+C)": "Copier le fichier (Ctrl+C)"
+  },
+  "Copy to %1": {
+    "Copy to %1": "Copier dans %1"
+  },
+  "Download and open (Enter)": {
+    "Download and open (Enter)": "Télécharger et ouvrir (Entrée)"
+  },
+  "Downloaded": {
+    "Downloaded": "Téléchargé"
+  },
+  "Downloading": {
+    "Downloading": "Téléchargement"
+  },
+  "Downloads": {
+    "Downloads": "Téléchargements"
+  },
+  "Drop to send": {
+    "Drop to send": "Déposer pour envoyer"
+  },
+  "Edited here after it was opened. The file on Proton is older.": {
+    "Edited here after it was opened. The file on Proton is older.": "Modifié ici après son ouverture. Le fichier sur Proton est plus ancien."
+  },
+  "Eject %1": {
+    "Eject %1": "Éjecter %1"
+  },
+  "Filter this folder": {
+    "Filter this folder": "Filtrer ce dossier"
+  },
+  "It opens and leaves by drag once it is whole.": {
+    "It opens and leaves by drag once it is whole.": "Il s'ouvre et se glisse ailleurs une fois complet."
+  },
+  "It was moved or deleted since this list was read.": {
+    "It was moved or deleted since this list was read.": "Il a été déplacé ou supprimé depuis la lecture de cette liste."
+  },
+  "Keep both": {
+    "Keep both": "Garder les deux"
+  },
+  "Keep on the shelf (Ctrl+S)": {
+    "Keep on the shelf (Ctrl+S)": "Garder sur le shelf (Ctrl+S)"
+  },
+  "Kept on the shelf": {
+    "Kept on the shelf": "Gardé sur le shelf"
+  },
+  "Let go to put it in %1": {
+    "Let go to put it in %1": "Lâche pour le mettre dans %1"
+  },
+  "Local copy changed": {
+    "Local copy changed": "Copie locale modifiée"
+  },
+  "Name already taken": {
+    "Name already taken": "Nom déjà pris"
+  },
+  "No permission": {
+    "No permission": "Accès refusé"
+  },
+  "Not downloaded yet: it opens once Proton answers.": {
+    "Not downloaded yet: it opens once Proton answers.": "Pas encore téléchargé : il s'ouvrira quand Proton répondra."
+  },
+  "Not found": {
+    "Not found": "Introuvable"
+  },
+  "Nothing was replaced. Keep both sends it as %1.": {
+    "Nothing was replaced. Keep both sends it as %1.": "Rien n'a été remplacé. Garder les deux l'envoie sous le nom %1."
+  },
+  "Offline": {
+    "Offline": "Hors ligne"
+  },
+  "Offline · downloaded files only": {
+    "Offline · downloaded files only": "Hors ligne · fichiers téléchargés seulement"
+  },
+  "Offline, and this folder was not read before.": {
+    "Offline, and this folder was not read before.": "Hors ligne, et ce dossier n'a pas encore été lu."
+  },
+  "Online only": {
+    "Online only": "En ligne seulement"
+  },
+  "Open (Enter)": {
+    "Open (Enter)": "Ouvrir (Entrée)"
+  },
+  "Open drive.proton.me": {
+    "Open drive.proton.me": "Ouvrir drive.proton.me"
+  },
+  "Open the folder (Enter)": {
+    "Open the folder (Enter)": "Ouvrir le dossier (Entrée)"
+  },
+  "Proton": {
+    "Proton": "Proton"
+  },
+  "Read again": {
+    "Read again": "Relire"
+  },
+  "Read this folder again (F5)": {
+    "Read this folder again (F5)": "Relire ce dossier (F5)"
+  },
+  "Reading %1…": {
+    "Reading %1…": "Lecture de %1…"
+  },
+  "Recents": {
+    "Recents": "Récents"
+  },
+  "Reconnect": {
+    "Reconnect": "Reconnecter"
+  },
+  "Replace": {
+    "Replace": "Remplacer"
+  },
+  "Replace the online version?": {
+    "Replace the online version?": "Remplacer la version en ligne ?"
+  },
+  "Screenshots": {
+    "Screenshots": "Captures"
+  },
+  "Send back to Proton": {
+    "Send back to Proton": "Renvoyer sur Proton"
+  },
+  "Sending": {
+    "Sending": "Envoi"
+  },
+  "Sending · %1 %": {
+    "Sending · %1 %": "Envoi · %1 %"
+  },
+  "Still downloading": {
+    "Still downloading": "Téléchargement en cours"
+  },
+  "The file on Proton will be replaced by this computer's copy.": {
+    "The file on Proton will be replaced by this computer's copy.": "Le fichier sur Proton sera remplacé par la copie de cet ordinateur."
+  },
+  "The first reading takes a few seconds. After that, a folder shows at once.": {
+    "The first reading takes a few seconds. After that, a folder shows at once.": "La première lecture prend quelques secondes. Ensuite, un dossier s'affiche tout de suite."
+  },
+  "Then it opens, and leaves with your next drag.": {
+    "Then it opens, and leaves with your next drag.": "Ensuite il s'ouvre, et part avec ton prochain glisser."
+  },
+  "This folder is empty.": {
+    "This folder is empty.": "Ce dossier est vide."
+  },
+  "Upload to %1": {
+    "Upload to %1": "Envoyer vers %1"
+  },
+  "Your account may not read this folder.": {
+    "Your account may not read this folder.": "Ton compte ne peut pas lire ce dossier."
+  },
+  "clear": {
+    "clear": "effacer"
+  },
+  "goes back": {
+    "goes back": "revient"
+  },
+  "keep": {
+    "keep": "garder"
+  },
+  "modified": {
+    "modified": "modifié"
+  },
+  "place": {
+    "place": "lieu"
+  },
+  "refresh": {
+    "refresh": "relire"
+  },
+  "replace": {
+    "replace": "remplacer"
+  },
+  "retry": {
+    "retry": "réessayer"
+  },
+  "shelf": {
+    "shelf": "shelf"
+  },
+  "tries again": {
+    "tries again": "réessaie"
   }
 }

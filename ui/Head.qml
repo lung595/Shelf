@@ -6,7 +6,9 @@ import "../core/Queue.js" as Queue
 // The face's header, one line: the two tabs as a button group, then search, the
 // paste queue, private mode, "clear all" and "add a file". The search field stays folded into its
 // icon until it is asked for or typed in; it keeps the keyboard and hands every key
-// to the face first.
+// to the face first. While a place is browsed (ui/Places.qml), the tabs give their place to the
+// breadcrumb (ui/Crumbs.qml), the search filters the folder shown, and "clear all" and "+" to
+// "read again" and, on a USB drive, "eject".
 Item {
     id: head
 
@@ -14,6 +16,10 @@ Item {
     // Where the search field sends its keys before it reads them
     required property Item forward
     readonly property alias search: field
+    readonly property alias crumbs: crumbs
+    readonly property bool browsing: head.face.browsing
+    // What stands left of the search field
+    readonly property real lead: browsing ? crumbs.implicitWidth : pill.width
 
     height: Theme.buttonHeightS
 
@@ -23,6 +29,17 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         checkEnabled: false
         arrowKeysSelect: false
+        opacity: head.browsing ? 0 : 1
+        visible: opacity > 0
+        scale: head.browsing ? 0.9 : 1
+        transformOrigin: Item.Left
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
+        Behavior on scale {
+            Motion.Spatial {}
+        }
         model: [
             {
                 "text": I18n.trFor("shelf", "Shelf"),
@@ -46,6 +63,21 @@ Item {
         }
     }
 
+    Crumbs {
+        id: crumbs
+
+        anchors.verticalCenter: parent.verticalCenter
+        face: head.face
+        // The search field, once open, keeps the right half; else only the buttons do
+        room: head.width - (head.face.searching ? head.width / 2 : Theme.buttonHeightS * (eject.visible ? 3 : 2) + Theme.spacingS * 2)
+        opacity: head.browsing ? 1 : 0
+        visible: opacity > 0
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
+    }
+
     Row {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
@@ -56,13 +88,13 @@ Item {
 
             anchors.verticalCenter: parent.verticalCenter
             // The clipboard tab has no "+": the field takes its room
-            width: head.face.searching ? head.width - pill.width - Theme.buttonHeightS * 2 - Theme.spacingL + (head.face.onShelf ? 0 : Theme.buttonHeightS + Theme.spacingXS) - (line.visible ? line.width + Theme.spacingXS : 0) - (hush.visible ? hush.width + Theme.spacingXS : 0) : 0
+            width: head.face.searching ? head.width - head.lead - Theme.buttonHeightS * 2 - Theme.spacingL + (head.face.onShelf ? 0 : Theme.buttonHeightS + Theme.spacingXS) - (line.visible ? line.width + Theme.spacingXS : 0) - (hush.visible ? hush.width + Theme.spacingXS : 0) : 0
             fieldHeight: head.height
             opacity: head.face.searching ? 1 : 0
             clip: true
             focus: true
             keyForwardTargets: [head.forward]
-            placeholderText: head.face.onShelf ? I18n.trFor("shelf", "Search the shelf") : I18n.trFor("shelf", "Search the clipboard")
+            placeholderText: head.browsing ? I18n.trFor("shelf", "Filter this folder") : head.face.onShelf ? I18n.trFor("shelf", "Search the shelf") : I18n.trFor("shelf", "Search the clipboard")
 
             Behavior on width {
                 Motion.Spatial {}
@@ -201,7 +233,7 @@ Item {
             objectName: "sweep"
 
             anchors.verticalCenter: parent.verticalCenter
-            visible: !head.face.searching && head.face.items.count > 0
+            visible: !head.face.searching && head.face.items.count > 0 && !head.browsing
             width: armed ? confirm.implicitWidth : Theme.buttonHeightS
             height: Theme.buttonHeightS
             clip: true
@@ -259,13 +291,39 @@ Item {
         DActionButton {
             objectName: "add"
             anchors.verticalCenter: parent.verticalCenter
-            visible: head.face.onShelf
+            visible: head.face.onShelf && !head.browsing
             buttonSize: Theme.buttonHeightS
             iconSize: Theme.iconSize
             iconName: "add"
             iconColor: Theme.surfaceVariantText
             tooltipText: I18n.trFor("shelf", "Add a file to the shelf")
             onClicked: head.face.daemon.browse()
+        }
+
+        // A cloud drive sends no notice of a change: the folder is read again on demand
+        DActionButton {
+            objectName: "placeRefresh"
+            anchors.verticalCenter: parent.verticalCenter
+            visible: head.browsing
+            buttonSize: Theme.buttonHeightS
+            iconSize: Theme.iconSize
+            iconName: "refresh"
+            iconColor: Theme.surfaceVariantText
+            tooltipText: I18n.trFor("shelf", "Read this folder again (F5)")
+            onClicked: head.face.daemon.places.refresh()
+        }
+
+        DActionButton {
+            id: eject
+
+            anchors.verticalCenter: parent.verticalCenter
+            visible: head.browsing && head.face.daemon.places.at === "usb"
+            buttonSize: Theme.buttonHeightS
+            iconSize: Theme.iconSize
+            iconName: "eject"
+            iconColor: Theme.surfaceVariantText
+            tooltipText: I18n.trFor("shelf", "Eject %1").arg(head.face.daemon.places.names.usb)
+            onClicked: head.face.daemon.places.eject()
         }
     }
 }

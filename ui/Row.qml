@@ -17,6 +17,9 @@ import "../core/Store.js" as Store
 // press held still 400 ms sweeps ticks over the rows the pointer then reaches (ShelfFace.sweepTo).
 // A right click opens the row menu (ui/RowMenu.qml). In its last 2 h an unpinned shelf row says
 // when it leaves; a click on those words pins it.
+// The rows of a place being browsed (ui/Places.qml) are drawn here too: a folder shows a chevron
+// and opens on a double click, a file not ready to leave (still downloading, on the drive only)
+// is not dragged, and none is ticked, renamed or given the row menu.
 Item {
     id: line
 
@@ -28,12 +31,17 @@ Item {
     readonly property var entry: model
     readonly property int at: index
     // The clipboard's backend already searched its rows
-    readonly property bool shown: Stack.shows(model.title, line.face.search.text, line.face.remote)
+    // A row on its way out has no title any more
+    readonly property bool shown: Stack.shows(model.title ?? "", line.face.search.text, line.face.remote)
     readonly property bool secret: model.kind === "secret" || model.kind === "otp"
     readonly property bool busy: model.op !== ""
     // Its file went missing (store.refresh): greyed as DMS greys a disabled control, only Remove left
     readonly property bool gone: model.missing === true
-    readonly property color accent: gone ? Theme.onSurface_38 : line.face.accentOf(model)
+    // A place's row (folder, cloud, lock, dim and tone are its roles alone)
+    readonly property bool placed: line.face.browsing
+    // Greyed: gone, or a place's row that cannot be read or reached now
+    readonly property bool dim: gone || model.dim === true
+    readonly property color accent: dim ? Theme.onSurface_38 : line.face.accentOf(model)
     // The name given to a pinned clipboard entry (F2), its title then; a shelf row has none
     readonly property string label: model.label ?? ""
     // F2 was pressed on this row: its title is a field
@@ -43,7 +51,7 @@ Item {
     // Hours before this shelf row leaves, in its last 2 h; 0 otherwise (core/Store.js)
     // shortcut: read on each build, so it refreshes only when the face opens or the row repaints;
     // give the row a minute Timer if the hour must turn while the panel stays open
-    readonly property int expiring: line.face.onShelf ? Store.expiresIn(model, line.face.daemon.store.lifetime * 3600000, Date.now()) : 0
+    readonly property int expiring: line.face.onShelf && !placed ? Store.expiresIn(model, line.face.daemon.store.lifetime * 3600000, Date.now()) : 0
     // The status line shows it: nothing busier says something else there
     readonly property bool soon: expiring > 0 && !busy && model.done === "" && !(model.ttl > 0) && !gone
     // The row's picture, grabbed on press; kept so its url still loads when the drag starts
@@ -102,12 +110,14 @@ Item {
 
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        drag.target: line.gone || sweeping ? null : ghost
+        drag.target: line.gone || sweeping || model.lock === true ? null : ghost
         // The list must not take the press for a scroll while it sweeps
         preventStealing: sweeping
         pressAndHoldInterval: 400
         // Qt sends no click after it, so a hold released in place only ticks this row
         onPressAndHold: mouse => {
+            if (line.placed)
+                return;
             sweeping = true;
             line.face.sweepFrom(line.at, mapToItem(line.ListView.view, mouse.x, mouse.y).y);
         }
@@ -123,7 +133,8 @@ Item {
             line.grabToImage(result => line.shot = result);
             // The portal key must exist before the drag leaves the shell; the dwell that made
             // this row current usually started it already
-            line.face.daemon.prepare(line.face.items, line.at);
+            if (!line.placed)
+                line.face.daemon.prepare(line.face.items, line.at);
         }
         onReleased: {
             unsweep();
@@ -133,7 +144,7 @@ Item {
         onClicked: mouse => {
             if (dragged)
                 return;
-            if (mouse.modifiers & Qt.ControlModifier)
+            if (mouse.modifiers & Qt.ControlModifier && !line.placed)
                 line.face.daemon.tick(model.id);
             else if (line.face.onShelf)
                 line.face.select(line.at);
@@ -142,7 +153,9 @@ Item {
         }
         // Comes on the second press, which also starts its own drag if the pointer moves on
         onDoubleClicked: mouse => {
-            if (!dragged && line.face.onShelf && !(mouse.modifiers & Qt.ControlModifier))
+            if (!dragged && line.placed)
+                line.face.openRow(line.at);
+            else if (!dragged && line.face.onShelf && !(mouse.modifiers & Qt.ControlModifier))
                 line.face.daemon.launch(line.face.items, line.at);
         }
         drag.onActiveChanged: {
@@ -153,6 +166,10 @@ Item {
                 return;
             }
             press.dragged = true;
+            // A file that is on the drive only comes down first: its row wears the ring, and
+            // leaves with the next drag
+            if (line.placed && model.cloud === "online")
+                return line.face.daemon.places.fetch(line.at);
             // shortcut: a made-up row has no file, so it leaves as its name; real rows carry their file.
             // grab() swaps in a history text's whole text, a copied picture's bytes, a dropped text's words
             line.face.daemon.grab(line.face.items, line.at, model.url !== "" ? {
@@ -165,6 +182,7 @@ Item {
 
     // A right click opens the row menu where the pointer is
     TapHandler {
+        enabled: !line.placed
         acceptedButtons: Qt.RightButton
         onTapped: point => {
             const at = line.mapToItem(line.face, point.position.x, point.position.y);
@@ -270,6 +288,7 @@ Item {
             DIcon {
                 anchors.centerIn: parent
                 visible: model.tint === "" && ((model.src === "" && line.small === "") || line.gone)
+                filled: model.folder === true
                 name: Actions.glyph[model.kind] ?? "draft"
                 size: Theme.iconSize - 4
                 color: line.accent
@@ -293,7 +312,7 @@ Item {
     Item {
         id: pick
 
-        readonly property bool wanted: line.ticked || hover.hovered || line.face.daemon.ticks.length > 0
+        readonly property bool wanted: !line.placed && (line.ticked || hover.hovered || line.face.daemon.ticks.length > 0)
 
         x: lead.x + lead.width - width / 2 - Theme.spacingXS / 2
         y: lead.y + lead.height - height / 2 - Theme.spacingXS / 2
@@ -341,7 +360,7 @@ Item {
     Column {
         anchors.left: lead.right
         anchors.leftMargin: Theme.spacingM
-        anchors.right: seal.left
+        anchors.right: tail.left
         anchors.rightMargin: Theme.spacingXS
         anchors.verticalCenter: parent.verticalCenter
         visible: !line.editing
@@ -357,7 +376,7 @@ Item {
             // A file's version and extension sit at its end ("Fedora-…-x86_64-45.iso"): keep both ends
             elide: line.label === "" && !line.secret && Actions.files.includes(model.kind) ? Text.ElideMiddle : Text.ElideRight
             font.pixelSize: Theme.fontSizeMedium
-            color: line.gone ? Theme.onSurface_38 : Theme.surfaceText
+            color: line.dim ? Theme.onSurface_38 : Theme.surfaceText
         }
 
         StyledText {
@@ -368,7 +387,7 @@ Item {
             // Empty (a folder has no subtitle): it takes no room, so the title sits in the middle
             visible: text !== ""
             text: line.busy ? line.face.progressText(model.op, model.progress) : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.expiring > 0 ? I18n.trFor("shelf", "expires in %1 h").arg(line.expiring) : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : model.sub
-            color: line.busy || line.gone ? line.accent : model.done !== "" ? (model.ok ? Theme.success : Theme.error) : line.soon ? Theme.primary : Theme.surfaceVariantText
+            color: line.busy || line.dim ? line.accent : model.done !== "" ? (model.ok ? Theme.success : Theme.error) : model.tone === "warn" ? Theme.warning : line.soon ? Theme.primary : Theme.surfaceVariantText
 
             // "expires in 1 h" takes a click: the row is pinned and stays
             MouseArea {
@@ -410,6 +429,22 @@ Item {
                 return;
             event.accepted = true;
         }
+    }
+
+    // A place's row: a folder leads further, a cloud file already downloaded says so, one changed
+    // here or whose name is taken asks for a look
+    DIcon {
+        id: tail
+
+        readonly property string glyph: !line.placed || seal.landed || line.busy ? "" : model.folder === true ? "chevron_right" : model.conflict === true ? "error" : model.cloud === "changed" ? "sync_problem" : model.cloud === "local" ? "offline_pin" : ""
+
+        anchors.right: seal.left
+        anchors.verticalCenter: parent.verticalCenter
+        visible: glyph !== ""
+        width: visible ? size + Theme.spacingXS : 0
+        name: glyph
+        size: Theme.fontSizeXLarge
+        color: line.dim ? Theme.onSurface_38 : model.tone === "warn" ? Theme.warning : model.folder === true ? Theme.surfaceVariantText : Theme.primary
     }
 
     // The check that lands when an action ends, or when the row was dropped elsewhere
