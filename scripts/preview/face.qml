@@ -503,6 +503,14 @@ Window {
     }
 
     Component.onCompleted: {
+        // "pics=DIR": the made-up home of the places, where pictures.sh drew the screenshots
+        const pics = args.find(a => a.startsWith("pics="));
+        if (pics)
+            fake.root = pics.slice(5);
+        // The Cloud tile's own accounts (the state "cloud", the film "send"): no drive in the places
+        fake.linked = !["cloud", "send"].includes(scene);
+        fake.wire(daemon);
+        daemon.places.glance(true);
         if (args.indexOf("fr") < 0)
             return;
         const xhr = new XMLHttpRequest();
@@ -856,22 +864,6 @@ Window {
         frozen: !win.frames
         coldMs: win.frames ? 3900 : 0
         warmMs: win.frames ? 1400 : 0
-    }
-
-    Component.onCompleted: {
-        // "fr" among the arguments: the plugin's French (QML_XHR_ALLOW_FILE_READ=1)
-        if (args.indexOf("fr") >= 0) {
-            const xhr = new XMLHttpRequest();
-            xhr.open("GET", Qt.resolvedUrl("../../translations/fr.json"), false);
-            xhr.send();
-            I18n.table = JSON.parse(xhr.responseText);
-        }
-        // "pics=DIR": the made-up home, where pictures.sh drew the screenshots
-        const pics = args.find(a => a.startsWith("pics="));
-        if (pics)
-            fake.root = pics.slice(5);
-        fake.wire(daemon);
-        daemon.places.glance(true);
     }
 
     // The daemon's 50 ms tick runs while it holds a face and would move progress and

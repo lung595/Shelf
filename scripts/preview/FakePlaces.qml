@@ -25,6 +25,9 @@ QtObject {
 
     property bool stick: false
     property bool phone: false
+    // rclone has a Proton Drive remote; without one the places have no drive, and the Cloud tile
+    // is the plain one, with rclone's accounts as its choices
+    property bool linked: true
     // "ok", "offline" or "expired"
     property string net: "ok"
     property bool instant: true
@@ -218,7 +221,7 @@ QtObject {
         const over = "couldn't initialize a new proton drive instance: 401 Unauthorized";
         const inside = spec => spec.slice(remote.length + 1);
         if (a[1] === "listremotes")
-            return answer(0, a[2] === "--long" ? remote + ": protondrive\n" : remote + ":\n");
+            return answer(0, a[2] !== "--long" ? remote + ":\n" : linked ? remote + ": protondrive\n" : "");
         if (a[1] === "backend")
             return answer(0, JSON.stringify({
                 "Features": {
