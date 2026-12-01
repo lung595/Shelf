@@ -8,7 +8,7 @@ import "scripts/preview"
 // made-up files): what the tiles say and which commands told them, a place opened in the face
 // (its rows, the breadcrumb, the keys that go down, up and out), the filter, hidden files, a
 // cloud file that comes down before it opens, Keep, "Send back" and its second yes, Space on a
-// large file, Recents, a session to reconnect, a drop copied into Downloads and one shared with
+// large file, the shelf's own preview of a file, Recents, a session to reconnect, a drop copied into Downloads and one shared with
 // the phone, a drive ejected, a first listing that takes its time, the drive offline, and no
 // tile at all while the made-up rows are on with nothing to play the programs.
 // Run with tests/qml/run.sh.
@@ -120,7 +120,7 @@ Item {
             tally.check("its root is listed, with a deadline", h.ran("lsjson"), ["timeout 60 rclone lsjson Proton: --no-mimetype --contimeout 10s --timeout 30s --retries 1 --low-level-retries 2"]);
             tally.check("folders first, then files by name", h.titles(), ["Documents", "Photos", "Projets", "Sauvegardes", "budget-2026.xlsx", "film-vacances.mp4", "notes-voyage.md", "Passeport.pdf"]);
             tally.check("a file is on the drive only, downloaded, or changed here", [h.row("Passeport.pdf").cloud, h.row("notes-voyage.md").cloud, h.row("budget-2026.xlsx").cloud, h.row("Documents").cloud], ["online", "local", "changed", ""]);
-            tally.check("only a downloaded file has a file to drag", [h.row("Passeport.pdf").url, h.row("notes-voyage.md").url.startsWith("file:///"), h.row("notes-voyage.md").url.includes("/dms-shelf/drive/"), h.row("notes-voyage.md").lock], ["", true, true, false]);
+            tally.check("only a downloaded file has a file to drag", [h.row("Passeport.pdf").url, h.row("Documents").url, h.row("notes-voyage.md").url.startsWith("file:///"), h.row("notes-voyage.md").url.includes("/dms-shelf/drive/"), h.row("notes-voyage.md").lock], ["", "", true, true, false]);
             tally.check("the tiles give way", strip.shown, false);
             tally.check("the shelf pane steps back for the place's", [face.it.title, face.it.folder], ["Documents", true]);
         }, () => {
@@ -307,6 +307,14 @@ Item {
             fake.step();
             tally.check("F5 tries the drive again", [places.proton, places.offline, h.titles()], ["ok", false, ["2026-11.tar.zst"]]);
             face.closePlace();
+            // Off the made-up rows, a file of a place has the shelf's own preview (ui/FilePreview.qml)
+            daemon.mock = false;
+            face.openPlace(1);
+            face.select(h.at("billets-train.pdf"));
+        }, () => {
+            tally.check("a file of this computer is previewed as on the shelf: its date and size are asked first", fake.calls.filter(argv => argv[0] === "stat" && argv.includes("/d/Downloads/billets-train.pdf")).map(argv => argv.join(" ")), ["stat -L -c %Y %s -- /d/Downloads/billets-train.pdf"]);
+            face.closePlace();
+            daemon.mock = true;
             places.runner = null;
         }, () => {
             tally.check("made-up rows and no program played: nothing of this computer shows, no tile", [daemon.mock, places.runner === null, places.ready, named("place-proton").parent.shown], [true, true, false, false]);

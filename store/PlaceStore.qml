@@ -404,7 +404,9 @@ Item {
         const partial = Places.partial(name);
         const kind = e.folder ? "folder" : Actions.kindOf(name.replace(/\.(part|crdownload)$/i, ""));
         const cloud = at === "proton" && !e.folder ? Drive.copyState(e.time, copies[key]?.[name]) : "";
-        const file = at !== "proton" ? e.path : cloud === "online" ? "" : Drive.landing(cache, remote, path, name);
+        // Its file on this computer: its own path, or a downloaded copy's; none for the drive's
+        // folders and for what is on the drive only
+        const file = at !== "proton" ? e.path : cloud === "local" || cloud === "changed" ? Drive.landing(cache, remote, path, name) : "";
         const state = {
             "folder": e.folder,
             "denied": e.denied === true,

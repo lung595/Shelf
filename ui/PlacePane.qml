@@ -265,6 +265,7 @@ Item {
         anchors.margins: Theme.spacingM
         anchors.topMargin: 0
         opacity: pane.may.dim ? 0.4 : 1
+        visible: !peek.shows
         it: pane.it
         accent: pane.face.accent
         moving: pane.face.moving
@@ -277,6 +278,17 @@ Item {
         Behavior on opacity {
             Motion.Effect {}
         }
+    }
+
+    // The file's own preview over the plain one, as on the shelf (ui/FilePreview.qml): Markdown,
+    // text, a PDF page, an office document; for a file of the drive, once it is downloaded
+    FilePreview {
+        id: peek
+
+        anchors.fill: hero
+        place: true
+        face: pane.face
+        current: pane.current
     }
 
     Column {
