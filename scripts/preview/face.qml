@@ -54,7 +54,7 @@ import "../../core/Queue.js" as Queue
 // proton-deep, proton-filter, proton-download, proton-large, proton-offline,
 // proton-offline-unread, proton-changed, proton-confirm, downloads, folder-empty, denied,
 // recents, screenshots, usb, and a file put in a folder of the drive: fs-ressort, fs-recents,
-// fs-search, fs-cold, fs-offline, fs-sending, fs-held; each is described where `steps` sets it up.
+// fs-search, fs-cold, fs-offline, fs-sending, fs-tile, fs-held; each is described where `steps` sets it up.
 // "light" and "still" are read by the stub Theme.
 // Frames mode (demo.sh): with "frames" among the arguments, <state> is a clip of Clips.qml and
 // <out.png> a folder: the clip plays on the animation clock and is grabbed 30 times a second of
@@ -427,6 +427,11 @@ Window {
             "fs-cold": [() => fake.coldMs = 600000, () => carried([])],
             "fs-offline": [() => known(), () => fake.net = "offline", () => daemon.places.refresh(), () => carried([])],
             "fs-sending": [() => known(), () => carried(["Documents"]), () => daemon.places.put(["Documents"])],
+            // fs-tile: a file dragged over the tiles, the Cloud tile being the drive
+            "fs-tile": [() => plugged(), () => {
+                    daemon.dragKind = "pdf";
+                    daemon.dragging = true;
+                }, () => face.dragAt(Theme.spacingM + tilesWidth * 0.9, tilesTop + Theme.buttonHeightM / 2)],
             "fs-held": [() => known(), () => {
                     daemon.dragKind = "pdf";
                     daemon.dragging = true;

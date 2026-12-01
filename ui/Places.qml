@@ -11,15 +11,16 @@ import "../core/Places.js" as Rules
 // their badge; the tile under the pointer or the keys opens again, taking its room from the
 // others (core/Places.js, layout). A click opens the place in the face (ShelfFace.openPlace).
 // While something is dragged, the action tiles take the row's place (ui/Tiles.qml) and the
-// places a drop can go to step down under them as slim chips.
+// places a drop can go to step down under them as slim chips; the drive's is the Cloud tile itself.
 Item {
     id: strip
 
     required property var face
     readonly property var source: strip.face.daemon.places
     readonly property var all: source.tiles
-    // Something is dragged: only the places it can be dropped on, as chips
-    readonly property bool rail: strip.face.dropHot
+    // A file is dragged: only the places it can be dropped on, as chips (a text has no file
+    // to copy or send: no chip for it). The drive is not among them: the Cloud tile is its entry.
+    readonly property bool rail: strip.face.dropHot && Rules.carries(strip.face.daemon.dragKind)
     readonly property bool shown: strip.face.onShelf && source.ready && !strip.face.browsing
     // The tile under the pointer, and the one the keys are on (face.tileFocus); -1 for none
     property int hovered: -1
@@ -37,7 +38,7 @@ Item {
         return height < 20 || at.y < 0 || at.y >= height ? -1 : Rules.hit(at.x, plan.widths, gap);
     }
     // What a drop on the aimed chip does, for the landing label
-    readonly property string aim: hot < 0 ? "" : (all[hot].id === "proton" ? I18n.trFor("shelf", "Upload to %1") : all[hot].id === "phone" ? I18n.trFor("shelf", "Send to %1") : I18n.trFor("shelf", "Copy to %1")).arg(strip.name(all[hot]))
+    readonly property string aim: hot < 0 ? "" : (all[hot].id === "phone" ? I18n.trFor("shelf", "Send to %1") : I18n.trFor("shelf", "Copy to %1")).arg(strip.name(all[hot]))
 
     readonly property real gap: Theme.spacingXS
     readonly property real badge: Theme.buttonHeightS - Theme.spacingXS

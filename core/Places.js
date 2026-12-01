@@ -29,6 +29,8 @@ function quota(used, total) {
 // proton.state: "ok", "offline" (the last list read is still shown), "expired" (the session
 // ended or wants its second factor: the tile reconnects instead of opening), "none" (no remote
 // named Proton: no tile).
+// The drive takes no drop here: while something is dragged the Cloud tile is the drive (one
+// entry: dropped on to send, clicked to browse), and the row of chips does not show it twice.
 // A tile: id, icon, label (`named`: a device's own name, never translated), detail as
 // [template, arg...] or null, tone ("", "live", "off", "error"), fill (the ring around its icon,
 // 0 to 1, or -1), busy (a wavy ring), src (a picture in place of the icon), drop (a drag may be
@@ -52,7 +54,7 @@ function tiles(s) {
     if (p !== "none")
         list.push({
             "id": "proton", "icon": p === "ok" ? "cloud" : p === "offline" ? "cloud_off" : "lock", "label": tr("Proton"), "rank": 6, "firm": true,
-            "drop": p === "ok", "does": p === "expired" ? "reconnect" : "open",
+            "does": p === "expired" ? "reconnect" : "open",
             "tone": p === "expired" ? "error" : p === "offline" ? "off" : "",
             "fill": p === "ok" && s.proton.total > 0 ? s.proton.used / s.proton.total : -1,
             "detail": p === "expired" ? [tr("Reconnect")] : p === "offline" ? [tr("Offline")] : s.proton.total > 0 ? quota(s.proton.used, s.proton.total) : null
@@ -74,6 +76,11 @@ function tiles(s) {
         "busy": true, "tone": "live", "firm": true, "fill": s.sending[t.id],
         "detail": s.sending[t.id] < 0 ? [tr("Sending…")] : [tr("Sending · %1 %"), Math.round(s.sending[t.id] * 100)]
     }));
+}
+
+// Whether a drag of that kind carries a file a place can take
+function carries(kind) {
+    return Actions.files.includes(kind);
 }
 
 // A file's age as [template, arg]: "5 min ago", "3 d ago", then months and years ("just now" alone)
@@ -151,10 +158,13 @@ function layout(needs, small, ranks, room, gap, open, wants) {
     return { "widths": widths, "shown": shown };
 }
 
-// The tile at x in a row of those widths; -1 in a gap or outside
+// The tile at x in a row of those widths; -1 in a gap or outside. A tile that left the row (no
+// width) leaves no gap behind, as the row draws them.
 function hit(x, widths, gap) {
     let left = 0;
     for (let i = 0; i < widths.length; i++) {
+        if (!(widths[i] > 0))
+            continue;
         if (x >= left && x < left + widths[i])
             return i;
         left += widths[i] + gap;

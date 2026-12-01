@@ -109,6 +109,8 @@ Item {
             tally.check("a drag starts: the drive's root is read at once, to be there when it is wanted", [h.listings(), Object.keys(places.seen).includes("proton:")], [["Proton:"], true]);
             // The tiles unfold on the spatial curve: three steps for them to rest
         }, () => {}, () => {}, () => {
+            const strip = named("place-proton").parent;
+            tally.check("one entry for the drive: the Cloud tile wears its name and its quota, and no chip doubles it", [face.driveLine, strip.rail, strip.plan.shown[3], strip.plan.widths[3]], ["12 / 200 GB", true, false, 0]);
             const tile = h.cloudTile();
             face.dragAt(tile.x, tile.y);
             tally.check("on the Cloud tile a drop opens the drive", [face.target().place, face.target().action.icon, face.target().choice], ["cloud", "cloud_upload", ""]);

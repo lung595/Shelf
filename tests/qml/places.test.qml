@@ -237,7 +237,7 @@ Item {
             // The row's height follows on the spatial curve: three steps for it to rest
         }, () => {}, () => {}, () => {
             const strip = named("place-proton").parent;
-            tally.check("while something is dragged the places are slim chips under the action tiles", [strip.rail, Math.round(strip.height), strip.plan.shown], [true, Theme.buttonHeightS, [false, true, false, true, true, true]]);
+            tally.check("while a file is dragged the places are slim chips under the action tiles, the drive's own being the Cloud tile", [strip.rail, Math.round(strip.height), strip.plan.shown], [true, Theme.buttonHeightS, [false, true, false, false, true, true]]);
             const top = strip.mapToItem(face, 0, 0);
             face.dragAt(top.x + strip.lefts[1] + 10, top.y + 10);
             tally.check("a chip under the pointer is where the drop goes", [face.target(), strip.aim], [{

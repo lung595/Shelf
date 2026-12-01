@@ -55,6 +55,8 @@ FocusScope {
     readonly property bool placing: browsing && places.carry !== null
     // The Cloud tile is the drive of the places: resting on it opens the drive, a drop on it too
     readonly property bool driveTile: places.ready && (places.proton === "ok" || places.proton === "offline")
+    // What that tile says under the drive's name: what its place says (the quota, or "Offline")
+    readonly property string driveLine: driveTile ? strip.detail(places.tiles.find(tile => tile.id === "proton") ?? {}) : ""
     // The folder row a held drag rests on ("a/b", "" for none), its index and how far its ring
     // is; where the pointer was when a folder last opened under it
     property string springKey: ""
