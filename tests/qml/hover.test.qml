@@ -5,8 +5,8 @@ import "ui"
 // The hover's motions (ShelfFace's fx switches). The tab aims at once at the row the pointer
 // is on and follows a sweep while the pane's row waits for the rest; a rest scrolls the list only
 // to bring a cut row whole, once; the tab leans to a moving pointer and is its row's again at rest, and a
-// key goes row to row; the tab stretches on its way, 1.8 rows at most, and ends as
-// the row; the light runs once; the old preview fades out over the new one, and a picture
+// key goes row to row; the tab stretches on its way, 2.4 rows at most, and ends as
+// the row, with no light on its edge; the old preview fades out over the new one, and a picture
 // stays until the next is read. Each switch off gives back what was before, and with motion
 // off or Reduce motion on everything is there at once. Run with tests/qml/run.sh.
 Item {
@@ -40,9 +40,8 @@ Item {
     property var pane: null
     property var ghost: null
     property var hero: null
-    // The longest the tab was, and whether the light ran, since they were last reset
+    // The longest the tab was since it was last reset
     property real longest: 0
-    property bool shone: false
     property bool stopped: false
     readonly property real row: Theme.listItemHeight
     // A picture of one pixel, to follow the made-up wallpaper
@@ -65,9 +64,6 @@ Item {
         // The edge set last in a frame of the spring: both are of that frame
         function onE1Changed() {
             h.longest = Math.max(h.longest, h.body.span[1] - h.body.span[0]);
-        }
-        function onGlintChanged() {
-            h.shone = true;
         }
         function onLiveChanged() {
             if (!h.body.live)
@@ -95,7 +91,7 @@ Item {
             h.pane = find(face, o => o.freshen !== undefined);
             h.ghost = find(face, o => o.objectName === "ghost");
             h.hero = find(face, o => o.openable !== undefined && o.listing !== undefined);
-            tally.check("every motion is on, and the tab starts on the first row", [face.fxShapeFirst, face.fxSpring, face.fxLiquid, face.fxFollow, face.fxGlint, face.fxGlide, body.tab, body.tabEnd, body.live], [true, true, true, true, true, true, 0, row, false]);
+            tally.check("every motion is on, and the tab starts on the first row", [face.fxShapeFirst, face.fxSpring, face.fxLiquid, face.fxFollow, face.fxGlide, body.tab, body.tabEnd, body.live], [true, true, true, true, true, 0, row, false]);
 
             // --- the shape at once, the content at rest
             face.rest(3);
@@ -106,11 +102,9 @@ Item {
             tally.check("meanwhile a key acts on the row the pane shows", [face.previewing, face.it.id], [true, id(0)]);
             face.key(h.ev(Qt.Key_Space));
             h.longest = 0;
-            h.shone = false;
         }, () => {
             tally.check("at rest the pane shows that row and the tab is exactly on it", [face.lead, face.it.id, body.tab, body.tabEnd, body.live], [-1, id(4), row * 4, row * 5, false]);
-            tally.check("on its way the tab was longer than a row, 1.8 rows at most", [h.longest > row + 4, h.longest <= row * 1.8 + 0.01], [true, true]);
-            tally.check("the light ran along its edge, once, and is gone", [h.shone, body.glint], [true, 1]);
+            tally.check("on its way the tab was longer than a row, 2.4 rows at most", [h.longest > row + 4, h.longest <= row * 2.4 + 0.01], [true, true]);
             face.rest(2);
             face.rest(4);
         }, () => {
@@ -160,9 +154,8 @@ Item {
             const slow = [face.pointerSpeed > 0.5, body.goal < row * 2, body.goal >= row * 1.5];
             face.follow(row * 2 + 50, t);
             tally.check("a moving pointer: the tab leans to it, half a row at most", [slow, body.goal > row * 2, body.goal <= row * 2.5], [[true, true, true], true, true]);
-            h.shone = false;
         }, () => {
-            tally.check("the pointer rests: the tab is its row's again, and no light for a row it never left", [face.pointerSpeed, body.goal, body.tab, body.live, h.shone], [0, row * 2, row * 2, false, false]);
+            tally.check("the pointer rests: the tab is its row's again", [face.pointerSpeed, body.goal, body.tab, body.live], [0, row * 2, row * 2, false]);
             face.key(h.ev(Qt.Key_Down));
             tally.check("a key goes row to row", [body.goal, face.it.id], [row * 3, id(3)]);
         }, () => {
@@ -216,14 +209,10 @@ Item {
             face.follow(row + 40, t);
             tally.check("fxFollow off: a moving pointer leaves the tab on its row", [face.pointerSpeed, body.goal], [0, row]);
             face.fxFollow = true;
-            face.fxGlint = false;
-            h.shone = false;
             face.fxGlide = false;
             face.show(4);
             tally.check("fxGlide off: no copy of the old preview, the new one pops in", [ghost.it, pane.fresh, hero.scale < 1], [null, 1, true]);
         }, () => {
-            tally.check("fxGlint off: the tab arrives without a light", [body.tab, h.shone], [row * 4, false]);
-            face.fxGlint = true;
             face.fxGlide = true;
 
             // --- nothing may move: everything is there at once
@@ -232,7 +221,7 @@ Item {
             tally.check("motion off: the tab is on the pointer's row at once, the pane's row still waits", [body.tab, body.tabEnd, body.live, face.it.id], [row, row * 2, false, id(4)]);
         }, () => {
             face.show(2);
-            tally.check("…and a new row lands whole: no spring, no light, no old preview", [face.it.id, body.tab, body.tabEnd, body.live, h.shone, ghost.it, pane.fresh, pane.off], [id(2), row * 2, row * 3, false, false, null, 1, 0]);
+            tally.check("…and a new row lands whole: no spring, no old preview", [face.it.id, body.tab, body.tabEnd, body.live, ghost.it, pane.fresh, pane.off], [id(2), row * 2, row * 3, false, null, 1, 0]);
             Theme.currentAnimationBaseDuration = 500;
         }, () => {
             SettingsData.reduceMotion = true;
@@ -240,7 +229,7 @@ Item {
             const t = Date.now();
             face.follow(4, t - 10);
             face.follow(40, t);
-            tally.check("Reduce motion: the same", [body.tab, body.live, face.pointerSpeed, h.shone, ghost.it, pane.fresh], [row * 5, false, 0, false, null, 1]);
+            tally.check("Reduce motion: the same", [body.tab, body.live, face.pointerSpeed, ghost.it, pane.fresh], [row * 5, false, 0, null, 1]);
             SettingsData.reduceMotion = false;
         }]
 

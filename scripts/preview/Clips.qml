@@ -42,7 +42,19 @@ QtObject {
         return bytes + " bytes (" + (bytes / 1e6).toFixed(0) + " MB) copied, 1 s, 80 MB/s";
     }
 
+    // The pointer over the shelf list, from the middle of row a to the middle of row b
+    function hover(a, b) {
+        return t => {
+            const e = t * t * (3 - 2 * t);
+            const y = (a + 0.5 + (b - a) * e) * Theme.listItemHeight;
+            face.follow(y, win.clock);
+            face.rest(Math.floor(y / Theme.listItemHeight));
+        };
+    }
+
     readonly property var timelines: ({
+            // A slow step, a fast sweep down, a fast way back up, one row: the tab springs and stretches
+            "hover": [[100, 900, hover(0, 2)], [1700, 1950, hover(2, 5)], [2900, 3150, hover(5, 0)], [4100, 4500, hover(0, 1)], [5400]],
             // The first shelf row (a picture) carried over the tiles: Convert spreads its formats,
             // JPG is picked, the drop fills the wide tile, which turns into the result
             "drop": (() => {

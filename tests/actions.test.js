@@ -50,9 +50,6 @@ eq("the row flows into the pane, inner corners curved the other way", Actions.ou
 const top = Actions.outline(300, 200, 100, 0, 56, 16);
 eq("a row at the very top meets the pane with straight lines, no zero arc", [top.startsWith("M 100 0 "), top.includes("A 0 ")], [true, false]);
 eq("a row near the top bends no more than half the room above it", Actions.outline(300, 200, 100, 10, 66, 16).startsWith("M 105 0 "), true);
-eq("the row's own edge, open, the same curve as in the outline", Actions.seam(200, 100, 40, 96, 16),
-   "M 100 112 A 16 16 0 0 0 84 96 L 16 96 A 16 16 0 0 1 0 80 L 0 56 A 16 16 0 0 1 16 40 L 84 40 A 16 16 0 0 0 100 24");
-eq("its curve is part of the outline; a narrow pane has no tab, so no edge", [Actions.outline(300, 200, 100, 40, 96, 16).includes(Actions.seam(200, 100, 40, 96, 16).slice(10)), Actions.seam(200, 10, 0, 0, 8)], [true, ""]);
 
 // --- cell -------------------------------------------------------------------------
 // Four tiles across 400 px, the band from y 60 to 116

@@ -59,24 +59,22 @@ FocusScope {
     // The motions of the hover, one switch each, all on. Off, that part behaves as it did before
     // them. How they work together: fxShapeFirst says which row the tab aims at; fxFollow moves
     // that aim towards the pointer while it moves; fxSpring and fxLiquid are how the tab's two
-    // edges get there; fxGlint lights the edge when they have; fxGlide is the pane's content.
+    // edges get there; fxGlide is the pane's content.
     // - fxShapeFirst: the tab goes to the row under the pointer at once and follows every row
     //   of a sweep; the pane's content waits for the pointer to rest (70 ms instead of 120 ms),
     //   and a row no longer has a hover background of its own.
     // - fxSpring: a spring carries the tab, DMS's own preset, in place of the curve: a new
     //   target mid-flight keeps the speed.
     // - fxLiquid: the edge ahead goes faster than the edge behind, so the tab stretches the way
-    //   it goes (a row and a half at most), then is the row again.
+    //   it goes (2.4 rows at most), then is the row again.
     // - fxFollow: while the pointer moves the tab leans to it, up to centred on it at speed,
     //   and the row takes it back as the pointer slows (core/Hover.js, magnet).
-    // - fxGlint: a light runs once along the tab's edge when it arrives.
     // - fxGlide: the preview slides in from the side the list was travelled to, over the old
     //   one fading out, with no pop; a copied picture shows its small copy until the sharp one came.
     property bool fxShapeFirst: true
     property bool fxSpring: true
     property bool fxLiquid: true
     property bool fxFollow: true
-    property bool fxGlint: true
     property bool fxGlide: true
     // fxShapeFirst: the row the pointer is on while the pane still shows another one; -1 once
     // they are the same. Until then, 70 ms at most, Enter, F2, Delete, Space and the menu key
@@ -764,16 +762,12 @@ FocusScope {
         // The spring still has somewhere to go: its frames run only then
         property bool live: false
         // DMS's springs ({ stiffness, damping }), null where DMS has none or motion is off: the curve then
-        readonly property var quick: root.fxSpring && typeof Theme.springPreset === "function" && !Theme.springMotionDisabled ? Hover.lively(Theme.springPreset("fastSpatial", Theme.currentAnimationBaseDuration), 1.8, 0.55) : null
-        readonly property var slow: quick && root.fxLiquid ? Hover.lively(Theme.springPreset("defaultSpatial", Theme.currentAnimationBaseDuration), 1.4, 0.5) : quick
-        // The tab as drawn: from its edges (never over 1.8 rows), as far as it shows
-        readonly property var span: Hover.stretch(e0, e1 + root.rowHeight, goal, root.rowHeight, 1.8)
+        readonly property var quick: root.fxSpring && typeof Theme.springPreset === "function" && !Theme.springMotionDisabled ? Hover.lively(Theme.springPreset("fastSpatial", Theme.currentAnimationBaseDuration), 2, 0.55) : null
+        readonly property var slow: quick && root.fxLiquid ? Hover.lively(Theme.springPreset("defaultSpatial", Theme.currentAnimationBaseDuration), 0.9, 0.6) : quick
+        // The tab as drawn: from its edges (never over 2.4 rows), as far as it shows
+        readonly property var span: Hover.stretch(e0, e1 + root.rowHeight, goal, root.rowHeight, 2.4)
         readonly property real tab: Math.max(0, Math.min(height - root.rowHeight, span[0] - list.contentY))
         readonly property real tabEnd: Math.max(tab + root.rowHeight, Math.min(height, span[1] - list.contentY))
-        // fxGlint: a new row is aimed at, and how far the light has run along the tab's edge (0 to 1)
-        property bool armed: false
-        property real glint: 0
-
         // A new goal: at once when nothing may move, else the spring takes it (it keeps its
         // speed), else the curve starts again, slower for the edge behind (fxLiquid)
         function chase() {
@@ -818,15 +812,6 @@ FocusScope {
             live = v0 !== 0 || v1 !== 0 || e0 !== goal || e1 !== goal;
         }
 
-        // The tab reached a new row with the pointer at rest: the light runs, once
-        function arrive() {
-            if (!armed || root.pointerSpeed > 0 || Math.abs(e0 - rowTop) > 2 || Math.abs(e1 - rowTop) > 2)
-                return;
-            armed = false;
-            if (root.fxGlint && root.moving)
-                shine.restart();
-        }
-
         // The tests find it by this name
         objectName: "body"
         anchors.top: tiles.bottom
@@ -838,9 +823,6 @@ FocusScope {
         anchors.bottomMargin: Theme.spacingS
 
         onGoalChanged: chase()
-        onAimedChanged: armed = root.moving && Math.abs((aimed ? aimed.y : 0) - e0) > 1
-        onE0Changed: arrive()
-        onE1Changed: arrive()
 
         // Hidden, or motion switched off mid-flight: the tab is on its row at once
         Connections {
@@ -869,17 +851,6 @@ FocusScope {
             target: body
             property: "e1"
         }
-        // Linear: the light keeps one speed along the edge
-        NumberAnimation {
-            id: shine
-
-            target: body
-            property: "glint"
-            from: 0
-            to: 1
-            // Long enough to be seen: at the fast effects' own length it passed unnoticed
-            duration: (Theme.expressiveDurations.expressiveFastEffects ?? Theme.shorterDuration) * 1.8
-        }
 
         Behavior on edge {
             Motion.Spatial {}
@@ -904,30 +875,6 @@ FocusScope {
 
                 PathSvg {
                     path: Actions.outline(body.width, body.height, body.edge, body.tab, body.tabEnd, root.bend)
-                }
-            }
-
-            // fxGlint: a stretch of light, a third of the edge long, that enters at one end of the
-            // tab's edge and leaves at the other. No path, so nothing drawn, unless it runs.
-            ShapePath {
-                id: light
-
-                readonly property bool on: body.glint > 0 && body.glint < 1
-                // About the edge's length: twice the tab's width and its height
-                readonly property real run: body.edge * 2 + body.tabEnd - body.tab
-                readonly property real lit: run / 3
-
-                fillColor: "transparent"
-                strokeColor: Theme.withAlpha(Qt.lighter(root.accent, 1.35), on ? Math.sin(Math.PI * body.glint) : 0)
-                strokeWidth: 3
-                capStyle: ShapePath.RoundCap
-                strokeStyle: ShapePath.DashLine
-                // In stroke widths; the gap is long enough for one stretch of light only
-                dashPattern: [Math.max(1, lit / strokeWidth), Math.max(1, (run + lit) * 2 / strokeWidth)]
-                dashOffset: (lit - body.glint * (run + lit)) / strokeWidth
-
-                PathSvg {
-                    path: light.on ? Actions.seam(body.height, body.edge, body.tab, body.tabEnd, root.bend) : ""
                 }
             }
         }

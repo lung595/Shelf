@@ -223,17 +223,6 @@ function outline(w, h, p, y0, y1, r) {
     return `M ${p + a} 0 L ${w - r} 0 ` + arc(r, 1, w, r) + `L ${w} ${h - r} ` + arc(r, 1, w - r, h) + `L ${p + b} ${h} ` + arc(b, 1, p, h - b) + `L ${p} ${y1 + b} ` + arc(b, 0, p - b, y1) + `L ${r} ${y1} ` + arc(r, 1, 0, y1 - r) + `L 0 ${y0 + r} ` + arc(r, 1, r, y0) + `L ${p - a} ${y0} ` + arc(a, 0, p, y0 - a) + `L ${p} ${a} ` + arc(a, 1, p + a, 0) + "Z";
 }
 
-// The row's own edge in outline(), from the pane's side under it round to the pane's side above
-// it, left open: the line a light runs along when the row's tab arrives. "" for a pane too
-// narrow to have a tab.
-function seam(h, p, y0, y1, r) {
-    if (p < r * 2)
-        return "";
-    const a = Math.min(r, y0 / 2);
-    const b = Math.min(r, (h - y1) / 2);
-    return `M ${p} ${y1 + b} ` + arc(b, 0, p - b, y1) + `L ${r} ${y1} ` + arc(r, 1, 0, y1 - r) + `L 0 ${y0 + r} ` + arc(r, 1, r, y0) + `L ${p - a} ${y0} ` + (arc(a, 0, p, y0 - a)).trim();
-}
-
 // Which of `count` equal cells of a band (w wide, top..top+h) holds the point x, y; -1 for
 // none. A band still opening (under 20 px) holds nothing, so a drop never hits a half-drawn tile.
 function cell(x, y, w, top, h, count) {
