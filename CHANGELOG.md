@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-01
+
+Live Text grows up, pictures and PDF pages zoom, and the hover feels alive.
+
 ### Added
 
 - **The row under the pointer joins the pane at once.** The coloured tab that ties a row to the pane goes to the row the pointer is on straight away and follows every row you sweep over. The pane's content changes once the pointer rests (0.07 s instead of 0.12 s). A row no longer has a hover background of its own.
@@ -43,6 +47,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The first key no longer jumps to the top row.** A panel opened with the pointer takes the keyboard at its first key (<kbd>Space</kbd>, an arrow): the Island then started the session again, and Shelf went back to the first row and narrowed the preview. The row, the wide preview and the search now stay as they are.
 - **Opening the Clipboard tab no longer stutters with copied pictures.** Each picture row asked DMS for its whole picture at every opening, megabytes read on the interface's thread while the panel moved. A row now keeps a small copy of its picture in memory (the 120 last) and shows it at once; only the selected row's picture is read again, a quarter of a second after the panel opened.
 - Closing a diff no longer logs a TypeError from the diff view.
+
+### Known
+
+- The text and zoom of a PDF page are built and tested with a stand-in for `pdftotext`, not run on a real PDF yet.
+- Not yet checked with a real mouse: the wheel zoom in the Island, <kbd>Space</kbd> after a tab click, holding <kbd>F1</kbd>, selecting by letter, and a cut row at the list's foot.
 
 ## 1.0.0 - 2026-11-30
 
