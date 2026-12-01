@@ -337,6 +337,16 @@ QtObject {
         return "i" + Date.now().toString(36) + (_seq++).toString(36);
     }
 
+    // The row of a file already on the shelf (the same path), or "": a file is never on it twice
+    // shortcut: a file Shelf copied in (one from /tmp) has its copy's path, so it lands again; match the source once one asks
+    function idOfPath(url) {
+        const src = Store.pathOf(url);
+        for (let i = 0; src && i < items.count; i++)
+            if (items.get(i).path === src)
+                return items.get(i).id;
+        return "";
+    }
+
     function indexOf(id) {
         for (let i = 0; i < items.count; i++)
             if (items.get(i).id === id)

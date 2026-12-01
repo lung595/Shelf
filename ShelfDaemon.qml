@@ -147,6 +147,9 @@ Item {
     // only while it is sent, and leaves once it is up; one that failed stays for Retry, until
     // Dismiss. A row pinned meanwhile stays.
     property var passing: []
+    // A file dropped again while on the shelf: the face scrolls to its row, which says so a moment
+    // (here: its id, "" once it faded)
+    property string here: ""
     // Shelf row id -> { id }: the cloud send on it (cloud.items), kept while it runs or failed;
     // id "" when no account could be offered, so the pane shows the fix. Replaced whole, like jobOf.
     property var cloudOf: ({})
@@ -250,6 +253,13 @@ Item {
             root.shared(id, false);
             root.landed();
         }
+    }
+
+    Timer {
+        id: hereFade
+
+        interval: 1500
+        onTriggered: root.here = ""
     }
 
     Secrets {
@@ -1136,7 +1146,7 @@ Item {
         waiting = waiting.filter(w => !ready.includes(w));
         for (const w of ready) {
             temps = temps.concat(w.temp ? w.ids : []);
-            passing = passing.concat(w.passing ? w.ids : []);
+            passing = passing.concat(w.passing ?? []);
             // Only files the action makes one result of go in a batch (Text, Mount, Flash do not):
             // else the first file runs it, as a drop of one
             const fit = w.send ? [] : w.ids.filter(id => Batch.makes(store.items.get(store.indexOf(id)).kind, w.action));
@@ -1358,7 +1368,11 @@ Item {
             return;
         }
         drop.accept(Qt.CopyAction);
-        face?.land();
+        // A file on the shelf already stays one row (accept()): only something new flies to the list
+        const urls = (drop.urls ?? []).map(url => url.toString());
+        const old = urls.map(url => store.idOfPath(url)).filter(id => id !== "");
+        if (urls.length === 0 || old.length < urls.length)
+            face?.land();
         dragging = false;
         const ids = accept(drop);
         // Several files on a tile: one batch of that action, once they all landed
@@ -1368,7 +1382,7 @@ Item {
                     "action": target.action,
                     "choice": target.choice,
                     "fromTile": true,
-                    "passing": target.action.icon === "cloud_upload" && !cloudFixes.includes(target.choice)
+                    "passing": target.action.icon === "cloud_upload" && !cloudFixes.includes(target.choice) ? ids.filter(id => !old.includes(id)) : []
                 }]);
         // Rows that landed already (a file probed at once) start their action now
         landed();
@@ -2219,10 +2233,23 @@ Item {
     // A secret text goes to the clipboard tab's held secrets instead (store.secret)
     function accept(drop) {
         const urls = (drop.urls ?? []).map(url => url.toString());
-        const ids = urls.map(url => store.addFile(url) || store.addText(url));
+        // A file on the shelf already is not added again
+        const old = urls.map(url => store.idOfPath(url));
+        const ids = urls.map((url, i) => old[i] || store.addFile(url) || store.addText(url));
         if (urls.length === 0 && drop.hasText)
             ids.push(store.addText(drop.text));
+        // Nothing new: the face shows where the first one already is
+        if (urls.length > 0 && old.every(id => id !== ""))
+            point(old[0]);
         return ids.filter(id => id !== "");
+    }
+
+    // A row already on the shelf: the list scrolls to it and makes it current, the row says so a moment
+    function point(id) {
+        if (tab === "shelf")
+            face?.select(store.indexOf(id));
+        here = id;
+        hereFade.restart();
     }
     // Ctrl+V on the Shelf tab: DMS's newest history entry lands as a drop of it would (accept()),
     // a secret held by the store instead. A held one, a password no pattern knows among them, stays only held

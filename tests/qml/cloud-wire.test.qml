@@ -21,6 +21,8 @@ Item {
         return dms.log.filter(s => s.startsWith(method + " "));
     }
     property var before
+    property int flown: 0
+    property int selected: -1
     property string trip: ""
     function row() {
         return daemon.store.items.get(daemon.store.indexOf(h.photo));
@@ -205,7 +207,8 @@ Item {
                         "action": h.cloudAction(),
                         "choice": "Send to proton"
                     }),
-                "land": () => {}
+                "land": () => h.flown++,
+                "select": at => h.selected = at
             };
             h.before = daemon.store.items.count;
             daemon.dragDrop({
@@ -239,6 +242,17 @@ Item {
             daemon.store.pin(keep, true);
             fake.play(fake.last(), [], 0);
             tally.check("pinned while sent, it stays", [daemon.store.indexOf(keep) >= 0, daemon.passing, daemon.store.items.get(daemon.store.indexOf(keep)).cloud], [true, [], "proton"]);
+            // The same file dropped again: no second row, nothing flies; the list shows the one there
+            const count = daemon.store.items.count;
+            const flown = h.flown;
+            daemon.tab = "shelf";
+            daemon.dragDrop({
+                "urls": ["file:///data/photo.webp"],
+                "accept": () => {}
+            });
+            tally.check("a file on the shelf already: sent, never twice on it, its row shown", [daemon.store.items.count - count, h.flown - flown, daemon.passing, h.selected, daemon.here, fake.last().argv.slice(2, 3)], [0, 0, [], daemon.store.indexOf(h.photo), h.photo, ["/data/photo.webp"]]);
+            fake.play(fake.last(), [], 0);
+            tally.check("once up it stays: it was on the shelf before", daemon.store.indexOf(h.photo) >= 0, true);
             daemon.face = null;
         }]
 
