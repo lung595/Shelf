@@ -5,9 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-01
+
+The keys that open Shelf, bound from its settings in one click.
+
 ### Added
 
 - **Keyboard shortcuts in Settings.** At the top of General, *Bind* sets <kbd>Super</kbd>+<kbd>S</kbd> and <kbd>Super</kbd>+<kbd>V</kbd> in DMS's keybinds (niri, Hyprland, mango), *Bind all* does both; a key bound already shows its keycaps. On other compositors each row shows the command to bind.
+
+### Known
+
+- *Bind* is tested against a stand-in for DMS's keybinds, and seen live on niri with both keys bound already; not yet clicked on Hyprland or mango.
 
 ## 1.1.0 - 2026-12-01
 
