@@ -8,7 +8,7 @@
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: demo.sh OUTDIR [clip,...] [light]}
-clips=${2:-drop,drop-light,running,tabs,ocr,empty,flash,compare,places,places-light,places-keys,proton-cold,places-drop,proton-changed}
+clips=${2:-drop,drop-light,running,tabs,ocr,empty,flash,compare,places,places-light,places-keys,proton-cold,places-drop,proton-changed,fs-ressort,fs-drop,fs-search,fs-cold}
 theme=${3:-dark}
 dms=${DMS_QML:-/usr/share/quickshell/dms}
 mkdir -p -m 700 "$out"

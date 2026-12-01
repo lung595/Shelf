@@ -256,6 +256,9 @@ QtObject {
         const cut = path.lastIndexOf("/");
         const dir = cut < 0 ? "" : path.slice(0, cut), name = path.slice(cut + 1);
         const there = (drive[dir] ?? []).find(e => e[0] === name);
+        // The same file is there already: nothing is sent (rclone's exit 9)
+        if (!coming && a.includes("--error-on-no-transfer") && there && there[1] === 348160)
+            return Qt.callLater(() => on.exit?.(9));
         const move = {
             "at": 0,
             "say": at => on.stderr?.(JSON.stringify({

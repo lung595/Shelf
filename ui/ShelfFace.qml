@@ -53,6 +53,8 @@ FocusScope {
     // A file is being put in a folder of the drive (store/PlaceStore.qml, carry): held over
     // the panel, the folders open under it; dropped first, it waits for its folder
     readonly property bool placing: browsing && places.carry !== null
+    // The Cloud tile is the drive of the places: resting on it opens the drive, a drop on it too
+    readonly property bool driveTile: places.ready && (places.proton === "ok" || places.proton === "offline")
     // The folder row a held drag rests on ("a/b", "" for none), its index and how far its ring
     // is; where the pointer was when a folder last opened under it
     property string springKey: ""
@@ -505,6 +507,15 @@ FocusScope {
         if (browsing)
             return leaving || !["proton", "downloads", "usb"].includes(places.at) ? null : {
                 "place": places.at
+            };
+        // Let go on the Cloud tile before it opens the drive: the drive opens all the same, and
+        // the file waits there for its folder. (A text has no file: it is sent as before, through
+        // the shelf, which is why the tile's action stays in the answer.)
+        if (driveTile && tiles.base[tiles.hot]?.icon === "cloud_upload")
+            return {
+                "place": "cloud",
+                "action": tiles.base[tiles.hot],
+                "choice": ""
             };
         if (strip.hot >= 0)
             return {
@@ -1205,7 +1216,12 @@ FocusScope {
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
         anchors.topMargin: Theme.spacingS
-        anchors.bottomMargin: Theme.spacingS
+        // The bar of a file that waits for its folder docks under the body
+        anchors.bottomMargin: Theme.spacingS + (stow.docked ? stow.dock : 0)
+
+        Behavior on anchors.bottomMargin {
+            Motion.Spatial {}
+        }
 
         onGoalChanged: chase()
 
@@ -1619,6 +1635,16 @@ FocusScope {
                 }
             }
         }
+    }
+
+    Stow {
+        id: stow
+
+        anchors.left: body.left
+        anchors.right: body.right
+        anchors.top: body.bottom
+        anchors.topMargin: Theme.spacingS
+        face: root
     }
 
     Hop {

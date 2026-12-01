@@ -2065,5 +2065,17 @@
   },
   "Too large for a preview": {
     "Too large for a preview": "Trop lourd pour un aperçu"
+  },
+  "%1 files": {
+    "%1 files": "%1 fichiers"
+  },
+  "to %1": {
+    "to %1": "vers %1"
+  },
+  "Put here": {
+    "Put here": "Ranger ici"
+  },
+  "Offline · Proton does not answer": {
+    "Offline · Proton does not answer": "Hors ligne · Proton ne répond pas"
   }
 }

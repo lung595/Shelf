@@ -453,7 +453,8 @@ Item {
         shownFor = key;
         const placing = carry !== null && at === "proton";
         next.clear();
-        if (placing && (query !== "" || path.length === 0))
+        // (none while the first listing is on its way: the waiting shapes have the list)
+        if (placing && !loading && (query !== "" || path.length === 0))
             Drive.folders(recent, known(), query).filter(f => query !== "" || f.recent).forEach(f => next.append(line({
                     "kind": "folder",
                     "title": f.path[f.path.length - 1],
@@ -779,10 +780,15 @@ Item {
             take(files, false);
             return picking();
         }
-        if (place === "proton")
-            return carry ? put(aim ?? path) : send(files, aim ?? path);
         const into = aim;
         aim = null;
+        // On the drive's folder shown, or on the folder row the drag rested on: what a held
+        // drag carried is these very files
+        if (place === "proton") {
+            carry = null;
+            query = "";
+            return send(files, into ?? path);
+        }
         if (place === "phone")
             return share(files);
         const dir = dirOf(place, place === at ? into ?? path : []);
@@ -825,7 +831,8 @@ Item {
         sending = next;
     }
 
-    // Files to put in a folder of the drive. held: the drag is still held over the panel.
+    // Files to put in a folder of the drive. held: the drag is still held over the panel (its
+    // files are told at the drop).
     function take(files, held) {
         carry = {
             "files": files,
@@ -905,7 +912,7 @@ Item {
         const live = ups.filter(u => !u.over);
         let sum = 0;
         for (const u of live) {
-            const s = sends.indexOf(u.id);
+            const s = daemon.cloud.indexOf(u.id);
             const progress = s >= 0 ? sends.get(s).progress : 0;
             sum += progress;
             for (let i = 0; i < rows.count; i++)
@@ -922,7 +929,7 @@ Item {
         if (!u)
             return;
         const sends = daemon.cloud.items;
-        const already = sends.get(sends.indexOf(id))?.already === true;
+        const already = sends.get(daemon.cloud.indexOf(id))?.already === true;
         const words = !ok ? error : (already ? I18n.trFor("shelf", "Already on %1") : I18n.trFor("shelf", "Sent to %1")).arg(names.proton);
         for (let i = 0; i < rows.count; i++)
             if (rows.get(i).up === id)
@@ -991,6 +998,9 @@ Item {
         function onDraggingChanged() {
             if (places.daemon.dragging && places.ready && places.proton === "ok" && !places.seen["proton:"])
                 places.readCloud([], list => list && places.remember("proton:", list));
+            // A held drag that left the panel, or ended elsewhere: nothing waits for a folder
+            if (!places.daemon.dragging && places.carry?.held)
+                places.letGo();
         }
     }
 

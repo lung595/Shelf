@@ -53,7 +53,8 @@ import "../../core/Queue.js" as Queue
 // drag-places, proton-reconnect, proton-sent, proton-cold, proton-refresh, proton-folder,
 // proton-deep, proton-filter, proton-download, proton-large, proton-offline,
 // proton-offline-unread, proton-changed, proton-confirm, downloads, folder-empty, denied,
-// recents, screenshots, usb; each is described where `steps` sets it up.
+// recents, screenshots, usb, and a file put in a folder of the drive: fs-ressort, fs-recents,
+// fs-search, fs-cold, fs-offline, fs-sending, fs-held; each is described where `steps` sets it up.
 // "light" and "still" are read by the stub Theme.
 // Frames mode (demo.sh): with "frames" among the arguments, <state> is a clip of Clips.qml and
 // <out.png> a folder: the clip plays on the animation clock and is grabbed 30 times a second of
@@ -415,6 +416,25 @@ Window {
     }
 
     readonly property var steps: ({
+            // A file dropped on the Cloud tile, the drive in the whole panel (ui/Stow.qml's bar).
+            // fs-ressort: in a folder, the file waiting; fs-recents: at the root, the recent
+            // destinations first; fs-search: typed words find folders already read; fs-cold: the
+            // root never read, "Put here" usable all the same; fs-offline; fs-sending: put in
+            // the folder shown, on its way; fs-held: the drag still held over a folder.
+            "fs-ressort": [() => known(), () => carried(["Documents"]), () => face.select(placed("Factures"))],
+            "fs-recents": [() => known(), () => carried([])],
+            "fs-search": [() => known(), () => carried([]), () => face.search.text = "fact"],
+            "fs-cold": [() => fake.coldMs = 600000, () => carried([])],
+            "fs-offline": [() => known(), () => fake.net = "offline", () => daemon.places.refresh(), () => carried([])],
+            "fs-sending": [() => known(), () => carried(["Documents"]), () => daemon.places.put(["Documents"])],
+            "fs-held": [() => known(), () => {
+                    daemon.dragKind = "pdf";
+                    daemon.dragging = true;
+                    face.spring();
+                }, () => {
+                    const top = find(face, "body").mapToItem(face, 0, 0);
+                    face.dragAt(top.x + 120, top.y + (placed("Documents") + 0.5) * Theme.listItemHeight);
+                }],
             // The places (store/PlaceStore.qml on FakePlaces.qml's made-up files). places-all: a
             // drive and a phone too; places-keys: the keys on the row of tiles, a reduced tile
             // opened; drag-places: a drag over the Downloads chip under the action tiles

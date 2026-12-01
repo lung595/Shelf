@@ -408,7 +408,7 @@ Item {
             }
 
             Figure {
-                value: !pane.it ? "" : pane.it.folder ? (hero.listing ? String(hero.listing.total) : "") : Parse.size(pane.it.size)
+                value: !pane.it ? "" : pane.it.folder ? (hero.listing ? String(hero.listing.total) : "") : pane.it.passing ? "" : Parse.size(pane.it.size)
                 caption: pane.it?.folder ? I18n.trFor("shelf", "items") : I18n.trFor("shelf", "size")
                 ink: pane.face.accent
             }

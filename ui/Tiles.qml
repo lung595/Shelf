@@ -151,6 +151,10 @@ Item {
 
         interval: 550
         onTriggered: {
+            // Rested on, the Cloud tile opens the drive in the whole panel, the drag still held
+            // (ShelfFace.spring), when the places know the drive
+            if (tiles.hot >= 0 && tiles.base[tiles.hot].icon === "cloud_upload" && tiles.face.driveTile)
+                return tiles.face.spring();
             // The accounts are listed the first time the Cloud tile is rested on: rclone may
             // reach each remote, so a drag only passing over it starts nothing
             if (tiles.hot >= 0 && tiles.base[tiles.hot].icon === "cloud_upload")
