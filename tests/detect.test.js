@@ -151,6 +151,7 @@ eq("random-looking ids are held too", ["dQw4w9WgXcQ", "i7-13700K", "DSC-0042_Edi
 eq("two characters at each end, always eight stars", Detect.mask("ghp_a1b2c3d4e5f6g7h83f", "github"), "gh********3f");
 eq("the stars hide the length", Detect.mask("sk-" + fill(48), "openai").length, 12);
 eq("a short secret is hidden whole", Detect.mask("abcdefghijk", "card"), "********");
+eq("a guessed password is hidden whole, whatever its length", Detect.mask("hT7pVxa3QmK9dE4r", "password"), "********");
 eq("a 2FA code is hidden whole", [Detect.mask("482916", "otp"), Detect.mask("12345678", "otp")], ["******", "********"]);
 
 // --- cleanLink --------------------------------------------------------------------

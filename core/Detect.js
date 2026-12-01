@@ -191,7 +191,8 @@ function mask(text, type) {
     const t = text.trim();
     if (type === "otp")
         return "*".repeat(t.length);
-    if (t.length < 12)
+    // A guessed password shows none of itself: four of its characters are a real share of it
+    if (t.length < 12 || type === "password")
         return "********";
     return t.slice(0, 2) + "********" + t.slice(-2);
 }
