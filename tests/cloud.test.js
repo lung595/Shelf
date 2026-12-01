@@ -32,7 +32,7 @@ eq("a hidden name and inner dashes stay", [Cloud.fileName(".bashrc"), Cloud.file
 
 // --- commands ---------------------------------------------------------------------
 eq("upload into Shelf/ with JSON stats", Cloud.upload("/c/job/photo.webp", "gdrive", "photo.webp"),
-   ["rclone", "copyto", "/c/job/photo.webp", "gdrive:Shelf/photo.webp", "--ignore-existing", "--error-on-no-transfer", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"]);
+   ["rclone", "copyto", "/c/job/photo.webp", "gdrive:Shelf/photo.webp", "--checksum", "--error-on-no-transfer", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"]);
 eq("the upload's names are made safe", [Cloud.upload("-x", "r", "../-x")[2], Cloud.upload("/h/a", "r", "a/..")[3]], ["./-x", "r:Shelf/file"]);
 eq("link", [Cloud.link("gdrive", "photo.webp"), Cloud.link("gdrive", "/c/job/../.."), Cloud.link("gdrive", "-o")],
    [["rclone", "link", "gdrive:Shelf/photo.webp"], ["rclone", "link", "gdrive:Shelf/file"], ["rclone", "link", "gdrive:Shelf/o"]]);
@@ -58,7 +58,7 @@ eq("rclone that cannot start is no rclone, whatever the step", ["remote", "uploa
    [[Cloud.errors.rclone, Cloud.errors.rclone], [Cloud.errors.rclone, Cloud.errors.rclone], [Cloud.errors.rclone, Cloud.errors.rclone]]);
 eq("other codes name the step", [Cloud.failure("remote", 0), Cloud.failure("upload", 1), Cloud.failure("link", 0)],
    [Cloud.errors.remote, Cloud.errors.upload, Cloud.errors.link]);
-eq("an upload that sent nothing found the name taken: never replaced", [Cloud.failure("upload", 9), Cloud.failure("link", 9)], [Cloud.errors.exists, Cloud.errors.link]);
+eq("an upload that sent nothing found the same file there already", [Cloud.already(9), Cloud.already(0), Cloud.already(1)], [true, false, false]);
 eq("each failure is one plain sentence", Object.values(Cloud.errors).filter(s => !/^[\w][^\n]*\.$/.test(s)), []);
 
 // --- setting up -------------------------------------------------------------------

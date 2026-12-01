@@ -32,7 +32,8 @@ QtObject {
     // Whether a dropped text goes to the held secrets instead (the daemon applies the Secrets settings)
     property var isSecret: text => Detect.secret(text) !== null
 
-    // Rows: id, kind, name, path (the original, or the cached copy), size, added, pinned, hue, missing,
+    // Rows: id, kind, name, path (the original, or the cached copy), size, added, pinned, hue, cloud
+    // (the account a copy of it went up to, "" for none), missing,
     // plus the face's row shape (look()), so the face shows these rows as they are
     readonly property ListModel items: ListModel {}
     readonly property bool armed: reaper.running
@@ -147,6 +148,16 @@ QtObject {
         erase(Peek.pagesDir(cacheRoot, row.id));
     }
 
+    // A copy went up to remote (the last one wins).
+    // shortcut: never cleared when the file changes on disk or is renamed; a later send updates it
+    function setCloud(id, remote) {
+        const i = indexOf(id);
+        if (i < 0 || items.get(i).cloud === remote)
+            return;
+        items.setProperty(i, "cloud", remote);
+        save();
+    }
+
     function pin(id, on) {
         const i = indexOf(id);
         if (i < 0)
@@ -239,7 +250,7 @@ QtObject {
         run(["mkdir", "-m", "700", "--", runtimeDir + "/dms-shelf"], null, code => {
             for (const it of Store.keep(saved, Date.now(), lifetime * 3600000, code === 0, keepAcrossReboots))
                 if (indexOf(it.id) < 0)
-                    items.append(row(it.id, String(it.kind ?? "file"), String(it.name ?? ""), it.path, Number(it.size) || 0, it.added, it.pinned === true, String(it.hue ?? "")));
+                    items.append(row(it.id, String(it.kind ?? "file"), String(it.name ?? ""), it.path, Number(it.size) || 0, it.added, it.pinned === true, String(it.hue ?? ""), String(it.cloud ?? "")));
             _loading = false;
             _loaded = true;
             save();
@@ -270,7 +281,7 @@ QtObject {
         const list = [];
         for (let i = 0; i < items.count; i++) {
             const it = items.get(i);
-            list.push({ id: it.id, kind: it.kind, name: it.name, path: it.path, size: it.size, added: it.added, pinned: it.pinned, hue: it.hue });
+            list.push({ id: it.id, kind: it.kind, name: it.name, path: it.path, size: it.size, added: it.added, pinned: it.pinned, hue: it.hue, cloud: it.cloud });
         }
         pluginService.savePluginState(pluginId, "items", list);
     }
@@ -306,8 +317,8 @@ QtObject {
     }
 
     // A whole row: the item's fields, then every role the face reads, so no role changes type later
-    function row(id, kind, name, path, size, added, pinned, hue) {
-        return Object.assign({ id, kind, name, path, size, added, pinned, hue, "missing": false, "plain": "", "tint": "", "ttl": 0, "left": 0, "op": "", "progress": 0, "next": "", "nextOk": true, "done": "", "ok": true, "revealed": false }, look(kind, name, path, size));
+    function row(id, kind, name, path, size, added, pinned, hue, cloud) {
+        return Object.assign({ id, kind, name, path, size, added, pinned, hue, "cloud": cloud ?? "", "missing": false, "plain": "", "tint": "", "ttl": 0, "left": 0, "op": "", "progress": 0, "next": "", "nextOk": true, "done": "", "ok": true, "revealed": false }, look(kind, name, path, size));
     }
 
     // What the face shows of an item: its name, its format and size, its file:// URL (as core/Drag.js builds the

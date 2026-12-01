@@ -742,7 +742,10 @@ Item {
         const c = cloud.items.get(cloud.indexOf(sendId));
         if (id === undefined || !c)
             return;
-        const said = !ok ? error : (c.share ? I18n.trFor("shelf", "Sent to %1, link copied") : I18n.trFor("shelf", "Sent to %1")).arg(c.remote);
+        const said = !ok ? error : (c.already ? (c.share ? I18n.trFor("shelf", "Already on %1, link copied") : I18n.trFor("shelf", "Already on %1")) : (c.share ? I18n.trFor("shelf", "Sent to %1, link copied") : I18n.trFor("shelf", "Sent to %1"))).arg(c.remote);
+        // Up, even when its link failed: the row keeps the account
+        if (c.sent)
+            store.setCloud(id, c.remote);
         if (ok || store.indexOf(id) < 0)
             cloudForget(id);
         // A link copied says so in its own toast (Cloud.onLinked); a batch's sends, in the batch's

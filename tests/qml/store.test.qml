@@ -204,7 +204,7 @@ Item {
 
             const saved = JSON.stringify(plugins.state);
             tally.check("the state file holds metadata only", [saved.includes(h.token), saved.includes(h.note), saved.includes(h.picture)], [false, false, false]);
-            tally.check("its rows have the item keys", Object.keys(plugins.state.items[0]).sort(), ["added", "hue", "id", "kind", "name", "path", "pinned", "size"]);
+            tally.check("its rows have the item keys", Object.keys(plugins.state.items[0]).sort(), ["added", "cloud", "hue", "id", "kind", "name", "path", "pinned", "size"]);
             tally.check("no command line carries content", JSON.stringify(fs.calls.map(c => c.argv)).includes("made-up"), false);
             tally.check("unpinned items arm the timer", store.armed, true);
 

@@ -26,7 +26,8 @@ QtObject {
     // The Cloud tile's choices: { id, remote, share, label }, the label translated
     readonly property var choices: Cloud.choices(remotes, links, shareFirst).map(c => Object.assign(c, { "label": I18n.trFor("shelf", c.label).arg(c.remote) }))
     // Rows: id, remote, name (the file's name under Shelf/), share, progress (0..1), done, ok,
-    // sent (the file is up, only its link may be missing), error (one sentence). Never the link.
+    // sent (the file is up, only its link may be missing), already (it was up before this send),
+    // error (one sentence). Never the link.
     readonly property ListModel items: ListModel {}
     property int made: 0
 
@@ -86,7 +87,7 @@ QtObject {
     // choice: one of choices; name: the file's name under Shelf/, the source's own name when empty
     function send(src, choice, name) {
         const id = "cloud-" + Date.now().toString(36) + "-" + made++;
-        items.append({ id, "remote": choice.remote, "name": Cloud.fileName(name || src), "share": choice.share === true, "progress": 0, "done": false, "ok": false, "sent": false, "error": "" });
+        items.append({ id, "remote": choice.remote, "name": Cloud.fileName(name || src), "share": choice.share === true, "progress": 0, "done": false, "ok": false, "sent": false, "already": false, "error": "" });
         tasks[id] = { src, "proc": null, "cancelled": false };
         upload(id);
         return id;
@@ -151,9 +152,9 @@ QtObject {
                     set(id, { "progress": pct });
             }
         }, code => {
-            if (code !== 0)
+            if (code !== 0 && !Cloud.already(code))
                 return end(id, false, I18n.trFor("shelf", Cloud.failure("upload", code)));
-            set(id, { "sent": true, "progress": 1 });
+            set(id, { "sent": true, "progress": 1, "already": Cloud.already(code) });
             sharing ? share(id) : end(id, true, "");
         });
     }

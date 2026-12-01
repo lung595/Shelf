@@ -12,7 +12,6 @@ const errors = {
     "rclone": "rclone is not installed: install it to send files to the cloud.",
     "remote": "rclone has no cloud account yet: set one up in a terminal.",
     "upload": "The upload failed.",
-    "exists": "A file of that name is already in Shelf/ on this account: nothing was replaced.",
     "link": "The file was sent, but no link could be made."
 };
 
@@ -54,7 +53,7 @@ function fileName(name) {
     return /^\.*$/.test(base) ? "file" : base;
 }
 
-// Never over a file of the same name already in Shelf/ (see failure())
+// The same file already in Shelf/ is skipped (see already()), another of that name replaced
 function upload(src, remote, name) {
     return Catalogue.upload(src, remote, fileName(name));
 }
@@ -83,11 +82,15 @@ function choices(names, links, shareFirst) {
     return list;
 }
 
+// An upload's exit 9: nothing sent, the same file is in Shelf/ already (run/Cloud.qml: a send done)
+function already(code) {
+    return code === 9;
+}
+
 // The sentence for a step ("remote", "upload" or "link") that ended with code; 127 and -1 mean
-// rclone could not be started, 9 an upload that sent nothing: the name is taken in Shelf/.
-// A listing that fails reads as "no account": rclone config mends both.
+// rclone could not be started. A listing that fails reads as "no account": rclone config mends both.
 function failure(step, code) {
-    return errors[code === 127 || code === -1 ? "rclone" : step === "upload" && code === 9 ? "exists" : step];
+    return errors[code === 127 || code === -1 ? "rclone" : step];
 }
 
 // "Set up in a terminal": rclone's own interactive setup, "-e" as DMS's launcher passes it, xterm as its fallback

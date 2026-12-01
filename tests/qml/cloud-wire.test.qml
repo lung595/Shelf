@@ -131,7 +131,7 @@ Item {
             fake.play(fake.last(), ["gdrive:"], 0);
             fake.play(fake.last(), ['{ "Features": { "PublicLink": true } }'], 0);
             const up = fake.last().argv;
-            tally.check("then sends to the first choice, shared by default, never over a file", [up.slice(0, 4), up.includes("--ignore-existing"), daemon.clouds.choices], [["rclone", "copyto", "/data/photo.webp", "gdrive:Shelf/photo.webp"], true, ["Send to gdrive and share", "Send to gdrive"]]);
+            tally.check("then sends to the first choice, shared by default, the same file skipped by its checksum", [up.slice(0, 4), up.includes("--checksum"), daemon.clouds.choices], [["rclone", "copyto", "/data/photo.webp", "gdrive:Shelf/photo.webp"], true, ["Send to gdrive and share", "Send to gdrive"]]);
             fake.play(fake.last(), [h.stats(512, 1024)], undefined, "stderr");
         }, () => {
             tally.check("its progress is on the row and on the tile", [h.row().op, h.row().progress, daemon.actedProgress, daemon.acted.label], ["Send to gdrive and share", 0.5, 0.5, "Send to gdrive and share"]);
@@ -152,7 +152,10 @@ Item {
             daemon.cloudRetry(h.photo);
             tally.check("retry sends again", [fake.last().argv[1], h.row().op], ["copyto", "Send to gdrive"]);
             fake.play(fake.last(), [], 9);
-            tally.check("a name already taken is not replaced", h.row().done, CloudRules.errors.exists);
+            tally.check("the same file up already: the send counts as done, the row keeps the account", [h.row().done, h.row().ok, h.row().cloud, daemon.cloudOf], ["Already on gdrive", true, "gdrive", {}]);
+            h.send("Send to gdrive", false);
+            fake.play(fake.last(), [], 1);
+            tally.check("a failed send stays, to be tried again", [h.row().done, h.row().ok, daemon.cloudOf[h.photo].id !== ""], [CloudRules.errors.upload, false, true]);
             daemon.cloudForget(h.photo);
             tally.check("dismiss lets it go", [daemon.cloudOf, daemon.cloud.items.count, h.row().done], [{}, 0, ""]);
             // Set up: a terminal runs rclone config (written down, never started); the accounts are listed again

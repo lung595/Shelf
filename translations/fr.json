@@ -725,9 +725,6 @@
   "The file was sent, but no link could be made.": {
     "The file was sent, but no link could be made.": "Le fichier est envoyé, mais aucun lien n'a pu être créé."
   },
-  "A file of that name is already in Shelf/ on this account: nothing was replaced.": {
-    "A file of that name is already in Shelf/ on this account: nothing was replaced.": "Un fichier de ce nom est déjà dans Shelf/ sur ce compte : rien n'a été remplacé."
-  },
   "Looking for your accounts…": {
     "Looking for your accounts…": "Recherche de tes comptes…"
   },
@@ -757,6 +754,12 @@
   },
   "Sent to %1, link copied": {
     "Sent to %1, link copied": "Envoyé vers %1, lien copié"
+  },
+  "Already on %1": {
+    "Already on %1": "Déjà sur %1"
+  },
+  "Already on %1, link copied": {
+    "Already on %1, link copied": "Déjà sur %1, lien copié"
   },
   "Link copied": {
     "Link copied": "Lien copié"

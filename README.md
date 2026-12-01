@@ -39,7 +39,7 @@ Shelf lives in DMS's Island, in the place of its clipboard view. One panel, two 
 - **Several at once.** Tick rows, then drag them all, ZIP them, merge PDFs, join texts, rename the files under one name (`trip 01`, `trip 02`...), or *Apply to all…* one action to each file. Tick two texts and *Compare* shows what changed as GitHub does, long unchanged runs folded. The paste queue gives your copies back one paste after another.
 - **Private mode.** The eye button, or `dms ipc call shelf private on`, and nothing you copy is kept for 10 minutes (5 to 60, in Settings), not even in DMS's history.
 - **An ISO onto a USB stick.** *Flash to USB…* lists only USB sticks (never the system's drive, never the one holding the image), asks before it erases anything, shows the progress, and can read the stick back to check it.
-- **Cloud through rclone.** Send a file to one of your rclone remotes, or send it and copy a public link, with a progress bar. The network is used only for these gestures.
+- **Cloud through rclone.** Send a file to one of your rclone remotes, or send it and copy a public link, with a progress bar. The file goes into a `Shelf/` folder: the same file already there counts as sent, another file of that name is replaced (Proton Drive and Google Drive keep the old one as a revision). The network is used only for these gestures.
 - **Nothing on screen at rest.** No bar pill, no widget: Shelf shows only when the Island opens. Where no Island can host it, the same panel opens just under the bar.
 
 ## Getting started

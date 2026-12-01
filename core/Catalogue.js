@@ -249,10 +249,11 @@ function remotes(stdout) {
     return stdout.split("\n").map(l => l.trim()).filter(l => l.endsWith(":")).map(l => l.slice(0, -1));
 }
 
-// A "/" in the name would make sub-folders under Shelf/. A file of that name already there is
-// never replaced: rclone skips it and, with nothing sent, exits with 9
+// A "/" in the name would make sub-folders under Shelf/. A file of that name already there with
+// the same size and checksum is skipped (nothing sent: rclone exits with 9, the send counts as
+// done); a different one is replaced (Proton Drive and Google Drive keep the old one as a revision)
 function upload(src, remote, name) {
-    return ["rclone", "copyto", safe(src), remote + ":Shelf/" + name.replace(/\//g, "_"), "--ignore-existing", "--error-on-no-transfer", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"];
+    return ["rclone", "copyto", safe(src), remote + ":Shelf/" + name.replace(/\//g, "_"), "--checksum", "--error-on-no-transfer", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"];
 }
 
 function link(remote, name) {
