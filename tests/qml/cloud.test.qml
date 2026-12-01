@@ -90,6 +90,7 @@ Item {
         // --- Send and share: upload with progress, then the link, handed over by signal
         const a = cloud.send("/made/up/.cache/dms-shelf/jobs/1/photo.webp", cloud.choices[1], "");
         tally.check("the upload command, named after the file", fake.last().argv, CloudRules.upload("/made/up/.cache/dms-shelf/jobs/1/photo.webp", "gdrive", "photo.webp"));
+        tally.check("the upload may replace a Proton draft left by a broken send, and only the upload", [fake.last().on.env, fake.last(1).on.env], [{ "RCLONE_PROTONDRIVE_REPLACE_EXISTING_DRAFT": "true" }, undefined]);
         tally.check("the row starts at 0", [row(a).remote, row(a).name, row(a).share, row(a).progress, row(a).done], ["gdrive", "photo.webp", true, 0, false]);
         const up = fake.last();
         fake.play(up, ["{\"level\":\"info\",\"msg\":\"Copied (new)\"}", "not JSON", stats(0, 0)], undefined, "stderr");

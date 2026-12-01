@@ -116,6 +116,9 @@ QtObject {
                     if (!p.running)
                         Qt.callLater(() => end(-1));
                 });
+                // Added to the inherited environment
+                if (on.env)
+                    p.environment = on.env;
                 p.command = argv;
                 p.running = true;
                 return {

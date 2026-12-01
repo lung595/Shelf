@@ -16,6 +16,12 @@ const errors = {
     "link": "The file was sent, but no link could be made."
 };
 
+// Set while an upload runs. Proton Drive keeps a hidden draft of a send that broke off (a 502 on one
+// block is enough), then refuses every send of that name, rclone's own retries included: this lets
+// rclone replace that draft, never a real file. Other clouds and older rclones ignore it, where the
+// --protondrive-replace-existing-draft flag would fail a send on an rclone without Proton Drive.
+const env = { "RCLONE_PROTONDRIVE_REPLACE_EXISTING_DRAFT": "true" };
+
 // The choice labels, %1 being the remote
 const labels = { "send": "Send to %1", "share": "Send to %1 and share" };
 

@@ -143,6 +143,7 @@ QtObject {
         const sharing = r.share;
         set(id, { "progress": 0 });
         step(id, Cloud.upload(tasks[id].src, r.remote, r.name), {
+            "env": Cloud.env,
             // Only stats lines move the bar; rclone's other lines (file names, errors) are dropped
             "stderr": line => {
                 const pct = Rules.step("rclone", line, {});
