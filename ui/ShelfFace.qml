@@ -10,6 +10,8 @@ import "../core/Feed.js" as Feed
 import "../core/Files.js" as FileRules
 import "../core/Help.js" as Help
 import "../core/Hover.js" as Hover
+import "../core/Menu.js" as Menu
+import "../core/Palette.js" as Palette
 import "../core/Queue.js" as Queue
 import "../core/Qr.js" as Qr
 import "../core/Stack.js" as Stack
@@ -187,6 +189,13 @@ FocusScope {
     property bool textAll: false
     // A removal on this tab waits 5 s for Ctrl+Z (daemon.undo): the hint line says so
     readonly property bool undoing: daemon.undo !== null && daemon.undo.tab === daemon.tab
+    // A file manager's cut: the ids of the shelf rows whose files wait for a paste elsewhere
+    // (ui/Row.qml draws them dashed and half there).
+    // shortcut: nothing fills it yet; Ctrl+X waits for DMS's clipboard to put several files as a
+    // cut (copyFile takes one, and no cut), then sets it and clears it on the paste
+    property var cuts: []
+    readonly property alias kbar: kbar
+    readonly property real paneEdge: body.edge
 
     // The row the pane describes, read through its delegate so every change shows
     // null too when the search kept no row: the current one is hidden then
@@ -344,6 +353,180 @@ FocusScope {
             "id": id,
             "rows": rows
         };
+    }
+
+    // What a command acts on, the ticked rows else the current one:
+    // { shelf, file, kind, title, count (ticked), ids }
+    function acting() {
+        const picked = daemon.picked;
+        const rows = picked.length > 0 ? picked : it ? [it] : [];
+        return {
+            "shelf": onShelf,
+            "file": rows.length > 0 && rows.every(r => Actions.files.includes(r.kind)),
+            "kind": rows[0]?.kind ?? "",
+            "title": rows[0]?.title ?? "",
+            "count": picked.length,
+            "ids": rows.map(r => r.id)
+        };
+    }
+
+    // Where "Move to" and "Copy to" go, in this order (core/Palette.js: the first is Ctrl+M's):
+    // Downloads, the favourite folders, the plugged drive, then each cloud account and the
+    // drive's recent folders. { key, name, icon, cloud, dir | remote, path }
+    function destinations() {
+        const out = [{
+                "key": "downloads",
+                "name": I18n.trFor("shelf", "Downloads"),
+                "icon": "download",
+                "dir": places.downloadsDir
+            }];
+        for (const f of Menu.folders(daemon.settings.favourites))
+            out.push({
+                "key": "dir:" + f.path,
+                "name": f.name,
+                "icon": "folder",
+                "dir": f.path
+            });
+        if (places.usb)
+            out.push({
+                "key": "usb",
+                "name": places.usb.name,
+                "icon": "usb",
+                "dir": places.usb.mount
+            });
+        for (const c of daemon.cloud.choices.filter(c => !c.share)) {
+            const proton = c.remote === places.remote;
+            out.push({
+                "key": "cloud:" + c.remote,
+                "name": proton ? I18n.trFor("shelf", "Proton") : c.remote,
+                "icon": "cloud",
+                "cloud": true,
+                "remote": c.remote
+            });
+            if (proton)
+                for (const r of places.recent.filter(r => r.length > 0).slice(0, 3))
+                    out.push({
+                        "key": "cloud:" + c.remote + ":" + r.join("/"),
+                        "name": [I18n.trFor("shelf", "Proton")].concat(r).join(" › "),
+                        "icon": "history",
+                        "cloud": true,
+                        "remote": c.remote,
+                        "path": r.join("/")
+                    });
+        }
+        return out;
+    }
+
+    // What the palette lists now (core/Palette.js)
+    function commands() {
+        const s = acting();
+        const one = s.count <= 1 && it !== null;
+        const model = items;
+        return Palette.commands({
+            "shelf": onShelf,
+            "file": s.file && onShelf && !browsing,
+            "many": s.count > 1,
+            "kind": s.kind,
+            "places": s.file && onShelf && !browsing ? destinations() : [],
+            "menu": one && !browsing ? Menu.entries(Object.assign({}, it, {
+                "own": onShelf && daemon.own(model, list.currentIndex)
+            }), {
+                "shelf": onShelf,
+                "real": remote,
+                "clouds": daemon.clouds,
+                "devices": daemon.devices,
+                "lacks": (action, choice) => daemon.lacking(model, it.kind, action, choice),
+                "installing": daemon.tools.installing,
+                "apps": kbar.apps ?? [],
+                "folders": []
+            }) : [],
+            "link": one && onShelf ? it.cloud ?? "" : "",
+            "usb": places.usb?.name ?? "",
+            "priv": daemon.privateOn,
+            "queue": daemon.queue.on
+        });
+    }
+
+    // A command of the palette, on every row it acts on. A key the face already has is pressed
+    // for it; the row menu's entries go through daemon.menuDo, as the menu's own do.
+    function command(c) {
+        const ids = acting().ids;
+        if (c.id === "key")
+            return press(c.keys);
+        if (c.id === "copy")
+            return key({
+                "key": Qt.Key_C,
+                "modifiers": Qt.ControlModifier
+            });
+        if (c.id === "do")
+            return panelDo(c.what);
+        if (c.id === "menu")
+            return daemon.menuDo(items, it.id, c.entry);
+        if (c.id === "link")
+            return daemon.relink(items, list.currentIndex);
+        if (c.pick)
+            return daemon.pickFolder(items, ids, c.id === "move");
+        if (c.id === "move")
+            return daemon.carryTo(items, ids, c.place);
+        if (c.id === "copyto")
+            return daemon.copyInto(items, ids, c.place);
+    }
+
+    // The palette's commands that need no row
+    function panelDo(what) {
+        if (what === "eject")
+            places.eject();
+        else if (what === "private")
+            daemon.privateOn ? daemon.privateEnd() : daemon.privateStart();
+        else if (what === "queue")
+            daemon.queue.on ? daemon.stopQueue() : daemon.startQueue();
+        else if (what === "clear")
+            daemon.clearTab();
+        else if (what === "settings") {
+            daemon.close();
+            if (typeof PopoutService.openSettingsWithTab === "function")
+                PopoutService.openSettingsWithTab("plugins");
+        }
+    }
+
+    // A key the face already has, pressed by a command
+    function press(keys) {
+        const k = ({
+                "↵": [Qt.Key_Return, Qt.NoModifier],
+                "Ctrl+↵": [Qt.Key_Return, Qt.ControlModifier],
+                [I18n.trFor("shelf", "Space")]: [Qt.Key_Space, Qt.NoModifier],
+                "F2": [Qt.Key_F2, Qt.NoModifier],
+                "Ctrl+S": [Qt.Key_S, Qt.ControlModifier],
+                [I18n.trFor("shelf", "Del")]: [Qt.Key_Delete, Qt.NoModifier],
+                "Ctrl+Alt+C": [Qt.Key_C, Qt.ControlModifier | Qt.AltModifier]
+            })[I18n.trFor("shelf", keys)];
+        if (k)
+            key({
+                "key": k[0],
+                "modifiers": k[1]
+            });
+    }
+
+    // Ctrl+K opens the palette, Ctrl+M on "Move to" alone (Ctrl+Shift+M: "Copy to"); while it
+    // shows, it takes every key. True when the key was taken.
+    function paletteKey(event) {
+        const k = event.key;
+        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+        const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+        if (kbar.shown) {
+            event.accepted = kbar.key(event);
+            return true;
+        }
+        if (renaming !== null || batching || keysShown || placing)
+            return false;
+        if (k === Qt.Key_K && ctrl)
+            kbar.open("");
+        else if (k === Qt.Key_M && ctrl && onShelf && !browsing && acting().file)
+            kbar.open(shift ? "copyto" : "move");
+        else
+            return false;
+        event.accepted = true;
+        return true;
     }
 
     // Mockup only: makes that row the current one, as resting the pointer on it does
@@ -769,6 +952,8 @@ FocusScope {
                 menu.shift = true;
             return;
         }
+        if (paletteKey(event))
+            return;
         // A held key repeats: F1 and Space would open and close without end
         if (event.isAutoRepeat && (k === Qt.Key_F1 || (k === Qt.Key_Space && !ctrl && (previewing || search.text === "")))) {
             event.accepted = true;
@@ -1513,6 +1698,12 @@ FocusScope {
             anchors.leftMargin: body.edge
             face: root
             current: list.currentIndex
+            // The palette takes the pane's place, on the row's own surface
+            opacity: kbar.shown && kbar.inPane ? 0 : 1
+
+            Behavior on opacity {
+                Motion.Effect {}
+            }
         }
 
         // A place's row has its own pane
@@ -1548,6 +1739,13 @@ FocusScope {
 
         KeySheet {
             id: sheet
+
+            anchors.fill: parent
+            face: root
+        }
+
+        KeyPalette {
+            id: kbar
 
             anchors.fill: parent
             face: root
@@ -1694,7 +1892,7 @@ FocusScope {
                 "previewing": root.previewing,
                 "renaming": root.renaming !== null,
                 "gone": root.it?.missing === true,
-                "undo": root.undoing && root.daemon.undo.trashed?.length > 0 ? "trash" : root.undoing,
+                "undo": root.undoing && root.daemon.undo.carry !== "" ? "moved" : root.undoing && root.daemon.undo.trashed?.length > 0 ? "trash" : root.undoing,
                 "queue": root.onShelf ? null : Queue.counter(root.daemon.queue),
                 "nameable": root.remote && root.it !== null && Feed.nameable(root.it),
                 "private": !root.onShelf && root.daemon.privateOn,
@@ -1705,7 +1903,8 @@ FocusScope {
                     "stuck": root.it !== null && (root.it.lock === true && !root.it.folder && root.it.cloud !== "online" || root.it.denied === true),
                     "asking": root.places.ask !== null,
                     "typing": root.search.text !== ""
-                } : null
+                } : null,
+                "cut": root.cuts.length
             }, s => I18n.trFor("shelf", s))
 
             Row {

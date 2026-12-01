@@ -140,6 +140,8 @@ binds {
 | <kbd>Shift</kbd>+<kbd>Delete</kbd> | Move your file to the Trash after a confirmation; with rows ticked, your files among them after one; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s takes them out of the Trash | |
 | A click on *expires in 1 h* | Pin it (an unpinned row says so in its last 2 hours) | |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Pin or unpin it | Same |
+| <kbd>Ctrl</kbd>+<kbd>K</kbd> | The palette: every action of the row, or of the ticked rows, filtered as you type | Same |
+| <kbd>Ctrl</kbd>+<kbd>M</kbd> | *Move to* a folder, the USB drive or an account at once; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s moves it back (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>: *Copy to*) | |
 | Right-click, <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd> | The row's menu: pin, save a copy, rename, show in folder, every action of its kind, send to a device; for a file of yours, a card to move it to the Trash (<kbd>Shift</kbd> held: delete it for good), reached with <kbd>↑</kbd> <kbd>↓</kbd> too | Pin, mark sensitive, the text actions, send to a device or show a QR code |
 
 A setting swaps click and <kbd>Shift</kbd>+click on the Clipboard tab, for those who would rather copy first.

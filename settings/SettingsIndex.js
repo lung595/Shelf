@@ -84,5 +84,6 @@ var TOOL_USES = {
     "xdg-utils": "Opening with the default app",
     "rclone": "Cloud",
     "kde-connect": "Sending to a device",
-    "bat": "Colours in copied code and text files"
+    "bat": "Colours in copied code and text files",
+    "cups-client": "Printing"
 };

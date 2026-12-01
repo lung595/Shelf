@@ -14,6 +14,7 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 - [Dropping onto the Island](#dropping-onto-the-island) · [Actions by kind](#actions-by-kind) · [The action card](#the-action-card) · [Several files at once](#several-files-at-once) · [Missing tools](#missing-tools)
 - [Dragging out](#dragging-out)
 - [The row menu](#the-row-menu) · [Send to a device](#send-to-a-device)
+- [The palette](#the-palette)
 - [Writing an ISO to a USB stick](#writing-an-iso-to-a-usb-stick)
 - [Secrets](#secrets)
 - [Places](#places)
@@ -321,6 +322,23 @@ With KDE Connect installed (`kdeconnect-cli`) and a paired device reachable, the
 
 Without a reachable device, a text or a link gets *QR code*: the code is drawn in the pane, on this machine, with nothing sent over the network. <kbd>Esc</kbd> or the cross closes it. A secret's QR code shows only when you pick it from that secret's own menu. A text too long for a QR code says *This text does not fit in a QR code*.
 
+## The palette
+
+<kbd>Ctrl</kbd>+<kbd>K</kbd> lists every action of the current row, or of the ticked rows, and the panel's own, in one list: type a few letters to keep the ones that hold them (accents and case do not count), <kbd>↑</kbd> <kbd>↓</kbd> to pick one, <kbd>Enter</kbd> to run it, <kbd>Esc</kbd> to close. It takes the preview's place, beside the list; in the narrowest panel it takes the whole body.
+
+| Group | What it holds |
+| --- | --- |
+| *Move to* | Downloads, your favourite folders, the USB drive, each cloud account and the drive's recent folders, then *another folder…* (DMS's folder picker). <kbd>Ctrl</kbd>+<kbd>M</kbd> opens the palette on this group alone |
+| *Copy to* | The same places; the file stays on the shelf. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> opens it alone |
+| *Open with*, *Actions*, *Share*, *File* | The [row menu](#the-row-menu)'s entries, a submenu's choices as *Convert › JPG*; a missing tool offers its *Install* entry. A picture, a PDF or a document can be printed (`lp`); a PDF gives its first, last, odd or even pages as a new PDF |
+| *Share* | *Copy the link again*, for a file sent to an account that makes links |
+| *Clipboard*, *Row* | What a key already does, with its key: copy, copy the path, open or paste, expand, show in folder, rename, pin, remove |
+| *Panel* | Eject the USB drive, private mode and the paste queue (Clipboard tab), clear the tab, Shelf's settings |
+
+*Move to* moves at once. A folder of this computer takes the file, never over another one, and the row follows it; an account gets it by an upload, then the file goes to the Trash (Shelf's own copy is only let go) and its row leaves. On the way the row is outlined in dashes; the foot then says *Moved · Ctrl+Z undo* for 5 seconds. <kbd>Ctrl</kbd>+<kbd>Z</kbd> moves the file back to its folder, or takes it out of the Trash and deletes the copy the account received.
+
+<kbd>Ctrl</kbd>+<kbd>C</kbd> on a shelf row says *Copied* on the row itself, with a sheen across it, in place of a notification.
+
 ## Writing an ISO to a USB stick
 
 **Status:** built and tested on `dev` with made-up drives only; not yet run on a real stick.
@@ -434,6 +452,8 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Space</kbd> | Widen or narrow the preview |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
 | Hold still 0.4 s, then move up or down | Sweep: tick the row and every row up to the pointer (see [Ticking several rows](#ticking-several-rows)) |
+| <kbd>Ctrl</kbd>+<kbd>K</kbd> | Open the [palette](#the-palette): every action of the row, or of the ticked rows, and the panel's own, filtered as you type |
+| <kbd>Ctrl</kbd>+<kbd>M</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> | Shelf tab: the palette on *Move to* alone, or on *Copy to* |
 | <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> or right click | Open the [row menu](#the-row-menu); <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks, <kbd>→</kbd> or <kbd>Enter</kbd> opens a submenu, <kbd>←</kbd> or <kbd>Esc</kbd> goes back |
 | <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>F</kbd> | Search (or just type) |
 | <kbd>Tab</kbd> | Switch tabs |
@@ -441,7 +461,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Delete</kbd> | Remove the row, or every ticked row as one removal |
 | <kbd>Backspace</kbd> | With the search closed, as <kbd>Delete</kbd>; with words typed, it edits them |
 | <kbd>Shift</kbd>+<kbd>Delete</kbd> | Shelf: move the file itself to the Trash, after a confirmation; with rows ticked, every file of yours among them after one confirmation that counts them (permanent delete: the row menu, <kbd>Shift</kbd> held) |
-| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Bring back the row, the ticked rows, or the rows of *Clear all*, removed in the last 5 seconds; after a move to the Trash, the files come back from the Trash too |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Bring back the row, the ticked rows, or the rows of *Clear all*, removed in the last 5 seconds; after a move to the Trash, the files come back from the Trash too; after a *Move to*, the files go back where they were |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Pin or unpin the row |
 | <kbd>Esc</kbd> | Close the row menu, then the key sheet, then let the text selected on a picture go, then the QR code, then the preview, then the search, then untick the rows, then close the Island |
 | <kbd>F1</kbd> | Show or hide every key of the panel; <kbd>Esc</kbd> hides it too |

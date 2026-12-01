@@ -10,16 +10,17 @@ const keys = list => list.map(h => h[0]);
 const base = { shelf: true, empty: false, previewing: false, renaming: false, gone: false, undo: false, queue: null, nameable: false, private: false };
 const at = more => Help.hints(Object.assign({}, base, more), tr);
 
-eq("the shelf at rest: open, expand, Tab names the clipboard, F1", at({}), [["↵", "open"], ["Space", "expand"], ["Tab", "Clipboard"], ["F1", "help"]]);
-eq("the clipboard at rest: Tab names the shelf", at({ shelf: false }), [["↵", "paste"], ["Space", "expand"], ["Tab", "Shelf"], ["F1", "help"]]);
+eq("the shelf at rest: open, the palette, Tab names the clipboard, F1", at({}), [["↵", "open"], ["Ctrl+K", "actions"], ["Tab", "Clipboard"], ["F1", "help"]]);
+eq("the clipboard at rest: Tab names the shelf", at({ shelf: false }), [["↵", "paste"], ["Ctrl+K", "actions"], ["Tab", "Shelf"], ["F1", "help"]]);
 eq("renaming: Enter renames, Esc cancels, nothing else", at({ renaming: true }), [["↵", "rename"], ["Esc", "cancel"]]);
-eq("a pinned clipboard row: F2 names it, in Space's place", at({ shelf: false, nameable: true }), [["↵", "paste"], ["F2", "name"], ["Tab", "Shelf"], ["F1", "help"]]);
+eq("a pinned clipboard row: F2 names it, in the palette's place", at({ shelf: false, nameable: true }), [["↵", "paste"], ["F2", "name"], ["Tab", "Shelf"], ["F1", "help"]]);
 eq("no row: only Tab and F1", keys(at({ empty: true })), ["Tab", "F1"]);
 eq("a missing file: Delete removes it", keys(at({ gone: true })), ["Del", "Tab", "F1"]);
 eq("the paste queue: Enter says which entry it pastes", at({ shelf: false, queue: ["%1 of %2", 2, 3] })[0], ["↵", "paste 2 of 3"]);
 eq("previewing: back, next, open", keys(at({ previewing: true })), ["Space", "↑↓", "↵", "F1"]);
 eq("a removal held: the undo hint alone, no keycap before its word", at({ undo: true, renaming: true }), [["", "Removed ·"], ["Ctrl+Z", "undo"]]);
 eq("a move to the Trash held: it says so", at({ undo: "trash" })[0], ["", "In the Trash ·"]);
+eq("a Move to held: it says so", at({ undo: "moved" })[0], ["", "Moved ·"]);
 eq("private mode: the foot says nothing copied is kept, whatever the row", [at({ shelf: false, private: true }), keys(at({ shelf: false, private: true, previewing: true, empty: true }))], [[["", "Private · nothing copied is kept"], ["Tab", "Shelf"], ["F1", "help"]], ["", "Tab", "F1"]]);
 eq("private mode: a removal or a rename still comes first", [keys(at({ private: true, undo: true })), keys(at({ private: true, renaming: true }))], [["", "Ctrl+Z"], ["↵", "Esc"]]);
 // The places (ui/Places.qml): the row of tiles under the keys, then a place being browsed

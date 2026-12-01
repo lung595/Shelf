@@ -99,7 +99,7 @@ Item {
             tally.check("a click on Convert opens its formats after its back row", h.texts(), ["Convert", "WebP", "PNG", "JPG", "AVIF"]);
             face.menu.activate(h.entry("Convert"));
             face.menu.activate(h.entry("More"));
-            tally.check("More holds the last actions", h.texts(), ["More", "Clean metadata", "Resize", "Ready to share"]);
+            tally.check("More holds the last actions", h.texts(), ["More", "Clean metadata", "Resize", "Ready to share", "Print"]);
             const before = ToastService.shown;
             face.menu.activate(h.entry("Clean metadata"));
             tally.check("a menu-only action on a made-up row: not available", [ToastService.shown, ToastService.said[ToastService.said.length - 1].trim()], [before + 1, "Not available yet"]);

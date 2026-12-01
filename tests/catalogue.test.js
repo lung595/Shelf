@@ -27,7 +27,10 @@ eq("same choices as the mockup where it has some", kinds.map(k => Cat.tiles(k).s
    kinds.map(k => Actions.tiles(k).slice(0, 3).map(a => a.choices)));
 eq("a text kind or an unknown one has no file action", [Cat.tiles("link"), Cat.tiles(""), Cat.menu("video")], [[], [], []]);
 eq("menu-only actions", ["image", "pdf", "doc"].map(k => Cat.menu(k).map(a => a.id + ":" + a.choices.map(c => c.id).join("/"))),
-   [["clean:clean", "resize:resize", "share:share"], ["clean:clean", "merge:merge"], ["pandoc:md/html/docx"]]);
+   [["clean:clean", "resize:resize", "share:share", "print:print"], ["clean:clean", "merge:merge", "pages:first/last/odd/even", "print:print"], ["pandoc:md/html/docx", "print:print"]]);
+eq("Print sends the file to lp, writing nothing", [Cat.menu("pdf").find(a => a.id === "print").choices[0].argv("/t/a.pdf", "/o"), Cat.menu("pdf").find(a => a.id === "print").choices[0].out("/t/a.pdf", "/o")], [["lp", "--", "/t/a.pdf"], ""]);
+eq("Extract pages: the odd ones as a new PDF in the job's folder", Cat.menu("pdf").find(a => a.id === "pages").choices[2].argv("/t/a.pdf", "/o"), ["qpdf", "--empty", "--pages", "/t/a.pdf", "1-z:odd", "--", "/o/a-odd.pdf"]);
+eq("a move to the cloud is undone by deleting that one file", [Cat.unsend("proton", "a/b.pdf"), Cat.unsend("proton", "b.pdf", "Docs/2026"), Cat.unsend("proton", "b.pdf", "")], [["rclone", "deletefile", "proton:Shelf/a_b.pdf"], ["rclone", "deletefile", "proton:Docs/2026/b.pdf"], ["rclone", "deletefile", "proton:b.pdf"]]);
 
 // --- image ------------------------------------------------------------------------
 eq("image to WebP", argv("image", "convert", "webp", "/h/photo.png"), FF.concat(["/h/photo.png", "-c:v", "libwebp", "-quality", "80", "/c/job/photo.webp"]));

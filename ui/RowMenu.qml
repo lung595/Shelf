@@ -151,10 +151,11 @@ DContextMenu {
         if (entry?.id === "sub" && entry.enabled !== false)
             enter(entry.key, true);
     }
-    // An app, a folder, a device or a choice is shown as it is; the rest is translated
+    // An app, a folder, a device or a choice is shown as it is (a format's name: "JPG"); the rest,
+    // and a choice in words ("Odd pages"), is translated
     function textOf(entry) {
         if (entry.text !== undefined)
-            return entry.text;
+            return entry.id === "act" ? I18n.trFor("shelf", entry.text) : entry.text;
         const said = I18n.trFor("shelf", entry.label);
         return entry.device ? said.arg(entry.device.name) : entry.pkg ? said.arg(entry.pkg) : said;
     }

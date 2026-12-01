@@ -6,16 +6,20 @@
 .pragma library
 
 // The hint line for the face's state s: { shelf, empty, previewing, renaming, gone, undo, queue,
-// nameable, tiles, browse }. undo is "trash" when the removal waiting is a move to the Trash. queue
+// nameable, tiles, browse, cut }. undo is "trash" when the removal waiting is a move to the Trash,
+// "moved" when it is a "Move to" (the palette, the drop pane). queue
 // is core/Queue.js's counter ([text, n, total]) or null; nameable, a pinned
 // clipboard row F2 can name. A hint is [key, word]; key "" draws no keycap. At most four hints:
 // the French words fill the narrowest panel (500 px) with four. The batch rename's field has its
 // own line (ui/BatchName.qml), so the face shows none of these meanwhile.
 function hints(s, tr) {
     if (s.undo)
-        return [["", s.undo === "trash" ? tr("In the Trash ·") : tr("Removed ·")], ["Ctrl+Z", tr("undo")]];
+        return [["", s.undo === "trash" ? tr("In the Trash ·") : s.undo === "moved" ? tr("Moved ·") : tr("Removed ·")], ["Ctrl+Z", tr("undo")]];
     if (s.renaming)
         return [["↵", tr("rename")], [tr("Esc"), tr("cancel")]];
+    // Cut rows wait for a paste in a file manager (nothing cuts yet: ShelfFace.cuts)
+    if (s.cut)
+        return [["", tr("Cut ·")], ["Ctrl+V", tr("in Files moves it")], [tr("Esc"), tr("cancel")]];
     const tab = ["Tab", s.shelf ? tr("Clipboard") : tr("Shelf")];
     const help = ["F1", tr("help")];
     // The row of places has the keys (↑ from the first row of the shelf)
@@ -49,7 +53,8 @@ function hints(s, tr) {
         return [[tr("Space"), tr("back")], ["↑↓", tr("next")], ["↵", done], help];
     const enter = s.queue ? ["↵", tr("paste %1 of %2").replace("%1", s.queue[1]).replace("%2", s.queue[2])] : ["↵", done];
     // A pinned entry: naming it says more than widening it
-    return [enter, s.nameable ? ["F2", tr("name")] : [tr("Space"), tr("expand")], tab, help];
+    // The palette's key in the line: it lists Space and every other one of the row
+    return [enter, s.nameable ? ["F2", tr("name")] : ["Ctrl+K", tr("actions")], tab, help];
 }
 
 // A modifier held alone (Shift, Ctrl, Ctrl+Alt): after a short hold the foot says what the next
@@ -119,13 +124,15 @@ function sheet(tr) {
         [["Ctrl+V"], tr("Shelf, search empty: put the newest clipboard entry on the shelf")],
         [[tr("Space")], tr("Widen or narrow the preview")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
+        [["Ctrl+K"], tr("Open the palette: every action of the row, or of the ticked rows, and the panel's own")],
+        [["Ctrl+M", "Ctrl+Shift+M"], tr("Shelf: the palette on Move to, or on Copy to")],
         [["Menu", tr("Shift+F10")], tr("Open the row menu")],
         [["/", "Ctrl+F"], tr("Search (or just type)")],
         [["Tab"], tr("Switch tabs")],
         [["Ctrl+1", "Ctrl+2"], tr("Go to the Shelf or Clipboard tab")],
         [[tr("Del"), "⌫"], tr("Remove the row, or the ticked rows (⌫ with the search closed)")],
         [[tr("Shift+Del")], tr("Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation")],
-        [["Ctrl+Z"], tr("Bring back what was just removed or moved to the Trash (5 s)")],
+        [["Ctrl+Z"], tr("Bring back what was just removed, moved to the Trash or moved elsewhere (5 s)")],
         [["Ctrl+S"], tr("Pin or unpin the row")],
         [[tr("Esc")], tr("Close the menu, the picture's selection, the QR code, the preview, the search, the ticks, then the panel")],
         [["F1"], tr("Show or hide these keys")],

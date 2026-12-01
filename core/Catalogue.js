@@ -19,7 +19,7 @@ const pkgs = {
     "pdfinfo": "poppler-utils",
     "qpdf": "qpdf", "exiftool": "perl-Image-ExifTool", "soffice": "libreoffice-writer", "pandoc": "pandoc-cli",
     "udisksctl": "udisks2", "gdbus": "glib2", "xdg-open": "xdg-utils", "rclone": "rclone",
-    "kdeconnect-cli": "kde-connect", "bat": "bat"
+    "kdeconnect-cli": "kde-connect", "bat": "bat", "lp": "cups-client"
 };
 
 // The languages tesseract reads, as its -l takes them ("fra+eng"): the "Text languages" setting,
@@ -224,6 +224,9 @@ const quick = {
     folder: [action("open", "folder_open", "Open", open.choices), zip]
 };
 
+// Print: the file to the default printer, as CUPS's lp sends it; nothing written here
+const print = action("print", "print", "Print", [choice("print", "Print", "lp", stdout, i => ["--", safe(i)])]);
+
 // Actions only the overflow menu offers
 const extra = {
     // -o writes a cleaned copy: exiftool never rewrites the original
@@ -237,15 +240,20 @@ const extra = {
             action("share", "ios_share", "Ready to share", [Object.assign(
                 ff("share", "Ready to share", "jpg", o => ["-vf", "scale='min(1920,iw)':-2", "-q:v", q(o, "6", "3", "2")], "share"),
                 { "tools": ["exiftool", "rclone"], "send": true,
-                  "after": (i, out) => [["exiftool", "-all=", "-overwrite_original", safe(out)]] })])],
+                  "after": (i, out) => [["exiftool", "-all=", "-overwrite_original", safe(out)]] })]),
+            print],
     pdf: [action("clean", "cleaning_services", "Clean metadata", [
               choice("clean", "Clean metadata", "exiftool", (i, d) => named(i, d, "pdf", "clean"), (i, out) => ["-all=", "-o", safe(out), safe(i)])]),
           // The dropped PDF first, then opts.with in order
           action("merge", "merge", "Merge", [
-              choice("merge", "Merge", "qpdf", (i, d) => named(i, d, "pdf", "merged"), (i, out, o) => ["--empty", "--pages", safe(i)].concat((o.with || []).map(safe), ["--", safe(out)]))])],
+              choice("merge", "Merge", "qpdf", (i, d) => named(i, d, "pdf", "merged"), (i, out, o) => ["--empty", "--pages", safe(i)].concat((o.with || []).map(safe), ["--", safe(out)]))]),
+          // Some of its pages as a new PDF beside it, in qpdf's page ranges ("z" is the last)
+          action("pages", "auto_stories", "Extract pages", [["first", "First page", "1"], ["last", "Last page", "z"], ["odd", "Odd pages", "1-z:odd"], ["even", "Even pages", "1-z:even"]].map(([id, label, range]) =>
+              choice(id, label, "qpdf", (i, d) => named(i, d, "pdf", id), (i, out) => ["--empty", "--pages", safe(i), range, "--", safe(out)]))),
+          print],
     // --sandbox: a downloaded document must not pull local files or URLs into the result
     doc: [action("pandoc", "description", "Pandoc", ["md", "html", "docx"].map(ext =>
-              choice(ext, ext.toUpperCase(), "pandoc", (i, d) => named(i, d, ext), (i, out) => ["--sandbox", safe(i), "-o", safe(out)])))]
+              choice(ext, ext.toUpperCase(), "pandoc", (i, d) => named(i, d, ext), (i, out) => ["--sandbox", safe(i), "-o", safe(out)]))), print]
 };
 
 // Its choices are the user's remotes (remotes()); upload() and link() build the commands
@@ -308,6 +316,16 @@ function remotes(stdout) {
 function upload(src, remote, name, dir) {
     const into = dir === undefined ? "Shelf/" : dir === "" ? "" : dir + "/";
     return ["rclone", "copyto", safe(src), remote + ":" + into + name.replace(/\//g, "_"), "--checksum", "--error-on-no-transfer", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"];
+}
+
+// Where upload() puts a file on the remote: "remote:Shelf/name", or under dir
+function landed(remote, name, dir) {
+    return remote + ":" + (dir === undefined ? "Shelf/" : dir === "" ? "" : dir + "/") + name.replace(/\//g, "_");
+}
+
+// Ctrl+Z on a move to the cloud: the copy upload() made goes, that one file only
+function unsend(remote, name, dir) {
+    return ["rclone", "deletefile", landed(remote, name, dir)];
 }
 
 function link(remote, name) {

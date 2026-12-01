@@ -679,6 +679,29 @@ Window {
             "ocr-none": [() => scanned("", true), () => {}],
             "ocr-missing": [() => scanned("", false), () => {}],
             "shelf-rest": [() => daemon.tab = "shelf"],
+            // The Ctrl+K palette on the first row, then Ctrl+M's "Move to" alone
+            "palette": [() => daemon.tab = "shelf", () => face.key({
+                        "key": Qt.Key_K,
+                        "modifiers": Qt.ControlModifier
+                    }), () => {}],
+            "palette-move": [() => daemon.tab = "shelf", () => face.key({
+                        "key": Qt.Key_M,
+                        "modifiers": Qt.ControlModifier
+                    }), () => {}],
+            // A "Move to" on its way to an account (the second row, dashed), then Ctrl+C's sheen
+            // on the first row, which says Copied in place of a toast
+            "carry": [() => daemon.tab = "shelf", () => {
+                    daemon.mark([daemon.shelfItems.get(1).id], {
+                        "name": "Proton",
+                        "icon": "cloud",
+                        "cloud": true
+                    }, false);
+                    daemon.shelfItems.setProperty(1, "progress", 0.4);
+                }, () => {}],
+            "copied": [() => daemon.tab = "shelf", () => daemon.copied = {
+                    "ids": [daemon.shelfItems.get(0).id],
+                    "n": 1
+                }],
             "clip-rest": [() => daemon.tab = "clipboard"],
             "clip-clear": [() => daemon.tab = "clipboard", () => find(face, "sweep").armed = true],
             "shelf-clear": [() => daemon.tab = "shelf", () => find(face, "sweep").armed = true],

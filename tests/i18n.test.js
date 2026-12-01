@@ -20,7 +20,7 @@ for (const file of ["ShelfDaemon.qml", "ShelfSettings.qml", ...listDir("ui"), ..
 // Marked with tr(): Actions.js's pill texts, kind names and captions; the stack's actions; the queue's counter; the row menu;
 // the code view's JSON errors; the action card; the key hints and the F1 sheet; Flash to USB's reasons and errors;
 // the places' tiles and notes
-for (const file of ["core/Actions.js", "core/Stack.js", "core/Queue.js", "core/Menu.js", "core/Code.js", "core/Details.js", "core/Help.js", "core/Flash.js", "core/Places.js"])
+for (const file of ["core/Actions.js", "core/Stack.js", "core/Queue.js", "core/Menu.js", "core/Code.js", "core/Details.js", "core/Help.js", "core/Flash.js", "core/Places.js", "core/Palette.js"])
     for (const m of read(file).matchAll(/\btr\("((?:[^"\\]|\\.)*)"\)/g))
         shown.add(JSON.parse('"' + m[1] + '"'));
 // Read through a variable by the face and the daemon: labels, running labels, results, captions, badges
@@ -31,6 +31,8 @@ for (const kind in Actions.quick)
 // left to the stack ("Merge PDFs")
 for (const kind in Catalogue.extra)
     Catalogue.menu(kind).filter(action => action.id !== "merge").forEach(action => shown.add(action.label));
+// Choices in words, which the row menu translates (a format's name stays as it is)
+Catalogue.menu("pdf").find(action => action.id === "pages").choices.forEach(c => shown.add(c.label));
 for (const kind in Actions.stats)
     Actions.stats[kind].forEach(figure => shown.add(figure[1]));
 for (const kind in Actions.badge)

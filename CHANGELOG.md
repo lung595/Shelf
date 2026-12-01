@@ -11,9 +11,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Proton Drive in the panel.** A folder read before shows at once and is read again behind; a file comes down before it opens, is kept or leaves by drag; a copy you changed is sent back only after you confirm. Its file names stay in memory.
 - **A folder of the drive for what you send.** The Cloud tile is the drive: rest on it and it opens under the drag, its folders too; or drop at once and choose the folder from the keys, the recent ones first. *Put here* (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>) sends to the folder shown.
 - **Drop on a place**: a file is copied to Downloads or to the USB drive, never over another, or sent to the phone.
+- **The palette.** <kbd>Ctrl</kbd>+<kbd>K</kbd> lists every action of the row, or of the ticked rows, and the panel's own, filtered as you type, in the preview's place. <kbd>Ctrl</kbd>+<kbd>M</kbd> opens it on *Move to*, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> on *Copy to*. See [The palette](docs/GUIDE.md#the-palette).
+- **Move to.** A file goes to a folder, the USB drive or an account at once, its row outlined in dashes on the way; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s moves it back, or deletes the account's copy and takes the file out of the Trash.
+- **Print** a picture, a PDF or a document (`lp`, package `cups-client`), and **extract pages** of a PDF (first, last, odd, even), from the row menu or the palette.
 
 ### Changed
 
+- The foot's hint line says *Ctrl+K actions* in place of *Space expand*; <kbd>Space</kbd> stays on the F1 sheet and in the palette.
+- <kbd>Ctrl</kbd>+<kbd>C</kbd> on a shelf row says *Copied* on the row, with a sheen, in place of a notification while the panel is open.
 - With a Proton Drive remote in rclone, the Shelf tab asks the drive for its quota when it opens (at most every ten minutes) and reads its root when a drag of a file starts over the panel. See [Privacy](README.md#privacy).
 
 ## 1.2.0 - 2026-12-01

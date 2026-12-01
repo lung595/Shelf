@@ -81,6 +81,15 @@ Item {
     // unpinned history entry up to that id is hidden too. A cache copy is erased, a secret forgotten and a
     // history entry deleted only at commit(): undo sends nothing, and an entry keeps its pin, picture and place
     property var undo: null
+    // Rows on their way to a place, moved by the palette or the drop pane ("Move to"), id ->
+    // { name, icon, cloud, there }: they wear the dashed Outline look (ui/Row.qml) on the way,
+    // then a solid one while Ctrl+Z can still bring them back
+    property var carried: ({})
+    // Ctrl+C on shelf rows while a face shows: { ids, n }. ui/Row.qml's light crosses them and
+    // says Copied, in place of the toast; n counts, so the same row copied twice plays twice
+    property var copied: null
+    // "Move to" or "Copy to" another folder…: { model, ids, move } until DMS's picker gives it
+    property var bound: null
     // The last row id given out; every row of the shelf's own models gets the next one
     property int serial: 0
     // One entry per Island: { host, content, original, drop, controller }
@@ -795,8 +804,18 @@ Item {
         // Up, even when its link failed: the row keeps the account
         if (c.sent)
             store.setCloud(id, c.remote);
+        const carry = cloudOf[id].carry;
+        const up = {
+            "remote": c.remote,
+            "name": c.name,
+            "already": c.already
+        };
         if (ok || store.indexOf(id) < 0)
             cloudForget(id);
+        if (carry && ok)
+            return arrived(id, carry, up);
+        if (carry)
+            unmark([id]);
         // A link copied says so in its own toast (Cloud.onLinked); a batch's sends, in the batch's
         const toast = !(ok && c.share) && !inBatch(id) && sharing[id] === undefined;
         cloudSaid(id, said, ok, toast);
@@ -1593,7 +1612,12 @@ Item {
             rows,
             "ids": rows.filter(r => r.model === feed.rows).map(r => r.row.id),
             "floor": floor ?? -Infinity,
-            "trashed": trashed ?? []
+            "trashed": trashed ?? [],
+            // A move ("Move to", carryTo()): the place's key, the files moved here { id, from, to }
+            // and the copies an account received { remote, name, dir }, which undo takes back
+            "carry": "",
+            "moved": [],
+            "sent": []
         };
         undoTimer.restart();
         mirror();
@@ -1613,6 +1637,22 @@ Item {
             return null;
         undo = null;
         undoTimer.stop();
+        unmark(u.rows.map(r => r.row.id).concat(u.moved.map(m => m.id)));
+        // A moved file goes back to its folder (never over a file there: name-2 then), its row with it
+        for (const m of u.moved)
+            files.place(m.to, m.from.slice(0, m.from.lastIndexOf("/")), m.to, back => {
+                const at = store.indexOf(m.id);
+                if (back === m.to)
+                    return ToastService.showError(I18n.trFor("shelf", "The file could not be moved back"));
+                if (at >= 0)
+                    moved(store.items, at, back);
+            });
+        // A copy an account received is deleted there, that one file
+        for (const c of u.sent)
+            places.run(Catalogue.unsend(c.remote, c.name, c.dir), code => {
+                if (code !== 0)
+                    ToastService.showError(I18n.trFor("shelf", "The copy on %1 could not be deleted").arg(c.remote));
+            });
         // The rows come back at once; a file the Trash cannot give back says so, its row then missing
         if (u.trashed.length > 0)
             files.untrash(u.trashed, back => {
@@ -1627,7 +1667,7 @@ Item {
                 r.model.insert(Math.min(r.at, r.model.count), r.row);
         mirror();
         feed.refilter();
-        return u.rows[0]?.row.id ?? null;
+        return u.rows[0]?.row.id ?? u.moved[0]?.id ?? null;
     }
 
     // The held removal for good: after 5 s, or when another removal comes. The rows are off screen
@@ -1645,6 +1685,183 @@ Item {
         if (u.floor > -Infinity)
             feed.clear(u.floor);
         undo = null;
+        unmark(u.moved.map(m => m.id));
+    }
+
+    // "Move to" a place (core/Palette.js, the drop pane): place { key, name, icon, cloud, dir,
+    // remote, path }. A folder of this computer (dir) takes each file at once (files.place, mv -n,
+    // never over a file) and the row follows its file. An account (cloud: remote, and path, a
+    // folder there, undefined for Shelf/) gets it by an upload as Send does; once it is up the
+    // file goes to the Trash (Shelf's own copy is only let go) and its row leaves. Either way
+    // Ctrl+Z brings it all back for 5 s (restore()).
+    function carryTo(model, ids, place) {
+        if (model !== store.items)
+            return;
+        const go = ids.filter(id => {
+            const at = store.indexOf(id);
+            return at >= 0 && store.items.get(at).op === "" && store.items.get(at).missing !== true && fileOf(store.items, at) !== "";
+        });
+        if (go.length === 0)
+            return ToastService.showInfo(I18n.trFor("shelf", "This item has no file to move"));
+        commit();
+        mark(go, place, false);
+        if (place.cloud) {
+            for (const id of go) {
+                const row = store.items.get(store.indexOf(id));
+                cloudOf = Object.assign({}, cloudOf, {
+                    [id]: {
+                        "id": cloud.send(row.path, {
+                            "remote": place.remote,
+                            "share": false
+                        }, row.title, place.path),
+                        "carry": place
+                    }
+                });
+                cloudGo(id, I18n.trFor("shelf", "Moving to %1").arg(place.name));
+            }
+            return;
+        }
+        let left = go.length;
+        const moves = [];
+        for (const id of go) {
+            const from = fileOf(store.items, store.indexOf(id));
+            files.place(from, place.dir, from, to => {
+                const at = store.indexOf(id);
+                if (to === from) {
+                    unmark([id]);
+                    if (at >= 0)
+                        ended(store.items, at, id, I18n.trFor("shelf", "Could not move to %1").arg(place.name), false, true);
+                } else {
+                    if (at >= 0)
+                        moved(store.items, at, to);
+                    moves.push({
+                        id,
+                        from,
+                        to
+                    });
+                    mark([id], place, true);
+                }
+                if (--left > 0 || moves.length === 0)
+                    return;
+                hold("shelf", []);
+                undo = Object.assign({}, undo, {
+                    "carry": place.key,
+                    "moved": moves
+                });
+            });
+        }
+    }
+
+    // A move to an account is up: the file leaves for the Trash, its row the shelf, both held
+    // for Ctrl+Z with the copy sent (none when the same file was there already: undo keeps it)
+    function arrived(id, place, sendRow) {
+        const at = store.indexOf(id);
+        if (at < 0)
+            return unmark([id]);
+        const path = fileOf(store.items, at);
+        const sent = sendRow.already ? [] : [{
+                "remote": sendRow.remote,
+                "name": sendRow.name,
+                "dir": place.path
+            }];
+        const away = trashed => {
+            const back = store.indexOf(id);
+            if (back < 0)
+                return unmark([id]);
+            mark([id], place, true);
+            const r = takeOut(store.items, back);
+            // The files of one move are one undo
+            if (undo !== null && undo.carry === place.key && undo.moved.length === 0) {
+                undo = Object.assign({}, undo, {
+                    "rows": undo.rows.concat([r]),
+                    "trashed": undo.trashed.concat(trashed),
+                    "sent": undo.sent.concat(sent)
+                });
+                undoTimer.restart();
+                return mirror();
+            }
+            commit();
+            hold("shelf", [r], undefined, trashed);
+            undo = Object.assign({}, undo, {
+                "carry": place.key,
+                sent
+            });
+        };
+        if (!own(store.items, at))
+            return away([]);
+        files.discard(path, store.home, store.cacheRoot, false, ok => {
+            if (ok)
+                return away([path]);
+            // Up, but still here: a copy, said so on its row
+            unmark([id]);
+            ended(store.items, store.indexOf(id), id, I18n.trFor("shelf", "Copied to %1, the file could not go to the Trash").arg(place.name), false, true);
+        });
+    }
+
+    function mark(ids, place, there) {
+        const next = Object.assign({}, carried);
+        ids.forEach(id => next[id] = {
+                "name": place.name,
+                "icon": place.icon,
+                "cloud": place.cloud === true,
+                there
+            });
+        carried = next;
+    }
+
+    function unmark(ids) {
+        if (!ids.some(id => carried[id] !== undefined))
+            return;
+        const next = Object.assign({}, carried);
+        ids.forEach(id => delete next[id]);
+        carried = next;
+    }
+
+    // "Copy to" a place: a folder of this computer gets a copy (files.save, never over a file),
+    // an account an upload as Send does; the rows stay
+    function copyInto(model, ids, place) {
+        for (const id of ids) {
+            const at = indexOf(model, id);
+            if (at < 0)
+                continue;
+            if (!place.cloud) {
+                copyTo(model, at, place.dir, place.name);
+                continue;
+            }
+            const row = model.get(at);
+            if (model !== store.items || row.op !== "" || fileOf(model, at) === "")
+                continue;
+            cloudOf = Object.assign({}, cloudOf, {
+                [id]: {
+                    "id": cloud.send(row.path, {
+                        "remote": place.remote,
+                        "share": false
+                    }, row.title, place.path)
+                }
+            });
+            cloudGo(id, I18n.trFor("shelf", "Copying to %1").arg(place.name));
+        }
+    }
+
+    // "Copy the link again": the file sent once more with the account's link, which the same file
+    // there skips: only the link is asked for, and copied
+    function relink(model, index) {
+        const row = model.get(index);
+        const choice = cloud.choices.find(c => c.remote === row.cloud && c.share);
+        if (model !== store.items || !choice)
+            return ToastService.showInfo(I18n.trFor("shelf", "%1 makes no links").arg(row.cloud));
+        cloudTo(row.id, choice, false);
+    }
+
+    // "another folder…": DMS's folder picker, then each file is moved or copied there
+    function pickFolder(model, ids, move) {
+        saving = "";
+        bound = {
+            model,
+            ids,
+            move
+        };
+        saver.open();
     }
 
     // A held secret has no pin: it leaves on its deadline
@@ -2095,6 +2312,17 @@ Item {
 
     function saveIn(dir) {
         const path = Outgoing.pathOf(String(dir));
+        const b = bound;
+        bound = null;
+        if (b && path !== "") {
+            const place = {
+                "key": "dir:" + path,
+                "name": path.slice(path.lastIndexOf("/") + 1),
+                "icon": "folder",
+                "dir": path
+            };
+            return b.move ? carryTo(b.model, b.ids, place) : copyInto(b.model, b.ids, place);
+        }
         if (saving === "" || path === "")
             return;
         files.save(saving, path, to => to === "" ? ToastService.showError(I18n.trFor("shelf", "The copy could not be saved")) : ToastService.showInfo(I18n.trFor("shelf", "Copy saved")));
@@ -2220,7 +2448,7 @@ Item {
         if (gone(model, index))
             return;
         const path = Outgoing.pathOf(row.url);
-        const said = () => ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+        const said = () => shine(model, [row.id]) || ToastService.showInfo(I18n.trFor("shelf", "Copied"));
         if (dropped(model, row))
             return droppedText(row.id, text => feed.put(text, said));
         if (path !== "")
@@ -2235,7 +2463,18 @@ Item {
         const paths = at.map(i => fileOf(model, i)).filter(p => p !== "");
         if (paths.length < 2)
             return at.length > 0 && copy(model, paths.length === 1 ? at.find(i => fileOf(model, i) !== "") : at[0]);
-        files.copyFiles(paths, () => ToastService.showInfo(I18n.trFor("shelf", "%1 files copied").arg(paths.length)));
+        files.copyFiles(paths, () => shine(model, ids) || ToastService.showInfo(I18n.trFor("shelf", "%1 files copied").arg(paths.length)));
+    }
+
+    // Copied shelf rows a face shows say so themselves (copied): true, and no toast
+    function shine(model, ids) {
+        if (model !== store.items || faces.length === 0)
+            return false;
+        copied = {
+            ids,
+            "n": (copied?.n ?? 0) + 1
+        };
+        return true;
     }
 
     // Ctrl+D on a shelf file of the user's: a copy beside it ("name (copy).ext"), on the shelf
@@ -2351,13 +2590,13 @@ Item {
 
     // "Copy to ›" and the drag's tile: a copy into a favourite folder, made as "Save a copy…" makes
     // it (never over a file, numbered on a clash); the toast names the folder
-    function copyTo(model, index, folder) {
+    function copyTo(model, index, folder, named) {
         if (gone(model, index))
             return;
         const path = fileOf(model, index);
         if (path === "" || folder === "")
             return ToastService.showInfo(model === store.items ? I18n.trFor("shelf", "This item has no file to save") : I18n.trFor("shelf", "Not available yet"));
-        const name = Menu.folders(settings.favourites).find(f => f.path === folder)?.name ?? folder;
+        const name = named ?? Menu.folders(settings.favourites).find(f => f.path === folder)?.name ?? folder;
         files.save(path, folder, to => to === "" ? ToastService.showError(I18n.trFor("shelf", "The copy could not be saved")) : ToastService.showInfo(I18n.trFor("shelf", "Copied to %1").arg(name)));
     }
 

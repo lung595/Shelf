@@ -62,8 +62,20 @@ Item {
     // Dropped straight on the Cloud tile (daemon.passing): on the shelf only while it is sent.
     // `transit` while it is sent and once it is up; a send that failed, or a row pinned meanwhile,
     // is a row like any other. `sent`: up, for the moment before it leaves (daemon.passBeat).
-    readonly property bool transit: line.face.onShelf && line.face.daemon.passing.includes(model.id) && !(model.done !== "" && !model.ok) && model.pinned !== true
-    readonly property bool sent: transit && model.done !== ""
+    // A row the palette or the drop pane moves (daemon.carried): the same look while its file is on
+    // its way, a local place's own icon in the ring; whole once there
+    readonly property var carried: line.face.onShelf ? line.face.daemon.carried[model.id] ?? null : null
+    readonly property bool transit: line.face.onShelf && (carried !== null || line.face.daemon.passing.includes(model.id)) && !(model.done !== "" && !model.ok) && model.pinned !== true
+    readonly property bool sent: transit && (carried !== null ? carried.there === true : model.done !== "")
+    // Ctrl+C on this row, while the panel shows (daemon.copied): one light crosses it and its
+    // status line says Copied, in place of a toast
+    property bool copiedNow: false
+    // A file manager's cut, kept in face.cuts: the row is half there behind a dashed edge.
+    // shortcut: nothing fills face.cuts yet; Ctrl+X waits for DMS's clipboard.copyFile with cut
+    // and several files, then sets it
+    readonly property bool cut: line.face.onShelf && line.face.cuts.includes(model.id)
+    // The dashes of a cut step along once as they come
+    property real march: 0
     // The account a copy of this shelf file is on (store.setCloud), "" for none
     // (a place's row has a role of that name too: where a file of the drive is, not an account)
     readonly property string onCloud: line.face.onShelf && !line.face.browsing ? model.cloud ?? "" : ""
@@ -111,12 +123,89 @@ Item {
         lifted = true;
         pop.restart();
     }
+    onCutChanged: {
+        if (cut)
+            marching.restart();
+    }
     // Already here: the same swell, and the words come in
     onHereChanged: {
         if (!here)
             return;
         pop.restart();
         told.restart();
+    }
+
+    Connections {
+        target: line.face.daemon
+
+        function onCopiedChanged() {
+            if (!(line.face.daemon.copied?.ids ?? []).includes(model.id) || !line.face.onShelf)
+                return;
+            pop.restart();
+            sheen.restart();
+            line.copiedNow = true;
+            uncopied.restart();
+        }
+    }
+
+    Timer {
+        id: uncopied
+
+        interval: 1400
+        onTriggered: line.copiedNow = false
+    }
+
+    Motion.Spatial {
+        id: marching
+
+        target: line
+        property: "march"
+        from: 21
+        to: 0
+    }
+
+    // Copied: one light crosses the row, in its colour (still under reduced motion, as M3's
+    // effects: it moves nothing)
+    ClippingRectangle {
+        anchors.fill: parent
+        radius: line.face.bend
+        color: "transparent"
+        visible: sheen.running
+
+        Rectangle {
+            id: glint
+
+            width: parent.width * 0.5
+            height: parent.height
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+
+                GradientStop {
+                    position: 0
+                    color: Theme.withAlpha(line.accent, 0)
+                }
+                GradientStop {
+                    position: 0.5
+                    color: Theme.withAlpha(line.accent, 0.26)
+                }
+                GradientStop {
+                    position: 1
+                    color: Theme.withAlpha(line.accent, 0)
+                }
+            }
+
+            NumberAnimation {
+                id: sheen
+
+                target: glint
+                property: "x"
+                from: -glint.width
+                to: line.width
+                duration: Theme.expressiveDurations.expressiveDefaultSpatial * 1.2
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
+            }
+        }
     }
 
     SequentialAnimation {
@@ -188,7 +277,7 @@ Item {
     Shape {
         anchors.fill: parent
         visible: opacity > 0
-        opacity: line.transit ? 1 : 0
+        opacity: line.transit || line.cut ? 1 : 0
         preferredRendererType: Shape.CurveRenderer
 
         Behavior on opacity {
@@ -196,11 +285,12 @@ Item {
         }
 
         ShapePath {
-            strokeColor: Theme.withAlpha(line.accent, line.sent ? 0.9 : 0.55)
+            strokeColor: line.transit ? Theme.withAlpha(line.accent, line.sent ? 0.9 : 0.55) : Theme.outline
             strokeWidth: 1
             strokeStyle: line.sent ? ShapePath.SolidLine : ShapePath.DashLine
             dashPattern: [4, 3]
-            fillColor: Theme.withAlpha(line.accent, line.sent ? 0.14 : 0.04)
+            dashOffset: line.march
+            fillColor: line.transit ? Theme.withAlpha(line.accent, line.sent ? 0.14 : 0.04) : "transparent"
 
             PathRectangle {
                 x: 2
@@ -425,7 +515,7 @@ Item {
                 anchors.centerIn: parent
                 visible: model.tint === "" && ((model.src === "" && line.small === "") || line.gone || line.transit)
                 // Passing through: on its way up, then up there
-                name: line.sent ? "cloud_done" : line.transit || line.passing ? "cloud_upload" : line.sprung ? "folder_open" : model.recent === true ? "history" : Actions.glyph[model.kind] ?? "draft"
+                name: line.carried && !line.carried.cloud ? (line.sent ? "check" : line.carried.icon) : line.sent ? "cloud_done" : line.transit || line.passing ? "cloud_upload" : line.sprung ? "folder_open" : model.recent === true ? "history" : Actions.glyph[model.kind] ?? "draft"
                 size: Theme.iconSize - 4
                 filled: line.sent || model.folder === true
                 color: line.sent ? Theme.surface : line.accent
@@ -609,8 +699,8 @@ Item {
             // Empty (a folder has no subtitle): it takes no room, so the title sits in the middle
             visible: text !== ""
             objectName: "status"
-            text: line.here && !line.busy ? I18n.trFor("shelf", "Already on the shelf") : line.busy ? line.face.progressText(model.op, model.progress) : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.expiring > 0 ? I18n.trFor("shelf", "expires in %1 h").arg(line.expiring) : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : line.onCloud !== "" ? [model.sub, line.onCloud].filter(s => s !== "").join(" · ") : model.sub
-            color: line.busy || line.dim || line.here ? line.accent : model.done !== "" ? (model.ok ? Theme.success : Theme.error) : model.tone === "warn" ? Theme.warning : line.soon ? Theme.primary : Theme.surfaceVariantText
+            text: line.copiedNow ? I18n.trFor("shelf", "Copied") : line.cut ? I18n.trFor("shelf", "Cut · waits for a paste") : line.carried && !line.busy && model.done === "" ? I18n.trFor("shelf", "Moving to %1").arg(line.carried.name) : line.here && !line.busy ? I18n.trFor("shelf", "Already on the shelf") : line.busy ? line.face.progressText(model.op, model.progress) : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.expiring > 0 ? I18n.trFor("shelf", "expires in %1 h").arg(line.expiring) : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : line.onCloud !== "" ? [model.sub, line.onCloud].filter(s => s !== "").join(" · ") : model.sub
+            color: line.copiedNow ? Theme.primary : line.busy || line.dim || line.here || line.carried ? line.accent : model.done !== "" ? (model.ok ? Theme.success : Theme.error) : model.tone === "warn" ? Theme.warning : line.soon ? Theme.primary : Theme.surfaceVariantText
 
             // "Already on the shelf" comes in, it does not blink in
             NumberAnimation on opacity {

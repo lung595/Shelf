@@ -2123,9 +2123,6 @@
   "%1 files copied": {
     "%1 files copied": "%1 fichiers copiés"
   },
-  "Bring back what was just removed or moved to the Trash (5 s)": {
-    "Bring back what was just removed or moved to the Trash (5 s)": "Remettre ce qui vient d'être retiré ou mis à la corbeille (5 s)"
-  },
   "Could not copy the files": {
     "Could not copy the files": "Impossible de copier les fichiers"
   },
@@ -2200,5 +2197,134 @@
   },
   "Tick on from the current row": {
     "Tick on from the current row": "Cocher à partir de la ligne courante"
+  },
+  "%1 ticked items": {
+    "%1 ticked items": "%1 éléments cochés"
+  },
+  "Ctrl+Shift+M": {
+    "Ctrl+Shift+M": "Ctrl+Maj+M"
+  },
+  "Cut ·": {
+    "Cut ·": "Coupé ·"
+  },
+  "Cut · waits for a paste": {
+    "Cut · waits for a paste": "Coupé · en attente du collage"
+  },
+  "Move to": {
+    "Move to": "Déplacer vers"
+  },
+  "Move to %1": {
+    "Move to %1": "Déplacer vers %1"
+  },
+  "No action of that name": {
+    "No action of that name": "Aucune action de ce nom"
+  },
+  "Pin or unpin": {
+    "Pin or unpin": "Épingler ou désépingler"
+  },
+  "Remove these items": {
+    "Remove these items": "Retirer ces éléments"
+  },
+  "Row": {
+    "Row": "Élément"
+  },
+  "Share": {
+    "Share": "Partager"
+  },
+  "What to do with it?": {
+    "What to do with it?": "Que faire de cet élément ?"
+  },
+  "Where to?": {
+    "Where to?": "Vers où ?"
+  },
+  "actions": {
+    "actions": "actions"
+  },
+  "in Files moves it": {
+    "in Files moves it": "dans Fichiers le déplace"
+  },
+  "another folder…": {
+    "another folder…": "un autre dossier…"
+  },
+  "%1 makes no links": {
+    "%1 makes no links": "%1 ne fait pas de liens"
+  },
+  "Bring back what was just removed, moved to the Trash or moved elsewhere (5 s)": {
+    "Bring back what was just removed, moved to the Trash or moved elsewhere (5 s)": "Ramener ce qui vient d'être retiré, mis à la corbeille ou déplacé ailleurs (5 s)"
+  },
+  "Clear the history": {
+    "Clear the history": "Vider l'historique"
+  },
+  "Clear the shelf": {
+    "Clear the shelf": "Vider l'étagère"
+  },
+  "Copied to %1, the file could not go to the Trash": {
+    "Copied to %1, the file could not go to the Trash": "Copié vers %1, le fichier n'a pas pu aller à la corbeille"
+  },
+  "Copy the link again": {
+    "Copy the link again": "Recopier le lien"
+  },
+  "Copying to %1": {
+    "Copying to %1": "Copie vers %1"
+  },
+  "Could not move to %1": {
+    "Could not move to %1": "Impossible de déplacer vers %1"
+  },
+  "Expand": {
+    "Expand": "Agrandir"
+  },
+  "Extract pages": {
+    "Extract pages": "Extraire des pages"
+  },
+  "Moved ·": {
+    "Moved ·": "Déplacé ·"
+  },
+  "Moving to %1": {
+    "Moving to %1": "Déplacement vers %1"
+  },
+  "Open the palette: every action of the row, or of the ticked rows, and the panel's own": {
+    "Open the palette: every action of the row, or of the ticked rows, and the panel's own": "Ouvrir la palette : toutes les actions de la ligne, ou des lignes cochées, et celles du panneau"
+  },
+  "Panel": {
+    "Panel": "Panneau"
+  },
+  "Paste queue": {
+    "Paste queue": "File de collage"
+  },
+  "Print": {
+    "Print": "Imprimer"
+  },
+  "Printing": {
+    "Printing": "Impression"
+  },
+  "Private mode": {
+    "Private mode": "Mode privé"
+  },
+  "Settings": {
+    "Settings": "Paramètres"
+  },
+  "Shelf: the palette on Move to, or on Copy to": {
+    "Shelf: the palette on Move to, or on Copy to": "Étagère : la palette sur Déplacer vers, ou sur Copier vers"
+  },
+  "The copy on %1 could not be deleted": {
+    "The copy on %1 could not be deleted": "La copie sur %1 n'a pas pu être supprimée"
+  },
+  "The file could not be moved back": {
+    "The file could not be moved back": "Le fichier n'a pas pu revenir à sa place"
+  },
+  "This item has no file to move": {
+    "This item has no file to move": "Cet élément n'a pas de fichier à déplacer"
+  },
+  "First page": {
+    "First page": "Première page"
+  },
+  "Last page": {
+    "Last page": "Dernière page"
+  },
+  "Odd pages": {
+    "Odd pages": "Pages impaires"
+  },
+  "Even pages": {
+    "Even pages": "Pages paires"
   }
 }
