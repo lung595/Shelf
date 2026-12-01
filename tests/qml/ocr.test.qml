@@ -341,7 +341,11 @@ Item {
             const run = take("tesseract");
             answer(run[0], "level\tpage_num\n1\t1\t0\t0\t0\t0\t0\t0\t400\t200\t-1\t\n");
             tally.check("a picture without text: said, nothing over it, no button", [said(), text().visible, button()], ["No text in this picture", false, null]);
-            tally.check("no key is taken then", key(Qt.Key_A, Qt.ControlModifier), false);
+            tally.check("the picture takes no key then: Ctrl+A ticks the rows shown", [ocr.key({
+                    "key": Qt.Key_A,
+                    "modifiers": Qt.ControlModifier
+                }, true), key(Qt.Key_A, Qt.ControlModifier), daemon.ticks.length === face.kept.length], [false, true, true]);
+            daemon.ticks = [];
             pick("shot.png");
             tally.check("a picture seen again shows its words at once, nothing selected", [ocr.done?.scan.words.length, ocr.picked, said()], [6, false, "2 blocks · 6 words"]);
         }, () => {

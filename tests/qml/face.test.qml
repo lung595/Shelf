@@ -227,6 +227,21 @@ Item {
             tally.check("nothing kept: Enter and Ctrl+Alt+C do nothing", [h.opens, ToastService.shown - toasts, daemon.face === face], [[], 0, true]);
             face.search.text = "";
             face.show(0);
+            // Ctrl+Enter on the clipboard: a copied path's folder, through the row's own Folder
+            // action (a made-up row only says its label)
+            daemon.tab = "clipboard";
+            daemon.clipItems.insert(0, Object.assign({}, daemon.clipItems.get(0), {
+                "id": 9999,
+                "kind": "path",
+                "title": "/made/up/notes.md"
+            }));
+            face.show(0);
+            const before = ToastService.shown;
+            face.key(h.ev(Qt.Key_Return, Qt.ControlModifier));
+            tally.check("Ctrl+Enter on a copied path shows its folder", [ToastService.shown - before, ToastService.said[ToastService.said.length - 1].trim()], [1, "Folder"]);
+            daemon.clipItems.remove(0);
+            daemon.tab = "shelf";
+            face.show(0);
         }, () => {
             // The pane's Convert on the made-up picture hands no choice over: the daemon picks the
             // one used last, else the setting's first one

@@ -66,6 +66,7 @@ FocusScope {
         "row": it !== null,
         "file": onShelf && it !== null && it.missing !== true && Actions.files.includes(kind),
         "own": onShelf && it !== null && it.missing !== true && daemon.own(items, list.currentIndex),
+        "path": !onShelf && kind === "path",
         "typed": search.text !== "",
         "undo": undoing,
         "queue": onShelf ? null : Queue.counter(daemon.queue),
@@ -154,6 +155,11 @@ FocusScope {
     property var sweep: null
     // F1: the sheet of every key covers the body until F1 or Esc
     property bool keysShown: false
+    // Shift+Up or Down ticking from a row, as a file manager extends a selection: the row it
+    // started on and the ticks there were then (core/Stack.js sweep()); null when none runs
+    property var extending: null
+    // Ctrl+A with words in the search went to the field (it selects them): the next one ticks the rows
+    property bool textAll: false
     // A removal on this tab waits 5 s for Ctrl+Z (daemon.undo): the hint line says so
     readonly property bool undoing: daemon.undo !== null && daemon.undo.tab === daemon.tab
 
@@ -478,7 +484,9 @@ FocusScope {
     // next entry while one waits, F2 names a pinned entry. Ctrl+Space ticks the
     // current row into the stack (as in GNOME's Files), Esc lets the stack go before the Island.
     // Menu or Shift+F10 opens the row menu, which then takes every key until it closes: Right or
-    // Enter opens a submenu, Left or Esc goes back a level.
+    // Enter opens a submenu, Left or Esc goes back a level. With rows ticked, Delete, Shift+Delete
+    // and Ctrl+C act on all of them; Ctrl+A ticks every row shown, Shift+Up or Down ticks on from
+    // the current row. Words in the search keep their field's Home, End, Backspace and first Ctrl+A.
     function key(event) {
         const k = event.key;
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
@@ -528,8 +536,45 @@ FocusScope {
         if (daemon.ocr.key(event, search.text === ""))
             return;
         event.accepted = true;
-        if (k === Qt.Key_Down || k === Qt.Key_Up)
+        const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+        const typed = search.text !== "";
+        // The ticked rows, when there are: Delete, Shift+Delete and Ctrl+C act on all of them
+        const ticked = daemon.picked.map(r => r.id);
+        // Another key ends a Shift+arrow run (the next one starts from the row it lands on) and
+        // the field's Ctrl+A; a modifier alone ends neither
+        if (![Qt.Key_Shift, Qt.Key_Control, Qt.Key_Alt, Qt.Key_Meta].includes(k)) {
+            if (!(shift && (k === Qt.Key_Down || k === Qt.Key_Up)))
+                root.extending = null;
+            if (!(ctrl && k === Qt.Key_A))
+                root.textAll = false;
+        }
+        if ((k === Qt.Key_Down || k === Qt.Key_Up) && shift && root.it)
+            root.extend(k === Qt.Key_Down ? 1 : -1);
+        else if (k === Qt.Key_Down || k === Qt.Key_Up)
             list.currentIndex = Stack.step(kept, list.currentIndex, k === Qt.Key_Down ? 1 : -1);
+        else if ((k === Qt.Key_Home || k === Qt.Key_End) && !typed)
+            list.currentIndex = Stack.page(kept, list.currentIndex, k === Qt.Key_End ? 1 : -1, Infinity);
+        else if (k === Qt.Key_PageDown || k === Qt.Key_PageUp)
+            list.currentIndex = Stack.page(kept, list.currentIndex, k === Qt.Key_PageDown ? 1 : -1, Math.max(1, Math.floor(list.height / root.rowHeight) - 1));
+        else if (k === Qt.Key_A && ctrl && typed && !root.textAll) {
+            // The field's own Ctrl+A first: it selects the words typed
+            root.textAll = true;
+            event.accepted = false;
+        } else if (k === Qt.Key_A && ctrl)
+            root.daemon.ticks = Stack.tickAll(root.daemon.ticks, kept.map(i => root.items.get(i).id));
+        else if ((k === Qt.Key_F && ctrl || k === Qt.Key_Slash && !ctrl) && !root.searching)
+            root.wantSearch = true;
+        // An AZERTY keyboard's 1 and 2 keys give & and é without Shift
+        else if ([Qt.Key_1, Qt.Key_Ampersand].includes(k) && ctrl)
+            root.daemon.tab = "shelf";
+        else if ([Qt.Key_2, Qt.Key_Eacute].includes(k) && ctrl)
+            root.daemon.tab = "clipboard";
+        else if (k === Qt.Key_O && ctrl && root.onShelf)
+            root.daemon.browse();
+        else if (k === Qt.Key_D && ctrl && root.onShelf && root.found > 0)
+            root.daemon.duplicate(root.items, list.currentIndex);
+        else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && ctrl && !root.onShelf && root.kind === "path")
+            root.daemon.use(root.items, list.currentIndex, Actions.actions("path").find(a => a.key === "reveal"));
         else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && root.onShelf)
             root.found > 0 && (ctrl ? root.daemon.locate(root.items, list.currentIndex) : root.daemon.launch(root.items, list.currentIndex));
         else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && root.daemon.queued)
@@ -543,18 +588,23 @@ FocusScope {
             root.renaming = root.it.id;
         } else if (k === Qt.Key_C && ctrl && (event.modifiers & Qt.AltModifier) && root.onShelf && root.found > 0)
             root.daemon.copyAs(root.items, list.currentIndex, "path");
+        else if (k === Qt.Key_C && ctrl && root.onShelf && !typed && ticked.length > 0)
+            root.daemon.copyAll(root.items, ticked);
         else if (k === Qt.Key_C && ctrl && root.onShelf && search.text === "" && list.count > 0)
             root.daemon.copy(root.items, list.currentIndex);
         else if (k === Qt.Key_V && ctrl && root.onShelf && search.text === "")
             root.daemon.shelveNewest();
+        else if (k === Qt.Key_Delete && shift && root.onShelf && !typed && ticked.length > 0)
+            root.daemon.discardAll(root.items, ticked);
         else if (k === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier) && root.onShelf && search.text === "" && root.found > 0)
             root.daemon.discard(root.items, list.currentIndex, false);
-        else if (k === Qt.Key_Delete && search.text === "" && list.count > 0)
+        // Backspace too, with the search folded: a held one that just emptied the search removes nothing
+        else if ((k === Qt.Key_Delete || k === Qt.Key_Backspace && !shift && !event.isAutoRepeat && !root.searching) && !typed && ticked.length > 0)
+            root.daemon.removeAll(root.items, ticked);
+        else if ((k === Qt.Key_Delete || k === Qt.Key_Backspace && !shift && !event.isAutoRepeat && !root.searching) && search.text === "" && list.count > 0)
             root.daemon.remove(root.items, list.currentIndex);
         else if (k === Qt.Key_S && ctrl && root.found > 0)
             root.daemon.togglePin(root.items, list.currentIndex);
-        else if (k === Qt.Key_Slash && !ctrl && !root.searching)
-            root.wantSearch = true;
         else if (k === Qt.Key_Tab || k === Qt.Key_Backtab)
             root.daemon.tab = root.onShelf ? "clipboard" : "shelf";
         else if ((k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)) && root.it) {
@@ -590,6 +640,21 @@ FocusScope {
         }
         else
             event.accepted = false;
+    }
+
+    // Shift+Up or Down: the next row, and every row from the one the run started on ticked on top of
+    // the ticks there were then; going back toward it unticks what the run added
+    function extend(way) {
+        const ids = Array.from({
+            "length": list.count
+        }, (_, i) => kept.includes(i) ? items.get(i).id : null);
+        if (extending === null || ids.indexOf(extending.id) < 0)
+            extending = {
+                "id": it.id,
+                "before": daemon.ticks
+            };
+        list.currentIndex = Stack.step(kept, list.currentIndex, way);
+        daemon.ticks = Stack.sweep(extending.before, ids, ids.indexOf(extending.id), list.currentIndex);
     }
 
     // A key went down or up: the modifiers held alone (Help.hold). A plain key that comes with no
@@ -633,6 +698,7 @@ FocusScope {
         lead = -1;
         renaming = null;
         batching = false;
+        extending = null;
         menu.hide();
     }
     // A search that hides the current row moves it to the first row it keeps: what Enter, F2,
@@ -1214,7 +1280,7 @@ FocusScope {
                 "previewing": root.previewing,
                 "renaming": root.renaming !== null,
                 "gone": root.it?.missing === true,
-                "undo": root.undoing,
+                "undo": root.undoing && root.daemon.undo.trashed?.length > 0 ? "trash" : root.undoing,
                 "queue": root.onShelf ? null : Queue.counter(root.daemon.queue),
                 "nameable": root.remote && root.it !== null && Feed.nameable(root.it),
                 "private": !root.onShelf && root.daemon.privateOn

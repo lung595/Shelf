@@ -194,11 +194,10 @@ Item {
             h.key(Qt.Key_Delete);
         }, () => {
             tally.check("a removal while ticked: its undo comes over the bar", [face.undoing, h.shown().includes("Removed ·")], [true, true]);
-            // F2 on two other files while the removal still waits
-            const more = daemon.accept({
-                "urls": ["file:///data/disk2.iso"]
-            })[0];
-            daemon.ticks = [h.fileId, more];
+            // F2 on two other files while the removal still waits (Delete took every ticked row)
+            daemon.ticks = daemon.accept({
+                "urls": ["file:///data/disk2.iso", "file:///data/disk3.iso"]
+            });
             h.key(Qt.Key_F2);
         }, () => {
             tally.check("the batch field's own line: none of the face's hints, the undo's either", [face.undoing, face.batching, h.shown().includes("help"), h.shown().includes("Removed ·")], [true, true, false, false]);
