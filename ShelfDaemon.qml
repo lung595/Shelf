@@ -71,6 +71,9 @@ Item {
     // A row has a running action or a countdown: the tick runs. Set by whatever starts one,
     // cleared by the tick once a pass finds none.
     property bool working: false
+    // Of that, a made-up action or a countdown: state the tick moves with no face open. A real
+    // job's or send's progress only goes onto rows a face shows, so the tick skips it then.
+    property bool ticking: false
     // The last removal, held 5 s so Ctrl+Z (restore()) can bring it back: null, or { tab, rows, ids, floor }.
     // rows: the shelf's (or a made-up tab's) rows taken out, { model, at, row }; ids: the clipboard rows
     // hidden meanwhile (a held secret's negative id, or a history entry's); floor: after Clear all, every
@@ -448,6 +451,7 @@ Item {
         };
         cloud.loaded = true;
         working = true; // the made-up secrets count down
+        ticking = true;
     }
 
     function unseed() {
@@ -582,6 +586,7 @@ Item {
             "done": ""
         });
         working = true;
+        ticking = true;
         if (!fromTile)
             return;
         show(model, row.id, action.icon, choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.run));
@@ -2650,19 +2655,24 @@ Item {
     }
 
     // Moves the work forward: a real job's progress onto its row, the made-up actions and the
-    // life of the made-up secrets. Runs while there is such work, face open or not, motion on or
-    // off: it is state, not animation. A real job ends through finish(), never here.
+    // life of the made-up secrets. The made-up work and the countdowns run face open or not,
+    // motion on or off: they are state, not animation. A real job's progress is copied only while
+    // a face is open; one opening catches up on the next tick. A real job ends through finish(), never here.
     Timer {
+        objectName: "tick"
         interval: 50
         repeat: true
-        running: root.working
+        running: root.working && (root.ticking || root.face !== null)
         onTriggered: {
             let left = false;
+            let own = false;
             for (const model of [store.items, mockShelf, mockClips]) {
                 for (let i = model.count - 1; i >= 0; i--) {
                     const row = model.get(i);
                     if (row.op !== "" || row.ttl > 0)
                         left = true;
+                    if (row.ttl > 0)
+                        own = true;
                     if (row.op !== "") {
                         const at = model === store.items && root.jobOf[row.id] ? root.jobs.indexOf(root.jobOf[row.id].job) : -1;
                         // A cloud send, or one waiting for the accounts, ends through cloudTo() or sent()
@@ -2670,6 +2680,8 @@ Item {
                         const up = sending ? root.cloud.indexOf(root.cloudOf[row.id].id) : -1;
                         // -1: the tool tells no progress, and the row says so
                         const progress = at >= 0 ? root.jobs.items.get(at).progress : sending ? (up >= 0 ? root.cloud.items.get(up).progress : 0) : row.progress + interval / 3000;
+                        if (at < 0 && !sending)
+                            own = true;
                         const mine = root.acted && root.acted.model === model && root.acted.id === row.id;
                         if (mine)
                             root.actedProgress = Math.min(1, progress);
@@ -2690,6 +2702,7 @@ Item {
                 }
             }
             root.working = left;
+            root.ticking = own;
         }
     }
 

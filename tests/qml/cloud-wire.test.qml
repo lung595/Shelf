@@ -136,9 +136,12 @@ Item {
             fake.play(fake.last(), ['{ "Features": { "PublicLink": true } }'], 0);
             const up = fake.last().argv;
             tally.check("then sends to the first choice, shared by default, the same file skipped by its checksum", [up.slice(0, 4), up.includes("--checksum"), daemon.clouds.choices], [["rclone", "copyto", "/data/photo.webp", "gdrive:Shelf/photo.webp"], true, ["Send to gdrive and share", "Send to gdrive"]]);
+            // A face open: the tick copies a send's progress only onto rows one shows
+            daemon.face = ({});
             fake.play(fake.last(), [h.stats(512, 1024)], undefined, "stderr");
         }, () => {
             tally.check("its progress is on the row and on the tile", [h.row().op, h.row().progress, daemon.actedProgress, daemon.acted.label], ["Send to gdrive and share", 0.5, 0.5, "Send to gdrive and share"]);
+            daemon.face = null;
             fake.play(fake.last(), [], 0);
             tally.check("then its link is asked for", fake.last().argv, ["rclone", "link", "gdrive:Shelf/photo.webp"]);
             fake.play(fake.last(), [h.url], 0);
