@@ -116,6 +116,8 @@ Row {
     StyledText {
         anchors.verticalCenter: parent.verticalCenter
         width: Math.min(implicitWidth, line.width - (line.lacking || line.found ? line.height + line.spacing : 0) * (line.item !== null && line.item.kind !== "phone" ? 2 : 1) - (size.visible ? size.width + line.spacing : 0))
+        // One line: StyledText wraps by default, and a long selection would spill out of the card
+        wrapMode: Text.NoWrap
         elide: line.quoting ? Text.ElideMiddle : Text.ElideRight
         font.pixelSize: Theme.fontSizeSmall
         color: line.quoting ? Theme.surfaceText : Theme.surfaceVariantText
