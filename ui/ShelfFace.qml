@@ -507,7 +507,7 @@ FocusScope {
         else if (k === Qt.Key_V && ctrl && root.onShelf && search.text === "")
             root.daemon.shelveNewest();
         else if (k === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier) && root.onShelf && search.text === "" && root.found > 0)
-            root.daemon.discard(root.items, list.currentIndex, true);
+            root.daemon.discard(root.items, list.currentIndex, false);
         else if (k === Qt.Key_Delete && search.text === "" && list.count > 0)
             root.daemon.remove(root.items, list.currentIndex);
         else if (k === Qt.Key_S && ctrl && root.found > 0)

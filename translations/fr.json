@@ -1838,7 +1838,7 @@
   "Shift+Del": {
     "Shift+Del": "Maj+Suppr"
   },
-  "Shelf: delete the file itself for good, after a confirmation": {
-    "Shelf: delete the file itself for good, after a confirmation": "Shelf : supprimer le fichier lui-même définitivement, après confirmation"
+  "Shelf: move the file itself to the Trash, after a confirmation": {
+    "Shelf: move the file itself to the Trash, after a confirmation": "Shelf : mettre le fichier lui-même à la corbeille, après confirmation"
   }
 }
