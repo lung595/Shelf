@@ -13,17 +13,19 @@ import "../../core/Queue.js" as Queue
 // The real ShelfDaemon runs on the stand-ins of imports/ (no Island, no IPC) and
 // this window hosts its ShelfFace, staged through the same hooks the IPC calls use.
 // Usage: qml -I imports face.qml -- <width> <height> <state> <out.png> [light] [still]
-// States: shelf-rest, clip-rest, clip-clear and shelf-clear (the sweep armed), drag (over the second tile, which has no choices
-// to open however long the pointer rests), choices (the first
-// tile's second row open, the pointer on its second choice), running (the first
-// tile's action pinned at 50 %), cloud (the Cloud tile's made-up accounts open, the pointer on
-// the third), listing (a made-up folder row and its entries in the pane),
+// States: shelf-rest, clip-rest, clip-clear and shelf-clear (the sweep armed), drag (the drop
+// pane of a picture, the pointer still on the rows), choices (its Actions open, the pointer on
+// their second choice), running (the first
+// action of the first row pinned at 50 %), cloud (Share's made-up accounts open, the pointer on
+// the third), pane-alt (Alt held on the first shelf row: the drop pane with its digits),
+// pane-group (two ticked rows dragged: Group in Image's place), pane-join (a row dragged over
+// another, which joined it), listing (a made-up folder row and its entries in the pane),
 // listing-wide (the same after Space), rename (F2 on the second row), menu (the Menu key on
 // the first shelf row, a made-up phone reachable), menu-sub and menu-with (its Convert ›, or its
 // Open with › and made-up apps, opened with Right), copyto (two favourite folders: the first row
-// dragged, the Copy to tile's folders open), qr (the made-up link's QR code in the pane),
-// missing (only 7z, python3 and rclone found: the first row dragged over its first tile, its
-// choices open, the pointer on the second; the pane's buttons greyed under it), missing-menu
+// dragged, Copy to's folders open), qr (the made-up link's QR code in the pane),
+// missing (only 7z, python3 and rclone found: the first row dragged over its Actions, open,
+// the pointer on the second; the pane's buttons greyed under it), missing-menu
 // (the same probe, the Menu key on the first shelf row: greyed actions and their Install entries),
 // gone (the first shelf row's file went missing: the row and the pane's buttons greyed),
 // code (a copied Python snippet in the pane's terminal view, coloured by a stand-in for bat),
@@ -40,11 +42,11 @@ import "../../core/Queue.js" as Queue
 // warned, a read-only one greyed with why), flash-confirm (the same, Flash… pressed: DMS's
 // confirmation), flash-running (confirmed, dd at 40 %: the drive, speed, time left, Cancel),
 // flash-verified (written, then Verify found the same hash), flash-drag (an ISO dragged from
-// its row with a favourite folder, six tiles, over its fourth, Flash to USB…).
+// its row with a favourite folder, its Actions open, the pointer on Flash to USB…).
 // private (private mode on: the header's minutes left, the hint at the foot), diff and diff-wide
 // (two made-up texts ticked and compared, in the pane then after Space), identical (two texts
 // that differ only by their line endings).
-// passing (a file dropped straight on the Cloud tile, 42 % sent: a dashed edge, the cloud in the
+// passing (a file dropped straight on Share, 42 % sent: a dashed edge, the cloud in the
 // ring), sent and sent-words (files of the user's on the real shelf, four with a copy on a cloud
 // account: the cloud on their corner, the account under their name, the pane's chip as the
 // cloud alone beside the ISO's buttons or, in a panel wide enough for them all, in words), trash-card,
@@ -85,13 +87,10 @@ Window {
     property int shots: 0
     property int saving: 0
     readonly property int lead: 600
-    // Time between two steps: every Behavior settles, and the tiles' hold timer (550 ms,
+    // Time between two steps: every Behavior settles, and the drop pane's hold timer (550 ms,
     // real time even with motion off) opens the choices. Offscreen animations lag behind
     // the clock, so "running" waits one more step for its 160 ms glide to reach 50 %.
     readonly property int settle: Theme.currentAnimationBaseDuration > 0 ? 1200 : 600
-    // Where the tiles are, from the face's own layout: under the header, one band per row
-    readonly property real tilesTop: Theme.spacingM + Theme.buttonHeightS + Theme.spacingS
-    readonly property real tilesWidth: width - Theme.spacingM * 2
 
     // The first tile offered for the first shelf row: a function, the rows arrive after the bindings
     function tile() {
@@ -131,8 +130,22 @@ Window {
             "modifiers": Qt.NoModifier
         });
     }
-    function aim(i, n, top, height) {
-        face.dragAt(Theme.spacingM + tilesWidth / n * (i + 0.5), tilesTop + top + height / 2);
+    // The pointer on the drop pane's family `id`, on its line or on its choice `choice` (a
+    // label, or an index)
+    function over(id, choice) {
+        const at = face.dropMap.findIndex(f => f.id === id);
+        const i = typeof choice === "string" ? face.dropMap[at].choices.findIndex(c => c.label === choice) : choice ?? -1;
+        const p = face.dropPane.spot(at, i);
+        face.dragAt(p.x, p.y);
+    }
+    // The pointer on the middle of an item of the face
+    function onto(item) {
+        const p = item.mapToItem(face, item.width / 2, item.height / 2);
+        face.dragAt(p.x, p.y);
+    }
+    function picture() {
+        daemon.dragKind = daemon.shelfItems.get(0).kind;
+        daemon.dragging = true;
     }
 
     // A made-up folder on top of the shelf, its entries already read: the stub Process runs nothing
@@ -421,7 +434,7 @@ Window {
         fake.coldMs = was[1];
     }
 
-    // A file dropped on the Cloud tile waits for its folder, the drive at `path`
+    // A file dropped on Share waits for its folder, the drive at `path`
     function carried(path) {
         daemon.places.recent = [["Documents", "Factures"], ["Photos"], ["Projets", "shelf"]];
         daemon.places.receive("cloud", [{
@@ -443,7 +456,7 @@ Window {
         face.select(0);
     }
 
-    // A file dropped straight on the Cloud tile: its row on top, the send under way
+    // A file dropped straight on Share: its row on top, the send under way
     function passing(more) {
         daemon.shelfItems.insert(0, daemon.item(Object.assign({
             "kind": "video",
@@ -507,7 +520,7 @@ Window {
         const pics = args.find(a => a.startsWith("pics="));
         if (pics)
             fake.root = pics.slice(5);
-        // The Cloud tile's own accounts (the state "cloud", the film "send"): no drive in the places
+        // Share's own accounts (the state "cloud", the film "send"): no drive in the places
         fake.linked = !["cloud", "send"].includes(scene);
         fake.wire(daemon);
         daemon.places.glance(true);
@@ -520,7 +533,7 @@ Window {
     }
 
     readonly property var steps: ({
-            // A file dropped on the Cloud tile, the drive in the whole panel (ui/Stow.qml's bar).
+            // A file dropped on Share, the drive in the whole panel (ui/Stow.qml's bar).
             // fs-ressort: in a folder, the file waiting; fs-recents: at the root, the recent
             // destinations first; fs-search: typed words find folders already read; fs-cold: the
             // root never read, "Put here" usable all the same; fs-offline; fs-sending: put in
@@ -531,11 +544,11 @@ Window {
             "fs-cold": [() => fake.coldMs = 600000, () => carried([])],
             "fs-offline": [() => known(), () => fake.net = "offline", () => daemon.places.refresh(), () => carried([])],
             "fs-sending": [() => known(), () => carried(["Documents"]), () => daemon.places.put(["Documents"])],
-            // fs-tile: a file dragged over the tiles, the Cloud tile being the drive
+            // fs-tile: a file dragged over the drop pane's Share, the drive
             "fs-tile": [() => plugged(), () => {
                     daemon.dragKind = "pdf";
                     daemon.dragging = true;
-                }, () => face.dragAt(Theme.spacingM + tilesWidth * 0.9, tilesTop + Theme.buttonHeightM / 2)],
+                }, () => over("share")],
             "fs-held": [() => known(), () => {
                     daemon.dragKind = "pdf";
                     daemon.dragging = true;
@@ -546,7 +559,7 @@ Window {
                 }],
             // The places (store/PlaceStore.qml on FakePlaces.qml's made-up files). places-all: a
             // drive and a phone too; places-keys: the keys on the row of tiles, a reduced tile
-            // opened; drag-places: a drag over the Downloads chip under the action tiles
+            // opened; drag-places: a drag over the Downloads chip
             "places-all": [() => plugged()],
             // The pointer on a tile that kept only its badge: it opens, as under the keys
             "places-hover": [() => plugged(), () => find(face, "place-proton").parent.hovered = 1],
@@ -561,7 +574,7 @@ Window {
                     plugged();
                     daemon.dragKind = daemon.shelfItems.get(0).kind;
                     daemon.dragging = true;
-                }, () => face.dragAt(Theme.spacingM + tilesWidth / 6, tilesTop + Theme.buttonHeightM + Theme.spacingS + Theme.buttonHeightS / 2)],
+                }, () => onto(find(face, "place-downloads"))],
             // proton-reconnect: the session ended, the tile says so; proton-sent: files on their
             // way to the drive while the shelf is shown
             "proton-reconnect": [() => fake.net = "expired", () => daemon.places.refresh()],
@@ -705,27 +718,42 @@ Window {
             "clip-rest": [() => daemon.tab = "clipboard"],
             "clip-clear": [() => daemon.tab = "clipboard", () => find(face, "sweep").armed = true],
             "shelf-clear": [() => daemon.tab = "shelf", () => find(face, "sweep").armed = true],
-            "drag": [() => {
-                    daemon.dragKind = daemon.shelfItems.get(0).kind;
-                    daemon.dragging = true;
-                }, () => aim(1, Actions.tiles(daemon.dragKind).length, 0, Theme.buttonHeightM)],
-            "choices": [() => {
-                    daemon.dragKind = daemon.shelfItems.get(0).kind;
-                    daemon.dragging = true;
-                }, () => aim(0, Actions.tiles(daemon.dragKind).length, 0, Theme.buttonHeightM), () => aim(1, tile().choices.length, Theme.buttonHeightM + Theme.spacingXS, Theme.buttonHeightS)],
-            "cloud": [() => {
-                    daemon.dragKind = daemon.shelfItems.get(0).kind;
-                    daemon.dragging = true;
-                }, () => aim(3, 4, 0, Theme.buttonHeightM), () => aim(2, daemon.clouds.choices.length, Theme.buttonHeightM + Theme.spacingXS, Theme.buttonHeightS)],
+            "drag": [() => picture(), () => onto(find(face, "body"))],
+            "choices": [() => picture(), () => over("own"), () => over("own", 1)],
+            "cloud": [() => picture(), () => over("share"), () => {}, () => over("share", 2)],
+            "pane-alt": [() => daemon.tab = "shelf", () => face.holding = {
+                        "mods": ["alt"],
+                        "spent": false
+                    }],
+            "pane-group": [() => {
+                    [0, 1].forEach(i => daemon.shelfItems.setProperty(i, "path", "/d/made-up-" + i));
+                    daemon.grabbed = {
+                        "model": daemon.shelfItems,
+                        "id": null,
+                        "stack": [0, 1].map(i => daemon.shelfItems.get(i).id)
+                    };
+                    [0, 1].forEach(i => daemon.tick(daemon.shelfItems.get(i).id));
+                    picture();
+                }, () => over("group")],
+            "pane-join": [() => {
+                    [0, 1].forEach(i => daemon.shelfItems.setProperty(i, "path", "/d/made-up-" + i));
+                    daemon.grabbed = {
+                        "model": daemon.shelfItems,
+                        "id": daemon.shelfItems.get(0).id
+                    };
+                    picture();
+                }, () => {
+                    const p = face.dropPane.parent.mapToItem(face, Theme.spacingM * 4, 1.5 * face.rowHeight);
+                    face.dragAt(p.x, p.y);
+                }, () => {}],
             "missing": [() => {
                     daemon.tools.present = {
                         "7z": true,
                         "python3": true,
                         "rclone": true
                     };
-                    daemon.dragKind = daemon.shelfItems.get(0).kind;
-                    daemon.dragging = true;
-                }, () => aim(0, Actions.tiles(daemon.dragKind).length, 0, Theme.buttonHeightM), () => aim(1, tile().choices.length, Theme.buttonHeightM + Theme.spacingXS, Theme.buttonHeightS)],
+                    picture();
+                }, () => over("own"), () => over("own", 1)],
             "missing-menu": [() => daemon.tools.present = {
                         "7z": true,
                         "python3": true,
@@ -782,7 +810,8 @@ Window {
                     usbFake.held.stdout("sha256 " + "5e".repeat(32));
                     usbFake.held.exit(0);
                 }, () => {}],
-            // The made-up ISO dragged from its row with a favourite folder: six tiles, the most
+            // The made-up ISO dragged from its row with a favourite folder: its Actions open,
+            // the pointer on Flash to USB…
             "flash-drag": [() => {
                     daemon.settings = Object.assign({}, daemon.settings, {
                         "favourites": ["/home/u/ISOs"]
@@ -793,7 +822,7 @@ Window {
                     };
                     daemon.dragKind = "iso";
                     daemon.dragging = true;
-                }, () => aim(3, Actions.tiles("iso").length + 1, 0, Theme.buttonHeightM)],
+                }, () => over("own"), () => over("own", "Flash to USB…")],
             "listing": [() => folder()],
             "listing-wide": [() => folder(), () => face.previewing = true],
             "menu": [() => daemon.tab = "shelf", () => face.key({
@@ -813,8 +842,8 @@ Window {
                         "key": Qt.Key_Menu,
                         "modifiers": Qt.NoModifier
                     }), () => sub("with")],
-            // Two favourite folders: the first shelf row dragged from its row, resting on the Copy to
-            // tile, its folders open, the pointer on the second
+            // Two favourite folders: the first shelf row dragged from its row, resting on Copy to,
+            // its folders open, the pointer on the first of them
             "copyto": [() => {
                     daemon.settings = Object.assign({}, daemon.settings, {
                         "favourites": ["/home/u/Documents", "/home/u/Images"]
@@ -825,7 +854,7 @@ Window {
                     };
                     daemon.dragKind = daemon.shelfItems.get(0).kind;
                     daemon.dragging = true;
-                }, () => aim(4, 5, 0, Theme.buttonHeightM), () => aim(1, 2, Theme.buttonHeightM + Theme.spacingXS, Theme.buttonHeightS)],
+                }, () => over("copyto"), () => over("copyto", "Documents")],
             "qr": [() => daemon.tab = "clipboard", () => face.show(3), () => face.picked(daemon.clipItems, daemon.clipItems.get(3).id, {
                         "id": "qr"
                     })],

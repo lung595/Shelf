@@ -11,6 +11,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: demo.sh OUTDIR [clip,...] [light]}
 clips=${2:-drop,drop-light,running,tabs,ocr,empty,flash,compare,send,card,here,hold,hold-clip,places,places-light,places-keys,proton-cold,places-drop,proton-changed,fs-ressort,fs-drop,fs-search,fs-cold}
 theme=${3:-dark}
+size=${SIZE:-650x550}
 dms=${DMS_QML:-/usr/share/quickshell/dms}
 mkdir -p -m 700 "$out"
 out=$(cd "$out" && pwd)
@@ -35,7 +36,8 @@ failed=0
 for clip in $(echo "$clips" | tr ',' ' '); do
     frames="$work/$clip"
     mkdir "$frames"
-    set -- 650 550 "${clip%-light}" "$frames" frames
+    # SIZE=500x480 films another of the Island's sizes
+    set -- "${size%x*}" "${size#*x}" "${clip%-light}" "$frames" frames
     { [ "$theme" = light ] || [ "$clip" != "${clip%-light}" ]; } && set -- "$@" light
     [ "${SHELF_LANG:-}" = fr ] && set -- "$@" fr
     set -- "$@" "pics=$work/home"

@@ -1,15 +1,14 @@
 import QtQuick
 import qs.Common
-import "core/Actions.js" as Actions
 import "ui"
 import "scripts/preview"
 
 // A file put in a folder of the drive (store/PlaceStore.qml, ui/Stow.qml), on programs played by
 // hand (scripts/preview/FakePlaces.qml): the drive's root read as the drag starts; a drop on the
-// Cloud tile opens the drive, the file waiting in its bar, the recent folders first; Enter and →
+// drop pane's Share opens the drive, the file waiting in its bar, the recent folders first; Enter and →
 // open, Ctrl+Enter and "Put here" send to the folder shown; the row of the file on its way, its
 // check, the folder read again; typed words search the recent folders and those already read;
-// Esc lets the file go; the drag held on the tile, then on a folder, which opens under it and
+// Esc lets the file go; the drag held on Share, then on a folder, which opens under it and
 // arms again only once the pointer moved; a drop on a folder's row; the same file already
 // there; the drive's first listing still on its way; offline; a row with no file of its own.
 // Run with tests/qml/run.sh.
@@ -69,10 +68,9 @@ Item {
         }, more));
         daemon.grabbed = null;
     }
-    // The middle of the Cloud tile, the last of the action tiles
+    // The middle of the drop pane's Share line, whose first choice is the drive
     function cloudTile() {
-        const n = Actions.tiles("pdf").length;
-        return Qt.point(Theme.spacingM + (width - Theme.spacingM * 2) / n * (n - 0.5), Theme.spacingM + Theme.buttonHeightS + Theme.spacingS + Theme.buttonHeightM / 2);
+        return face.dropPane.spot(face.dropMap.findIndex(f => f.id === "share"), -1);
     }
     // The middle of the list row of that name
     function overRow(name) {
@@ -107,15 +105,16 @@ Item {
             tally.check("at rest nothing of the drive is listed", [h.listings(), face.driveTile], [[], true]);
             h.lift();
             tally.check("a drag starts: the drive's root is read at once, to be there when it is wanted", [h.listings(), Object.keys(places.seen).includes("proton:")], [["Proton:"], true]);
-            // The tiles unfold on the spatial curve: three steps for them to rest
+            // The drop pane unfolds on the spatial curve: three steps for it to rest
         }, () => {}, () => {}, () => {
             const strip = named("place-proton").parent;
-            tally.check("one entry for the drive: the Cloud tile wears its name and its quota, and no chip doubles it", [face.driveLine, strip.rail, strip.plan.shown[3], strip.plan.widths[3]], ["12 / 200 GB", true, false, 0]);
+            tally.check("one entry for the drive: Share wears its name and its quota, and no chip doubles it", [face.driveLine, strip.rail, strip.plan.shown[3], strip.plan.widths[3]], ["12 / 200 GB", true, false, 0]);
             const tile = h.cloudTile();
             face.dragAt(tile.x, tile.y);
-            tally.check("on the Cloud tile a drop opens the drive", [face.target().place, face.target().action.icon, face.target().choice], ["cloud", "cloud_upload", ""]);
+            tally.check("Share's first choice: a drop opens the drive", face.mapChoiceText(face.dropMap.find(f => f.id === "share").choices[0]), "Proton · 12 / 200 GB");
+            tally.check("on Share a drop opens the drive", [face.target().place, face.target().action.icon, face.target().choice], ["cloud", "cloud_upload", ""]);
             h.drop();
-            tally.check("let go before the tile opened: the drive opens all the same, the file waits", [face.browsing, places.at, places.path, places.carry.held, places.carry.files, daemon.dragging, h.sentUp()], [true, "proton", [], false, [{
+            tally.check("let go before Share opened: the drive opens all the same, the file waits", [face.browsing, places.at, places.path, places.carry.held, places.carry.files, daemon.dragging, h.sentUp()], [true, "proton", [], false, [{
                         "path": "/d/Documents/devis-2026.pdf",
                         "name": "devis-2026.pdf"
                     }], false, []]);
@@ -154,6 +153,7 @@ Item {
             face.closePlace();
             // Typed words search the recent folders and those already read
             h.lift();
+        }, () => {
             const tile = h.cloudTile();
             face.dragAt(tile.x, tile.y);
             h.drop();
@@ -167,10 +167,10 @@ Item {
             h.press(Qt.Key_Escape);
             tally.check("Esc lets the file go: the shelf is back, nothing was sent", [face.browsing, places.carry, h.sentUp().length], [false, null, 2]);
         }, () => {
-            // The drag held on the tile (ui/Tiles.qml's 550 ms, called here by hand): the drive opens under it
+            // The drag held on Share (the drop pane's 550 ms, called here by hand): the drive opens under it
             h.lift();
             face.spring();
-            tally.check("held on the Cloud tile, the drive opens with the drag still held", [face.browsing, places.carry.held, h.stow.docked, daemon.dragging], [true, true, false, true]);
+            tally.check("held on Share, the drive opens with the drag still held", [face.browsing, places.carry.held, h.stow.docked, daemon.dragging], [true, true, false, true]);
             const row = h.overRow("Documents");
             face.dragAt(row.x, row.y);
             tally.check("resting on a folder aims at it and winds its ring", [face.springAt, places.aim, face.it.title], [h.at("Documents"), ["Documents"], "Documents"]);
@@ -222,7 +222,7 @@ Item {
             face.closePlace();
             fake.net = "ok";
             places.refresh();
-            // A shelf row with no file of its own (a made-up one): the tile's action runs as before
+            // A shelf row with no file of its own (a made-up one): Share's action runs as before
             daemon.grabbed = {
                 "model": daemon.shelfItems,
                 "id": daemon.shelfItems.get(2).id
@@ -233,7 +233,7 @@ Item {
             const tile = h.cloudTile();
             face.dragAt(tile.x, tile.y);
             h.drop();
-            tally.check("nothing to put in a folder: no drive opens, the tile's own action runs", [face.browsing, places.carry, daemon.shelfItems.get(2).op !== ""], [false, null, true]);
+            tally.check("nothing to put in a folder: no drive opens, Share's own action runs", [face.browsing, places.carry, daemon.shelfItems.get(2).op !== ""], [false, null, true]);
         }]
 
     Timer {

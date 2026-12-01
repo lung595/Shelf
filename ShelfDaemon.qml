@@ -41,7 +41,7 @@ import "window"
 // face for its own (clipboardExpandedComponent, an undocumented internal of
 // IslandContentHost) and gives the original back when it unloads. A DropArea
 // added over the Island opens the shelf when a drag reaches it, and is the only
-// drop target: the face works out which of its tiles the pointer is on.
+// drop target: the face works out which line of its drop pane the pointer is on.
 Item {
     id: root
 
@@ -63,7 +63,7 @@ Item {
     // The pressed row's whole text, { model, id, text }, read before its drag starts (text null until
     // it comes): a drag's data is fixed when it starts, and a row holds only its preview
     property var outgoing: null
-    // The action a tile just started, { model, id, icon, label }: the tiles show it running
+    // The action a drop just started, { model, id, icon, label }
     property var acted: null
     // How far it is, 0..1; -1 while its tool tells none
     property real actedProgress: 0
@@ -1229,6 +1229,10 @@ Item {
             return;
         waiting = waiting.filter(w => !ready.includes(w));
         for (const w of ready) {
+            if (w.mapped) {
+                dropDo(store.items, w.ids, w.mapped.family, w.mapped.choice);
+                continue;
+            }
             temps = temps.concat(w.temp ? w.ids : []);
             passing = passing.concat(w.passing ?? []);
             // Only files the action makes one result of go in a batch (Text, Mount, Flash do not):
@@ -1463,17 +1467,17 @@ Item {
             dragging = false;
             return;
         }
-        // Only a tile's action goes on from here: a place takes files alone
+        // Only the drop pane's choice goes on from here: a place takes files alone
         const tile = target?.action ? target : null;
+        const mapped = target?.mapped ?? null;
         if (grabbed) {
             dragging = false;
             grabbed.home = true;
-            const at = indexOf(grabbed.model, grabbed.id);
-            // Back on the shelf: only a tile does something, on a row still there
-            if (!tile || at < 0)
+            // Back on the shelf: only the drop pane does something, on rows still there
+            if (!mapped)
                 return;
             drop.accept(Qt.CopyAction);
-            run(grabbed.model, at, tile.action, tile.choice, true);
+            dropDo(grabbed.model, mapped.ids, mapped.family, mapped.choice);
             return;
         }
         drop.accept(Qt.CopyAction);
@@ -1484,7 +1488,13 @@ Item {
             face?.land();
         dragging = false;
         const ids = accept(drop);
-        // Several files on a tile: one batch of that action, once they all landed
+        // Dropped on the pane's Move to, Copy to or a phone: done once they all landed
+        if (ids.length > 0 && mapped && !tile)
+            waiting = waiting.concat([{
+                    ids,
+                    mapped
+                }]);
+        // Several files on an action: one batch of that action, once they all landed
         if (ids.length > 0 && tile)
             waiting = waiting.concat([{
                     ids,
@@ -1495,6 +1505,32 @@ Item {
                 }]);
         // Rows that landed already (a file probed at once) start their action now
         landed();
+    }
+
+    // A choice of the drop pane (ui/DropPane.qml, core/Palette.js map), dropped on or picked by
+    // Alt and its digit, on these rows of model: family "move" or "copyto" takes them to its
+    // place, "group" makes one thing of them (core/Stack.js), an action runs on each (one batch
+    // for files it makes one result of), a phone gets each; "Other…" opens the palette there.
+    function dropDo(model, ids, family, c) {
+        const live = ids.filter(id => indexOf(model, id) >= 0);
+        if (live.length === 0 || !c)
+            return;
+        if (c.pick)
+            return face?.mapPick(family, live);
+        if (c.place)
+            return family === "move" ? carryTo(model, live, c.place) : copyInto(model, live, c.place);
+        if (c.stack) {
+            ticks = live;
+            return stack(c.stack);
+        }
+        if (c.device)
+            return live.forEach(id => sendTo(model, indexOf(model, id), c.device));
+        if (!c.act)
+            return;
+        const fit = model === store.items ? live.filter(id => Batch.makes(model.get(indexOf(model, id)).kind, c.act)) : [];
+        if (fit.length > 1)
+            return batchStart(fit, c.act, c.choice, true);
+        run(model, indexOf(model, fit[0] ?? live[0]), c.act, c.choice, true);
     }
 
     // Click or Enter pastes into the app below, Shift only copies. A clipboard row goes through

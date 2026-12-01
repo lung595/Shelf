@@ -355,7 +355,10 @@ Item {
             line.grabToImage(result => line.shot = result);
             // The portal key must exist before the drag leaves the shell; the dwell that made
             // this row current usually started it already
-            if (!line.placed)
+            // A ticked row leaves with every ticked row: their files go to the portal together
+            if (!line.placed && line.ticked && line.face.daemon.picked.length > 1)
+                line.face.daemon.prepareStack();
+            else if (!line.placed)
                 line.face.daemon.prepare(line.face.items, line.at);
         }
         onReleased: {
@@ -392,6 +395,9 @@ Item {
             // leaves with the next drag
             if (line.placed && model.cloud === "online")
                 return line.face.daemon.places.fetch(line.at);
+            // A ticked row carries every ticked row, as the bar's "Drag all" does
+            if (line.ticked && line.face.daemon.picked.length > 1)
+                return line.face.daemon.grabStack(line.shot?.url ?? "");
             // shortcut: a made-up row has no file, so it leaves as its name; real rows carry their file.
             // grab() swaps in a history text's whole text, a copied picture's bytes, a dropped text's words
             line.face.daemon.grab(line.face.items, line.at, model.url !== "" ? {

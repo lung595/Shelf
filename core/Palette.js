@@ -117,6 +117,49 @@ function commands(s) {
     return out;
 }
 
+// The actions of a kind as drop pane choices, one per action and choice ("Convert › PNG"):
+// { label, icon, act, choice }. first(action) is the choice a quick drop applies (the one used
+// last): it comes first among the action's own.
+function choices(actions, first) {
+    const out = [];
+    for (const a of actions) {
+        const lead = first ? first(a) : "";
+        const list = a.choices.length > 0 ? [lead].concat(a.choices.filter(c => c !== lead)).filter(c => c !== "") : [""];
+        list.forEach(c => out.push({ "label": c === "" ? a.label : c, "icon": a.icon, "act": a, "choice": c }));
+    }
+    return out;
+}
+
+// The drop pane's families, in its order (ui/DropPane.qml): what a drag can do to a file, and
+// what Alt and a digit do to the current row. A family is { id, icon, label, choices }; its first
+// choice is what a quick drop on it does. s: { own, image, more, group, share, places, most }:
+// own, the kind's own actions (choices()); image, a file's other ones (Catalogue's, the row
+// menu's: named Image for a picture, More, when `more`, for any other kind); group,
+// what several rows make together ({ label, icon, stack }, core/Stack.js); share, where it goes
+// ({ label, icon, act, choice } or { label, icon, device }); places, "Move to" and "Copy to"'s
+// places, the first `most` of them shown, then "Other…" (the palette on that family). A family
+// with no choice is left out; Group comes in Image's place.
+function map(s) {
+    const out = [];
+    const fam = (id, icon, label, list) => {
+        if (list.length > 0)
+            out.push({ id, icon, label, "choices": list });
+    };
+    const places = (s.places ?? []).slice(0, s.most ?? 3).map(p => ({ "label": p.name, "icon": p.icon, "place": p }));
+    const other = { "label": tr("Other…"), "icon": "more_horiz", "pick": true };
+    fam("own", "bolt", tr("Actions"), s.own ?? []);
+    if ((s.group ?? []).length > 0)
+        fam("group", "stacks", tr("Group"), s.group);
+    else
+        fam("image", s.more ? "more_horiz" : "image", s.more ? tr("More") : tr("Image"), s.image ?? []);
+    if (s.places) {
+        fam("move", "drive_file_move", tr("Move to"), places.concat([other]));
+        fam("copyto", "folder_copy", tr("Copy to"), places.concat([other]));
+    }
+    fam("share", "ios_share", tr("Share"), s.share ?? []);
+    return out;
+}
+
 // The commands a typed text keeps, best first; an empty text keeps them all in their order.
 // scope: "" for all, else only that command id ("move" after Ctrl+M, "copyto" after Ctrl+Shift+M).
 // said(command) is everything its row shows, already in the user's language: the search reads that.

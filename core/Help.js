@@ -126,6 +126,7 @@ function sheet(tr) {
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
         [["Ctrl+K"], tr("Open the palette: every action of the row, or of the ticked rows, and the panel's own")],
         [["Ctrl+M", "Ctrl+Shift+M"], tr("Shelf: the palette on Move to, or on Copy to")],
+        [["Alt+1", "Alt+9"], tr("Alt held: the drop pane of the row or the ticked rows; a digit runs a line, or opens it and then picks its choice")],
         [["Menu", tr("Shift+F10")], tr("Open the row menu")],
         [["/", "Ctrl+F"], tr("Search (or just type)")],
         [["Tab"], tr("Switch tabs")],

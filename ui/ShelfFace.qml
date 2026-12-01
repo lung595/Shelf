@@ -5,6 +5,8 @@ import qs.Common
 import qs.DCommon.Widgets
 import qs.Services
 import "../core/Actions.js" as Actions
+import "../core/Batch.js" as Batch
+import "../core/Catalogue.js" as Catalogue
 import "../core/Drag.js" as Outgoing
 import "../core/Feed.js" as Feed
 import "../core/Files.js" as FileRules
@@ -21,8 +23,10 @@ import "." as Ui
 // What the Island shows in its clipboard slot: two tabs, a list on the left and
 // the preview of the current row on the right. The current row and the preview
 // are drawn as one surface, in the item's own colour: the row flows into the pane.
-// While something is dragged over the Island, a row of tiles offers that kind's
-// actions; anywhere else is a plain drop on the shelf. Each row has a menu (ui/RowMenu.qml).
+// While something is dragged over the Island, the drop pane (ui/DropPane.qml) takes the pane's
+// place with what a drop can do, family by family; anywhere else is a plain drop on the shelf.
+// Alt held shows the same pane for the current row, a digit on each line. Each row has a menu
+// (ui/RowMenu.qml).
 // On the Shelf tab a row of places sits under the header (ui/Places.qml); a click on one opens
 // it here: its folder's rows take the list, the breadcrumb takes the tabs' place (ui/Crumbs.qml)
 // and ui/PlacePane.qml the pane, until Esc gives the shelf back.
@@ -56,10 +60,34 @@ FocusScope {
     // A file is being put in a folder of the drive (store/PlaceStore.qml, carry): held over
     // the panel, the folders open under it; dropped first, it waits for its folder
     readonly property bool placing: browsing && places.carry !== null
-    // The Cloud tile is the drive of the places: resting on it opens the drive, a drop on it too
+    // The drive of the places stands for the cloud in the drop pane's Share: resting on it opens
+    // the drive, a drop on it too
     readonly property bool driveTile: places.ready && (places.proton === "ok" || places.proton === "offline")
-    // What that tile says under the drive's name: what its place says (the quota, or "Offline")
+    // What the pane says after the drive's name: what its place says (the quota, or "Offline")
     readonly property string driveLine: driveTile ? strip.detail(places.tiles.find(tile => tile.id === "proton") ?? {}) : ""
+    // The drop pane (ui/DropPane.qml, core/Palette.js map): what a drop on it does, by family.
+    // It shows while something is dragged over the Island (not into a place being browsed), and
+    // while Alt alone is held over a row, a digit on each line (Alt+1…9)
+    readonly property bool mapByKey: holding.mods.length === 1 && holding.mods[0] === "alt" && !dropHot && it !== null && !browsing && !kbar.shown && renaming === null
+    // What it acts on (as acting()): the dragged row, the ticked ones when they are dragged, the
+    // rows that joined the drag; something from outside has no row yet (ids empty, the rows it
+    // makes on landing take the drop). Under Alt: the ticked rows, else the current one.
+    readonly property var mapWho: dropHot && !browsing || mapByKey ? mapSubject() : null
+    readonly property var dropMap: mapWho ? mapFamilies(mapWho) : []
+    readonly property bool mapOn: dropMap.length > 0 && mapWho !== null
+    // The family under the pointer, the one sprung open, the choice under the pointer in it; -1 for none
+    property int mapHot: -1
+    property int mapOpen: -1
+    property int mapChoice: -1
+    // 0 to 1 while the pointer rests on a family that is about to open (or on the drive, about
+    // to open it)
+    property real mapDwell: 0
+    // The ids of the rows that joined the drag (the pointer rested on them), and the row it is on now
+    property var mapMates: []
+    property var mapOver: null
+    // The pane names its target itself: the line at the foot steps back
+    readonly property bool mapQuiet: mapOn && mapHot >= 0
+    readonly property alias dropPane: dropPane
     // The folder row a held drag rests on ("a/b", "" for none), its index and how far its ring
     // is; where the pointer was when a folder last opened under it
     property string springKey: ""
@@ -661,7 +689,7 @@ FocusScope {
         springAim();
     }
 
-    // The drag rested on the Cloud tile (ui/Tiles.qml's hold), still held: the drive takes the
+    // The drag rested on the drive in the drop pane's Share, still held: the drive takes the
     // whole panel, and its folders open under the drag
     function spring() {
         places.take(daemon.dragFiles(null), true);
@@ -672,7 +700,8 @@ FocusScope {
         const i = places.tiles.findIndex(tile => tile.id === "proton");
         if (i < 0)
             return;
-        const from = Qt.rect(width - Theme.spacingM - width / 4, tiles.y, width / 4 - Theme.spacingM, Theme.buttonHeightM);
+        const at = dropPane.spot(dropMap.findIndex(f => f.id === "share"), mapChoice);
+        const from = at.x >= 0 ? Qt.rect(at.x - width / 8, at.y - Theme.buttonHeightM / 2, width / 4, Theme.buttonHeightM) : Qt.rect(width - Theme.spacingM - width / 4, body.y, width / 4 - Theme.spacingM, Theme.buttonHeightM);
         tileFocus = -1;
         places.open("proton");
         if (moving)
@@ -732,7 +761,224 @@ FocusScope {
         }
     }
 
-    // What a drop would do now: null for a plain drop, else the tile or the choice under the pointer
+    // What the drop pane acts on: shaped as acting(), plus kinds, rows and outside (something
+    // dragged in from another app: no row yet)
+    function mapSubject() {
+        const g = daemon.grabbed;
+        if (dropHot && (!g || g.model !== items))
+            return {
+                "shelf": true,
+                "outside": true,
+                "kind": daemon.dragKind,
+                "kinds": [daemon.dragKind],
+                "count": 0,
+                "rows": [],
+                "ids": []
+            };
+        const row = id => items.get(daemon.indexOf(items, id));
+        const rows = (dropHot ? (g.stack ?? [g.id]).concat(mapMates).map(row) : daemon.picked.length > 1 ? daemon.picked : [it]).filter(r => r);
+        return {
+            "shelf": onShelf,
+            "outside": false,
+            "kind": rows[0]?.kind ?? "",
+            "kinds": rows.map(r => r.kind).filter((k, i, all) => all.indexOf(k) === i),
+            "count": rows.length,
+            rows,
+            "ids": rows.map(r => r.id)
+        };
+    }
+
+    // The drop pane's families for s (mapSubject()): the kind's own actions (those every kind
+    // shares that make something, for several), a single shelf file's other ones (Image for a
+    // picture, More else), what several rows make together, Move to and Copy to (shelf files),
+    // Share (the account, the drive, the phones)
+    function mapFamilies(s) {
+        if (s.kind === "")
+            return [];
+        const shelf = s.outside || onShelf;
+        const model = s.outside ? daemon.shelfItems : items;
+        const real = model === daemon.feed.rows;
+        const files = s.kinds.every(k => Actions.files.includes(k));
+        const many = s.count > 1 || s.kinds.length > 1;
+        const acts = many ? (files ? Batch.offer(s.kinds, daemon.clouds) : []) : Actions.tiles(s.kind, real, daemon.clouds);
+        const cloud = acts.find(a => a.icon === "cloud_upload");
+        const first = a => daemon.chosen(s.kind, a);
+        const share = [];
+        if (cloud && driveTile && !many)
+            share.push({
+                "label": places.names.proton,
+                "icon": "cloud",
+                "act": cloud,
+                "choice": "",
+                "drive": true
+            });
+        else if (cloud)
+            share.push(...Palette.choices([cloud], first).map(c => Object.assign(c, {
+                "icon": "cloud_upload"
+            })));
+        if (!s.outside && !many)
+            share.push(...daemon.devices.map(d => ({
+                        "label": d.name,
+                        "icon": "phonelink",
+                        "device": d
+                    })));
+        const own = Palette.choices(acts.filter(a => a !== cloud), first);
+        // Catalogue's actions, as the row menu has them (core/Menu.js act): a choice's label, or ""
+        const image = [];
+        for (const a of shelf && files && !many ? Catalogue.menu(s.kind).filter(a => a.id !== "merge") : [])
+            for (const c of a.choices.length > 1 ? a.choices.map(c => c.label) : [""])
+                image.push({
+                    "label": c === "" ? a.label : c,
+                    "icon": a.icon,
+                    "act": a,
+                    "choice": c
+                });
+        const group = s.count > 1 ? Stack.actions(s.rows).filter(a => a.id === "zip" || a.id === "merge" || a.id === "join" && !onShelf).map(a => ({
+                    "label": a.label,
+                    "icon": a.icon,
+                    "stack": a.id
+                })) : [];
+        return Palette.map({
+            own,
+            image,
+            "more": s.kind !== "image",
+            group,
+            share,
+            "places": shelf && onShelf && files && s.kind !== "folder" ? destinations() : null,
+            "most": dropPane.most
+        });
+    }
+
+    // The pointer is on family `family` (-1: none) and, in the open one, on its choice `choice`.
+    // Resting on a closed family with choices opens it (the gauge fills, 550 ms, as macOS's
+    // spring-loaded folders); resting on the drive opens the drive. Away from every family for a
+    // moment, the open one closes, as a sprung folder does when the file leaves it.
+    function mapAim(family, choice) {
+        if (!mapOn || mapByKey)
+            return;
+        const was = mapHot;
+        const wasChoice = mapChoice;
+        mapHot = family;
+        mapChoice = family >= 0 && family === mapOpen ? choice : -1;
+        if (family >= 0)
+            shut.stop();
+        else if (mapOpen >= 0 && !shut.running)
+            shut.start();
+        if (family === was && mapChoice === wasChoice)
+            return;
+        spring.stop();
+        mapDwell = 0;
+        const fam = dropMap[family];
+        if (fam && (family !== mapOpen && fam.choices.length > 1 || mapAimed()?.drive || mapUnlisted()))
+            spring.start();
+    }
+
+    // The accounts are listed the first time a drag rests on Share: rclone may reach each
+    // remote, so a drag only passing over it starts nothing
+    function mapUnlisted() {
+        return dropMap[mapHot]?.id === "share" && !daemon.cloud.loaded && !daemon.cloud.loading;
+    }
+
+    // The choice a drop would take now: the one under the pointer, else the family's first
+    function mapAimed() {
+        const fam = dropMap[mapHot];
+        return fam ? fam.choices[mapChoice >= 0 ? mapChoice : 0] : null;
+    }
+
+    // The pointer moved: the pane takes its aim; a file row of the list rested on joins the drag,
+    // or leaves it (iOS: more items tapped into a drag session)
+    function mapMoved() {
+        if (!mapOn || !dropHot)
+            return;
+        dropPane.aim();
+        const p = list.mapFromItem(root, dragPos.x, dragPos.y);
+        const at = leaving && mapHot < 0 && p.x >= 0 && p.x < list.width && p.y >= 0 && p.y < list.height ? list.indexAt(p.x, p.y + list.contentY) : -1;
+        const row = at >= 0 ? items.get(at) : null;
+        const over = row && Actions.files.includes(row.kind) && (mapMates.includes(row.id) || !mapWho.ids.includes(row.id)) ? row.id : null;
+        if (over !== mapOver) {
+            mapOver = over;
+            over === null ? join.stop() : join.restart();
+        }
+    }
+
+    // What a drop does now, { family, choice, ids }: the choice under the pointer, a family's
+    // first one on a quick drop, ZIP (Group's first) on a row that joined; null for a plain drop
+    function mapTarget() {
+        if (!mapOn)
+            return null;
+        const fam = mapHot >= 0 ? dropMap[mapHot] : mapOver !== null && mapMates.includes(mapOver) ? dropMap.find(f => f.id === "group") : null;
+        // The map may have changed under a pointer at rest (the accounts came): its first choice then
+        const choice = fam ? fam.choices[mapHot >= 0 && mapChoice >= 0 ? mapChoice : 0] ?? fam.choices[0] : null;
+        return choice ? {
+            "family": fam.id,
+            "label": fam.label,
+            choice,
+            "ids": mapWho.ids
+        } : null;
+    }
+
+    // A choice in the user's words: "Convert · JPG", "Proton", "Pixel 8"
+    function mapChoiceText(c) {
+        if (!c)
+            return "";
+        if (c.act && c.choice !== "")
+            return I18n.trFor("shelf", c.act.label) + " · " + (c.act.icon === "cloud_upload" ? c.choice : I18n.trFor("shelf", c.choice));
+        if (c.drive)
+            return driveLine !== "" ? c.label + " · " + driveLine : c.label;
+        return c.place || c.device ? c.label : I18n.trFor("shelf", c.label);
+    }
+
+    // A target in the palette's own words, so a drop reads as its command does:
+    // "Move to Downloads", "Group · ZIP"
+    function mapSaid(t) {
+        const to = t.family === "move" ? I18n.trFor("shelf", "Move to %1") : t.family === "copyto" ? I18n.trFor("shelf", "Copy to %1") : "";
+        if (to !== "")
+            return to.arg(t.choice.pick ? I18n.trFor("shelf", "another folder…") : t.choice.label);
+        if (t.choice.device)
+            return I18n.trFor("shelf", "Send to %1").arg(t.choice.label);
+        return t.family === "group" ? I18n.trFor("shelf", t.label) + " · " + I18n.trFor("shelf", t.choice.label) : mapChoiceText(t.choice);
+    }
+
+    // The line at the foot of the body while the pane shows: { icon, text }, null for the plain one
+    function mapPill() {
+        if (!mapOn || !dropHot)
+            return null;
+        const t = mapTarget();
+        if (t)
+            return {
+                "icon": t.choice.icon,
+                "text": (t.ids.length > 1 ? I18n.trFor("shelf", "%1 items").arg(t.ids.length) + " · " : "") + mapSaid(t)
+            };
+        if (mapOver !== null && !mapMates.includes(mapOver))
+            return {
+                "icon": "stacks",
+                "text": I18n.trFor("shelf", "Hold still to group with %1").arg(items.get(daemon.indexOf(items, mapOver))?.title ?? "")
+            };
+        return null;
+    }
+
+    // "Other…": the palette on Move to or Copy to, for these rows
+    function mapPick(family, ids) {
+        const at = daemon.indexOf(items, ids[0]);
+        if (at >= 0)
+            show(at);
+        if (ids.length > 1)
+            daemon.ticks = ids;
+        kbar.open(family);
+    }
+
+    // Alt+digit: a family with one choice runs it; one with more opens, and its choices take the digits
+    function mapPress(n) {
+        const fam = dropMap[mapOpen >= 0 ? mapOpen : n];
+        const choice = mapOpen >= 0 ? fam?.choices[n] : fam?.choices.length === 1 ? fam.choices[0] : null;
+        if (choice) {
+            mapOpen = -1;
+            daemon.dropDo(items, mapWho.ids, fam.id, choice);
+        } else if (fam && mapOpen < 0)
+            mapOpen = n;
+    }
+
+    // What a drop would do now: null for a plain drop, else the drop pane's choice under the pointer
     function target() {
         // The folder being browsed takes the files dropped on it, where a place can take any;
         // at rest, so does an aimed place
@@ -740,30 +986,31 @@ FocusScope {
             return leaving || !["proton", "downloads", "usb"].includes(places.at) ? null : {
                 "place": places.at
             };
-        // Let go on the Cloud tile before it opens the drive: the drive opens all the same, and
-        // the file waits there for its folder. (A text has no file: it is sent as before, through
-        // the shelf, which is why the tile's action stays in the answer.)
-        if (driveTile && tiles.base[tiles.hot]?.icon === "cloud_upload")
-            return {
-                "place": "cloud",
-                "action": tiles.base[tiles.hot],
-                "choice": ""
-            };
         if (strip.hot >= 0)
             return {
                 "place": strip.all[strip.hot].id
             };
-        const open = tiles.base[tiles.spread];
-        if (open && tiles.hotChoice >= 0)
+        const t = mapTarget();
+        if (!t)
+            return null;
+        // Let go on the drive before it opens: the drive opens all the same, and the file waits
+        // there for its folder. (A text has no file: it is sent as before, through the shelf,
+        // which is why the action stays in the answer.)
+        if (t.choice.drive)
             return {
-                "action": open,
-                "choice": open.choices[tiles.hotChoice]
+                "place": "cloud",
+                "action": t.choice.act,
+                "choice": "",
+                "mapped": t
             };
-        const tile = tiles.base[tiles.hot];
-        return tile ? {
-            "action": tile,
-            "choice": daemon.chosen(daemon.dragKind, tile)
-        } : null;
+        // An action is also what a drop from outside waits with for its row (daemon.waiting)
+        return t.choice.act ? {
+            "action": t.choice.act,
+            "choice": t.choice.choice,
+            "mapped": t
+        } : {
+            "mapped": t
+        };
     }
 
     // A dropped thing flies from the pointer to the top of the list, where its row appears
@@ -779,7 +1026,7 @@ FocusScope {
     // Where tile i of the row of places stands at rest, in the face
     function tileRect(i) {
         const at = strip.restOf(i);
-        return Qt.rect(strip.x + at.x, tiles.y + tiles.height + Theme.spacingS, at.width, Theme.buttonHeightM);
+        return Qt.rect(strip.x + at.x, head.y + head.height + Theme.spacingS, at.width, Theme.buttonHeightM);
     }
 
     // Where the breadcrumb's first pill stands, in the face
@@ -954,6 +1201,13 @@ FocusScope {
         }
         if (paletteKey(event))
             return;
+        // Alt and a digit: that line of the drop pane, or that choice of the family it opened. An
+        // AZERTY keyboard gives & é " ' ( - è _ ç for them without Shift
+        const digit = Math.max([Qt.Key_1, Qt.Key_2, Qt.Key_3, Qt.Key_4, Qt.Key_5, Qt.Key_6, Qt.Key_7, Qt.Key_8, Qt.Key_9].indexOf(k), [Qt.Key_Ampersand, Qt.Key_Eacute, Qt.Key_QuoteDbl, Qt.Key_Apostrophe, Qt.Key_ParenLeft, Qt.Key_Minus, Qt.Key_Egrave, Qt.Key_Underscore, Qt.Key_Ccedilla].indexOf(k));
+        if (mapByKey && mapOn && digit >= 0) {
+            event.accepted = true;
+            return mapPress(digit);
+        }
         // A held key repeats: F1 and Space would open and close without end
         if (event.isAutoRepeat && (k === Qt.Key_F1 || (k === Qt.Key_Space && !ctrl && (previewing || search.text === "")))) {
             event.accepted = true;
@@ -1177,8 +1431,18 @@ FocusScope {
         if (dropHot)
             return;
         dragPos = Qt.point(-1, -1);
-        tiles.spread = -1;
+        // The pane forgets the drag
+        spring.stop();
+        shut.stop();
+        join.stop();
+        mapHot = mapOpen = mapChoice = -1;
+        mapDwell = 0;
+        mapMates = [];
+        mapOver = null;
     }
+    onDragPosChanged: mapMoved()
+    // Alt let go: the family it opened closes
+    onMapByKeyChanged: mapByKey || dropHot || (mapOpen = -1)
     // Ready as soon as the controller is known: at creation when the Loader parents the
     // face first, else when it is parented. A second call is harmless (nothing pending).
     onControllerChanged: {
@@ -1323,21 +1587,50 @@ FocusScope {
         forward: keys
     }
 
-    Tiles {
-        id: tiles
+    // A family rested on for this long springs open (macOS's spring-loading delay is about as
+    // long); the drive opens. The gauge only fills where motion is on (DropPane).
+    NumberAnimation {
+        id: spring
 
-        anchors.top: head.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.margins: Theme.spacingM
-        anchors.topMargin: height > 0 ? Theme.spacingS : 0
-        face: root
+        target: root
+        property: "mapDwell"
+        from: 0
+        to: 1
+        duration: 550
+        onFinished: {
+            root.mapDwell = 0;
+            if (root.mapUnlisted())
+                root.daemon.cloud.load();
+            if (root.mapAimed()?.drive && root.dropHot)
+                return root.spring();
+            if (root.dropMap[root.mapHot]?.choices.length > 1)
+                root.mapOpen = root.mapHot;
+            root.dropPane.aim();
+        }
+    }
+
+    Timer {
+        id: shut
+
+        interval: 450
+        onTriggered: root.mapOpen = -1
+    }
+
+    // A file row held on for this long joins the drag, or leaves it
+    Timer {
+        id: join
+
+        interval: 500
+        onTriggered: {
+            if (root.mapOver !== null)
+                root.mapMates = root.mapMates.includes(root.mapOver) ? root.mapMates.filter(id => id !== root.mapOver) : root.mapMates.concat([root.mapOver]);
+        }
     }
 
     Places {
         id: strip
 
-        anchors.top: tiles.bottom
+        anchors.top: head.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
@@ -1698,8 +1991,8 @@ FocusScope {
             anchors.leftMargin: body.edge
             face: root
             current: list.currentIndex
-            // The palette takes the pane's place, on the row's own surface
-            opacity: kbar.shown && kbar.inPane ? 0 : 1
+            // The palette and the drop pane take the pane's place, on the row's own surface
+            opacity: kbar.shown && kbar.inPane || root.mapOn ? 0 : 1
 
             Behavior on opacity {
                 Motion.Effect {}
@@ -1751,12 +2044,61 @@ FocusScope {
             face: root
         }
 
-        // Says where a drag lands when it is not on a tile. Light on purpose.
+        // What a drop or Alt and a digit can do, in the pane's place
+        DropPane {
+            id: dropPane
+
+            anchors.fill: parent
+            anchors.leftMargin: body.edge
+            face: root
+        }
+
+        // The rows that joined the drag, and the one about to, ringed in the list
+        Repeater {
+            model: !root.mapOn || !root.dropHot ? [] : root.mapMates.concat(root.mapOver === null || root.mapMates.includes(root.mapOver) ? [] : [root.mapOver])
+
+            Rectangle {
+                required property var modelData
+                readonly property Item row: list.itemAtIndex(root.daemon.indexOf(root.items, modelData))
+                readonly property bool joined: root.mapMates.includes(modelData)
+
+                y: (row?.y ?? 0) - list.contentY
+                width: list.width
+                height: root.rowHeight
+                visible: row !== null
+                radius: root.bend
+                color: Theme.withAlpha(Theme.primary, joined ? 0.12 : 0.05)
+                border.width: 1
+                border.color: Theme.withAlpha(Theme.primary, joined ? 0.9 : 0.4)
+
+                Behavior on color {
+                    Motion.Tint {}
+                }
+
+                DIcon {
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.spacingS
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "stacks"
+                    size: Theme.fontSizeLarge
+                    color: Theme.primary
+                    scale: parent.joined ? 1 : 0
+
+                    Behavior on scale {
+                        Motion.Spatial {}
+                    }
+                }
+            }
+        }
+
+        // Says where a drag lands when it is not on the drop pane. Light on purpose.
         Item {
             id: land
 
-            // Over a tile the drop goes to that tile: the plain landing steps back
-            readonly property bool here: !tiles.aimed
+            // On the drop pane the drop goes to its line, which says so: the plain landing steps back
+            readonly property bool here: !root.mapQuiet
+            // What a drop does, in the palette's words (a row that joined, a quick drop); null for the plain line
+            readonly property var said: root.mapPill()
 
             anchors.fill: parent
             opacity: root.dropHot ? 1 : 0
@@ -1813,14 +2155,14 @@ FocusScope {
 
                     DIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        name: root.leaving ? "north_east" : "south"
+                        name: land.said ? land.said.icon : root.leaving ? "north_east" : "south"
                         size: Theme.fontSizeLarge
                         color: Theme.primaryText
                     }
 
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.leaving && strip.hot < 0 ? I18n.trFor("shelf", "Leave the Island to drop it elsewhere") : strip.hot >= 0 ? strip.aim : root.browsing ? I18n.trFor("shelf", "Let go to put it in %1").arg(root.places.aim ? root.places.aim[root.places.aim.length - 1] : root.places.path[root.places.path.length - 1] ?? root.places.names[root.places.at]) : I18n.trFor("shelf", "Let go here to drop it")
+                        text: land.said ? land.said.text : root.leaving && strip.hot < 0 ? I18n.trFor("shelf", "Leave the Island to drop it elsewhere") : strip.hot >= 0 ? strip.aim : root.browsing ? I18n.trFor("shelf", "Let go to put it in %1").arg(root.places.aim ? root.places.aim[root.places.aim.length - 1] : root.places.path[root.places.path.length - 1] ?? root.places.names[root.places.at]) : I18n.trFor("shelf", "Let go here to drop it")
                         font.pixelSize: Theme.fontSizeSmall
                         font.weight: Font.Medium
                         color: Theme.primaryText

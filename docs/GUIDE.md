@@ -50,7 +50,7 @@ Shelf replaces the clipboard view of DMS's Island while it is enabled. The panel
 
 The shelf holds what you put aside for a moment: files, folders, links, text and pictures.
 
-- **Drop** anything on the Island; dropping outside the tiles puts it on the shelf.
+- **Drop** anything on the Island; dropping outside the drop pane puts it on the shelf.
 - **+** opens DMS's file picker; pick one file or several. It shows on the Shelf tab only.
 - A file already on the shelf is never added twice. Dropped or picked again, its row is tinted for a moment and says *Already on the shelf* under its name for a second and a half, with no toast. When nothing new came with it, the list goes to that row; when something new landed too, the list stays on what landed.
 - <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab puts the newest entry of your clipboard history on the shelf, as dropping it would: a text or a picture becomes a private copy, a [secret](#secrets) is held in memory instead. DMS's history is only read. With words typed in the search, the key pastes into the search.
@@ -151,7 +151,7 @@ The Clipboard tab is your DMS clipboard history, pinned entries first, 100 at a 
 | Text | Words, characters | Paste without formatting, change case, trim, sort lines, URL or Base64 encode |
 | Picture | Size, pixels | Convert (WebP, PNG, JPG, AVIF), Shrink: the result lands on the shelf. Its text can be selected on it: see [Text in pictures](#text-in-pictures) |
 
-A copied picture's *Convert* or *Shrink* (pane buttons, row menu, or a drag of the row onto a tile) first writes the picture to a private file in `~/.cache/dms-shelf/` (0600), runs the action on that file, then deletes it: only the result stays on the shelf, and a toast says *Result on the shelf*. The history entry is never changed. A missing tool installs first, as on the Shelf tab.
+A copied picture's *Convert* or *Shrink* (pane buttons, row menu, or a drag of the row onto the drop pane) first writes the picture to a private file in `~/.cache/dms-shelf/` (0600), runs the action on that file, then deletes it: only the result stays on the shelf, and a toast says *Result on the shelf*. The history entry is never changed. A missing tool installs first, as on the Shelf tab.
 
 **Name a pinned entry**: <kbd>F2</kbd> on a pinned entry (or *Name…* in its menu) gives it a name, such as *address* or *signature*. The name becomes the row's title, with the content under it, and the search finds it. <kbd>Enter</kbd> keeps the name, <kbd>Esc</kbd> cancels, an empty name removes it; unpinning or deleting the entry removes it too. An entry that is not pinned says *Pin it first (Ctrl+S)*; a secret cannot be named.
 
@@ -219,23 +219,32 @@ Ticks belong to the open tab: switching tabs clears them, <kbd>Esc</kbd> or the 
 
 ## Dropping onto the Island
 
-**Status:** works on `dev`, except the *Install* button of a missing tool's tile.
+**Status:** works on `dev`.
 
-While something is dragged over the Island, the panel opens on the Shelf tab and a row of flat tiles shows the three handiest actions for its kind (four for an ISO), then **Cloud**. Each tile shows its icon, its name and its default choice (for **Cloud**, the account's name).
+While something is dragged over the Island, the panel opens on the Shelf tab and the drop pane takes the preview's place, beside the rows. It says, in the [palette](#the-palette)'s words, what a drop can do, one line per family:
 
-- **Drop on a tile**: that action runs with the choice you used last. One wide tile fills up, then turns into the result.
-- **Rest on a tile** (about half a second): its other choices open as a second row under the tiles (formats, cloud accounts). Drop on one.
+- **Actions**: the kind's own actions (see the table below).
+- **Image** for a picture, **More** for another file: its other actions, those of the row menu. With several rows, **Group** comes in its place: *ZIP*, *Merge* for PDFs, *Join* for texts on the Clipboard tab.
+- **Move to** and **Copy to** (a file): Downloads, your favourite folders ([Settings](#settings), General) and your accounts, the first three, then *Other…*, which opens the palette on that family.
+- **Share**: Proton Drive with its quota, or your rclone accounts, then your phones (KDE Connect).
+
+Each line says what a drop on it does now: its first choice, the one you used last.
+
+- **Drop on a line**: its first choice runs. *Move to* moves the file itself; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings it back.
+- **Rest on a line** (about half a second; a fill shows the wait, none when DMS's animations are off): its choices open under it and the other lines step back to one thin line each. Drop on a choice. Moving off it for about half a second closes it again.
 - **Drop anywhere else**: a plain deposit on the shelf, marked by a light dashed outline.
 
-A shelf file dragged from its own row (not a folder) also gets a **Copy to** tile last, when you have favourite folders ([Settings](#settings), General): rest on it to pick the folder, or drop on it for the first one. It copies, as the menu's *Copy to ›* does. When the panel is too narrow to show every tile's name whole, a tile goes rather than a cut name: *Folder* first (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> does it), then *Copy to* (still in the row menu).
+A file dropped from outside lands on the shelf first, then the choice runs on its new row. Several files dropped on an action run it over each of them, as a [batch](#several-files-at-once).
 
-Several files dropped on one tile run that action over each of them, as a [batch](#several-files-at-once).
+Grabbing a ticked row drags every ticked row. While you drag a shelf row, rest on another file's row for half a second: it is ringed and joins the drag, and a drop on it makes one ZIP of them.
+
+Hold <kbd>Alt</kbd> on a row, or on ticked rows, and the same pane shows with a digit on each line: <kbd>Alt</kbd>+a digit runs a line that has one choice, or opens it, and a second digit picks its choice. On an AZERTY keyboard the digit keys work without <kbd>Shift</kbd>.
 
 Only the result lands on the shelf; your original stays where it was and is never changed. An action whose tool tells how far it is shows a percent; one that does not (a mount, a still picture) shows a spinning ring and no percent. A failed action gets a red seal and one plain sentence. Actions keep running when the Island closes.
 
 ### Actions by kind
 
-| Kind | Tiles | In the menu |
+| Kind | Actions | In the menu |
 | --- | --- | --- |
 | Picture | Convert (WebP, PNG, JPG, AVIF), Text (OCR), Shrink | Clean metadata, resize, Ready to share |
 | PDF | Shrink, To images (PNG, JPG), Text | Clean metadata (merging is for [several ticked PDFs](#ticking-several-rows)) |
@@ -247,7 +256,7 @@ Only the result lands on the shelf; your original stays where it was and is neve
 | Other file | Checksum, ZIP, Open | |
 | Folder | Open, ZIP | |
 
-Every kind also gets **Cloud** after its actions: the fourth tile, the fifth for an ISO.
+Every kind can also be sent with **Share**.
 
 **Ready to share** (a picture's menu) does three steps in a row: a JPG copy at most 1920 pixels wide, its metadata cleaned (`exiftool`, on that copy only), then that copy sent with Cloud's first choice. It needs `exiftool` and `rclone`; while one is missing the entry is greyed and the menu offers its install. Your original is never changed. In a batch, a file is done once its copy is sent.
 
@@ -269,7 +278,7 @@ The card lives in memory only: nothing is written to disk, and it goes when the 
 
 ### Several files at once
 
-A drop of several files on a tile, or *Apply to all…* in the ticked bar, runs one action over each file: two at a time, each file giving its own result on the shelf. A tile that gives no file (*Text*, *Mount*, *Flash to USB…*) runs on the first file only, and a Cloud fix (*Install rclone*, *Set up in a terminal*) is done once. The pane shows one card for the whole batch, on any shelf item while it runs and on its files after: the action, *3 of 8* with the file being worked on, one wavy bar for the batch and *Cancel*. Cancel stops the two running files and skips the rest, a cloud send not started yet included; files already done keep their result. Once over, one line says how it went (*8 files done*, *2 of 8 failed*) and *Details* names the files that failed; each one's own card says why. *Close* puts the cards back.
+A drop of several files on an action of the drop pane, or *Apply to all…* in the ticked bar, runs one action over each file: two at a time, each file giving its own result on the shelf. An action that gives no file (*Text*, *Mount*, *Flash to USB…*) runs on the first file only, and a Cloud fix (*Install rclone*, *Set up in a terminal*) is done once. The pane shows one card for the whole batch, on any shelf item while it runs and on its files after: the action, *3 of 8* with the file being worked on, one wavy bar for the batch and *Cancel*. Cancel stops the two running files and skips the rest, a cloud send not started yet included; files already done keep their result. Once over, one line says how it went (*8 files done*, *2 of 8 failed*) and *Details* names the files that failed; each one's own card says why. *Close* puts the cards back.
 
 A missing tool for any of the files greys the action and offers its install first, as for one file. One batch runs at a time. A checksum batch reads the copied hash once, when it starts, and compares every file with it; it never copies a hash, so your clipboard stays as it was. Files of a batch give no toast each; with the panel closed, one toast gives the count at the end.
 
@@ -279,10 +288,10 @@ A missing tool for any of the files greys the action and offers its install firs
 
 Shelf checks which programs are installed when it loads, and again after each install. Until that first check answers, nothing is greyed.
 
-- An action whose program is missing is greyed out, in DMS's disabled look: its tile and choices while you drag, its button in the pane, its entry in the row menu. The tile says *Install*; the line under the tiles names the Fedora package it needs (*Install ffmpeg-free*).
-- Dropping on that tile, or pressing its pane button, installs the package instead of running the action. The row menu adds one *Install <package>* entry per missing package, after the actions.
+- An action whose program is missing is greyed out, in DMS's disabled look: its choices in the drop pane, its button in the pane, its entry in the row menu. A greyed choice says *Install*; a line whose first choice is greyed names the Fedora package it needs (*Install ffmpeg-free*).
+- Dropping on that choice, or pressing its pane button, installs the package instead of running the action. The row menu adds one *Install <package>* entry per missing package, after the actions.
 - `pkexec dnf install` asks for your password, then Shelf checks again: the action comes back if the program is now there. Run it again yourself; the drop is not replayed.
-- While a package installs, its tile says *Installing…* and its button *Installing <package>…*, and no second install starts.
+- While a package installs, its line says *Installing <package>…* and its button *Installing <package>…*, and no second install starts.
 - Refusing the password, or a failed install, gives one toast and changes nothing.
 - Settings, Tools greys a package with a missing program and offers *Install* next to it, the same way. With two or more missing, *Install all* on top installs every one in a single `dnf` run, with one password prompt; if `dnf` cannot find one of them, nothing is installed and the buttons one by one remain.
 - The [preview of a file](#previews-of-files) that needs `pdftoppm` or `pandoc` shows a greyed button with *Preview needs <package>*; pressing it installs that package the same way.
@@ -294,7 +303,7 @@ The tools and their packages are listed in the [README](../README.md#requirement
 
 **Status:** works on `dev` for shelf rows.
 
-Any row can be dragged to another app: files, links, text, secrets too. The same tiles appear for a row you grab. The Island folds when the drag leaves it, and a brief check marks the row afterwards; the row stays.
+Any row can be dragged to another app: files, links, text, secrets too. The same drop pane appears for a row you grab. The Island folds when the drag leaves it, and a brief check marks the row afterwards; the row stays.
 
 - Files leave as file links that other apps read back whole, even with `#`, `?` or `%` in their name, plus the list file managers paste from.
 - Flatpak apps receive the file through the document portal, so they can open it despite their sandbox.
@@ -346,7 +355,7 @@ Without a reachable device, a text or a link gets *QR code*: the code is drawn i
 > [!WARNING]
 > *Flash to USB* erases the **whole** stick you pick: every file and every partition on it. Nothing can bring them back. Before you confirm, check the name, the size and the `/dev/sdX` line against the stick in your hand; unplug any other USB drive if you are unsure. Try it first with a spare stick that holds nothing you need.
 
-*Flash to USB…* is in an ISO row's menu and among its tiles; dropping an `.iso` on that tile while you drag it does the same. The pane shows the drives where the preview was, read again each time it opens and when you press *Look again*:
+*Flash to USB…* is in an ISO row's menu and among its actions in the drop pane; dropping an `.iso` on it there does the same. The pane shows the drives where the preview was, read again each time it opens and when you press *Look again*:
 
 - Only a whole USB disk that is removable or hot-pluggable is offered, with its name, size and device (*SanDisk Ultra · 29 GiB · /dev/sda*).
 - Never the drive the system runs from, never the drive the image is on, never a read-only drive (check its write-protect switch) and never one smaller than the image. These stay listed, greyed, with why.
@@ -407,23 +416,23 @@ A click opens the place in the panel: its folder in the list, a breadcrumb in th
 | typing | Filters the folder shown |
 
 - **Proton Drive.** A folder's first listing takes a few seconds (*Reading Proton…*); a folder read before shows at once and is read again behind. Nothing tells Shelf when the drive changes: it is read when you open a folder and on <kbd>F5</kbd>. Its file names stay in memory, never on disk. A file you open, keep, copy or drag comes down to `~/.cache/dms-shelf/drive/`; it then wears a small check, and opens at once. If you change that copy, its row says *Changed here* and the pane offers **Send back to Proton**, which replaces the online file only after you confirm. There is no public link on Proton Drive: the globe opens drive.proton.me. Offline, the last list stays, greyed but for what was downloaded. A session that ended turns the tile into *Reconnect*, which opens a terminal on `rclone config reconnect`.
-- **Dropping on a place.** While you drag a file, Downloads, the USB drive and the phone are chips under the action tiles: a drop copies the file there (never over another: it takes the next free name) or sends it to the phone. A drop on the folder you are browsing goes into that folder, or into the folder's row you let go on.
-- **Putting a file in a folder of the drive.** The Cloud tile is the drive: it wears its name and its quota. Rest on it and the drive opens under the drag; rest on a folder and it opens too (its ring fills first); let go to send. Or let go on the tile at once: the drive opens and the file waits in a bar at the bottom. The folders you sent to lately come first; typing searches them and the folders already opened since the shell started. <kbd>Enter</kbd> or <kbd>→</kbd> opens a folder, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or *Put here* sends to the folder shown, <kbd>Esc</kbd> cancels. The same file already there counts as sent; another of that name is replaced. Not there yet: making a new folder, and sending later when offline.
+- **Dropping on a place.** While you drag a file, Downloads, the USB drive and the phone are chips over the drop pane: a drop copies the file there (never over another: it takes the next free name) or sends it to the phone. A drop on the folder you are browsing goes into that folder, or into the folder's row you let go on.
+- **Putting a file in a folder of the drive.** The drop pane's *Share* is the drive: it wears its name and its quota. Rest on it and the drive opens under the drag; rest on a folder and it opens too (its ring fills first); let go to send. Or let go on *Share* at once: the drive opens and the file waits in a bar at the bottom. The folders you sent to lately come first; typing searches them and the folders already opened since the shell started. <kbd>Enter</kbd> or <kbd>→</kbd> opens a folder, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or *Put here* sends to the folder shown, <kbd>Esc</kbd> cancels. The same file already there counts as sent; another of that name is replaced. Not there yet: making a new folder, and sending later when offline.
 
 ## Cloud
 
-**Status:** works on `dev`, from the Cloud tile and from the Cloud button of a shelf file.
+**Status:** works on `dev`, from the drop pane's *Share* and from the Cloud button of a shelf file.
 
-Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, into a `Shelf` folder. The Cloud tile's choices are your remotes, each as **send** and, when the remote can make public links, **send and share**, which copies the link to the clipboard and says so. A wavy progress bar shows the upload on the row and on the tile; the button beside the pane's bar cancels it. After a failure, the pane offers *Retry* and *Dismiss*.
+Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, into a `Shelf` folder. *Share*'s choices are your remotes, each as **send** and, when the remote can make public links, **send and share**, which copies the link to the clipboard and says so. A wavy progress bar shows the upload on the row; the button beside the pane's bar cancels it. After a failure, the pane offers *Retry* and *Dismiss*.
 
-- Shelf asks rclone for your remotes the first time you rest on the Cloud tile or send a file, not before; the tile says *Looking for your accounts…* meanwhile. A remote whose details cannot be read is still offered, for *send* only.
-- A file dropped straight on the Cloud tile only passes through the shelf: its row wears a dashed edge and the cloud in its wavy ring while it is sent, says it is up, then leaves upward. A send that failed stays as an ordinary row, for *Retry* or *Dismiss*; a row you pin meanwhile stays too.
+- Shelf asks rclone for your remotes the first time you rest on *Share* or send a file, not before; *Share* says *Looking for your accounts…* meanwhile. A remote whose details cannot be read is still offered, for *send* only.
+- A file dropped straight on *Share* only passes through the shelf: its row wears a dashed edge and the cloud in its wavy ring while it is sent, says it is up, then leaves upward. A send that failed stays as an ordinary row, for *Retry* or *Dismiss*; a row you pin meanwhile stays too.
 - A shelf file with a copy on an account wears a small cloud on the corner of its icon and names the account after its size (*ISO · 2.4 GiB · Proton Drive*). Its pane says *On Proton Drive* beside the format while every button still fits, else the cloud alone. It only says so: a click does nothing.
 - The file keeps its name in `Shelf/`. A file of the same name already there is never replaced: the send stops and says so.
 - *Retry* sends the file again. When the file arrived but the link could not be made, it asks only for the link.
 - The link goes to the clipboard and nowhere else: not on the row, not in a log. The *Link copied* toast does not show it.
 - With the panel closed, a toast names the item and how its send ended (*photo.webp: Sent to proton*, or why it failed); a shared one says *Link copied* instead.
-- With no rclone, or no remote yet, the tile, the row and a toast say so, and the tile's choices and the pane offer *Install rclone* or *Set up in a terminal* (`rclone config`). Shelf never sets up an account for you. After the setup, the next open of the tile lists your remotes again.
+- With no rclone, or no remote yet, *Share*, the row and a toast say so, and *Share*'s choices and the pane offer *Install rclone* or *Set up in a terminal* (`rclone config`). Shelf never sets up an account for you. After the setup, the next rest on *Share* lists your remotes again.
 - Some remotes cannot make public links (Proton Drive, for example): they only offer *send*.
 - The network is used only for these gestures.
 
@@ -454,6 +463,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | Hold still 0.4 s, then move up or down | Sweep: tick the row and every row up to the pointer (see [Ticking several rows](#ticking-several-rows)) |
 | <kbd>Ctrl</kbd>+<kbd>K</kbd> | Open the [palette](#the-palette): every action of the row, or of the ticked rows, and the panel's own, filtered as you type |
 | <kbd>Ctrl</kbd>+<kbd>M</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> | Shelf tab: the palette on *Move to* alone, or on *Copy to* |
+| <kbd>Alt</kbd>+<kbd>1</kbd> … <kbd>Alt</kbd>+<kbd>9</kbd> | With <kbd>Alt</kbd> held, the [drop pane](#dropping-onto-the-island) of the row or the ticked rows: a digit runs a line, or opens it and then picks its choice |
 | <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> or right click | Open the [row menu](#the-row-menu); <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks, <kbd>→</kbd> or <kbd>Enter</kbd> opens a submenu, <kbd>←</kbd> or <kbd>Esc</kbd> goes back |
 | <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>F</kbd> | Search (or just type) |
 | <kbd>Tab</kbd> | Switch tabs |
@@ -492,7 +502,7 @@ Shelf then opens its own window instead of the Island. It does so when:
 - DMS does not send the request to an Island (no Island on the focused screen shows the clipboard, for example),
 - or the *Advanced* setting asks for the window even where an Island could host Shelf.
 
-The window holds the same panel, with the same keys and the same drop tiles. It opens centred just under the top bar (at the top edge when the bar is elsewhere), at the size of DMS's *clipboard size* setting: 500 × 480, 650 × 550, 720 × 720 or 860 × 860. A click outside it or <kbd>Esc</kbd> closes it. Shelf builds the panel only while the window is open, so a closed window runs nothing.
+The window holds the same panel, with the same keys and the same drop pane. It opens centred just under the top bar (at the top edge when the bar is elsewhere), at the size of DMS's *clipboard size* setting: 500 × 480, 650 × 550, 720 × 720 or 860 × 860. A click outside it or <kbd>Esc</kbd> closes it. Shelf builds the panel only while the window is open, so a closed window runs nothing.
 
 Without an Island nothing at the top of the screen takes a drag, so Shelf puts a thin see-through strip just under the bar, centred and as wide as the window, on every screen. Drag something across it: the window opens on that screen at the Shelf tab, and you drop onto the window. The strip never takes the keyboard; it catches clicks only inside its few pixels. A shelf row dragged out of the window closes the window and does not reopen it on its way past the strip.
 
@@ -506,7 +516,7 @@ Open DMS's Settings, then Plugins, then Shelf. A rail on the left lists six cate
 - **Secrets**: one switch per kind of secret (API keys and tokens, private keys, web tokens, payment cards, IBANs, 2FA codes, password-manager copies; all on), how long a 2FA code (1 min) and the other secrets (5 min) stay, *never on disk* (on), and how long private mode lasts (10 min).
 - **Actions**: what a quick drop does before you pick a choice: the picture format (WebP), the audio format (MP3), the hash (SHA-256), the quality (balanced; *smaller* or *better* changes the WebP, JPG, AVIF, MP3 and Ogg settings, the video and PDF shrink), and where results go (on the shelf, or next to the original file: `photo.webp`, else `photo-2.webp`, never over another file; a private copy's result and a PDF's pages stay on the shelf).
 - **Cloud**: share by default (off), and where your accounts come from: Shelf uses your rclone remotes.
-- **Tools**: the programs behind the actions and the Fedora package of each. A package with a missing program has an *Install* button next to it (`pkexec dnf install`, which asks for your password); its action's tile and pane button install it too. Live Text also needs `tesseract-langpack-fra` and `tesseract-langpack-eng`, which *Install* brings with `tesseract`.
+- **Tools**: the programs behind the actions and the Fedora package of each. A package with a missing program has an *Install* button next to it (`pkexec dnf install`, which asks for your password); its action's choice in the drop pane and its pane button install it too. Live Text also needs `tesseract-langpack-fra` and `tesseract-langpack-eng`, which *Install* brings with `tesseract`.
 - **Advanced**: where Shelf opens (automatic, the Island or a window) and a **Reset** button that puts every setting back to its default.
 
 The panel's size is not a Shelf setting: it is DMS's *clipboard size*, in Settings, Clipboard, Appearance.
@@ -528,7 +538,7 @@ This is the 1.0 design. On `dev` today, all of it is in place; the full list of 
   - when you compare two ticked texts: `python3 -I` with a short built-in script (difflib), both texts as JSON on its standard input, each cut past about 1 MB; never for a secret. A shelf text file is read first with `head -c 4000000`;
   - when the Clipboard tab's pane shows an entry that is [code](#copied-code): `bat` with fixed arguments and the entry's text on its standard input (its first 500 lines, 64 KiB at most), once per entry; for YAML also `python3 -I` with a short built-in script that checks it with PyYAML, the text on its standard input; the same script prints a tidy copy when you press *Format*. Never for a secret, a 2FA code or an entry marked sensitive;
   - for the places of the Shelf tab, each time their row shows (the panel opens on that tab, a place closes) and on <kbd>F5</kbd>, at most every 2 s: `find -H` one level of your Downloads and of `Pictures/Screenshots` (names, sizes and dates, never a content), `cat` of `~/.local/share/recently-used.xbel` then one `find` on the files it names, `lsblk -J` for a mounted USB drive, `kdeconnect-cli -a --id-name-only` when it is installed (5 s at most), `rclone listremotes --long` until a Proton Drive remote is known, then `rclone about REMOTE: --json` at most every ten minutes. When you open a place: `find -H` of the folder shown, or `rclone lsjson REMOTE:FOLDER` (60 s at most) with one `find` of that folder's downloads in `~/.cache/dms-shelf/drive/`; the same `rclone lsjson` of the drive's root when a drag of a file starts over the panel. When you open, keep, copy, drag or preview (<kbd>Space</kbd>, up to 5 MiB) a file of the drive: `install -d -m 700`, then `rclone copyto REMOTE:FILE` into that folder. `rclone copyto` back to the drive only after you confirm *Send back to Proton*, or when you put a file in one of its folders. `test -e` then `cp -n -T` when you drop a file on Downloads or a USB drive, `kdeconnect-cli --share=FILE` on the phone; `udisksctl unmount` then `power-off` when you eject; your terminal with `rclone config reconnect` when you press *Reconnect*. The drive's file names are kept in memory only, until the shell ends;
-  - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on the Cloud tile or send a file, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
+  - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on *Share* or send a file, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
   - for *Flash to USB…* on an ISO: `realpath -e`, `stat -L`, `findmnt` and `lsblk` (read only) each time the drive list opens and twice more before writing; after you confirm, `udisksctl unmount` for each mounted partition of the stick, then `python3 -I` with `scripts/flash.py`, which runs `pkexec /usr/bin/python3 -I scripts/flash.py --guard`: as root, `lsblk` checks the stick's size and serial, then `/usr/bin/dd` writes onto it; *Verify* reads it back the same way and hashes the image with `scripts/hash.py`. The [README](../README.md#privacy) has each argument;
   - when you press *Install*: `pkexec dnf install -y` with that tool's package (for `tesseract`, with the language packages of the *Text languages* setting, French and English at first); *Install all*, in Settings, Tools, runs it once with every missing package, so one password prompt;
   - at load and after an install: a check of which tools exist (`command -v` for each), then `tesseract --list-langs` for the languages it has;

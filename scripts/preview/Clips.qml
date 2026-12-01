@@ -17,9 +17,17 @@ QtObject {
     required property var daemon
     required property var usb
 
-    // Where the middle of cell i of n sits in the band of tiles starting `top` under the first row
-    function cell(i, n, top, height) {
-        return Qt.point(Theme.spacingM + win.tilesWidth / n * (i + 0.5), win.tilesTop + top + height / 2);
+    // Where the drop pane's family `id` sits, its line or its choice `choice` (a label, or an index)
+    function spot(id, choice) {
+        const at = face.dropMap.findIndex(f => f.id === id);
+        const i = typeof choice === "string" ? face.dropMap[at].choices.findIndex(c => c.label === choice) : choice ?? -1;
+        const p = face.dropPane.spot(at, i);
+        return Qt.point(p.x, p.y);
+    }
+
+    // The middle of an item of the face
+    function middle(item) {
+        return item.mapToItem(face, item.width / 2, item.height / 2);
     }
 
     // A pointer glide from a to b, eased in and out
@@ -82,14 +90,11 @@ QtObject {
         daemon.grabbed = null;
     }
 
-    // The second shelf row (a PDF) carried to the Cloud tile, the last of the action tiles.
+    // The second shelf row (a PDF) carried to the drop pane's Share, its last line.
     // hold: the drag rests there until the drive opens; else it is let go at once.
     function toCloud(hold, cold) {
         const from = Qt.point(win.width * 0.3, win.height * 0.62);
-        const tile = () => {
-            const n = Actions.tiles(daemon.dragKind).length;
-            return cell(n - 1, n, 0, Theme.buttonHeightM);
-        };
+        const tile = () => spot("share");
         return [[0, () => {
                     if (!cold)
                         win.known();
@@ -134,7 +139,7 @@ QtObject {
     }
 
     readonly property var timelines: ({
-            // The drag rests on the Cloud tile, the drive takes the panel; it rests on Documents,
+            // The drag rests on Share, the drive takes the panel; it rests on Documents,
             // then on Factures, each opens under it; let go, the file is sent there and has its check
             "fs-ressort": toCloud(true).concat([[3500, 4100, reach(() => rowAt("Documents"))], [5300, 5900, reach(() => rowAt("Factures"))], [7100, 7700, reach(() => Qt.point(win.width * 0.7, win.height * 0.6))], [8300, () => drop()], [13400]]),
             // Let go on the tile at once: the drive opens, the file waits in its bar, the recent
@@ -157,12 +162,11 @@ QtObject {
             // measured, then its rows; a file that is on the drive only is asked for (Enter, or
             // the start of a drag): the ring on its row, then it is a file like any other, kept
             "proton-cold": [[600, () => face.openPlace(3)], [5400, () => pick("Passeport.pdf")], [6200, () => press(Qt.Key_Return)], [9600, () => chord(Qt.Key_S, Qt.ControlModifier)], [11200]],
-            // A shelf row carried to the Downloads chip: the action tiles come down, the places
-            // step under them as chips, the file is copied there and the tile says so
+            // A shelf row carried to the Downloads chip: the drop pane takes the pane's place, the
+            // file is copied there and the place says so
             "places-drop": (() => {
                     const from = Qt.point(win.width * 0.3, win.height * 0.5);
-                    // The chips' band, under the action tiles; Downloads is the first
-                    const chip = () => Qt.point(Theme.spacingM + win.tilesWidth * 0.2, win.tilesTop + Theme.buttonHeightM + Theme.spacingS + Theme.buttonHeightS / 2);
+                    const chip = () => middle(win.find(face, "place-downloads"));
                     return [[0, () => lift()], [700, () => {
                                 daemon.dragging = true;
                                 face.dragAt(from.x, from.y);
@@ -171,13 +175,12 @@ QtObject {
             // A file changed on this computer: Send back to Proton asks before it replaces the
             // online one, then sends it
             "proton-changed": [[0, () => win.known()], [600, () => face.openPlace(3)], [2400, () => pick("budget-2026.xlsx")], [4000, () => daemon.places.sendBack(win.placed("budget-2026.xlsx"))], [6000, () => press(Qt.Key_Return)], [11000]],
-            // A file from another window carried to the Cloud tile and let go on it: its row only
+            // A file from another window carried to the drop pane's Share and let go on it: its row only
             // passes through the shelf (a dashed edge, the cloud in the ring), says it is up, then
             // leaves upward
             "send": (() => {
-                    const tiles = () => Actions.tiles("video", false, daemon.clouds);
                     const from = Qt.point(win.width * 0.3, win.height * 0.85);
-                    const tile = () => cell(tiles().findIndex(t => t.icon === "cloud_upload"), tiles().length, 0, Theme.buttonHeightM);
+                    const tile = () => spot("share");
                     return [[0, () => {
                                 daemon.dragKind = "video";
                                 daemon.dragging = true;
@@ -224,13 +227,12 @@ QtObject {
                 })(),
             // A slow step, a fast sweep down, a fast way back up, one row: the tab springs and stretches
             "hover": [[100, 900, hover(0, 2)], [1700, 1950, hover(2, 5)], [2900, 3150, hover(5, 0)], [4100, 4500, hover(0, 1)], [5400]],
-            // The first shelf row (a picture) carried over the tiles: Convert spreads its formats,
-            // JPG is picked, the drop fills the wide tile, which turns into the result
+            // The first shelf row (a picture) carried over the drop pane: resting on Actions opens
+            // its choices, JPG is picked, the drop runs it, the row's ring then its result
             "drop": (() => {
-                    const n = () => Actions.tiles(daemon.dragKind).length;
                     const from = Qt.point(win.width * 0.45, win.height * 0.8);
-                    const tile = () => cell(0, n(), 0, Theme.buttonHeightM);
-                    const choice = i => cell(i, Actions.tiles(daemon.dragKind)[0].choices.length, Theme.buttonHeightM + Theme.spacingXS, Theme.buttonHeightS);
+                    const tile = () => spot("own");
+                    const choice = label => spot("own", label);
                     return [[0, () => {
                                 daemon.grabbed = {
                                     "model": daemon.shelfItems,
@@ -239,7 +241,7 @@ QtObject {
                                 daemon.dragKind = daemon.shelfItems.get(0).kind;
                                 daemon.dragging = true;
                                 face.dragAt(from.x, from.y);
-                            }], [900, 1900, t => glide(from, tile())(t)], [2700, 3100, t => glide(tile(), choice(0))(t)], [3300, 3900, t => glide(choice(0), choice(2))(t)], [4500, () => daemon.dragDrop({
+                            }], [900, 1900, t => glide(from, tile())(t)], [2700, 3100, t => glide(tile(), choice("WebP"))(t)], [3300, 3900, t => glide(choice("WebP"), choice("JPG"))(t)], [4500, () => daemon.dragDrop({
                                     "accept": () => {}
                                 })], [10000]];
                 })(),

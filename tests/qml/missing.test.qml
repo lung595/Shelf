@@ -5,7 +5,7 @@ import "ui"
 import "core/Actions.js" as Actions
 
 // A missing tool. On the made-up rows: nothing is greyed before the probe answers; then the
-// tiles, their choices, the pane's buttons and the menu entries of an action whose tool is
+// drop pane's lines, their choices, the pane's buttons and the menu entries of an action whose tool is
 // missing are greyed (DMS's disabled ink), the menu offers one Install per package, and a
 // greyed action does nothing on a made-up row. On a real daemon with a fake runner: a drop,
 // the pane button and the menu entry install the right package with pkexec, one at a time;
@@ -28,9 +28,13 @@ Item {
         }
         return out;
     }
-    // Tiles and choices carry need and lit; the pane's buttons need and installing
-    function tiles() {
-        return walk(face, c => c.need !== undefined && c.lit !== undefined && typeof c.modelData === "object", []);
+    // The drop pane's lines (they open), then the open one's choices (they have ink); the
+    // pane's buttons need and installing
+    function cards() {
+        return walk(face.dropPane, c => c.need !== undefined && c.open !== undefined, []);
+    }
+    function chips() {
+        return walk(face.dropPane, c => c.need !== undefined && c.ink !== undefined, []);
     }
     function deeds() {
         return walk(face, c => c.need !== undefined && c.installing !== undefined, []);
@@ -74,22 +78,23 @@ Item {
             daemon.dragKind = "image";
             daemon.dragging = true;
         }, () => {
-            const all = tiles();
-            tally.check("the tiles of a missing tool are greyed and say which package installs it", all.map(t => t.need?.pkg ?? ""), ["ffmpeg-free", "tesseract", "ffmpeg-free", ""]);
-            tally.check("a greyed tile wears DMS's disabled ink, the Cloud tile its own", [same(all[0].ink, Theme.onSurface_38), same(all[0].color, Theme.onSurface_10), same(all[3].ink, Theme.surfaceText)], [true, true, true]);
-            const line = walk(all[0], c => c.elide === Text.ElideRight && c.font?.pixelSize === Theme.fontSizeSmall, [])[0];
-            tally.check("its line says Install whole, never a cut package name", [line.text, line.truncated], ["Install", false]);
-            const strip = walk(face, c => c.aimedNeed !== undefined, [])[0];
-            strip.hot = 0;
-            tally.check("aimed, the note under the tiles names the package", strip.note, "Install ffmpeg-free");
-            // No package manager found: the tile says Missing, the note how to get it, nothing installs
+            const all = cards();
+            tally.check("the lines whose first choice needs a missing tool name its package", all.map(t => t.need?.pkg ?? ""), ["ffmpeg-free", "perl-Image-ExifTool", "", "", ""]);
+            const line = walk(all[0], c => c.text !== undefined && c.font?.pixelSize === Theme.fontSizeSmall && c.text.length > 1, [])[0];
+            tally.check("its line says what installs it", line.text, "Install ffmpeg-free");
+            // No package manager found: the line says how to get it, nothing installs
             const found = daemon.tools.present;
             daemon.tools.present = Object.assign({}, found, {
                 "dnf": false
             });
-            tally.check("no package manager: the tile says Missing, the note says how", [all[0].need.can, line.text, strip.note], [false, "Missing", "Install ffmpeg-free with your package manager"]);
+            tally.check("no package manager: the line says how", [all[0].need.can, line.text], [false, "Install ffmpeg-free with your package manager"]);
             daemon.tools.present = found;
-            strip.hot = -1;
+            face.mapOpen = 0;
+        }, () => {
+            const all = chips();
+            tally.check("open, each choice of a missing tool is greyed", all.map(c => c.need?.pkg ?? ""), ["ffmpeg-free", "ffmpeg-free", "ffmpeg-free", "ffmpeg-free", "tesseract", "ffmpeg-free"]);
+            tally.check("a greyed choice wears DMS's disabled ink and says Install", [same(all[0].ink, Theme.onSurface_38), same(all[0].color, Theme.onSurface_10), walk(all[0], c => c.text === "Install", []).length], [true, true, 1]);
+            face.mapOpen = -1;
             daemon.dragging = false;
         }, () => {
             // The made-up shelf opens on a picture

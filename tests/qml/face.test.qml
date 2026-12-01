@@ -5,8 +5,8 @@ import "ui"
 
 // The face loads with the daemon's made-up rows and no QML warning, takes its
 // place on the daemon, switches tabs, and answers a faked drag: no target at
-// rest, the tile under the pointer, the first choice of a tile on a quick drop,
-// the made-up accounts on Cloud, nothing once the drag ends. A plain click on Drag all says to
+// rest, the drop pane's line or choice under the pointer, a family's first choice on a quick
+// drop, the made-up accounts on Share, nothing once the drag ends. A plain click on Drag all says to
 // drag it; "+" is on the shelf tab only; a 2FA code keeps one line in the narrowest pane.
 // Run with tests/qml/run.sh.
 Item {
@@ -22,8 +22,6 @@ Item {
         };
     }
 
-    // The tiles' band, as the face lays it out: under the header, inside its margins
-    readonly property real bandY: Theme.spacingM + Theme.buttonHeightS + Theme.spacingS + Theme.buttonHeightM / 2
     function walk(item, keep, out) {
         for (const child of item.children) {
             if (keep(child))
@@ -32,8 +30,13 @@ Item {
         }
         return out;
     }
-    function overTile(i, n) {
-        face.dragAt(Theme.spacingM + (width - Theme.spacingM * 2) / n * (i + 0.5), bandY);
+    // The drop pane's family `id`, and the pointer on its line or on its choice `choice`
+    function fam(id) {
+        return face.dropMap.findIndex(f => f.id === id);
+    }
+    function over(id, choice) {
+        const p = face.dropPane.spot(fam(id), choice ?? -1);
+        face.dragAt(p.x, p.y);
     }
 
     ShelfDaemon {
@@ -104,17 +107,20 @@ Item {
             daemon.dragKind = "image";
             daemon.dragging = true;
         }, () => {
-            overTile(1, 4);
-            tally.check("the tile under the pointer is the target", face.target()?.action.icon, "document_scanner");
-            overTile(0, 4);
-            tally.check("a quick drop on a tile applies its first choice", face.target()?.choice, "WebP");
+            tally.check("a picture from outside: its families", face.dropMap.map(f => f.id), ["own", "image", "move", "copyto", "share"]);
+            over("own");
+            tally.check("a quick drop on a family applies its first choice", [face.target()?.action.label, face.target()?.choice], ["Convert", "WebP"]);
             daemon.jobs.restore({
                 "image/convert": "avif"
             });
-            tally.check("…or the one used last, which the tile shows", [face.target()?.choice, walk(face, c => c.text === "AVIF" && c.visible, []).length], ["AVIF", 1]);
+            tally.check("…or the one used last, which its line shows", [face.target()?.choice, walk(face.dropPane, c => c.text === "Convert · AVIF" && c.visible, []).length], ["AVIF", 1]);
             daemon.jobs.restore({});
-            overTile(3, 4);
-            tally.check("the Cloud tile offers the made-up accounts, never listed", [face.target()?.choice, daemon.cloud.loading], ["Send to Proton Drive", false]);
+            face.mapOpen = fam("own");
+        }, () => {
+            over("own", face.dropMap[fam("own")].choices.findIndex(c => c.act.icon === "document_scanner"));
+            tally.check("in an open family, the choice under the pointer is the target", face.target()?.action.icon, "document_scanner");
+            over("share");
+            tally.check("Share offers the made-up accounts, never listed", [face.target()?.choice, daemon.cloud.loading], ["Send to Proton Drive", false]);
             daemon.dragging = false;
             tally.check("the drag ended: no target", face.target(), null);
             // The stack from the keyboard: Ctrl+Space ticks the current row, Esc lets the stack go
@@ -172,22 +178,23 @@ Item {
         }, () => {
             tally.check("it closed: the face still shown gets the slot back", [daemon.face === face, daemon.faces.length], [true, 1]);
             tally.check("a sampler with no colour went after its expiry", h.eye, null);
-            // Not listed yet, and the programs faked: a drag passing over the Cloud tile runs nothing
+            // Not listed yet, and the programs faked: a drag passing over Share runs nothing
             daemon.cloud.loaded = false;
             daemon.tools.runner = {
                 "spawn": (argv, on) => h.spawned.push(argv)
             };
             daemon.dragKind = "image";
             daemon.dragging = true;
-            overTile(3, 4);
-            overTile(2, 4);
-            overTile(3, 4);
-            tally.check("a drag passing over the Cloud tile runs no rclone", h.spawned, []);
+        }, () => {
+            over("share");
+            over("own");
+            over("share");
+            tally.check("a drag passing over Share runs no rclone", h.spawned, []);
         }, () => {
             tally.check("resting on it lists the accounts", h.spawned.map(a => a.slice(0, 2)), [["rclone", "listremotes"]]);
             daemon.dragging = false;
-            // An ISO with a favourite folder at 650 px: six tiles do not fit, five do once
-            // "Flash to USB…" takes the few pixels it needs from the shorter labels
+            // A shelf ISO with a favourite folder, dragged from its row: Move to and Copy to
+            // offer Downloads first, then the favourite
             h.kept = daemon.settings;
             daemon.settings = Object.assign({}, daemon.settings, {
                 "favourites": ["/home/u/ISOs"]
@@ -198,13 +205,12 @@ Item {
             };
             daemon.dragKind = "iso";
             daemon.dragging = true;
-            overTile(3, 5);
         }, () => {
-            const strip = walk(face, c => c.sizes !== undefined && c.needs !== undefined, [])[0];
-            tally.check("an ISO with a favourite at 650 px drops only Folder", strip.base.map(t => t.label), ["Checksum", "Mount", "Flash to USB…", "Cloud", "Copy to"]);
-            tally.check("beside the aimed Cloud tile every label stays whole", [strip.hot, strip.sizes.every((w, i) => w >= strip.needs[i] - 0.5)], [3, true]);
-            tally.check("the widths fill the strip", Math.round(strip.sizes.reduce((a, b) => a + b, 0) + Theme.spacingXS * 4), Math.round(strip.width));
-            tally.check("the Cloud tile names the account, not \"Send to\" again", strip.short("Send to Proton Drive"), "Proton Drive");
+            const move = face.dropMap[fam("move")];
+            tally.check("an ISO with a favourite: Move to Downloads, the favourite, the accounts, then Other…", [move.choices.slice(0, 3).map(c => c.label), move.choices[move.choices.length - 1].label], [["Downloads", "ISOs", "Proton Drive"], "Other…"]);
+            tally.check("its own actions, each choice of them", face.dropMap[fam("own")].choices.map(c => c.label), ["SHA-256", "SHA-1", "MD5", "Mount", "Folder", "Flash to USB…"]);
+            over("move");
+            tally.check("a quick drop on Move to takes it to Downloads, in the palette's words", [face.target()?.mapped.choice.label, face.mapSaid(face.mapTarget())], ["Downloads", "Move to Downloads"]);
             daemon.dragging = false;
             daemon.grabbed = null;
             daemon.settings = h.kept;

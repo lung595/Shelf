@@ -10,8 +10,8 @@ import "../core/Places.js" as Rules
 // and one line of detail. A row too narrow for every name reduces the least telling tiles to
 // their badge; the tile under the pointer or the keys opens again, taking its room from the
 // others (core/Places.js, layout). A click opens the place in the face (ShelfFace.openPlace).
-// While something is dragged, the action tiles take the row's place (ui/Tiles.qml) and the
-// places a drop can go to step down under them as slim chips; the drive's is the Cloud tile itself.
+// While something is dragged, the drop pane (ui/DropPane.qml) takes the pane's place and the
+// places a drop can go to become slim chips; the drive's is the drop pane's Share itself.
 Item {
     id: strip
 
@@ -34,7 +34,7 @@ Item {
     readonly property int hot: {
         if (!rail || !shown)
             return -1;
-        // A row still opening holds nothing, as the action tiles' (Actions.cell)
+        // A row still opening holds nothing
         return height < 20 || at.y < 0 || at.y >= height ? -1 : Rules.hit(at.x, plan.widths, gap);
     }
     // What a drop on the aimed chip does, for the landing label
