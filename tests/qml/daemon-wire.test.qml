@@ -367,6 +367,15 @@ Item {
         }, () => {
             const iso = daemon.shelfItems.get(daemon.store.indexOf(h.isoId));
             tally.check("a job that tells no progress stays indeterminate on its row and its tile", [iso.op, iso.progress, daemon.actedProgress], ["Mount", -1, -1]);
+            // The tick copies a real job's progress only onto rows a face shows
+            const tick = daemon.data.find(o => o.objectName === "tick");
+            const face = daemon.face;
+            daemon.face = null;
+            const closed = tick.running;
+            daemon.face = face ?? faceStub;
+            const open = tick.running;
+            daemon.working = false;
+            tally.check("the tick runs for a real job only while a face is open, and not with no work", [closed, open, tick.running, daemon.ticking], [false, true, false, false]);
         }]
 
     Timer {

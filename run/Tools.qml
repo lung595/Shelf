@@ -24,8 +24,11 @@ QtObject {
     readonly property var tools: Object.keys(Catalogue.pkgs)
     // The "Text languages" setting: tesseract counts as there only with each of them
     property string langs: ""
-    // Packages with a command the probe did not find, each once, in the catalogue's order
-    readonly property var missing: present === null ? [] : tools.filter(tool => !has(tool)).map(tool => Catalogue.pkgs[tool]).filter((pkg, i, all) => all.indexOf(pkg) === i)
+    // The package manager the probe found (Catalogue.managers), "" for none Install knows
+    readonly property string manager: present === null ? "" : Catalogue.manager(name => present[name] === true)
+    // Packages with a command the probe did not find, each once, in the catalogue's order; only
+    // those the manager can install, as Install all takes them
+    readonly property var missing: present === null ? [] : tools.filter(tool => !has(tool)).map(tool => Catalogue.pkgs[tool]).filter((pkg, i, all) => all.indexOf(pkg) === i && can(pkg))
 
     signal installed(string pkg, bool ok)
 
@@ -37,12 +40,22 @@ QtObject {
         return tool !== "tesseract" || !Object.keys(present).some(name => name.startsWith("lang:")) || Catalogue.langs(langs).split("+").every(code => present["lang:" + code] === true);
     }
 
-    // One sh for every tool: the script is fixed, the names travel as its arguments. Then
-    // tesseract's languages, one "lang:fra" line each
+    // Whether Install can bring a package (by its Catalogue name): a manager was found and names it
+    function can(pkg) {
+        return Catalogue.nameFor(manager, pkg) !== null;
+    }
+
+    // A package as the manager names it, for the words; the Catalogue's name without a manager
+    function nameOf(pkg) {
+        return Catalogue.nameFor(manager, pkg) ?? pkg;
+    }
+
+    // One sh for every tool and package manager: the script is fixed, the names travel as its
+    // arguments. Then tesseract's languages, one "lang:fra" line each
     function probe() {
         probing = true;
         const found = {};
-        spawn(["sh", "-c", "for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'", "sh"].concat(tools), {
+        spawn(["sh", "-c", "for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'", "sh"].concat(tools, Catalogue.managers), {
             "stdout": line => found[line.trim()] = true,
             "exit": () => {
                 present = found;
@@ -53,26 +66,30 @@ QtObject {
 
     // As dankSoftwareDepot's Backend.qml installRequirement: pkexec asks for the password, 126/127
     // means it was refused; the probe, not the exit code, says what is there afterwards.
-    // Only a package the Catalogue names, so a caller cannot install anything else.
+    // Only a package the Catalogue names and the manager can install, so a caller cannot install
+    // anything else.
     function install(pkg) {
-        if (installing !== "" || !Object.values(Catalogue.pkgs).includes(pkg))
+        if (installing !== "" || !can(pkg))
             return false;
-        return dnf(pkg, [pkg]);
+        return put(pkg, [pkg]);
     }
 
-    // Every missing package in one dnf run, so one password prompt. dnf installs all of them or
+    // Every missing package in one run, so one password prompt. The manager installs all of them or
     // none: one package it cannot find fails the lot, and the buttons one by one remain.
     function installAll() {
         if (installing !== "" || missing.length === 0)
             return false;
-        return dnf(all, missing);
+        return put(all, missing);
     }
 
-    function dnf(what, names) {
+    function put(what, names) {
+        // With what a tool needs beside it (tesseract's languages), in the same password prompt
+        const argv = Catalogue.installArgv(manager, names, langs);
+        if (argv === null)
+            return false;
         installing = what;
         installError = "";
-        // With what a tool needs beside it (tesseract's languages), in the same password prompt
-        spawn(["pkexec", "dnf", "install", "-y"].concat(names.reduce((list, pkg) => list.concat([pkg], Catalogue.extras(pkg, langs)), [])), {
+        spawn(argv, {
             "exit": code => {
                 installing = "";
                 if (code !== 0)

@@ -205,7 +205,8 @@ Item {
             tally.check("the action ended with no face open", [zip.op, zip.done, zip.ok], ["", "Archive extracted", true]);
             tally.check("no face open: a toast names the item and the outcome", ToastService.said.slice(-1)[0].trim(), "src.zip: Archive extracted");
             tally.check("its result is a new shelf item on top", [h.d.shelfItems.count, h.d.shelfItems.get(0).kind], [2, "folder"]);
-            tally.check("the tick stopped with nothing left", h.d.working, false);
+            // With no face open the tick stops once only real jobs are left; the next face clears working
+            tally.check("the tick stopped with nothing left", h.d.data.find(o => o.objectName === "tick").running, false);
             tally.check("the card's record, from the item and from its result", [h.d.details[h.zip].action, h.d.details[h.zip] === h.d.details[h.d.shelfItems.get(0).id]], ["extract", true]);
             // "Where results go": next to the user's own file. Made-up moves: mv leaves no source
             h.d.settings = Object.assign({}, h.d.settings, {

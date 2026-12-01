@@ -1805,23 +1805,8 @@
   "Only your own files can be deleted from here": {
     "Only your own files can be deleted from here": "Seuls vos propres fichiers peuvent être supprimés d'ici"
   },
-  "Delete permanently?": {
-    "Delete permanently?": "Supprimer définitivement ?"
-  },
-  "Move to Trash?": {
-    "Move to Trash?": "Mettre à la corbeille ?"
-  },
-  "“%1” in %2 will be deleted for good. It cannot be brought back.": {
-    "“%1” in %2 will be deleted for good. It cannot be brought back.": "« %1 » dans %2 sera supprimé définitivement. Impossible de le récupérer."
-  },
-  "“%1” in %2 will go to the Trash.": {
-    "“%1” in %2 will go to the Trash.": "« %1 » dans %2 ira à la corbeille."
-  },
   "Delete permanently": {
-    "Delete permanently": "Supprimer définitivement"
-  },
-  "Move to Trash": {
-    "Move to Trash": "Mettre à la corbeille"
+    "Delete permanently": "Supprimer"
   },
   "The file could not be deleted": {
     "The file could not be deleted": "Le fichier n'a pas pu être supprimé"
@@ -2074,5 +2059,77 @@
   },
   "Offline · Proton does not answer": {
     "Offline · Proton does not answer": "Hors ligne · Proton ne répond pas"
+  },
+  "Install %1 with your package manager": {
+    "Install %1 with your package manager": "Installez %1 avec votre gestionnaire de paquets"
+  },
+  "Missing": {
+    "Missing": "Absent"
+  },
+  "Already on the shelf": {
+    "Already on the shelf": "Déjà sur l'étagère"
+  },
+  "Cannot be undone": {
+    "Cannot be undone": "Irréversible"
+  },
+  "Delete “%1” permanently?": {
+    "Delete “%1” permanently?": "Supprimer définitivement « %1 » ?"
+  },
+  "Move “%1” to the Trash?": {
+    "Move “%1” to the Trash?": "Mettre « %1 » à la corbeille ?"
+  },
+  "In %1": {
+    "In %1": "Dans %1"
+  },
+  "Move to the Trash": {
+    "Move to the Trash": "À la corbeille"
+  },
+  "On %1": {
+    "On %1": "Sur %1"
+  },
+  "Shift": {
+    "Shift": "Maj"
+  },
+  "The file is erased from the disk, not moved to the Trash. This cannot be undone.": {
+    "The file is erased from the disk, not moved to the Trash. This cannot be undone.": "Le fichier est effacé du disque, sans passer par la corbeille. C'est irréversible."
+  },
+  "The file leaves the shelf too. You can restore it from the Trash.": {
+    "The file leaves the shelf too. You can restore it from the Trash.": "Le fichier quitte aussi l'étagère. Vous pourrez le restaurer depuis la corbeille."
+  },
+  "The folder and everything in it are erased from the disk, not moved to the Trash. This cannot be undone.": {
+    "The folder and everything in it are erased from the disk, not moved to the Trash. This cannot be undone.": "Le dossier et tout son contenu sont effacés du disque, sans passer par la corbeille. C'est irréversible."
+  },
+  "The folder leaves the shelf too. You can restore it from the Trash.": {
+    "The folder leaves the shelf too. You can restore it from the Trash.": "Le dossier quitte aussi l'étagère. Vous pourrez le restaurer depuis la corbeille."
+  },
+  "to the Trash": {
+    "to the Trash": "à la corbeille"
+  },
+  "copy only": {
+    "copy only": "copier seulement"
+  },
+  "copy path": {
+    "copy path": "copier le chemin"
+  },
+  "folder": {
+    "folder": "dossier"
+  },
+  "copy": {
+    "copy": "copier"
+  },
+  "pin": {
+    "pin": "épingler"
+  },
+  "unpin": {
+    "unpin": "désépingler"
+  },
+  "tick": {
+    "tick": "cocher"
+  },
+  "untick": {
+    "untick": "décocher"
+  },
+  "add the clipboard": {
+    "add the clipboard": "ajouter le presse-papiers"
   }
 }

@@ -410,7 +410,9 @@ Item {
             daemon.files.runner = files;
             daemon.store.remove(h.ids["card.png"]);
             pick("bad.png");
-        }, () => {
+            // A row just left: the offscreen clock moves in large steps, and the 300 ms before
+            // tesseract starts may take two of them
+        }, () => {}, () => {
             answer(take("tesseract")[0], "", 1);
             tally.check("tesseract cannot read it: said, nothing kept", [said(), ocr.failed, ocr.reading, ocr.kept.keys.length], ["tesseract cannot read this picture", true, false, 2]);
             ocr.guard.interval = 50;
@@ -423,7 +425,9 @@ Item {
             ocr.guard.interval = Ocr.most.ms;
             daemon.store.remove(h.ids["shot.png"]);
             tally.check("a removed row's words go with it", ocr.kept.keys, [Ocr.key("shelf", h.ids["photo.jpg"], path("photo.jpg"))]);
-            daemon.tools.present = {};
+            daemon.tools.present = {
+                "dnf": true
+            };
             pick("photo.jpg");
         }, () => {
             const install = button();

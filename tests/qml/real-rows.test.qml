@@ -7,7 +7,10 @@ import "ui"
 // by the next row pushing it down once stayed see-through, an empty band the pointer could still
 // make current. The pane shows a real row's own size and its extension, never the mockup's
 // figures, and going to the clipboard tab from a shelf picture throws nothing (it once read the
-// shelf row's missing mime). Run with tests/qml/run.sh.
+// shelf row's missing mime). A row whose copy is on a cloud account wears the cloud, names the
+// account under its title and in the pane's chip, in words only while every button still fits; a
+// file dropped again says "Already on the shelf" on its row; a row only passing through wears its
+// look until it is up, then is marked to leave upward. Run with tests/qml/run.sh.
 Item {
     id: h
     width: 650
@@ -20,6 +23,13 @@ Item {
             walk(child, keep, out);
         }
         return out;
+    }
+    function row(at) {
+        return rows().find(r => r.at === at);
+    }
+    // The first item under `item` of that objectName
+    function part(item, name) {
+        return walk(item, c => c.objectName === name, [])[0];
     }
     function rows() {
         return walk(face, c => c.entry !== undefined && c.at !== undefined && c.ticked !== undefined, []);
@@ -89,6 +99,48 @@ Item {
         }, () => {
             tally.check("the clipboard tab shows its own rows", face.remote, true);
             daemon.tab = "shelf";
+        }, () => {
+            // The ISO and the Markdown file each have a copy on a cloud account
+            [1, 2].forEach(i => daemon.store.items.setProperty(i, "cloud", "Proton Drive"));
+            face.select(2);
+        }, () => {
+            const iso = row(2);
+            const chip = part(face, "aloft");
+            tally.check("on a cloud account: the row wears the cloud and names the account; a row without stays as it was", [part(iso, "sky").on, part(iso, "status").text, part(row(3), "sky").on, part(row(3), "status").text], [true, "ISO · 1.1 GiB · Proton Drive", false, "JPG · 1.7 MiB"]);
+            tally.check("the pane's chip: the cloud alone beside the ISO's five buttons, none of them pushed away", [chip.where, chip.terse, pane().deeds.length], ["Proton Drive", true, 5]);
+            // A wider panel, the Markdown file: its four buttons and the words all fit
+            h.width = 800;
+            face.select(1);
+        }, () => {
+            const chip = part(face, "aloft");
+            tally.check("in words where every button still fits", [chip.terse, part(chip, "aloftName").text, part(chip, "aloftName").visible, pane().deeds.length], [false, "On Proton Drive", true, 4]);
+            h.width = 650;
+            // The Markdown file is dropped again
+            daemon.here = [daemon.store.items.get(1).id];
+            tally.check("a file dropped again: its row says so, the others do not", [row(1).here, part(row(1), "status").text, row(2).here], [true, "Already on the shelf", false]);
+            daemon.here = [];
+            tally.check("then says what it said before", part(row(1), "status").text, "MD · 3 KiB · Proton Drive");
+            // The picture is only passing through, on its way to the cloud
+            const id = daemon.store.items.get(3).id;
+            daemon.passing = [id];
+            daemon.store.items.set(3, {
+                "op": "Send to Proton Drive",
+                "progress": 0.4
+            });
+            const sending = [row(3).transit, row(3).sent, row(3).lifted];
+            daemon.store.items.set(3, {
+                "op": "",
+                "done": "The upload failed.",
+                "ok": false
+            });
+            const failed = row(3).transit;
+            daemon.store.items.set(3, {
+                "done": "Sent to Proton Drive",
+                "ok": true
+            });
+            tally.check("passing through: its look while it is sent, a row like any other once failed, marked to leave upward once up", [sending, failed, row(3).sent, row(3).lifted, row(1).lifted], [[true, false, false], false, true, true, false]);
+            daemon.passing = [];
+            daemon.working = false;
         }]
 
     Timer {

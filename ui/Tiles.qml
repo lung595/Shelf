@@ -134,7 +134,9 @@ Item {
 
     // What a greyed tile or choice says in place of its choice: "Install %1", or that it installs
     function installText(need) {
-        return (tiles.face.daemon.tools.installing === need.pkg ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(need.pkg);
+        if (need.can === false)
+            return I18n.trFor("shelf", "Install %1 with your package manager").arg(need.pkg);
+        return (tiles.face.daemon.tools.installing === need.pkg ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(tiles.face.daemon.tools.nameOf(need.pkg));
     }
 
     function cell(band, count) {
@@ -291,7 +293,7 @@ Item {
                                     // A greyed tile only says Install: the package's name, too long here
                                     // ("Install ffmpeg-f…"), comes in full in the note under the tiles
                                     // once aimed, as a tooltip would (a drag gets no hover)
-                                    text: tile.drive && !tile.need ? tiles.face.driveLine : !tile.need ? tiles.short(tiles.face.daemon.chosen(tiles.face.daemon.dragKind, tile.modelData)) : tiles.face.daemon.tools.installing === tile.need.pkg ? I18n.trFor("shelf", "Installing…") : I18n.trFor("shelf", "Install")
+                                    text: tile.drive && !tile.need ? tiles.face.driveLine : !tile.need ? tiles.short(tiles.face.daemon.chosen(tiles.face.daemon.dragKind, tile.modelData)) : tile.need.can === false ? I18n.trFor("shelf", "Missing") : tiles.face.daemon.tools.installing === tile.need.pkg ? I18n.trFor("shelf", "Installing…") : I18n.trFor("shelf", "Install")
                                 }
                             }
 

@@ -2,13 +2,14 @@
 # Films the face offscreen for demos: each clip of Clips.qml (face.qml's frames mode, the
 # daemon's made-up rows, never the real clipboard) becomes OUTDIR/<clip>.mp4, 30 fps.
 #   sh scripts/preview/demo.sh OUTDIR [clip,...] [light]
+# SHELF_LANG=fr films the plugin's French (translations/fr.json).
 # Default: every clip, dark theme. A clip named <clip>-light films <clip> in the light theme. SCALE=2 (default) films at twice the size, like a HiDPI screen.
 # The installed DMS's real wavy ring and Material shapes replace the flat stand-ins when found
 # (DMS_QML, default /usr/share/quickshell/dms): they are what moves on screen.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: demo.sh OUTDIR [clip,...] [light]}
-clips=${2:-drop,drop-light,running,tabs,ocr,empty,flash,compare,places,places-light,places-keys,proton-cold,places-drop,proton-changed,fs-ressort,fs-drop,fs-search,fs-cold}
+clips=${2:-drop,drop-light,running,tabs,ocr,empty,flash,compare,send,card,here,hold,hold-clip,places,places-light,places-keys,proton-cold,places-drop,proton-changed,fs-ressort,fs-drop,fs-search,fs-cold}
 theme=${3:-dark}
 dms=${DMS_QML:-/usr/share/quickshell/dms}
 mkdir -p -m 700 "$out"
@@ -36,7 +37,7 @@ for clip in $(echo "$clips" | tr ',' ' '); do
     mkdir "$frames"
     set -- 650 550 "${clip%-light}" "$frames" frames
     { [ "$theme" = light ] || [ "$clip" != "${clip%-light}" ]; } && set -- "$@" light
-    [ -n "${FR:-}" ] && set -- "$@" fr
+    [ "${SHELF_LANG:-}" = fr ] && set -- "$@" fr
     set -- "$@" "pics=$work/home"
     # One frame of the animation clock per render, whatever the grab costs (see face.qml)
     if ! (cd "$here" && QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QT_SCALE_FACTOR=${SCALE:-2} \

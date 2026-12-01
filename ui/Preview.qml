@@ -9,7 +9,7 @@ import "../core/Parse.js" as Parse
 // The item itself, not its symbol: a picture, a page, a terminal line, a link
 // card, a swatch, what a folder or an archive holds. A file with nothing to show keeps a Material shape that
 // morphs into the next one. A soft glow in the item's colour sits behind it all.
-// Mockup: pages, posters and link cards are drawn, not read from real files.
+// Pages and posters are drawn, not read from the files.
 Item {
     id: view
 
@@ -347,8 +347,8 @@ Item {
                     text: view.body
                     isMonospace: true
                     font.pixelSize: Theme.fontSizeXLarge * 1.6
-                    // Whichever ink reads on that colour
-                    color: chip.color.hslLightness > 0.55 ? "#1B1B1B" : "#FFFFFF"
+                    // Whichever of the theme's dark and light inks reads on that colour
+                    color: chip.color.hslLightness > 0.55 ? view.type : view.sheet
                 }
 
                 // The same colour from light to dark
@@ -369,7 +369,7 @@ Item {
                             radius: width / 2
                             color: modelData >= 1 ? Qt.lighter(chip.color, modelData) : Qt.darker(chip.color, 1 / modelData)
                             border.width: 1
-                            border.color: Theme.withAlpha("#000000", 0.12)
+                            border.color: Theme.withAlpha(Theme.scrimColor, 0.12)
                         }
                     }
                 }
@@ -398,7 +398,7 @@ Item {
         }
     }
 
-    // A film frame with its length
+    // A film frame. No length: a row holds none, and a made-up one read as real
     Component {
         id: poster
 
@@ -423,25 +423,6 @@ Item {
                         filled: true
                         size: Theme.iconSize * 1.4
                         color: Theme.surface
-                    }
-                }
-
-                Rectangle {
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.margins: Theme.spacingS
-                    width: length.implicitWidth + Theme.spacingS * 2
-                    height: length.implicitHeight + Theme.spacingXS
-                    radius: Theme.cornerRadiusS
-                    color: Theme.withAlpha("#000000", 0.6)
-
-                    StyledText {
-                        id: length
-
-                        anchors.centerIn: parent
-                        text: "1:24"
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: "#FFFFFF"
                     }
                 }
             }

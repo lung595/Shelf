@@ -183,7 +183,7 @@ Item {
                 [r.title, r.url, r.src, r.sub, r.plain, r.tint, r.ttl, r.left, r.op, r.progress, r.done, r.ok, r.revealed, r.next, r.nextOk],
                 ["a b.png", "file:///fake/home/Pictures/a%20b.png", "file:///fake/home/Pictures/a%20b.png", "PNG · 300 B", "", "", 0, 0, "", 0, "", true, false, "", true]);
             h.ids.tmp = store.addFile("/tmp/drag/x.pdf");
-            tally.check("a file under /tmp is copied into the cache, 0600", [row(h.ids.tmp).path.startsWith(cache + "/"), row(h.ids.tmp).kind, row(h.ids.tmp).hue, row(h.ids.tmp).size, ran("install").some(c => c.argv.join(" ").startsWith("install -m 600 -T -- /tmp/drag/x.pdf"))], [true, "pdf", "#FF8A7A", 4000, true]);
+            tally.check("a file under /tmp is copied into the cache, 0600", [row(h.ids.tmp).path.startsWith(cache + "/"), row(h.ids.tmp).kind, row(h.ids.tmp).hue, row(h.ids.tmp).size, ran("install").some(c => c.argv.join(" ").startsWith("install -m 600 -T -- /tmp/drag/x.pdf"))], [true, "pdf", "", 4000, true]);
             tally.check("the cache folder is made 0700 first", ran("install")[0].argv, ["install", "-d", "-m", "700", "--", cache]);
             h.ids.dir = store.addFile("/fake/home/Docs");
             tally.check("a folder is referenced, kind folder, no picture", [row(h.ids.dir).kind, row(h.ids.dir).path, row(h.ids.dir).url, row(h.ids.dir).src, row(h.ids.dir).sub], ["folder", "/fake/home/Docs", "file:///fake/home/Docs", "", ""]);
@@ -225,7 +225,7 @@ Item {
             tally.check("moved() follows a rename", store.moved(h.ids.ref, "/fake/home/Pictures/c d.pdf"), true);
             const m = row(h.ids.ref);
             tally.check("path, name, title, kind, hue, url and picture follow", [m.path, m.name, m.title, m.kind, m.hue, m.url, m.src, m.size],
-                ["/fake/home/Pictures/c d.pdf", "c d.pdf", "c d.pdf", "pdf", "#FF8A7A", "file:///fake/home/Pictures/c%20d.pdf", "", 301]);
+                ["/fake/home/Pictures/c d.pdf", "c d.pdf", "c d.pdf", "pdf", "", "file:///fake/home/Pictures/c%20d.pdf", "", 301]);
             tally.check("the state has the new path, and moved() ran no command", [plugins.state.items.find(i => i.id === h.ids.ref).path, fs.calls.length], ["/fake/home/Pictures/c d.pdf", 0]);
             store.moved(h.ids.ref, "/fake/home/Pictures/a b.png");
             tally.check("a folder stays a folder whatever its new name", [store.moved(h.ids.dir, "/fake/home/Docs.zip"), row(h.ids.dir).kind, store.moved(h.ids.dir, "/fake/home/Docs"), row(h.ids.dir).name], [true, "folder", true, "Docs"]);

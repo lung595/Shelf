@@ -103,7 +103,7 @@ Item {
                 "exit": code => {
                     if (code !== 0 || over || ticket !== mine)
                         return;
-                    const coloured = Code.ansi(out, at.endsWith("|l"));
+                    const coloured = Code.ansi(out, Code.inks(Theme.accents, at.endsWith("|l"), Theme.surfaceVariantText));
                     painted[at] = shown < 0 ? coloured : coloured.slice(0, shown);
                     lines = painted[at];
                 }
@@ -240,7 +240,7 @@ Item {
         }
     }
 
-    // On the theme's surface; Code.ansi picks bat's inks for a light or a dark one
+    // On the theme's surface; Code.inks picks bat's inks from the theme for a light or a dark one
     Rectangle {
         id: sheet
 

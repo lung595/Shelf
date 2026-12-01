@@ -13,6 +13,10 @@ import "../core/Menu.js" as Entries
 // a back row first; Right or Enter opens one, Left or Esc goes back. A level fits the panel
 // (Entries.fit moves its end into "More ›"), so "Remove from the shelf" stays in view.
 // "Open with"'s level draws its rows itself (customContent): DMS's rows take material icons only.
+// The file's own entry ("Move file to Trash…", for good with Shift held) is a card of two lines
+// this menu draws, so it is never taken for "Remove from the shelf". DMS's menu never selects a
+// row it does not draw: Down, Up and Enter go through move() and pick(), which count the card as
+// the level's last stop.
 DContextMenu {
     id: menu
 
@@ -27,6 +31,18 @@ DContextMenu {
     property var trail: []
     // Shift held while it is open (the face routes the keys): the file's Trash entry deletes for good
     property bool shift: false
+    // The card glides between its two states. Owned here: the rows are rebuilt when the entries
+    // change (Shift swaps Trash for delete), so an animation of the card's own would start over.
+    property real swap: shift ? 1 : 0
+    // The keys, or the pointer, are on the file's card
+    property bool onCard: false
+    readonly property var fileEntry: shown.items.find(e => e.span === "card") ?? null
+    readonly property bool folder: row?.kind === "folder"
+    readonly property string toTrash: folder ? I18n.trFor("shelf", "Move folder to Trash…") : I18n.trFor("shelf", "Move file to Trash…")
+    readonly property string forGood: folder ? I18n.trFor("shelf", "Delete folder permanently…") : I18n.trFor("shelf", "Delete file permanently…")
+    // What the card needs to show either wording whole, its key hint beside the first
+    // (as wide as DKeycap makes it); a little air, the metrics round down
+    readonly property real cardWidth: itemPadding * 2 + itemIconSize + itemSpacing + Theme.spacingXS + Math.ceil(Math.max(trashWords.width + Theme.spacingXS + Math.max(keyWord.width + Theme.spacingS * 2, Theme.fontSizeSmall * 2), goodWords.width))
     // Where the face asked it to open, and the panel's edges on its screen
     property real openX: 0
     property real openY: 0
@@ -58,17 +74,19 @@ DContextMenu {
             "row": itemHeight,
             "line": Theme.spacingXS + Theme.dividerWidth,
             "gap": Theme.groupedListGap,
-            "pad": menuPadding
+            "pad": menuPadding,
+            "card": Theme.listItemHeight - Theme.spacingXS
         })
     readonly property var shown: Entries.level(tree, trail, panelBottom > panelTop ? panelBottom - panelTop - menuMargin * 2 : Number.MAX_VALUE, size)
     // The entries the keys move through: all but the lines, as DContextMenu counts them
-    readonly property var usable: shown.items.filter(e => e.id !== "")
+    readonly property var usable: shown.items.filter(e => e.id !== "" && e.span === undefined)
     readonly property bool appLevel: shown.items.some(e => e.id === "with")
 
     // At the open point, raised and moved left as far as the level needs to end inside the panel
     function show(screen, x, y, keyboard, from, to) {
         trail = [];
         shift = false;
+        onCard = false;
         apps = null;
         openX = x;
         openY = y;
@@ -92,6 +110,7 @@ DContextMenu {
     }
     // A submenu's level; from the keys, its first entry past the back row is selected
     function enter(key, byKey) {
+        onCard = false;
         trail = shown.trail.concat([key]);
         const first = usable.findIndex((e, i) => i > 0 && e.enabled !== false);
         keyboardNavigation = byKey === true || keyboardNavigation;
@@ -101,10 +120,30 @@ DContextMenu {
     function back(byKey) {
         if (shown.trail.length === 0)
             return hide();
+        onCard = false;
         const key = shown.trail[shown.trail.length - 1];
         trail = shown.trail.slice(0, -1);
         keyboardNavigation = byKey === true || keyboardNavigation;
         selectedMenuIndex = keyboardNavigation ? Math.max(0, usable.findIndex(e => e.id === "sub" && e.key === key)) : -1;
+    }
+    // Down (1) and Up (-1): DMS's rows that can be picked, then the file's card when the level has one
+    function move(by) {
+        if (!fileEntry)
+            return by > 0 ? selectNext() : selectPrevious();
+        const rows = usable.map((e, i) => e.enabled !== false ? i : -1).filter(i => i >= 0);
+        const stops = rows.length + 1;
+        const at = onCard ? rows.length : rows.indexOf(selectedMenuIndex);
+        const to = at < 0 ? (by > 0 ? 0 : stops - 1) : (at + by + stops) % stops;
+        keyboardNavigation = true;
+        selectedMenuIndex = to === rows.length ? -1 : rows[to];
+        onCard = to === rows.length;
+    }
+    // Enter: the card when the keys are on it, else DMS's selected row
+    function pick() {
+        if (!onCard || !fileEntry)
+            return activateSelected();
+        face.picked(model, row.id, fileEntry);
+        hide();
     }
     // Right: the selected entry's submenu, when it is one
     function openSelected() {
@@ -121,8 +160,21 @@ DContextMenu {
     }
 
     layerNamespace: "dms:shelf-menu"
+    // A level with the card is wide enough for both of its wordings: Shift never resizes the menu
+    minMenuWidth: fileEntry ? Math.max(Theme.fieldDefaultWidth, cardWidth + menuPadding * 2) : Theme.fieldDefaultWidth
+    // A pointer on one of DMS's rows selects it: the card is no longer the one
+    onSelectedMenuIndexChanged: {
+        if (selectedMenuIndex >= 0)
+            onCard = false;
+    }
     menuItems: shown.items.map(entry => entry.id === "" ? {
             "type": "separator"
+        } : entry.span === "card" ? {
+            "type": "component",
+            "height": menu.size.card,
+            "component": trashCard,
+            // Not "text": DMS sizes the menu on its longest text, and Shift must not resize it
+            "says": menu.textOf(entry)
         } : {
             "type": "item",
             "icon": entry.icon,
@@ -147,6 +199,7 @@ DContextMenu {
     }
     onRenderActiveChanged: {
         if (!renderActive) {
+            onCard = false;
             trail = [];
             apps = null;
         }
@@ -158,6 +211,179 @@ DContextMenu {
         font.family: Theme.fontFamily
         font.pixelSize: menu.itemFontSize
         text: menu.appLevel ? menu.longestMenuText : ""
+    }
+
+    Behavior on swap {
+        Motion.Effect {}
+    }
+
+    TextMetrics {
+        id: trashWords
+        font.family: Theme.fontFamily
+        font.pixelSize: menu.itemFontSize
+        font.weight: Font.Medium
+        text: menu.toTrash
+    }
+    TextMetrics {
+        id: goodWords
+        font.family: Theme.fontFamily
+        font.pixelSize: menu.itemFontSize
+        font.weight: Font.Medium
+        text: menu.forGood
+    }
+    TextMetrics {
+        id: keyWord
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontSizeSmall
+        font.weight: Font.Medium
+        text: I18n.trFor("shelf", "Shift")
+    }
+
+    // The file's own entry: a tonal card in the error colour, its words, the folder the file sits
+    // in, and the key that deletes for good. Held Shift fills it and swaps the bin and the words.
+    Component {
+        id: trashCard
+
+        Rectangle {
+            id: card
+
+            readonly property bool selected: menu.onCard && menu.keyboardNavigation
+            readonly property color ink: Qt.tint(Theme.error, Theme.withAlpha(Theme.onError, menu.swap))
+
+            objectName: "trashCard"
+            radius: menu.itemRadius
+            color: Qt.tint(Theme.errorHover, Theme.withAlpha(Theme.error, menu.swap))
+
+            // Pressed, selected by the keys, or under the pointer, as DMS's rows say it
+            Rectangle {
+                anchors.fill: parent
+                radius: parent.radius
+                color: Theme.withAlpha(card.ink, reach.pressed ? 0.2 : card.selected ? 0.18 : reach.containsMouse ? Theme.stateLayerHover : 0)
+            }
+
+            Item {
+                id: bin
+
+                x: menu.itemPadding
+                anchors.verticalCenter: parent.verticalCenter
+                width: menu.itemIconSize
+                height: width
+                // One swell as the bin turns into the other
+                scale: 1 + 0.25 * Math.sin(Math.PI * menu.swap)
+
+                DIcon {
+                    anchors.centerIn: parent
+                    name: "delete"
+                    size: menu.itemIconSize
+                    color: card.ink
+                    opacity: 1 - menu.swap
+                }
+                DIcon {
+                    anchors.centerIn: parent
+                    name: "delete_forever"
+                    filled: true
+                    size: menu.itemIconSize
+                    color: card.ink
+                    opacity: menu.swap
+                }
+            }
+
+            Column {
+                anchors.left: bin.right
+                anchors.leftMargin: menu.itemSpacing
+                anchors.verticalCenter: parent.verticalCenter
+                // The key hint gives its room back as it goes
+                width: parent.width - x - menu.itemPadding - (cap.width + Theme.spacingXS) * (1 - menu.swap)
+                spacing: 1
+
+                Item {
+                    width: parent.width
+                    height: words.implicitHeight
+
+                    StyledText {
+                        id: words
+
+                        width: parent.width
+                        text: menu.toTrash
+                        elide: Text.ElideRight
+                        wrapMode: Text.NoWrap
+                        maximumLineCount: 1
+                        font.pixelSize: menu.itemFontSize
+                        font.weight: Font.Medium
+                        color: card.ink
+                        opacity: 1 - menu.swap
+                    }
+                    StyledText {
+                        width: parent.width
+                        text: menu.forGood
+                        elide: Text.ElideRight
+                        wrapMode: Text.NoWrap
+                        maximumLineCount: 1
+                        font.pixelSize: menu.itemFontSize
+                        font.weight: Font.Medium
+                        color: card.ink
+                        opacity: menu.swap
+                    }
+                }
+                Item {
+                    width: parent.width
+                    height: place.implicitHeight
+
+                    StyledText {
+                        id: place
+
+                        width: parent.width
+                        // The folder the file sits in: the face hands it with the row
+                        text: menu.row?.where ?? ""
+                        elide: Text.ElideMiddle
+                        wrapMode: Text.NoWrap
+                        maximumLineCount: 1
+                        font.pixelSize: Theme.fontSizeSmall - 1
+                        color: Theme.surfaceVariantText
+                        opacity: 1 - menu.swap
+                    }
+                    StyledText {
+                        width: parent.width
+                        text: I18n.trFor("shelf", "Cannot be undone")
+                        elide: Text.ElideRight
+                        wrapMode: Text.NoWrap
+                        maximumLineCount: 1
+                        font.pixelSize: Theme.fontSizeSmall - 1
+                        color: card.ink
+                        opacity: menu.swap
+                    }
+                }
+            }
+
+            DKeycap {
+                id: cap
+
+                anchors.right: parent.right
+                anchors.rightMargin: menu.itemPadding
+                anchors.verticalCenter: parent.verticalCenter
+                text: I18n.trFor("shelf", "Shift")
+                opacity: 1 - menu.swap
+                scale: 1 - 0.3 * menu.swap
+            }
+
+            MouseArea {
+                id: reach
+
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                // The keys go on from here, as from a row of DMS's under the pointer
+                onEntered: {
+                    menu.keyboardNavigation = false;
+                    menu.selectedMenuIndex = -1;
+                    menu.onCard = true;
+                }
+                onClicked: {
+                    menu.onCard = true;
+                    menu.pick();
+                }
+            }
+        }
     }
 
     // "Open with"'s level, row for row as DContextMenu draws its own, an app with its icon

@@ -57,7 +57,8 @@ QtObject {
         face.select(win.placed(name));
     }
 
-    function mod(key, modifiers) {
+    // A key with its modifiers held
+    function chord(key, modifiers) {
         face.key({
             key,
             modifiers
@@ -120,18 +121,30 @@ QtObject {
         return word.split("").map((_, i) => [at + i * 220, () => face.search.text = word.slice(0, i + 1)]);
     }
 
+    // A modifier goes down, or up
+    function mod(key, down) {
+        const event = {
+            key,
+            "modifiers": down ? (key === Qt.Key_Shift ? Qt.ShiftModifier : key === Qt.Key_Control ? Qt.ControlModifier : Qt.AltModifier) : Qt.NoModifier
+        };
+        down ? face.key(event) : face.keyUp(event);
+    }
+    function shift(down) {
+        mod(Qt.Key_Shift, down);
+    }
+
     readonly property var timelines: ({
             // The drag rests on the Cloud tile, the drive takes the panel; it rests on Documents,
             // then on Factures, each opens under it; let go, the file is sent there and has its check
             "fs-ressort": toCloud(true).concat([[3500, 4100, reach(() => rowAt("Documents"))], [5300, 5900, reach(() => rowAt("Factures"))], [7100, 7700, reach(() => Qt.point(win.width * 0.7, win.height * 0.6))], [8300, () => drop()], [13400]]),
             // Let go on the tile at once: the drive opens, the file waits in its bar, the recent
             // folders come first; Enter opens one, Ctrl+Enter puts the file there
-            "fs-drop": toCloud(false).concat([[4200, () => press(Qt.Key_Down)], [4900, () => press(Qt.Key_Up)], [5800, () => press(Qt.Key_Return)], [7600, () => mod(Qt.Key_Return, Qt.ControlModifier)], [12800]]),
+            "fs-drop": toCloud(false).concat([[4200, () => press(Qt.Key_Down)], [4900, () => press(Qt.Key_Up)], [5800, () => press(Qt.Key_Return)], [7600, () => chord(Qt.Key_Return, Qt.ControlModifier)], [12800]]),
             // Typed words find a folder among the recent ones and those already read
-            "fs-search": toCloud(false).concat(type(4000, "contr"), [[6000, () => press(Qt.Key_Return)], [7800, () => mod(Qt.Key_Return, Qt.ControlModifier)], [13000]]),
+            "fs-search": toCloud(false).concat(type(4000, "contr"), [[6000, () => press(Qt.Key_Return)], [7800, () => chord(Qt.Key_Return, Qt.ControlModifier)], [13000]]),
             // The drive never read since the shell started: its first listing takes its 3.9 s,
             // and the file is put at the root meanwhile
-            "fs-cold": toCloud(false, true).concat([[3400, () => mod(Qt.Key_Return, Qt.ControlModifier)], [10500]]),
+            "fs-cold": toCloud(false, true).concat([[3400, () => chord(Qt.Key_Return, Qt.ControlModifier)], [10500]]),
             // The places from the keys: ↑ reaches the row of tiles, → to Proton, Enter opens it (its
             // tile hops to the header and is the breadcrumb's first pill, the folder's rows rise
             // into place, a thin line says it is read again), down two folders, a file, back up
@@ -143,7 +156,7 @@ QtObject {
             // Proton for the first time since the shell started: 3.9 s with nothing to list, as
             // measured, then its rows; a file that is on the drive only is asked for (Enter, or
             // the start of a drag): the ring on its row, then it is a file like any other, kept
-            "proton-cold": [[600, () => face.openPlace(3)], [5400, () => pick("Passeport.pdf")], [6200, () => press(Qt.Key_Return)], [9600, () => mod(Qt.Key_S, Qt.ControlModifier)], [11200]],
+            "proton-cold": [[600, () => face.openPlace(3)], [5400, () => pick("Passeport.pdf")], [6200, () => press(Qt.Key_Return)], [9600, () => chord(Qt.Key_S, Qt.ControlModifier)], [11200]],
             // A shelf row carried to the Downloads chip: the action tiles come down, the places
             // step under them as chips, the file is copied there and the tile says so
             "places-drop": (() => {
@@ -158,6 +171,57 @@ QtObject {
             // A file changed on this computer: Send back to Proton asks before it replaces the
             // online one, then sends it
             "proton-changed": [[0, () => win.known()], [600, () => face.openPlace(3)], [2400, () => pick("budget-2026.xlsx")], [4000, () => daemon.places.sendBack(win.placed("budget-2026.xlsx"))], [6000, () => press(Qt.Key_Return)], [11000]],
+            // A file from another window carried to the Cloud tile and let go on it: its row only
+            // passes through the shelf (a dashed edge, the cloud in the ring), says it is up, then
+            // leaves upward
+            "send": (() => {
+                    const tiles = () => Actions.tiles("video", false, daemon.clouds);
+                    const from = Qt.point(win.width * 0.3, win.height * 0.85);
+                    const tile = () => cell(tiles().findIndex(t => t.icon === "cloud_upload"), tiles().length, 0, Theme.buttonHeightM);
+                    return [[0, () => {
+                                daemon.dragKind = "video";
+                                daemon.dragging = true;
+                                face.dragAt(from.x, from.y);
+                            }], [700, 1600, t => glide(from, tile())(t)], [2900, () => {
+                                face.land();
+                                daemon.dragging = false;
+                                win.passing({});
+                                daemon.working = true;
+                            }],
+                        // The made-up send takes 3 s (the daemon's tick); the row stays up a moment, as daemon.pass() keeps it
+                        [5900 + daemon.passBeat, () => daemon.shelfItems.remove(0)], [8200]];
+                })(),
+            // The row menu on a file of the user's: Shift pressed, let go, pressed again; the
+            // file's card fills and the menu keeps its width
+            "card": [[0, () => {
+                        win.kept();
+                        face.select(2);
+                    }], [300, () => {
+                        press(Qt.Key_Menu);
+                        face.menu.keyboardNavigation = false;
+                    }], [1800, () => shift(true)], [3400, () => shift(false)], [4800, () => shift(true)], [6400]],
+            // A modifier held alone on a file of the user's: after 280 ms the foot says what its keys
+            // do, and Shift tints the row Del would move to the Trash. Shift, let go; Ctrl, joined by Alt
+            "hold": [[0, () => {
+                        win.kept();
+                        face.select(1);
+                    }], [700, () => shift(true)], [2500, () => shift(false)], [3300, () => mod(Qt.Key_Control, true)], [5100, () => mod(Qt.Key_Alt, true)], [6500, () => mod(Qt.Key_Alt, false)], [7300, () => mod(Qt.Key_Control, false)], [8200]],
+            // The same on the Clipboard tab: Shift, then Ctrl
+            "hold-clip": [[0, () => daemon.tab = "clipboard"], [700, () => shift(true)], [2500, () => shift(false)], [3300, () => mod(Qt.Key_Control, true)], [5100, () => mod(Qt.Key_Control, false)], [6000]],
+            // Two files dropped again: no second row, the list goes to the first and both say so for 1.5 s
+            "here": (() => {
+                    const from = Qt.point(win.width * 0.75, win.height * 0.9);
+                    const to = Qt.point(win.width * 0.22, win.height * 0.45);
+                    return [[0, () => {
+                                win.kept();
+                                daemon.dragKind = "pdf";
+                                daemon.dragging = true;
+                                face.dragAt(from.x, from.y);
+                            }], [700, 1500, t => glide(from, to)(t)], [2000, () => {
+                                daemon.dragging = false;
+                                daemon.point(["k3", "k1"], true);
+                            }], [5400]];
+                })(),
             // A slow step, a fast sweep down, a fast way back up, one row: the tab springs and stretches
             "hover": [[100, 900, hover(0, 2)], [1700, 1950, hover(2, 5)], [2900, 3150, hover(5, 0)], [4100, 4500, hover(0, 1)], [5400]],
             // The first shelf row (a picture) carried over the tiles: Convert spreads its formats,

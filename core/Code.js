@@ -417,13 +417,17 @@ function validJson(text) {
 }
 
 // --- colours ---------------------------------------------------------------------------
-// bat --theme=ansi names terminal colours, not hues: these are picked to read on the code card,
-// which takes the theme's surface: light inks on a dark one, darker ones on a light one. "" is
-// the card's ink.
-const darkPalette = ["#7F848E", "#F28B82", "#A8D58A", "#F2C97D", "#8AB4F8", "#D7A6F5", "#7FD4D9", "",
-                 "#9AA0A6", "#F6AEA9", "#C2E5A8", "#F8DDA5", "#AECBFA", "#E6C6FA", "#A8E6E9", "#FFFFFF"];
-const lightPalette = ["#6E7781", "#C5221F", "#1E7B34", "#8A5A00", "#1A58C9", "#8E3BB5", "#0B7285", "",
-                      "#57606A", "#A50E0E", "#116329", "#6F4800", "#0B47A1", "#6E2B96", "#085A69", ""];
+// bat --theme=ansi names terminal colours, not hues: each takes a token of the theme the code
+// card sits on. Black is the muted ink (Theme.surfaceVariantText), white the card's own (""),
+// the six others DMS's accent slots (Theme.accents), bright ones the same as plain ones
+const ansiSlots = ["", "red", "green", "yellow", "blue", "purple", "teal", ""];
+
+// The 16 inks for ansi(): a slot's fill on a dark card, its glyph on a light one (as the face's
+// accentOf); "" for the card's ink, also when the theme has no such slot
+function inks(accents, light, muted) {
+    const row = ansiSlots.map((slot, i) => i === 0 ? String(muted ?? "") : accents?.[slot] ? String(light === true ? accents[slot].onContainer : accents[slot].container) : "");
+    return row.concat(row);
+}
 
 // Text made safe for Qt's rich text; tabs as four spaces, other control characters dropped
 function escape(s) {
@@ -432,9 +436,9 @@ function escape(s) {
 
 // bat's output as one escaped rich-text string per line. SGR codes only: reset, bold, italic,
 // underline, the 16 colours (30-37, 90-97, 38;5;0-15); 256 and true colours fall back to the
-// ink, backgrounds and every other escape are dropped. light: the card is light (Theme.isLightMode).
-function ansi(output, light) {
-    const palette = light === true ? lightPalette : darkPalette;
+// ink, backgrounds and every other escape are dropped. palette: the 16 inks (inks()), none for no colour.
+function ansi(output, palette) {
+    palette = palette ?? [];
     const lines = [];
     let line = "", ink = -1, bold = false, italic = false, under = false;
     const add = text => {

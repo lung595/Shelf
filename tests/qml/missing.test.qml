@@ -66,6 +66,7 @@ Item {
             tally.check("before the probe answers, nothing is greyed", [daemon.tools.present, daemon.lacking(daemon.shelfItems, "image", Actions.tiles("image")[0], "")], [null, null]);
             // Only 7z and rclone found: the picture's ffmpeg, tesseract and exiftool are missing
             daemon.tools.present = {
+                "dnf": true,
                 "7z": true,
                 "python3": true,
                 "rclone": true
@@ -81,6 +82,13 @@ Item {
             const strip = walk(face, c => c.aimedNeed !== undefined, [])[0];
             strip.hot = 0;
             tally.check("aimed, the note under the tiles names the package", strip.note, "Install ffmpeg-free");
+            // No package manager found: the tile says Missing, the note how to get it, nothing installs
+            const found = daemon.tools.present;
+            daemon.tools.present = Object.assign({}, found, {
+                "dnf": false
+            });
+            tally.check("no package manager: the tile says Missing, the note says how", [all[0].need.can, line.text, strip.note], [false, "Missing", "Install ffmpeg-free with your package manager"]);
+            daemon.tools.present = found;
             strip.hot = -1;
             daemon.dragging = false;
         }, () => {
@@ -113,6 +121,7 @@ Item {
                 }
             };
             d.tools.present = {
+                "dnf": true,
                 "7z": true
             };
             d.store.items.append(d.item({
@@ -124,7 +133,8 @@ Item {
             const convert = Actions.tiles("image")[0];
             tally.check("a shelf picture without ffmpeg: Convert needs ffmpeg-free", d.lacking(d.store.items, "image", convert, "WebP"), {
                 "tools": ["ffmpeg"],
-                "pkg": "ffmpeg-free"
+                "pkg": "ffmpeg-free",
+                "can": true
             });
             d.run(d.store.items, 0, convert, "WebP", true);
             tally.check("a drop on the greyed tile installs its package, no job starts", [h.spawned, d.tools.installing, d.store.items.get(0).op], [[["pkexec", "dnf", "install", "-y", "ffmpeg-free"]], "ffmpeg-free", ""]);
@@ -138,6 +148,7 @@ Item {
             h.pending.exit(126);
             tally.check("a refusal: one plain toast, then the probe again", [ToastService.shown - toasts, ToastService.said[ToastService.said.length - 1].trim(), h.spawned[1][0], d.tools.installing], [1, "The authorisation was refused.", "sh", ""]);
             h.pending.stdout("7z");
+            h.pending.stdout("dnf");
             h.pending.exit(0);
             tally.check("…which changes nothing: still greyed", d.lacking(d.store.items, "image", convert, "")?.pkg, "ffmpeg-free");
             // The menu entry, then a good install
@@ -147,7 +158,7 @@ Item {
             });
             tally.check("the menu entry installs its package", h.spawned[2], ["pkexec", "dnf", "install", "-y", "ffmpeg-free"]);
             h.pending.exit(0);
-            ["7z", "ffmpeg", "ffprobe"].forEach(t => h.pending.stdout(t));
+            ["7z", "ffmpeg", "ffprobe", "dnf"].forEach(t => h.pending.stdout(t));
             h.pending.exit(0);
             tally.check("a good install: no toast, the probe un-greys the action", [ToastService.shown - toasts, d.lacking(d.store.items, "image", convert, "")], [1, null]);
             tally.check("the Text tile still needs tesseract", d.lacking(d.store.items, "image", Actions.tiles("image")[1], "")?.pkg, "tesseract");

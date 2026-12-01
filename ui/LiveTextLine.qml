@@ -104,12 +104,12 @@ Row {
         iconSize: Theme.iconSize - 4
         iconName: line.fetching ? "downloading" : line.lacking ? "document_scanner" : "content_copy"
         iconColor: line.lacking ? Theme.onSurface_38 : Theme.surfaceText
-        tooltipText: line.lacking ? (line.fetching ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(line.live.pkg)
+        tooltipText: line.lacking ? !line.tools.can(line.live.pkg) ? I18n.trFor("shelf", "Install %1 with your package manager").arg(line.live.pkg) : (line.fetching ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(line.tools.nameOf(line.live.pkg))
                                   : line.item?.kind === "link" ? I18n.trFor("shelf", "Copy the link")
                                   : line.item?.kind === "email" ? I18n.trFor("shelf", "Copy the address")
                                   : line.item?.kind === "phone" ? I18n.trFor("shelf", "Copy the number")
                                   : line.live.picked ? I18n.trFor("shelf", "Copy the selection") : I18n.trFor("shelf", "Copy all text")
-        enabled: line.lacking ? !line.fetching && !line.face.busy : true
+        enabled: line.lacking ? line.tools.can(line.live.pkg) && !line.fetching && !line.face.busy : true
         onClicked: line.lacking ? line.tools.install(line.live.pkg) : line.live.copy()
     }
 

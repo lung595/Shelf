@@ -81,8 +81,8 @@ Item {
     function steps() {
         // --- Tools
         const first = fake.calls[0].argv;
-        tally.check("one probe at load, fixed script, names as arguments", [fake.calls.length, first.slice(0, 4), first.length - 4], [1, ["sh", "-c", "for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'", "sh"], Object.keys(Catalogue.pkgs).length]);
-        fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl"], 0);
+        tally.check("one probe at load, fixed script, names as arguments", [fake.calls.length, first.slice(0, 4), first.length - 4], [1, ["sh", "-c", "for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'", "sh"], Object.keys(Catalogue.pkgs).length + Catalogue.managers.length]);
+        fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl", "dnf"], 0);
         tally.check("has() follows the probe", [tools.has("ffmpeg"), tools.has("gs"), tools.probing], [true, false, false]);
         tally.check("an unknown package is not installed", [tools.install("rm -rf"), fake.calls.length], [false, 1]);
         const got = [];
@@ -91,20 +91,20 @@ Item {
         tally.check("one install at a time", tools.install("qpdf"), false);
         fake.play([], 126);
         tally.check("126 is a refusal, then a new probe", [tools.installError, got, tools.installing, argv()[0]], ["The authorisation was refused.", [["ghostscript", false]], "", "sh"]);
-        fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl"], 0);
+        fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl", "dnf"], 0);
         tools.install("ghostscript");
         fake.play([], 0);
-        fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl", "gs"], 0);
+        fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl", "gs", "dnf"], 0);
         tally.check("after a good install the probe finds it", [tools.installError, tools.has("gs")], ["", true]);
         tally.check("missing: each package with a command not found, once", [tools.missing.includes("ghostscript"), tools.missing.includes("ffmpeg-free"), tools.missing.filter(p => p === "poppler-utils").length], [false, false, 1]);
         const lot = tools.missing.slice();
         tally.check("install all: one pkexec dnf for every missing package, tesseract with its languages", [tools.installAll(), argv().slice(0, 4), argv().slice(4).filter(p => !p.startsWith("tesseract-langpack-")), argv().includes("tesseract-langpack-fra"), tools.installing], [true, ["pkexec", "dnf", "install", "-y"], lot, true, "*"]);
         tally.check("nothing else starts meanwhile", [tools.install("qpdf"), tools.installAll()], [false, false]);
         fake.play([], 0);
-        fake.play(Object.keys(Catalogue.pkgs), 0);
+        fake.play(Object.keys(Catalogue.pkgs).concat(["dnf"]), 0);
         tally.check("then nothing is missing, and install all has nothing to do", [tools.missing, tools.installAll(), got[got.length - 1]], [[], false, ["*", true]]);
         tools.probe();
-        fake.play(["tesseract", "lang:eng", "lang:osd"], 0);
+        fake.play(["tesseract", "lang:eng", "lang:osd", "dnf"], 0);
         tools.langs = "fra+eng";
         tally.check("tesseract without a language set counts as missing; Install brings the packs", [tools.has("tesseract"), tools.missing.includes("tesseract"), tools.install("tesseract"), argv().slice(4)], [false, true, true, ["tesseract", "tesseract-langpack-fra", "tesseract-langpack-eng"]]);
         fake.play([], 0);
@@ -112,9 +112,16 @@ Item {
         tools.langs = "eng";
         tally.check("with its languages it is there", tools.has("tesseract"), true);
         tools.langs = "";
+        // Another package manager: its own names and command line; without one, no Install at all
+        tools.probe();
+        fake.play(["apt-get"], 0);
+        tally.check("apt-get: Debian's names and its install", [tools.manager, tools.nameOf("perl-Image-ExifTool"), tools.can("bat"), tools.install("perl-Image-ExifTool"), argv()], ["apt-get", "libimage-exiftool-perl", false, true, ["pkexec", "apt-get", "install", "-y", "libimage-exiftool-perl"]]);
+        fake.play([], 0);
+        fake.play([], 0);
+        tally.check("no package manager found: nothing to install, not even all", [tools.manager, tools.can("qpdf"), tools.install("qpdf"), tools.missing, tools.installAll(), argv()[0]], ["", false, false, [], false, "sh"]);
         // Back to the few tools the rest of this test counts on
         tools.probe();
-        fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl", "gs"], 0);
+        fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl", "gs", "dnf"], 0);
 
         // --- A checksum: folder, helper, progress, compare, the file-less folder removed
         const id = jobs.start(pick("iso", "checksum", "sha256"), "/made/up/disk.iso", { "kind": "iso", "action": "checksum", "against": h.sha + "  disk.iso" });

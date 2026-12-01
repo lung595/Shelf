@@ -1,4 +1,5 @@
-// The key hints at the foot of the panel, and the F1 sheet that lists every key of the panel.
+// The key hints at the foot of the panel, the ones a held modifier brings there, and the F1 sheet
+// that lists every key of the panel.
 // Pure, so tests/help.test.js covers them (against docs/GUIDE.md's keys table too);
 // ui/ShelfFace.qml draws the hints and ui/KeySheet.qml the sheet. Each takes tr, the face's
 // translator, so every word comes back in the user's language.
@@ -48,6 +49,54 @@ function hints(s, tr) {
     const enter = s.queue ? ["↵", tr("paste %1 of %2").replace("%1", s.queue[1]).replace("%2", s.queue[2])] : ["↵", done];
     // A pinned entry: naming it says more than widening it
     return [enter, s.nameable ? ["F2", tr("name")] : [tr("Space"), tr("expand")], tab, help];
+}
+
+// A modifier held alone (Shift, Ctrl, Ctrl+Alt): after a short hold the foot says what the next
+// key would do. h is { mods, spent }: the modifiers down, oldest first, and whether another key
+// was pressed since (the hint is then over until every modifier is let go).
+const idle = { "mods": [], "spent": false };
+
+// h after a key went down or up. mod: "shift", "ctrl", "alt" or "meta", "" for any other key
+function hold(h, mod, down) {
+    if (mod === "")
+        return down ? { "mods": h.mods, "spent": h.mods.length > 0 } : h;
+    const mods = h.mods.filter(m => m !== mod).concat(down ? [mod] : []);
+    return { mods, "spent": h.spent && mods.length > 0 };
+}
+
+// The chord whose hints the foot may show: "shift", "ctrl", "alt+ctrl", or "" (none held, another
+// key pressed, or modifiers that mean nothing together)
+function chord(h) {
+    const name = h.spent ? "" : h.mods.slice().sort().join("+");
+    return ["shift", "ctrl", "alt+ctrl"].includes(name) ? name : "";
+}
+
+// What the chord's next key does for the face's state s: { shelf, row (a current row), file (a
+// file that is still there), own (a file of the user's), typed (words in the search), undo,
+// queue, copyFirst, pinned, ticked }. Only what ShelfFace.key() would do now, the row's own
+// keys first; a hint is [key, word, tone], tone "warn" for the key that takes the file away. At
+// most four, as hints(); none leaves the foot as it is.
+function held(chord, s, tr) {
+    const out = [];
+    if (chord === "shift" && s.shelf && s.row && s.own && !s.typed)
+        out.push([tr("Del"), tr("to the Trash"), "warn"]);
+    if (chord === "shift" && !s.shelf && s.row && !s.queue)
+        out.push(["↵", s.copyFirst ? tr("paste") : tr("copy only")]);
+    if (chord === "alt+ctrl" && s.shelf && s.file)
+        out.push(["C", tr("copy path")]);
+    if (chord !== "ctrl")
+        return out;
+    if (s.undo)
+        out.push(["Z", tr("undo")]);
+    if (s.shelf && s.file)
+        out.push(["↵", tr("folder")]);
+    if (s.shelf && s.row && !s.typed)
+        out.push(["C", tr("copy")]);
+    if (s.row)
+        out.push(["S", s.pinned ? tr("unpin") : tr("pin")], [tr("Space"), s.ticked ? tr("untick") : tr("tick")]);
+    if (s.shelf && !s.typed)
+        out.push(["V", tr("add the clipboard")]);
+    return out.slice(0, 4);
 }
 
 // The F1 sheet: every key of the panel, in docs/GUIDE.md's order. [keycaps, what it does]

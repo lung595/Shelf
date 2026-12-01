@@ -4,6 +4,7 @@
 # motion and state, named <state>-<W>x<H>-<theme>-<motion>.png. Every lot's gate runs it.
 #   sh scripts/preview/face.sh OUTDIR [--sizes 650x550,...] [--states shelf-rest,...]
 #                                     [--themes dark,light] [--motion on,off]
+# SHELF_LANG=fr pictures the plugin's French (translations/fr.json).
 # Defaults: every size of DMS's clipboardSize setting, both themes, motion on and
 # off, all nine states. Motion off sets the stub Theme's animation speed to 0.
 set -eu
@@ -45,8 +46,7 @@ for size in $(list "$sizes"); do
                 set -- "${size%x*}" "${size#*x}" "$state" "$png"
                 [ "$theme" = light ] && set -- "$@" light
                 [ "$m" = off ] && set -- "$@" still
-                # FR=1: the plugin's French (translations/fr.json), read by face.qml
-                [ -n "${FR:-}" ] && set -- "$@" fr
+                [ "${SHELF_LANG:-}" = fr ] && set -- "$@" fr
                 set -- "$@" "pics=$pics"
                 if ! (cd "$here" && QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 timeout 60 qml-qt6 -I imports face.qml -- "$@") >"$log" 2>&1 || [ ! -s "$png" ]; then
                     echo "FAIL ${png##*/}" >&2

@@ -60,10 +60,12 @@ eq("two devices: one Send to submenu, each named as is and carrying its device",
    [false, [["send", "Pixel 8", "a1b2_c3"], ["send", "Tab", "b"]]]);
 eq("the send entry carries its device", Menu.entries({ "kind": "video" }, Object.assign({}, shelf, { "devices": [phone] })).find(e => e.id === "send").device, phone);
 eq("a shelf file without a device: no QR code", ids({ "kind": "video" }, shelf).includes("qr"), false);
-eq("the shelf removes, in red", [Menu.entries({ "kind": "file" }, shelf).pop().label, Menu.entries({ "kind": "file" }, shelf).pop().danger], ["Remove from the shelf", true]);
+eq("the shelf only removes the row: neither red nor a bin; the clipboard deletes, in red", [Menu.entries({ "kind": "file" }, shelf).pop(), Menu.entries({ "kind": "text" }, clip).pop()].map(e => [e.icon, e.label, e.danger === true]), [["playlist_remove", "Remove from the shelf", false], ["delete", "Delete", true]]);
 const mine = Object.assign({}, shelf, { "own": true });
 const last = (row, on) => Menu.entries(row, on).slice(-4).map(e => [e.id, e.icon, e.label, e.danger === true]);
-eq("a file of the user's: Remove, then its own section to move the file itself to the Trash", last({ "kind": "pdf" }, mine), [["", "", "", false], ["delete", "playlist_remove", "Remove from the shelf", true], ["", "", "", false], ["trash", "delete", "Move file to Trash…", true]]);
+eq("a file of the user's: Remove, then its own section to move the file itself to the Trash", last({ "kind": "pdf" }, mine), [["", "", "", false], ["delete", "playlist_remove", "Remove from the shelf", false], ["", "", "", false], ["trash", "delete", "Move file to Trash…", true]]);
+const tall = { "row": 40, "line": 5, "gap": 2, "pad": 4, "card": 52 };
+eq("the file's entry is a card, as high as the menu says; the level's height counts it", [Menu.entries({ "kind": "pdf" }, mine).pop().span, Menu.entries({ "kind": "pdf" }, Object.assign({}, mine, { "shift": true })).pop().span, Menu.height(Menu.entries({ "kind": "pdf" }, mine).slice(-2), tall) - Menu.height(Menu.entries({ "kind": "pdf" }, shelf).slice(-2), tall)], ["card", "card", 12]);
 eq("Shift held: delete it for good instead; a folder says folder", [last({ "kind": "pdf" }, Object.assign({}, mine, { "shift": true }))[3], last({ "kind": "folder" }, mine)[3][2]], [["erase", "delete_forever", "Delete file permanently…", true], "Move folder to Trash…"]);
 eq("never for Shelf's own copy, a missing file or the clipboard", [ids({ "kind": "pdf" }, shelf).includes("trash"), ids({ "kind": "pdf", "missing": true }, mine).includes("trash"), ids({ "kind": "text" }, Object.assign({}, clip, { "own": true })).includes("trash")], [false, false, false]);
 const gone = Menu.entries({ "kind": "pdf", "missing": true }, Object.assign({}, shelf, { "devices": [phone] })).filter(e => e.id !== "");
@@ -85,6 +87,9 @@ eq("the install entries name their packages, once each", Menu.entries({ "kind": 
    [["Install %1", "ffmpeg-free", true], ["Install %1", "tesseract", true], ["Install %1", "perl-Image-ExifTool", true]]);
 eq("while one installs: it says so, no other install starts", Menu.entries({ "kind": "image" }, lacking("image", only7z, "tesseract")).filter(e => e.id === "install").map(e => [e.label, e.pkg, e.enabled, e.icon]),
    [["Install %1", "ffmpeg-free", false, "download"], ["Installing %1…", "tesseract", false, "downloading"], ["Install %1", "perl-Image-ExifTool", false, "download"]]);
+const noTesseract = Object.assign({}, lacking("image", only7z), { "lacks": (a, c) => { const n = Cat.lacks("image", a, c, only7z); return n && Object.assign(n, { "can": n.pkg !== "tesseract" }); } });
+eq("a package the manager cannot install: a greyed hint in place of its Install", Menu.entries({ "kind": "image" }, noTesseract).filter(e => e.id === "install").map(e => [e.label, e.pkg, e.enabled]),
+   [["Install %1", "ffmpeg-free", true], ["Install %1 with your package manager", "tesseract", false], ["Install %1", "perl-Image-ExifTool", true]]);
 eq("everything there: nothing greyed, no install", [greyed("archive", lacking("archive", () => true)), ids({ "kind": "archive" }, lacking("archive", () => true)).includes("install")], [[], false]);
 eq("no lacks given (the clipboard tab): nothing greyed", greyed("text", clip), []);
 

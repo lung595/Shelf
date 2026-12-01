@@ -188,8 +188,8 @@ QtObject {
         const it = items.get(i);
         const name = path.slice(path.lastIndexOf("/") + 1) || path;
         const kind = it.kind === "folder" ? "folder" : Actions.kindOf(name);
-        // A picture's own colour stays while it stays a picture; a new kind takes its kind's hue
-        const hue = kind === it.kind ? it.hue : Actions.hue[kind] ?? "";
+        // A picture's own colour stays while it stays a picture; a new kind takes its kind's accent (accentOf)
+        const hue = kind === it.kind ? it.hue : "";
         items.set(i, Object.assign({ path, name, kind, hue }, look(kind, name, path, it.size)));
         save();
         return true;
@@ -313,7 +313,7 @@ QtObject {
 
     // Newest first, as the face lists them; the state keeps that order
     function append(id, kind, name, path, size) {
-        items.insert(0, row(id, kind, name, path, size, Date.now(), false, Actions.hue[kind] ?? ""));
+        items.insert(0, row(id, kind, name, path, size, Date.now(), false, ""));
         save();
         aim();
     }

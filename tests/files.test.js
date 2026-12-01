@@ -70,5 +70,6 @@ const home = "/home/me", cache = "/home/me/.cache/dms-shelf";
 eq("a file or folder of the user's may be deleted", [Files.deletable("/home/me/Downloads/a.iso", home, cache), Files.deletable("/home/me/Downloads/", home, cache), Files.deletable("/mnt/usb/b.pdf", home, cache)], [true, true, true]);
 eq("never the root, the home folder, one above it, Shelf's folder or its copies", ["/", "", "/home", "/home/me", "/home/me/", cache, cache + "/x.txt", "/home/me/../me", "rel/a"].map(p => Files.deletable(p, home, cache)), [false, false, false, false, false, false, false, false, false]);
 eq("the command: gio trash, rm for good, none when refused", [Files.discard("/mnt/a b", home, cache, false), Files.discard("/mnt/a b", home, cache, true), Files.discard("/home", home, cache, true)], [["gio", "trash", "--", "/mnt/a b"], ["rm", "-rf", "--one-file-system", "--", "/mnt/a b"], null]);
+eq("the folder a file sits in, the home folder as ~", ["/home/me/Downloads/a.iso", "/home/me/a.iso", "/home/me/Projets/", "/mnt/usb/b.pdf", "/a", "/home/meme/x"].map(p => Files.folderOf(p, home)), ["~/Downloads", "~", "~", "/mnt/usb", "/", "/home/meme"]);
 
 done();

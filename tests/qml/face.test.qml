@@ -47,6 +47,16 @@ Item {
     Tally {
         id: tally
     }
+    // A colour row's swatch, alone
+    Component {
+        id: swatchC
+        Preview {
+            width: 300
+            height: 200
+            moving: false
+            spatial: null
+        }
+    }
     // A second face at once, as the window beside an Island
     Component {
         id: faceC
@@ -66,6 +76,22 @@ Item {
     // Each step runs, then waits for the face's motion (500 ms at the stub's speed) to settle
     readonly property var steps: [() => {
             tally.check("the daemon holds the face", daemon.face === face, true);
+            const red = Theme.accents.red;
+            tally.check("a kind's colour is its DMS accent slot: the fill on dark, the glyph on light; the theme's without one; an old hex hue is not read", [Qt.colorEqual(face.accentOf({ "kind": "pdf", "hue": "#00FF00" }), red.container), Qt.colorEqual(face.accentOf({ "kind": "text" }), Theme.primary)], [true, true]);
+            Theme.isLightMode = true;
+            tally.check("in light mode, the glyph", Qt.colorEqual(face.accentOf({ "kind": "pdf" }), Theme.accents.red.onContainer), true);
+            Theme.isLightMode = false;
+            // The swatch's number in the theme's dark ink on a light colour, its light one on a dark colour
+            const inks = ["#F5F5F5", "#202020"].map(c => {
+                const sw = swatchC.createObject(h, { "it": { "kind": "color", "title": c }, "accent": c });
+                const ink = walk(sw, x => x.text === c, [])[0]?.color;
+                sw.destroy();
+                return ink;
+            });
+            tally.check("a swatch's ink is the theme's, by the colour's lightness", [Qt.colorEqual(inks[0], Theme.surface), Qt.colorEqual(inks[1], Theme.surfaceText)], [true, true]);
+            const film = swatchC.createObject(h, { "it": { "kind": "video", "title": "clip.mp4" }, "accent": "#808080" });
+            tally.check("a video's poster says no made-up length", walk(film, x => /^\d+:\d\d$/.test(x.text ?? ""), []).length, 0);
+            film.destroy();
             // A picture that never gives a colour: its sampler still goes
             h.eye = daemon.tintFrom(-1, "file:///nowhere.heic");
             h.eye.expiry.interval = 50;

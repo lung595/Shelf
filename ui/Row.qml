@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
@@ -16,7 +17,10 @@ import "../core/Store.js" as Store
 // A check on the leading visual ticks the row into the selection stack; Ctrl+click too, and a
 // press held still 400 ms sweeps ticks over the rows the pointer then reaches (ShelfFace.sweepTo).
 // A right click opens the row menu (ui/RowMenu.qml). In its last 2 h an unpinned shelf row says
-// when it leaves; a click on those words pins it.
+// when it leaves; a click on those words pins it. A file dropped straight on the Cloud tile only
+// passes through: its row wears a dashed edge while it is sent and leaves upward once it is up. A
+// file a copy of which is on a cloud account wears a small cloud on its leading visual. A file
+// dropped again says "Already on the shelf" for a moment.
 // The rows of a place being browsed (ui/Places.qml) are drawn here too: a folder shows a chevron
 // and opens on a double click, a file not ready to leave (still downloading, on the drive only)
 // is not dragged, and none is ticked, renamed or given the row menu.
@@ -55,6 +59,24 @@ Item {
     readonly property int expiring: line.face.onShelf && !placed ? Store.expiresIn(model, line.face.daemon.store.lifetime * 3600000, Date.now()) : 0
     // The status line shows it: nothing busier says something else there
     readonly property bool soon: expiring > 0 && !busy && model.done === "" && !(model.ttl > 0) && !gone
+    // Dropped straight on the Cloud tile (daemon.passing): on the shelf only while it is sent.
+    // `transit` while it is sent and once it is up; a send that failed, or a row pinned meanwhile,
+    // is a row like any other. `sent`: up, for the moment before it leaves (daemon.passBeat).
+    readonly property bool transit: line.face.onShelf && line.face.daemon.passing.includes(model.id) && !(model.done !== "" && !model.ok) && model.pinned !== true
+    readonly property bool sent: transit && model.done !== ""
+    // The account a copy of this shelf file is on (store.setCloud), "" for none
+    // (a place's row has a role of that name too: where a file of the drive is, not an account)
+    readonly property string onCloud: line.face.onShelf && !line.face.browsing ? model.cloud ?? "" : ""
+    // Dropped again while on the shelf (daemon.here, about 1.5 s): the row says so, no second row
+    readonly property bool here: line.face.onShelf && line.face.daemon.here.includes(model.id)
+    // How a removed row goes. The list's remove transition (ShelfFace) runs `shrink` and `rise`
+    // from 0 to 1 on every removed row, and the row reads them its own way: one that only passed
+    // through (noted once up: its model is no longer read by then) rises to where the Cloud tile
+    // was, hardly smaller; any other shrinks away in place. A view transition cannot tell rows
+    // apart itself: its "to" is read before it has an item.
+    property bool lifted: false
+    property real shrink: 0
+    property real rise: 0
     // The row's picture, grabbed on press; kept so its url still loads when the drag starts
     property var shot: null
     // The clipboard image whose thumbnail this row asked for, to cancel it when the row leaves
@@ -71,6 +93,46 @@ Item {
     width: ListView.view.width
     height: shown ? line.face.rowHeight : 0
     visible: shown
+    transform: [
+        Scale {
+            origin.x: line.width / 2
+            origin.y: line.height / 2
+            xScale: 1 - line.shrink * (line.lifted ? 0.06 : 1)
+            yScale: xScale
+        },
+        Translate {
+            y: line.lifted ? -line.rise * line.height * 0.8 : 0
+        }
+    ]
+    // Up: the leading visual swells once, and the row will leave upward
+    onSentChanged: {
+        if (!sent)
+            return;
+        lifted = true;
+        pop.restart();
+    }
+    // Already here: the same swell, and the words come in
+    onHereChanged: {
+        if (!here)
+            return;
+        pop.restart();
+        told.restart();
+    }
+
+    SequentialAnimation {
+        id: pop
+
+        Motion.Effect {
+            target: lead
+            property: "scale"
+            to: 1.22
+        }
+        Motion.Spatial {
+            target: lead
+            property: "scale"
+            to: 1
+        }
+    }
 
     // The current row has no background of its own: the shared surface draws it. Nor has the
     // row under the pointer when the surface's tab goes to it at once (face.fxShapeFirst): the
@@ -86,6 +148,69 @@ Item {
     readonly property bool passing: model.passing === true && line.busy
     // A held drag rests on this folder: its ring fills, then it opens (ShelfFace.springAt)
     readonly property bool sprung: line.placed && line.face.springAt === line.at
+
+    // Already here: the row breathes once in its colour, in quickly, out slowly
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: 2
+        radius: line.face.bend
+        visible: opacity > 0
+        opacity: line.here ? 1 : 0
+        color: Theme.withAlpha(line.accent, 0.2)
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.expressiveDurations.expressiveSlowEffects * (line.here ? 1 : 3)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
+            }
+        }
+    }
+
+    // Shift held alone on this file (ShelfFace.heldWarn): the foot says Del moves it to the Trash,
+    // and the row it means is tinted in the error colour meanwhile. Over nothing, moving nothing.
+    Rectangle {
+        objectName: "warnWash"
+        anchors.fill: parent
+        anchors.margins: 2
+        radius: line.face.bend
+        visible: opacity > 0
+        opacity: line.face.heldWarn && line.ListView.isCurrentItem ? 1 : 0
+        color: Theme.withAlpha(Theme.error, 0.14)
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
+    }
+
+    // Passing through: a dashed edge, as the drop zone wears (a place held, nothing kept); whole
+    // once the file is up
+    Shape {
+        anchors.fill: parent
+        visible: opacity > 0
+        opacity: line.transit ? 1 : 0
+        preferredRendererType: Shape.CurveRenderer
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
+
+        ShapePath {
+            strokeColor: Theme.withAlpha(line.accent, line.sent ? 0.9 : 0.55)
+            strokeWidth: 1
+            strokeStyle: line.sent ? ShapePath.SolidLine : ShapePath.DashLine
+            dashPattern: [4, 3]
+            fillColor: Theme.withAlpha(line.accent, line.sent ? 0.14 : 0.04)
+
+            PathRectangle {
+                x: 2
+                y: 2
+                width: line.width - 4
+                height: line.height - 4
+                radius: line.face.bend
+            }
+        }
+    }
 
     // The current row says so too: the pointer may be back on it before another row took its place
     HoverHandler {
@@ -260,8 +385,12 @@ Item {
 
         ClippingRectangle {
             anchors.fill: parent
-            radius: model.kind === "color" || model.ttl > 0 || line.busy || line.sprung ? width / 2 : Theme.cornerRadiusM
-            color: model.tint !== "" ? model.tint : Theme.withAlpha(line.accent, 0.16)
+            radius: model.kind === "color" || model.ttl > 0 || line.busy || line.sprung || line.sent ? width / 2 : Theme.cornerRadiusM
+            color: line.sent ? line.accent : model.tint !== "" ? model.tint : Theme.withAlpha(line.accent, 0.16)
+
+            Behavior on color {
+                Motion.Tint {}
+            }
 
             Behavior on radius {
                 Motion.Spatial {}
@@ -270,7 +399,7 @@ Item {
             Image {
                 anchors.fill: parent
                 // A vanished file is never read: its kind's icon stands in
-                visible: model.src !== "" && !line.gone && line.small === ""
+                visible: model.src !== "" && !line.gone && line.small === "" && !line.transit
                 source: line.gone || line.small !== "" ? "" : model.src
                 sourceSize: Qt.size(80, 80)
                 fillMode: Image.PreserveAspectCrop
@@ -294,11 +423,12 @@ Item {
 
             DIcon {
                 anchors.centerIn: parent
-                visible: model.tint === "" && ((model.src === "" && line.small === "") || line.gone)
-                filled: model.folder === true
-                name: line.passing ? "cloud_upload" : line.sprung ? "folder_open" : model.recent === true ? "history" : Actions.glyph[model.kind] ?? "draft"
+                visible: model.tint === "" && ((model.src === "" && line.small === "") || line.gone || line.transit)
+                // Passing through: on its way up, then up there
+                name: line.sent ? "cloud_done" : line.transit || line.passing ? "cloud_upload" : line.sprung ? "folder_open" : model.recent === true ? "history" : Actions.glyph[model.kind] ?? "draft"
                 size: Theme.iconSize - 4
-                color: line.accent
+                filled: line.sent || model.folder === true
+                color: line.sent ? Theme.surface : line.accent
             }
         }
     }
@@ -364,6 +494,86 @@ Item {
         }
     }
 
+    // Already on a cloud account: a small cloud on the corner the stack's check leaves free. It
+    // lands as a send ends (a quarter turn, a little overshoot, one ring going out) and is simply
+    // there on a row built with it. A row passing through says it with its whole leading visual.
+    Item {
+        id: sky
+
+        readonly property bool on: line.onCloud !== "" && !line.busy && !line.gone && !line.transit
+        property bool built: false
+
+        objectName: "sky"
+        x: lead.x + lead.width - width / 2 - 3
+        y: lead.y - height / 2 + 3
+        width: 18
+        height: width
+        visible: tag.scale > 0
+        onOnChanged: {
+            if (on && built)
+                ring.restart();
+        }
+        Component.onCompleted: built = true
+
+        Rectangle {
+            id: halo
+
+            anchors.fill: parent
+            radius: width / 2
+            color: "transparent"
+            border.width: 1
+            border.color: Theme.primary
+            opacity: 0
+        }
+
+        ParallelAnimation {
+            id: ring
+
+            NumberAnimation {
+                target: halo
+                property: "scale"
+                from: 1
+                to: 2.6
+                duration: Theme.expressiveDurations.expressiveSlowEffects * 1.5
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: halo
+                property: "opacity"
+                from: 0.9
+                to: 0
+                duration: Theme.expressiveDurations.expressiveSlowEffects * 1.5
+            }
+        }
+
+        Rectangle {
+            id: tag
+
+            anchors.fill: parent
+            radius: width / 2
+            color: Theme.surfaceContainerHighest
+            border.width: 1
+            border.color: Theme.withAlpha(Theme.outline, 0.5)
+            scale: sky.on ? 1 : 0
+            rotation: sky.on ? 0 : -90
+
+            Behavior on scale {
+                Motion.Spatial {}
+            }
+            Behavior on rotation {
+                Motion.Spatial {}
+            }
+
+            DIcon {
+                anchors.centerIn: parent
+                name: "cloud_done"
+                filled: true
+                size: parent.width - 5
+                color: Theme.primary
+            }
+        }
+    }
+
     Column {
         anchors.left: lead.right
         anchors.leftMargin: Theme.spacingM
@@ -383,7 +593,12 @@ Item {
             // A file's version and extension sit at its end ("Fedora-…-x86_64-45.iso"): keep both ends
             elide: line.label === "" && !line.secret && Actions.files.includes(model.kind) ? Text.ElideMiddle : Text.ElideRight
             font.pixelSize: Theme.fontSizeMedium
-            color: line.dim ? Theme.onSurface_38 : Theme.surfaceText
+            // Passing through: lighter than a row that stays
+            color: line.dim ? Theme.onSurface_38 : line.transit ? Theme.surfaceVariantText : Theme.surfaceText
+
+            Behavior on color {
+                Motion.Tint {}
+            }
         }
 
         StyledText {
@@ -393,8 +608,19 @@ Item {
             font.pixelSize: Theme.fontSizeSmall
             // Empty (a folder has no subtitle): it takes no room, so the title sits in the middle
             visible: text !== ""
-            text: line.busy ? line.face.progressText(model.op, model.progress) : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.expiring > 0 ? I18n.trFor("shelf", "expires in %1 h").arg(line.expiring) : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : model.sub
-            color: line.busy || line.dim ? line.accent : model.done !== "" ? (model.ok ? Theme.success : Theme.error) : model.tone === "warn" ? Theme.warning : line.soon ? Theme.primary : Theme.surfaceVariantText
+            objectName: "status"
+            text: line.here && !line.busy ? I18n.trFor("shelf", "Already on the shelf") : line.busy ? line.face.progressText(model.op, model.progress) : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.expiring > 0 ? I18n.trFor("shelf", "expires in %1 h").arg(line.expiring) : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : line.onCloud !== "" ? [model.sub, line.onCloud].filter(s => s !== "").join(" · ") : model.sub
+            color: line.busy || line.dim || line.here ? line.accent : model.done !== "" ? (model.ok ? Theme.success : Theme.error) : model.tone === "warn" ? Theme.warning : line.soon ? Theme.primary : Theme.surfaceVariantText
+
+            // "Already on the shelf" comes in, it does not blink in
+            NumberAnimation on opacity {
+                id: told
+
+                running: false
+                from: 0
+                to: 1
+                duration: Theme.expressiveDurations.expressiveEffects
+            }
 
             // "expires in 1 h" takes a click: the row is pinned and stays
             MouseArea {
@@ -458,7 +684,8 @@ Item {
     DMaterialShape {
         id: seal
 
-        readonly property bool landed: model.done !== ""
+        // A row passing through says it is up with its leading visual
+        readonly property bool landed: model.done !== "" && !line.sent
 
         anchors.right: parent.right
         anchors.rightMargin: Theme.spacingS

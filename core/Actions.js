@@ -150,11 +150,13 @@ const badge = {
     json: ["Valid JSON", "success"], text: ["Text", ""]
 };
 
-// A hue per kind, so an item is recognised by its colour. Kinds left out take the theme's.
+// A hue per kind, so an item is recognised by its colour: one of DMS's categorical accent slots
+// (Theme.accents: red, orange, yellow, green, teal, blue, purple, pink), so it follows the theme.
+// Kinds left out take the theme's.
 const hue = {
-    pdf: "#FF8A7A", doc: "#7AA8FF", iso: "#B894FF", archive: "#F2C14E",
-    video: "#FF7FAE", audio: "#4FD1B0", command: "#8FD46B", link: "#5CC8F0", json: "#FFA95C",
-    folder: "#C9A27E"
+    pdf: "red", doc: "blue", iso: "purple", archive: "yellow",
+    video: "pink", audio: "teal", command: "green", link: "blue", json: "orange",
+    folder: "yellow"
 };
 
 // How each kind shows itself in the preview; the others get a Material shape

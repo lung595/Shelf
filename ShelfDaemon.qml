@@ -72,6 +72,9 @@ Item {
     // A row has a running action or a countdown: the tick runs. Set by whatever starts one,
     // cleared by the tick once a pass finds none.
     property bool working: false
+    // Of that, a made-up action or a countdown: state the tick moves with no face open. A real
+    // job's or send's progress only goes onto rows a face shows, so the tick skips it then.
+    property bool ticking: false
     // The last removal, held 5 s so Ctrl+Z (restore()) can bring it back: null, or { tab, rows, ids, floor }.
     // rows: the shelf's (or a made-up tab's) rows taken out, { model, at, row }; ids: the clipboard rows
     // hidden meanwhile (a held secret's negative id, or a history entry's); floor: after Clear all, every
@@ -149,9 +152,13 @@ Item {
     // only while it is sent, and leaves once it is up; one that failed stays for Retry, until
     // Dismiss. A row pinned meanwhile stays.
     property var passing: []
-    // A file dropped again while on the shelf: the face scrolls to its row, which says so a moment
-    // (here: its id, "" once it faded)
-    property string here: ""
+    // Rows of passing that are up and seen by a face, [{ id, said, at }]: each says so for
+    // passBeat ms (ui/Row.qml), then leaves
+    property var leaving: []
+    property int passBeat: 700
+    // Files dropped again while on the shelf: their rows say so a moment (here: their ids, none
+    // once it faded)
+    property var here: []
     // Shelf row id -> { id }: the cloud send on it (cloud.items), kept while it runs or failed;
     // id "" when no account could be offered, so the pane shows the fix. Replaced whole, like jobOf.
     property var cloudOf: ({})
@@ -159,7 +166,7 @@ Item {
     property var cloudNext: []
     // What mends cloud.error: rclone installed while the probe still misses it, then an account set up
     readonly property string cloudInstall: I18n.trFor("shelf", "Install %1").arg(Catalogue.pkgs.rclone)
-    readonly property var cloudFixes: cloud.error === "" ? [] : (cloud.error === I18n.trFor("shelf", CloudRules.errors.rclone) && !tools.has("rclone") ? [cloudInstall] : []).concat([I18n.trFor("shelf", "Set up in a terminal")])
+    readonly property var cloudFixes: cloud.error === "" ? [] : (cloud.error === I18n.trFor("shelf", CloudRules.errors.rclone) && !tools.has("rclone") && tools.can(Catalogue.pkgs.rclone) ? [cloudInstall] : []).concat([I18n.trFor("shelf", "Set up in a terminal")])
     // The Cloud tile as the face shows it (Actions.tiles): the accounts, else the fix and a note why
     readonly property var clouds: ({
             "choices": cloudFixes.length > 0 && !cloud.loading ? cloudFixes : cloud.choices.map(c => c.label),
@@ -261,7 +268,13 @@ Item {
         id: hereFade
 
         interval: 1500
-        onTriggered: root.here = ""
+        onTriggered: root.here = []
+    }
+
+    Timer {
+        id: passOut
+
+        onTriggered: root.passOff()
     }
 
     Secrets {
@@ -463,6 +476,7 @@ Item {
         };
         cloud.loaded = true;
         working = true; // the made-up secrets count down
+        ticking = true;
     }
 
     function unseed() {
@@ -597,6 +611,7 @@ Item {
             "done": ""
         });
         working = true;
+        ticking = true;
         if (!fromTile)
             return;
         show(model, row.id, action.icon, choice ? I18n.trFor("shelf", action.label) + " · " + choice : I18n.trFor("shelf", action.run));
@@ -622,12 +637,16 @@ Item {
             }]);
     }
 
-    // What an action lacks on a shelf row (Catalogue.lacks): { tools, pkg }, or null when nothing is
-    // missing, before the first probe answers, off the shelf, or for the Cloud tile's own fixes
+    // What an action lacks on a shelf row (Catalogue.lacks): { tools, pkg, can }, can false when the
+    // package manager cannot install it; null when nothing is missing, before the first probe
+    // answers, off the shelf, or for the Cloud tile's own fixes
     function lacking(model, kind, action, choice) {
         if (model !== shelfItems || tools.present === null || cloudFixes.includes(choice))
             return null;
-        return Catalogue.lacks(kind, action, choice ?? "", tool => tools.has(tool));
+        const need = Catalogue.lacks(kind, action, choice ?? "", tool => tools.has(tool));
+        return need && Object.assign(need, {
+            "can": tools.can(need.pkg)
+        });
     }
 
     // The tile an action started from shows it running
@@ -792,10 +811,40 @@ Item {
     }
 
     // A row of passing leaves the shelf, saying (said) in a toast even with a face open, since the
-    // row is gone; a pinned one stays, as a row of the shelf
+    // row is gone; a pinned one stays, as a row of the shelf. One that is up and seen by a face
+    // first says so on its row for passBeat ms (ui/Row.qml), still of passing meanwhile.
     function pass(id, said) {
-        if (!passing.includes(id))
+        if (!passing.includes(id) || leaving.some(l => l.id === id))
             return;
+        const at = store.indexOf(id);
+        if (faces.length > 0 && at >= 0 && store.items.get(at).ok && store.items.get(at).done !== "" && !store.items.get(at).pinned) {
+            leaving = leaving.concat([{
+                    id,
+                    said,
+                    "at": Date.now()
+                }]);
+            if (!passOut.running) {
+                passOut.interval = passBeat;
+                passOut.start();
+            }
+            return;
+        }
+        passAway(id, said);
+    }
+
+    // The rows whose moment is over leave; the timer comes back for the next one
+    function passOff() {
+        const now = Date.now();
+        const due = leaving.filter(l => l.at + passBeat <= now);
+        leaving = leaving.filter(l => !due.includes(l));
+        due.forEach(l => passAway(l.id, l.said));
+        if (leaving.length === 0)
+            return;
+        passOut.interval = Math.max(1, leaving[0].at + passBeat - now);
+        passOut.start();
+    }
+
+    function passAway(id, said) {
         passing = passing.filter(p => p !== id);
         const at = store.indexOf(id);
         if (at < 0 || store.items.get(at).pinned)
@@ -1938,8 +1987,9 @@ Item {
     }
 
     // The row menu's "Move to Trash…", or "Delete permanently…" (Shift held there, Shift+Del): the
-    // file itself. DMS's confirmation names it and its folder, Cancel first; once it is gone,
-    // every row of it leaves the shelf (Remove from the shelf only takes the row away).
+    // file itself. DMS's confirmation names it in its title and its folder under it, Cancel first;
+    // only the delete for good wears the danger style, the Trash gives the file back. Once it is
+    // gone, every row of it leaves the shelf (Remove from the shelf only takes the row away).
     function discard(model, index, forever) {
         if (gone(model, index))
             return;
@@ -1947,13 +1997,15 @@ Item {
             return ToastService.showInfo(I18n.trFor("shelf", "Only your own files can be deleted from here"));
         const path = fileOf(model, index);
         const name = path.slice(path.lastIndexOf("/") + 1);
-        const folder = path.slice(0, path.lastIndexOf("/")) || "/";
+        const dir = model.get(index).kind === "folder";
+        const what = forever ? (dir ? I18n.trFor("shelf", "The folder and everything in it are erased from the disk, not moved to the Trash. This cannot be undone.") : I18n.trFor("shelf", "The file is erased from the disk, not moved to the Trash. This cannot be undone.")) : dir ? I18n.trFor("shelf", "The folder leaves the shelf too. You can restore it from the Trash.") : I18n.trFor("shelf", "The file leaves the shelf too. You can restore it from the Trash.");
         confirm.showWithOptions({
-            "title": forever ? I18n.trFor("shelf", "Delete permanently?") : I18n.trFor("shelf", "Move to Trash?"),
-            "message": (forever ? I18n.trFor("shelf", "“%1” in %2 will be deleted for good. It cannot be brought back.") : I18n.trFor("shelf", "“%1” in %2 will go to the Trash.")).arg(name).arg(folder),
-            "confirmText": forever ? I18n.trFor("shelf", "Delete permanently") : I18n.trFor("shelf", "Move to Trash"),
+            "title": (forever ? I18n.trFor("shelf", "Delete “%1” permanently?") : I18n.trFor("shelf", "Move “%1” to the Trash?")).arg(name),
+            "message": I18n.trFor("shelf", "In %1").arg(FileRules.folderOf(path, store.home)) + "\n\n" + what,
+            // Short: each button is half of the dialog, the title says the rest
+            "confirmText": forever ? I18n.trFor("shelf", "Delete permanently") : I18n.trFor("shelf", "Move to the Trash"),
             "cancelText": I18n.trFor("shelf", "Cancel"),
-            "danger": true,
+            "danger": forever,
             "onConfirm": () => files.discard(path, store.home, store.cacheRoot, forever, ok => {
                 if (!ok)
                     return ToastService.showError(forever ? I18n.trFor("shelf", "The file could not be deleted") : I18n.trFor("shelf", "The file could not be moved to the Trash"));
@@ -2315,17 +2367,19 @@ Item {
         const ids = urls.map((url, i) => old[i] || store.addFile(url) || store.addText(url));
         if (urls.length === 0 && drop.hasText)
             ids.push(store.addText(drop.text));
-        // Nothing new: the face shows where the first one already is
-        if (urls.length > 0 && old.every(id => id !== ""))
-            point(old[0]);
+        // The rows already there say so; with nothing new, the face shows where the first one is
+        const found = old.filter((id, i) => id !== "" && old.indexOf(id) === i);
+        if (found.length > 0)
+            point(found, old.every(id => id !== ""));
         return ids.filter(id => id !== "");
     }
 
-    // A row already on the shelf: the list scrolls to it and makes it current, the row says so a moment
-    function point(id) {
-        if (tab === "shelf")
-            face?.select(store.indexOf(id));
-        here = id;
+    // Rows already on the shelf say so a moment (ui/Row.qml); go: the list scrolls to the first
+    // and makes it current, which it must not do when something new landed on top
+    function point(ids, go) {
+        if (go && tab === "shelf")
+            face?.select(store.indexOf(ids[0]));
+        here = ids;
         hereFade.restart();
     }
     // Ctrl+V on the Shelf tab: DMS's newest history entry lands as a drop of it would (accept()),
@@ -2686,19 +2740,24 @@ Item {
     }
 
     // Moves the work forward: a real job's progress onto its row, the made-up actions and the
-    // life of the made-up secrets. Runs while there is such work, face open or not, motion on or
-    // off: it is state, not animation. A real job ends through finish(), never here.
+    // life of the made-up secrets. The made-up work and the countdowns run face open or not,
+    // motion on or off: they are state, not animation. A real job's progress is copied only while
+    // a face is open; one opening catches up on the next tick. A real job ends through finish(), never here.
     Timer {
+        objectName: "tick"
         interval: 50
         repeat: true
-        running: root.working
+        running: root.working && (root.ticking || root.face !== null)
         onTriggered: {
             let left = false;
+            let own = false;
             for (const model of [store.items, mockShelf, mockClips]) {
                 for (let i = model.count - 1; i >= 0; i--) {
                     const row = model.get(i);
                     if (row.op !== "" || row.ttl > 0)
                         left = true;
+                    if (row.ttl > 0)
+                        own = true;
                     if (row.op !== "") {
                         const at = model === store.items && root.jobOf[row.id] ? root.jobs.indexOf(root.jobOf[row.id].job) : -1;
                         // A cloud send, or one waiting for the accounts, ends through cloudTo() or sent()
@@ -2706,6 +2765,8 @@ Item {
                         const up = sending ? root.cloud.indexOf(root.cloudOf[row.id].id) : -1;
                         // -1: the tool tells no progress, and the row says so
                         const progress = at >= 0 ? root.jobs.items.get(at).progress : sending ? (up >= 0 ? root.cloud.items.get(up).progress : 0) : row.progress + interval / 3000;
+                        if (at < 0 && !sending)
+                            own = true;
                         const mine = root.acted && root.acted.model === model && root.acted.id === row.id;
                         if (mine)
                             root.actedProgress = Math.min(1, progress);
@@ -2726,6 +2787,7 @@ Item {
                 }
             }
             root.working = left;
+            root.ticking = own;
         }
     }
 
