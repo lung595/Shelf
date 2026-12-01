@@ -62,7 +62,7 @@ function isCommand(line) {
         || (/^(?:~|\.{1,2})?\//.test(words[0]) && /^-/.test(words[1] || ""));
 }
 
-// The first secret the text holds, as {type, label}, or null. Pattern checks only: no entropy guess.
+// The first secret the text holds, as {type, label}, or null. Patterns first, then password()'s guess.
 const patterns = [
     ["pem", "Private key", /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/],
     ["github", "GitHub token", /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{22,})/],
@@ -92,7 +92,56 @@ function secret(text) {
         return { type: "iban", label: "IBAN" };
     if (/^\d{6,8}$/.test(t))
         return { type: "otp", label: "2FA code" };
+    if (password(t))
+        return { type: "password", label: "Password" };
     return null;
+}
+
+// A password copied without a password manager's hint (docs/research/password-detection.md).
+// One token of 8 to 128 characters that no other kind claims, mixing three or four of lower case,
+// upper case, digits and symbols, and not made of words (zxcvbn's idea: words and structure are
+// guessable, random runs are not). Three classes also need detect-secrets-style Shannon entropy.
+// "Summer2024!", a word then digits then a symbol, is the one human shape caught on purpose.
+function password(t) {
+    if (t.length < 8 || t.length > 128 || /\s/.test(t) || ["text", "base64"].indexOf(kind(t)) < 0)
+        return false;
+    // Hashes, UUIDs, MAC and IPv6 addresses, "sha256:<hex>"; versions; file names, shared
+    // libraries and locales; code
+    if (/^[0-9a-f:-]+$/i.test(t.replace(/^[a-z][a-z0-9]{0,9}[:-]/i, "")) || /^v?\d+(?:\.\d+)+(?:[-+][\w.]+)?$/i.test(t)
+        || /^[\w-]+(?:\.[\w-]+)*\.[a-z][a-z0-9]{0,3}$/.test(t) || /\.so(?:\.\d+)*$/.test(t) || /^[a-z]{2,3}_[A-Z]{2}(?:\.[\w-]+)?(?:@\w+)?$/.test(t)
+        || /[(\[{<].*[)\]}>]|=>|::|->|\$\{/.test(t))
+        return false;
+    const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^a-zA-Z\d]/].filter(re => re.test(t)).length;
+    if (classes < 3)
+        return false;
+    if (/^[A-Z][a-z]{2,}\d{1,4}[^\w\s]{1,2}$/.test(t))
+        return true;
+    // Share of the letters in words: camelCase parts of min letters or more with a vowel
+    const parts = t.match(/[A-Z]?[a-z]+|[A-Z]+(?![a-z])/g) || [];
+    const letters = parts.join("").length;
+    const words = min => letters === 0 ? 1 : parts.filter(p => p.length >= min && /[aeiou]/i.test(p)).join("").length / letters;
+    if (classes === 4)
+        return words(3) < 0.6;
+    // Three classes: random runs switch class often ("aZ3k"), names do not ("getUser2Name")
+    let runs = 1;
+    for (let i = 1; i < t.length; i++)
+        runs += charClass(t[i]) !== charClass(t[i - 1]) ? 1 : 0;
+    return entropy(t) >= 3 && (words(3) < 0.5 || (runs / t.length >= 0.5 && words(4) < 0.5));
+}
+
+function charClass(c) {
+    return /[a-z]/.test(c) ? 0 : /[A-Z]/.test(c) ? 1 : /\d/.test(c) ? 2 : 3;
+}
+
+// Shannon entropy in bits per character
+function entropy(t) {
+    const counts = {};
+    for (const c of t)
+        counts[c] = (counts[c] || 0) + 1;
+    let h = 0;
+    for (const c in counts)
+        h -= counts[c] / t.length * Math.log2(counts[c] / t.length);
+    return h;
 }
 
 // A JWT's header is base64url JSON naming its signing algorithm
@@ -142,7 +191,8 @@ function mask(text, type) {
     const t = text.trim();
     if (type === "otp")
         return "*".repeat(t.length);
-    if (t.length < 12)
+    // A guessed password shows none of itself: four of its characters are a real share of it
+    if (t.length < 12 || type === "password")
         return "********";
     return t.slice(0, 2) + "********" + t.slice(-2);
 }

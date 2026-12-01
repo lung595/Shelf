@@ -614,6 +614,12 @@
   "Password": {
     "Password": "Mot de passe"
   },
+  "Passwords": {
+    "Passwords": "Mots de passe"
+  },
+  "A single word that mixes letters, digits and symbols like a generated password": {
+    "A single word that mixes letters, digits and symbols like a generated password": "Un seul mot qui mêle lettres, chiffres et symboles comme un mot de passe généré"
+  },
   "Could not add to the shelf": {
     "Could not add to the shelf": "Impossible d'ajouter au shelf"
   },

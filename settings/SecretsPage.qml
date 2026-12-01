@@ -9,7 +9,7 @@ CategoryPage {
     category: "secrets"
 
     Repeater {
-        model: ["detectTokens", "detectPrivateKeys", "detectJwt", "detectCards", "detectIban", "detectOtp", "detectPasswordManagers"]
+        model: ["detectTokens", "detectPrivateKeys", "detectJwt", "detectCards", "detectIban", "detectOtp", "detectPasswords", "detectPasswordManagers"]
         ToggleSetting {
             required property string modelData
             settingKey: modelData

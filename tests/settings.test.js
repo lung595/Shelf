@@ -45,7 +45,7 @@ eq("read hands the loader each key with its default", loaded, keys.map(k => [k, 
 
 // --- Detectors -----------------------------------------------------------------
 eq("every detector key is a setting", Object.keys(Keys.DETECTORS).filter(k => !(k in Keys.SETTINGS)), []);
-const patterned = [...read("core/Detect.js").matchAll(/^\s*\["(\w+)", "[^"]*", \//gm)].map(m => m[1]).concat(["jwt", "card", "iban", "otp"]);
+const patterned = [...read("core/Detect.js").matchAll(/^\s*\["(\w+)", "[^"]*", \//gm)].map(m => m[1]).concat(["jwt", "card", "iban", "otp", "password"]);
 eq("every Detect type has its switch", patterned.filter(t => !Object.values(Keys.DETECTORS).some(list => list.includes(t))), []);
 eq("each type has a single switch", patterned.filter(t => Object.values(Keys.DETECTORS).filter(list => list.includes(t)).length !== 1), []);
 const off = Object.assign({}, Keys.DEFAULTS, { "detectOtp": false });

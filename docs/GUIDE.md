@@ -382,9 +382,10 @@ Shelf spots these, in the clipboard and on the shelf:
 - API keys and tokens shaped like GitHub's, GitLab's, Slack's, Stripe's, AWS's, Google's and OpenAI's; JWTs; PEM private keys;
 - payment cards (with the Luhn check) and IBANs (with the mod 97 check);
 - 2FA codes: 6 to 8 digits alone;
+- passwords: a single word of 8 to 128 characters that mixes three or four of lower case, upper case, digits and symbols and does not read as words, like `hT7pVxa3QmK9dE` or `x7#Kq!2mPz9L`; also the word-digits-symbol shape `Summer2024!`. Names, file names, versions, hashes, UUIDs, links, paths, e-mail addresses, phone numbers, colours, dates and code are left alone ([how](research/password-detection.md));
 - copies from password managers that mark themselves (`x-kde-passwordManagerHint`): held as a secret, never shown in the history.
 
-There is no guess from how random a text looks: too many false alarms.
+The password guess misses about 4 generated passwords in 100 made only of letters and digits (fewer with symbols), and a human password made of words such as `correct-horse-battery`. It can hold a random-looking id, such as a video id or `i7-13700K`: **Not sensitive** puts it back, and the *Passwords* switch (Settings, Secrets) turns the guess off.
 
 - **Masked**: a row shows `gh********3f`; a 2FA code is fully masked. Hold the eye to reveal it; it hides again when you let go.
 - **Deleted by itself**: a countdown ring runs down, 60 s for a 2FA code and 5 minutes for the rest (both settings), then the secret is gone.
