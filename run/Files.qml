@@ -77,21 +77,45 @@ QtObject {
         run(Rules.copyFiles(paths), code => code === 0 ? then() : failed(I18n.trFor("shelf", "Could not copy the files")));
     }
 
-    // Ctrl+Z after a move to the Trash: each path back from the Trash, where gio listed it.
+    // Ctrl+Z after a move to the Trash: each path back from the Trash. The home Trash's own
+    // .trashinfo files first (gvfs's listing can go stale), then where gio lists it.
     // done(paths): the ones that came back
-    function untrash(paths, done) {
-        run(Rules.trashList, (code, out) => {
+    function untrash(paths, home, done) {
+        run(Rules.trashInfos(home), (_, infos) => {
+            let listing = null;
             const back = [];
             const next = k => {
                 if (k >= paths.length)
                     return done(back);
-                const argv = code === 0 ? Rules.untrash(Rules.trashed(out, paths[k])) : null;
-                if (!argv)
-                    return next(k + 1);
-                run(argv, ok => {
-                    if (ok === 0)
-                        back.push(paths[k]);
-                    next(k + 1);
+                const path = paths[k];
+                const name = Rules.infoName(infos, path);
+                if (name !== "")
+                    return run(Rules.there(path), taken => {
+                        if (taken === 0)
+                            return next(k + 1);
+                        const [move, forget] = Rules.unhome(home, name, path);
+                        run(move, ok => {
+                            if (ok !== 0)
+                                return next(k + 1);
+                            back.push(path);
+                            run(forget, () => next(k + 1));
+                        });
+                    });
+                const viaGio = () => {
+                    const argv = Rules.untrash(Rules.trashed(listing, path));
+                    if (!argv)
+                        return next(k + 1);
+                    run(argv, ok => {
+                        if (ok === 0)
+                            back.push(path);
+                        next(k + 1);
+                    });
+                };
+                if (listing !== null)
+                    return viaGio();
+                run(Rules.trashList, (code, out) => {
+                    listing = code === 0 ? out : "";
+                    viaGio();
                 });
             };
             next(0);

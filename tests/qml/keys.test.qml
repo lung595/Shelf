@@ -21,6 +21,8 @@ Item {
     property var ran: []
     // Paths the fake test -e finds
     property var taken: []
+    // The home Trash's Path= lines the fake grep finds
+    property string infos: ""
     property var ids: ({})
     function add(name) {
         const store = daemon.store;
@@ -100,6 +102,8 @@ Item {
                 h.ran.push(argv);
                 if (argv[0] === "test")
                     return done(h.taken.includes(argv[2]) ? 0 : 1, "");
+                if (argv[0] === "grep")
+                    return done(h.infos === "" ? 1 : 0, h.infos);
                 if (argv.join(" ") === "gio trash --list")
                     return done(0, "trash:///old.md\t/made/up/old.md\ntrash:///c.png\t/made/up/c.png\ntrash:///b.pdf\t/made/up/b.pdf\n");
                 done(0, "");
@@ -176,7 +180,7 @@ Item {
             tally.check("confirmed: gio trash on each, their rows gone and held, the foot says so", [h.ran, h.names(), daemon.undo?.trashed, face.undoing], [[["gio", "trash", "--", "/made/up/c.png"], ["gio", "trash", "--", "/made/up/b.pdf"]], ["d.md", "a.txt"], ["/made/up/c.png", "/made/up/b.pdf"], true]);
             h.ran = [];
             h.ctrl(Qt.Key_Z);
-            tally.check("Ctrl+Z: gio puts each back from where the Trash lists it, the rows come back", [h.ran.slice(1), h.ran[0], h.names()], [[["gio", "trash", "--restore", "trash:///c.png"], ["gio", "trash", "--restore", "trash:///b.pdf"]], ["gio", "trash", "--list"], ["d.md", "c.png", "b.pdf", "a.txt"]]);
+            tally.check("Ctrl+Z: not in the home Trash's own files, gio puts each back from where it lists it, the rows come back", [h.ran.slice(2), h.ran[1], h.ran[0][0], h.names()], [[["gio", "trash", "--restore", "trash:///c.png"], ["gio", "trash", "--restore", "trash:///b.pdf"]], ["gio", "trash", "--list"], "grep", ["d.md", "c.png", "b.pdf", "a.txt"]]);
             // One file, no tick: its own confirmation, and the same undo
             daemon.ticks = [];
             face.select(h.at("c.png"));
@@ -187,6 +191,15 @@ Item {
             h.ran = [];
             h.ctrl(Qt.Key_Z);
             tally.check("Shift+Delete on one row: its name in the title, then Ctrl+Z restores it too", [title, gone, h.ran.pop(), h.names()], ["Move “c.png” to the Trash?", ["d.md", "b.pdf", "a.txt"], ["gio", "trash", "--restore", "trash:///c.png"], ["d.md", "c.png", "b.pdf", "a.txt"]]);
+            // gvfs stale: the home Trash's .trashinfo names it, it is moved back without gio
+            face.select(h.at("b.pdf"));
+            h.key(Qt.Key_Delete, Qt.ShiftModifier);
+            asks._activate(1);
+            h.infos = "/x/.local/share/Trash/info/b.pdf.trashinfo:Path=/made/up/b.pdf\n";
+            h.ran = [];
+            h.ctrl(Qt.Key_Z);
+            h.infos = "";
+            tally.check("Ctrl+Z from the home Trash's own files: checked free, mv -n back, its .trashinfo gone, no gio", [h.ran.slice(1).map(a => a.slice(0, 3)), h.names()], [[["test", "-e", "/made/up/b.pdf"], ["mv", "-n", "-T"], ["rm", "-f", "--"]], ["d.md", "c.png", "b.pdf", "a.txt"]]);
             // Ctrl+D: (copy) is taken, so (copy 2), right under the original
             h.taken = ["/made/up/b (copy).pdf"];
             h.ran = [];

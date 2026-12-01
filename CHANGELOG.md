@@ -23,6 +23,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - <kbd>Ctrl</kbd>+<kbd>C</kbd> on a shelf row says *Copied* on the row, with a sheen, in place of a notification while the panel is open.
 - With a Proton Drive remote in rclone, the Shelf tab asks the drive for its quota when it opens (at most every ten minutes) and reads its root when a drag of a file starts over the panel. See [Privacy](README.md#privacy).
 
+### Fixed
+
+- <kbd>Ctrl</kbd>+<kbd>Z</kbd> after *Move to the Trash* brings the file back even when the desktop's Trash listing (gvfs) has not caught up: the home Trash is read from its own files first.
+
 ## 1.2.0 - 2026-12-01
 
 The keys that open Shelf, bound from its settings in one click.

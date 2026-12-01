@@ -1691,7 +1691,7 @@ Item {
             });
         // The rows come back at once; a file the Trash cannot give back says so, its row then missing
         if (u.trashed.length > 0)
-            files.untrash(u.trashed, back => {
+            files.untrash(u.trashed, store.home, back => {
                 if (back.length < u.trashed.length)
                     ToastService.showError(I18n.trFor("shelf", "The file could not be restored from the Trash"));
                 store.refresh();

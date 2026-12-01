@@ -72,6 +72,50 @@ function untrash(uri) {
     return /^trash:\/\/\/[^\/]/.test(uri) ? ["gio", "trash", "--restore", uri] : null;
 }
 
+// The home Trash read straight from its .trashinfo files (the freedesktop Trash spec): gvfs's
+// listing can go stale and miss a file trashed seconds ago, so Ctrl+Z looks here first.
+// shortcut: $XDG_DATA_HOME is taken as ~/.local/share; read it from the environment if a user moves it
+function homeTrash(home) {
+    return String(home ?? "").replace(/\/+$/, "") + "/.local/share/Trash";
+}
+
+// Every Path= and DeletionDate= line there, each "<info dir>/<name>.trashinfo:<line>"
+function trashInfos(home) {
+    return ["grep", "-rH", "-e", "^Path=", "-e", "^DeletionDate=", "--", homeTrash(home) + "/info"];
+}
+
+// The name in the home Trash of the file once at path, the latest deleted when it is there
+// twice; "" when it is not there
+function infoName(listing, path) {
+    const seen = {};
+    for (const line of String(listing ?? "").split("\n")) {
+        const at = line.indexOf(".trashinfo:");
+        if (at < 0)
+            continue;
+        const name = line.slice(line.lastIndexOf("/", at) + 1, at);
+        const kv = line.slice(at + 11);
+        const entry = seen[name] ?? (seen[name] = { "path": "", "date": "" });
+        if (kv.startsWith("Path="))
+            try {
+                entry.path = decodeURIComponent(kv.slice(5));
+            } catch (e) {}
+        else if (kv.startsWith("DeletionDate="))
+            entry.date = kv.slice(13);
+    }
+    let best = "", date = "";
+    for (const name in seen)
+        if (name !== "" && seen[name].path === path && (best === "" || seen[name].date > date))
+            [best, date] = [name, seen[name].date];
+    return best;
+}
+
+// Taking it back: the file to its old path (never over one: the caller checks with there()
+// first, -n guards the race), then its .trashinfo, as gio does
+function unhome(home, name, path) {
+    const dir = homeTrash(home);
+    return [["mv", "-n", "-T", "--", dir + "/files/" + name, path], ["rm", "-f", "--", dir + "/info/" + name + ".trashinfo"]];
+}
+
 // Ctrl+C on several ticked files: DMS's clipboard.copyFile takes one, so wl-copy puts them on the
 // clipboard as one uri-list (CRLF lines, as a file manager copies them; text/plain is offered too)
 function copyFiles(paths) {
