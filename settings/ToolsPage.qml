@@ -100,7 +100,8 @@ CategoryPage {
                         anchors.rightMargin: install.visible ? Theme.spacingS : 0
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, parent.width * 0.45)
-                        text: modelData.pkg
+                        // As the package manager names it; a hint where it cannot install it
+                        text: line.missing && !page.tools.can(modelData.pkg) ? I18n.trFor("shelf", "Install %1 with your package manager").arg(modelData.pkg) : page.tools?.nameOf(modelData.pkg) ?? modelData.pkg
                         wrapMode: Text.NoWrap
                         isMonospace: true
                         font.pixelSize: Theme.fontSizeSmall
@@ -111,7 +112,7 @@ CategoryPage {
                         id: install
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: line.missing
+                        visible: line.missing && page.tools.can(line.modelData.pkg)
                         enabled: page.tools?.installing === ""
                         text: page.tools?.installing === line.modelData.pkg || page.tools?.installing === page.tools?.all ? I18n.trFor("shelf", "Installing…") : I18n.trFor("shelf", "Install")
                         onClicked: page.tools.install(line.modelData.pkg)

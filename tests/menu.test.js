@@ -85,6 +85,9 @@ eq("the install entries name their packages, once each", Menu.entries({ "kind": 
    [["Install %1", "ffmpeg-free", true], ["Install %1", "tesseract", true], ["Install %1", "perl-Image-ExifTool", true]]);
 eq("while one installs: it says so, no other install starts", Menu.entries({ "kind": "image" }, lacking("image", only7z, "tesseract")).filter(e => e.id === "install").map(e => [e.label, e.pkg, e.enabled, e.icon]),
    [["Install %1", "ffmpeg-free", false, "download"], ["Installing %1…", "tesseract", false, "downloading"], ["Install %1", "perl-Image-ExifTool", false, "download"]]);
+const noTesseract = Object.assign({}, lacking("image", only7z), { "lacks": (a, c) => { const n = Cat.lacks("image", a, c, only7z); return n && Object.assign(n, { "can": n.pkg !== "tesseract" }); } });
+eq("a package the manager cannot install: a greyed hint in place of its Install", Menu.entries({ "kind": "image" }, noTesseract).filter(e => e.id === "install").map(e => [e.label, e.pkg, e.enabled]),
+   [["Install %1", "ffmpeg-free", true], ["Install %1 with your package manager", "tesseract", false], ["Install %1", "perl-Image-ExifTool", true]]);
 eq("everything there: nothing greyed, no install", [greyed("archive", lacking("archive", () => true)), ids({ "kind": "archive" }, lacking("archive", () => true)).includes("install")], [[], false]);
 eq("no lacks given (the clipboard tab): nothing greyed", greyed("text", clip), []);
 

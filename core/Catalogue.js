@@ -12,7 +12,7 @@
 // parser names the Parse.js reader ("ffmpeg", "7z", "hash", "gs", "pdftoppm", "rclone"), null
 // for an indeterminate bar; probe asks for Parse.ffprobeDuration on probe(input) first.
 
-// Fedora package of each binary, for the install button
+// Fedora package of each binary, for the install button; other managers rename it (renames)
 const pkgs = {
     "ffmpeg": "ffmpeg-free", "ffprobe": "ffmpeg-free", "7z": "7zip", "python3": "python3",
     "tesseract": "tesseract", "gs": "ghostscript", "pdftoppm": "poppler-utils", "pdftotext": "poppler-utils",
@@ -28,9 +28,61 @@ function langs(set) {
     return /^[a-z_]{3,8}(\+[a-z_]{3,8})*$/.test(String(set ?? "")) ? String(set) : "fra+eng";
 }
 
-// What a package needs beside itself: tesseract's own may bring no language pack
-function extras(pkg, set) {
-    return pkg === pkgs.tesseract ? langs(set).split("+").map(code => "tesseract-langpack-" + code) : [];
+// The package managers Install knows, in the order the probe looks for them
+const managers = ["dnf", "zypper", "pacman", "apt-get"];
+
+// Each manager's name for a package (keyed by its Fedora name above) where it is not the same;
+// null: that manager has none Shelf can name, so its Install is not offered
+const renames = {
+    "dnf": {},
+    "apt-get": {
+        // Debian's bat installs batcat, which the probe would never find
+        "ffmpeg-free": "ffmpeg", "7zip": "p7zip-full", "tesseract": "tesseract-ocr", "perl-Image-ExifTool": "libimage-exiftool-perl",
+        "pandoc-cli": "pandoc", "glib2": "libglib2.0-bin", "kde-connect": "kdeconnect", "bat": null
+    },
+    "pacman": {
+        "ffmpeg-free": "ffmpeg", "python3": "python", "poppler-utils": "poppler", "perl-Image-ExifTool": "perl-image-exiftool",
+        "libreoffice-writer": "libreoffice-fresh", "kde-connect": "kdeconnect"
+    },
+    "zypper": {
+        // openSUSE names its language packs by language ("french"), not by tesseract's code
+        "ffmpeg-free": "ffmpeg", "tesseract": null, "poppler-utils": "poppler-tools", "perl-Image-ExifTool": "exiftool",
+        "pandoc-cli": "pandoc", "glib2": "glib2-tools", "kde-connect": "kdeconnect-kde"
+    }
+};
+
+// The prefix of a tesseract language pack, before the code ("fra"), per manager
+const langpacks = { "dnf": "tesseract-langpack-", "apt-get": "tesseract-ocr-", "pacman": "tesseract-data-" };
+
+// The manager found: the first of managers has(name) says is there, "" for none
+function manager(has) {
+    return managers.find(name => has(name)) ?? "";
+}
+
+// The manager's name for one of pkgs' packages; null for an unknown manager or package, or none there
+function nameFor(mgr, pkg) {
+    if (!renames[mgr] || !Object.values(pkgs).includes(pkg))
+        return null;
+    return pkg in renames[mgr] ? renames[mgr][pkg] : pkg;
+}
+
+// What a package needs beside itself: tesseract's own may bring no language pack. mgr: dnf by default
+function extras(pkg, set, mgr) {
+    return pkg === pkgs.tesseract ? langs(set).split("+").map(code => langpacks[mgr ?? "dnf"] + code) : [];
+}
+
+// pkexec's argv installing pkgs' packages (by their Fedora names) and their extras with mgr,
+// without a question; null when mgr or one of the packages has no name
+function installArgv(mgr, names, set) {
+    const head = { "dnf": ["dnf", "install", "-y"], "apt-get": ["apt-get", "install", "-y"], "pacman": ["pacman", "-S", "--needed", "--noconfirm"], "zypper": ["zypper", "--non-interactive", "install"] };
+    const list = [];
+    for (const pkg of names) {
+        const name = nameFor(mgr, pkg);
+        if (name === null)
+            return null;
+        list.push(name, ...extras(pkg, set, mgr));
+    }
+    return list.length > 0 ? ["pkexec"].concat(head[mgr], list) : null;
 }
 
 // A relative path could read as an option ("-x"), a 7z list file ("@x") or an ffmpeg protocol ("pipe:x")

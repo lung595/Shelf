@@ -169,6 +169,10 @@ Item {
             const toasts = ToastService.shown;
             h.send("", false);
             fake.play(fake.last(), [], 127);
+            // The probe found dnf, so Install rclone is offered
+            daemon.tools.present = {
+                "dnf": true
+            };
             tally.check("no rclone: the row and a toast say why", [h.row().op, h.row().done, h.row().ok, ToastService.shown - toasts], ["", CloudRules.errors.rclone, false, 1]);
             tally.check("the tile shows why and the fixes", [daemon.clouds.note, daemon.clouds.choices, daemon.cloudFixes, daemon.cloudOf[h.photo]], [CloudRules.errors.rclone, ["Install rclone", "Set up in a terminal"], ["Install rclone", "Set up in a terminal"], {
                     "id": ""
@@ -178,6 +182,8 @@ Item {
             const refused = ToastService.shown;
             fake.play(fake.last(), [], 126);
             tally.check("a refused install says so", [ToastService.shown - refused, ToastService.said[ToastService.said.length - 1]], [1, "The authorisation was refused. "]);
+            // Before the probe answers again, nothing is greyed: the send below goes out
+            daemon.tools.present = null;
             // Listed again, an account without links; the row leaves mid-send
             h.send("", false);
             fake.play(fake.last(), ["proton:"], 0);

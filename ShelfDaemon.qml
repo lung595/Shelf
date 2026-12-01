@@ -158,7 +158,7 @@ Item {
     property var cloudNext: []
     // What mends cloud.error: rclone installed while the probe still misses it, then an account set up
     readonly property string cloudInstall: I18n.trFor("shelf", "Install %1").arg(Catalogue.pkgs.rclone)
-    readonly property var cloudFixes: cloud.error === "" ? [] : (cloud.error === I18n.trFor("shelf", CloudRules.errors.rclone) && !tools.has("rclone") ? [cloudInstall] : []).concat([I18n.trFor("shelf", "Set up in a terminal")])
+    readonly property var cloudFixes: cloud.error === "" ? [] : (cloud.error === I18n.trFor("shelf", CloudRules.errors.rclone) && !tools.has("rclone") && tools.can(Catalogue.pkgs.rclone) ? [cloudInstall] : []).concat([I18n.trFor("shelf", "Set up in a terminal")])
     // The Cloud tile as the face shows it (Actions.tiles): the accounts, else the fix and a note why
     readonly property var clouds: ({
             "choices": cloudFixes.length > 0 && !cloud.loading ? cloudFixes : cloud.choices.map(c => c.label),
@@ -607,12 +607,16 @@ Item {
             }]);
     }
 
-    // What an action lacks on a shelf row (Catalogue.lacks): { tools, pkg }, or null when nothing is
-    // missing, before the first probe answers, off the shelf, or for the Cloud tile's own fixes
+    // What an action lacks on a shelf row (Catalogue.lacks): { tools, pkg, can }, can false when the
+    // package manager cannot install it; null when nothing is missing, before the first probe
+    // answers, off the shelf, or for the Cloud tile's own fixes
     function lacking(model, kind, action, choice) {
         if (model !== shelfItems || tools.present === null || cloudFixes.includes(choice))
             return null;
-        return Catalogue.lacks(kind, action, choice ?? "", tool => tools.has(tool));
+        const need = Catalogue.lacks(kind, action, choice ?? "", tool => tools.has(tool));
+        return need && Object.assign(need, {
+            "can": tools.can(need.pkg)
+        });
     }
 
     // The tile an action started from shows it running

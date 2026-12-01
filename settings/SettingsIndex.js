@@ -60,7 +60,7 @@ var ENTRIES = [
     _entry("remotes", "cloud", "Accounts", "Shelf uses your rclone remotes; add one with rclone config in a terminal", ["rclone", "remote", "account", "drive", "dropbox", "onedrive", "proton", "nextcloud", "setup"]),
 
     // --- tools ---------------------------------------------------------------------
-    _entry("tools", "tools", "Programs", "A missing one greys its action's tile, which offers to install it", ["install", "missing", "package", "dnf", "ffmpeg", "7z", "tesseract", "ghostscript", "poppler", "qpdf", "exiftool", "libreoffice", "pandoc", "rclone"]),
+    _entry("tools", "tools", "Programs", "A missing one greys its action's tile, which offers to install it", ["install", "missing", "package", "dnf", "apt", "pacman", "zypper", "ffmpeg", "7z", "tesseract", "ghostscript", "poppler", "qpdf", "exiftool", "libreoffice", "pandoc", "rclone"]),
 
     // --- advanced ------------------------------------------------------------------
     _entry("host", "advanced", "Open Shelf in", "The Island when it can host Shelf, otherwise a window under the bar", ["island", "window", "fallback", "popup", "panel", "where"]),

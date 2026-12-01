@@ -1840,5 +1840,11 @@
   },
   "Shelf: move the file itself to the Trash, after a confirmation": {
     "Shelf: move the file itself to the Trash, after a confirmation": "Shelf : mettre le fichier lui-même à la corbeille, après confirmation"
+  },
+  "Install %1 with your package manager": {
+    "Install %1 with your package manager": "Installez %1 avec votre gestionnaire de paquets"
+  },
+  "Missing": {
+    "Missing": "Absent"
   }
 }

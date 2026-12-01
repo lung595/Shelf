@@ -127,6 +127,7 @@ Item {
             daemon.files.runner = (argv, done) => h.opened.push(argv);
             daemon.store.runner = (argv, input, done) => h.stored.push(argv);
             daemon.tools.present = {
+                "dnf": true,
                 "bat": true,
                 "python3": true
             };
@@ -189,7 +190,7 @@ Item {
             answer(run[0], "", 0);
             // The probe after it finds the programs
             const probe = take()[0];
-            ["bat", "python3", "pdftoppm", "pdfinfo"].forEach(t => probe.on.stdout(t));
+            ["bat", "python3", "pdftoppm", "pdfinfo", "dnf"].forEach(t => probe.on.stdout(t));
             probe.on.exit(0);
         }, () => {
             answer(take()[0], "1700000003 9000");

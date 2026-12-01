@@ -196,4 +196,21 @@ eq("pick: else the setting's first", Cat.pick(convert, "", "", "jpg").id, "jpg")
 eq("pick: a last choice it no longer has falls to the setting's", Cat.pick(convert, "", "heic", "jpg").id, "jpg");
 eq("pick: nothing it knows, none (the caller takes the first)", Cat.pick(convert, "", "", ""), undefined);
 
+// --- Install with the manager found -------------------------------------------------------
+const found = names => tool => names.includes(tool);
+eq("manager: dnf first, then zypper, pacman, apt-get; none is \"\"", [Cat.manager(found(["apt-get", "dnf"])), Cat.manager(found(["apt-get"])), Cat.manager(found(["pacman"])), Cat.manager(found(["zypper", "apt-get"])), Cat.manager(found(["apk"]))], ["dnf", "apt-get", "pacman", "zypper", ""]);
+eq("nameFor: Fedora's own on dnf, renamed elsewhere, null where there is none or for an unknown manager or package",
+   [Cat.nameFor("dnf", "ffmpeg-free"), Cat.nameFor("apt-get", "ffmpeg-free"), Cat.nameFor("pacman", "python3"), Cat.nameFor("zypper", "poppler-utils"), Cat.nameFor("apt-get", "qpdf"), Cat.nameFor("apt-get", "bat"), Cat.nameFor("zypper", "tesseract"), Cat.nameFor("", "qpdf"), Cat.nameFor("apk", "qpdf"), Cat.nameFor("dnf", "rm -rf")],
+   ["ffmpeg-free", "ffmpeg", "python", "poppler-tools", "qpdf", null, null, null, null, null]);
+eq("every manager names every package, or says null", Object.keys(Cat.renames).map(m => [...new Set(Object.values(Cat.pkgs))].every(p => Cat.nameFor(m, p) === null || typeof Cat.nameFor(m, p) === "string")), [true, true, true, true]);
+eq("a rename only renames a package Shelf has", Object.values(Cat.renames).flatMap(r => Object.keys(r)).filter(p => !Object.values(Cat.pkgs).includes(p)), []);
+eq("installArgv: pkexec, each manager's non-interactive install, its names and tesseract's languages",
+   [Cat.installArgv("dnf", ["ghostscript", "tesseract"], "deu"), Cat.installArgv("apt-get", ["ffmpeg-free", "tesseract"]), Cat.installArgv("pacman", ["poppler-utils", "tesseract"], "eng"), Cat.installArgv("zypper", ["perl-Image-ExifTool"])],
+   [["pkexec", "dnf", "install", "-y", "ghostscript", "tesseract", "tesseract-langpack-deu"],
+    ["pkexec", "apt-get", "install", "-y", "ffmpeg", "tesseract-ocr", "tesseract-ocr-fra", "tesseract-ocr-eng"],
+    ["pkexec", "pacman", "-S", "--needed", "--noconfirm", "poppler", "tesseract", "tesseract-data-eng"],
+    ["pkexec", "zypper", "--non-interactive", "install", "exiftool"]]);
+eq("installArgv: null for no manager, one package without a name, an unknown one, or none at all",
+   [Cat.installArgv("", ["qpdf"]), Cat.installArgv("apt-get", ["qpdf", "bat"]), Cat.installArgv("zypper", ["tesseract"]), Cat.installArgv("dnf", ["qpdf; rm"]), Cat.installArgv("dnf", [])], [null, null, null, null, null]);
+
 done();

@@ -146,18 +146,25 @@ function act(a, choices) {
     });
 }
 
-// Greys the actions whose tool is missing (on.lacks) and gives one install entry per package
+// Greys the actions whose tool is missing (on.lacks) and gives one install entry per package; a
+// package the package manager cannot install (need.can false) gets a greyed hint instead
 function installsFor(acts, on) {
     const pkgs = [];
+    const cannot = [];
     walk(acts, e => {
         const need = e.id === "act" && on.lacks ? on.lacks(e.action, e.choice) : null;
         if (need) {
             e.enabled = false;
             if (!pkgs.includes(need.pkg))
                 pkgs.push(need.pkg);
+            if (need.can === false && !cannot.includes(need.pkg))
+                cannot.push(need.pkg);
         }
     });
-    return pkgs.map(pkg => on.installing === pkg ? item("install", "downloading", tr("Installing %1…"), {
+    return pkgs.map(pkg => cannot.includes(pkg) ? item("install", "download", tr("Install %1 with your package manager"), {
+        pkg,
+        "enabled": false
+    }) : on.installing === pkg ? item("install", "downloading", tr("Installing %1…"), {
         pkg,
         "enabled": false
     }) : item("install", "download", tr("Install %1"), {

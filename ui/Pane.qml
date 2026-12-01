@@ -231,8 +231,8 @@ Item {
                 iconSize: Theme.iconSize - 4
                 iconName: installing ? "downloading" : modelData.icon
                 iconColor: need || pane.gone ? Theme.onSurface_38 : Theme.surfaceText
-                tooltipText: need ? (installing ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(need.pkg) : I18n.trFor("shelf", modelData.label)
-                enabled: !pane.face.busy && !installing && !pane.gone
+                tooltipText: need ? need.can === false ? I18n.trFor("shelf", "Install %1 with your package manager").arg(need.pkg) : (installing ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(pane.face.daemon.tools.nameOf(need.pkg)) : I18n.trFor("shelf", modelData.label)
+                enabled: !pane.face.busy && !installing && !pane.gone && need?.can !== false
                 // A job leaves "" to the daemon: the choice used last, else the setting's first one
                 onClicked: pane.face.daemon.run(pane.face.items, pane.current, modelData, modelData.key ? (modelData.choices[0] ?? "") : "")
                 onPressedChanged: {

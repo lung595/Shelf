@@ -333,8 +333,8 @@ Item {
             iconSize: Theme.iconSize - 4
             iconName: peek.fetching ? "downloading" : "preview"
             iconColor: Theme.onSurface_38
-            tooltipText: peek.pkg === "" ? peek.fault : (peek.fetching ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(peek.pkg)
-            enabled: peek.pkg !== "" && !peek.fetching && !peek.face.busy
+            tooltipText: peek.pkg === "" ? peek.fault : !peek.tools.can(peek.pkg) ? I18n.trFor("shelf", "Install %1 with your package manager").arg(peek.pkg) : (peek.fetching ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(peek.tools.nameOf(peek.pkg))
+            enabled: peek.pkg !== "" && peek.tools.can(peek.pkg) && !peek.fetching && !peek.face.busy
             onClicked: peek.tools.install(peek.pkg)
         }
 

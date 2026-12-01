@@ -423,7 +423,9 @@ Item {
             ocr.guard.interval = Ocr.most.ms;
             daemon.store.remove(h.ids["shot.png"]);
             tally.check("a removed row's words go with it", ocr.kept.keys, [Ocr.key("shelf", h.ids["photo.jpg"], path("photo.jpg"))]);
-            daemon.tools.present = {};
+            daemon.tools.present = {
+                "dnf": true
+            };
             pick("photo.jpg");
         }, () => {
             const install = button();
