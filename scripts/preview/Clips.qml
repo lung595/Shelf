@@ -68,7 +68,29 @@ QtObject {
         };
     }
 
+    // proto(dragux), PROTO=drag:...: the rows of `ticked` (the first shelf row when none) dragged
+    // to family `id` of the drop map, which springs open, on to its choice `choice`, and dropped.
+    // "corolle" first rests over the pane, where it opens.
+    function toMap(ticked, id, choice) {
+        const start = () => win.onRow(ticked?.[0] ?? 0);
+        const pause = () => face.dragLook === "corolle" ? Qt.point(win.width * 0.56, win.height * 0.62) : win.mapSpot(id);
+        // Not at 0: the face is laid out a moment later, and the pointer must find the map where it is
+        return [[300, () => {
+                    win.carry(ticked);
+                    face.dragAt(start().x, start().y);
+                }], [500, 1300, t => glide(start(), pause())(t)], [1900, 2300, t => glide(pause(), win.mapSpot(id))(t)], [3100, 3600, t => glide(win.mapSpot(id), win.mapSpot(id, choice))(t)], [4300, () => daemon.dragDrop({
+                        "accept": () => {}
+                    })], [9500]];
+    }
+
     readonly property var timelines: ({
+            // proto(dragux): the first row to Move to, then Documents; two ticked rows to Group,
+            // then PDF; the first row rested on the second, which joins, then dropped on it
+            "d-move": toMap(null, "move", 2),
+            "d-group": toMap([0, 1], "group", 1),
+            "d-join": [[300, () => win.carry()], [500, 1200, t => glide(win.onRow(0), win.onRow(1))(t)], [3200, () => daemon.dragDrop({
+                            "accept": () => {}
+                        })], [8500]],
             // proto(palette), PROTO picks each direction. Ctrl+C on the first row, then on the third
             "p-copy": [[800, chord("Ctrl+C", Qt.Key_C, Qt.ControlModifier)], [3000, () => press(Qt.Key_Down)], [3250, () => press(Qt.Key_Down)], [3900, chord("Ctrl+C", Qt.Key_C, Qt.ControlModifier)], [6000]],
             // Ctrl+X on the second row; later its file is pasted in Documents and the row follows it

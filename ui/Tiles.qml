@@ -50,7 +50,7 @@ Item {
     // its choices, which take the digits. face.proto.digits says how a digit is drawn: "pastille"
     // (a keycap on the tile's corner), "icone" (in the icon's place), "legende" (a line of keycaps
     // under the tiles). face.proto.tiles says where the new tiles go: "familles", "deux", "pages".
-    readonly property bool byKey: !tiles.face.dropHot && tiles.face.altHeld && (tiles.face.proto.digits ?? "") !== ""
+    readonly property bool byKey: !tiles.face.dropHot && tiles.face.altHeld && (tiles.face.proto.digits ?? "") !== "" && tiles.face.dragLook === ""
     readonly property string digits: tiles.face.proto.digits ?? ""
     readonly property string look: tiles.face.proto.tiles ?? ""
     readonly property string kind: byKey ? tiles.face.acting().kind : tiles.face.daemon.dragKind
@@ -164,7 +164,8 @@ Item {
     }
     property int hotChoice: -1
     readonly property bool aimed: hot >= 0 || hotChoice >= 0
-    readonly property bool offering: (tiles.face.dropHot || byKey) && base.length > 0
+    // proto(dragux): the drop map takes the tiles' place while it shows
+    readonly property bool offering: (tiles.face.dropHot || byKey) && base.length > 0 && !tiles.face.mapOn
     readonly property bool running: tiles.face.daemon.acted !== null && !offering
 
     // Judged together on each move: going down from a tile into its choices

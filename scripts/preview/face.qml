@@ -386,6 +386,33 @@ Window {
             say("Alt+" + (n + 1));
         chord(Qt.Key_1 + n, Qt.AltModifier);
     }
+    // proto(dragux), PROTO=drag:ressort|volet|corolle: the first shelf row dragged from its own
+    // place, or the rows of `ticked` (all ticked) by the first of them. "corolle" opens where the
+    // pointer rests: over the pane, where no row joins the drag.
+    function carry(ticked) {
+        (ticked ?? []).forEach(i => daemon.tick(daemon.shelfItems.get(i).id));
+        const at = ticked?.[0] ?? 0;
+        daemon.grabbed = {
+            "model": daemon.shelfItems,
+            "id": daemon.shelfItems.get(at).id
+        };
+        daemon.dragKind = daemon.shelfItems.get(at).kind;
+        daemon.dragging = true;
+        const from = face.dragLook === "corolle" ? Qt.point(width * 0.56, height * 0.62) : onRow(0);
+        face.dragAt(from.x, from.y);
+    }
+    // The middle of shelf row i, towards its left
+    function onRow(i) {
+        return Qt.point(width * 0.2, Theme.spacingM + Theme.buttonHeightS + Theme.spacingS + (i + 0.5) * Theme.listItemHeight);
+    }
+    // The middle of a family of the drop map, named by its id, or of its choice once it is open
+    function mapSpot(id, choice) {
+        return face.mapView.spot(face.dropMap.findIndex(f => f.id === id), choice ?? -1);
+    }
+    function over(id, choice) {
+        const p = mapSpot(id, choice);
+        face.dragAt(p.x, p.y);
+    }
     // The key a film just pressed, written in a corner: no grab shows a keyboard
     property string pressed: ""
     function say(keys) {
@@ -398,6 +425,23 @@ Window {
             // stays of it a second later), Ctrl+X on the second row and on three ticked rows, the
             // palette (empty, "pro" typed, on Move to alone, on three ticked rows), a row carried
             // to Proton Drive and there, the tiles under Alt, a tile's choices under Alt+digit
+            // proto(dragux): the drop map with nothing aimed (d-drag), Move to open and the pointer
+            // on its second place (d-open), the kind's own actions open on the third (d-own), two
+            // ticked rows dragged and Group open on PDF (d-many), the dragged row rested on
+            // another, which joined (d-mate), the same map under Alt and Move to opened with its
+            // digit (d-key, d-key-open), a picture from outside (d-out)
+            "d-drag": [() => carry(), () => {}],
+            "d-open": [() => carry(), () => over("move"), () => over("move", 1)],
+            "d-own": [() => carry(), () => over("own"), () => over("own", 2)],
+            "d-many": [() => carry([0, 1]), () => over("group"), () => over("group", 1)],
+            "d-mate": [() => carry(), () => face.dragAt(onRow(1).x, onRow(1).y), () => {}],
+            "d-key": [() => chord(Qt.Key_Alt, Qt.AltModifier)],
+            "d-key-open": [() => chord(Qt.Key_Alt, Qt.AltModifier), () => chord(Qt.Key_1 + face.dropMap.findIndex(f => f.id === "move"), Qt.AltModifier)],
+            "d-out": [() => {
+                    daemon.dragKind = "image";
+                    daemon.dragging = true;
+                    face.dragAt(width * 0.25, height * 0.6);
+                }, () => {}],
             "p-copy": [() => chord(Qt.Key_C, Qt.ControlModifier)],
             "p-cut": [() => chord(Qt.Key_Down), () => chord(Qt.Key_X, Qt.ControlModifier)],
             "p-cut-many": [() => [1, 2, 4].forEach(i => daemon.tick(daemon.shelfItems.get(i).id)), () => chord(Qt.Key_X, Qt.ControlModifier)],
@@ -679,8 +723,9 @@ Window {
         }
 
         // Frames mode: the pointer of a drag, which no grab shows, so a film reads without one
+        // (and the stills of the drop map, proto(dragux))
         Shape {
-            visible: win.frames && daemon.dragging
+            visible: (win.frames || win.scene.startsWith("d-")) && daemon.dragging
             x: face.dragPos.x
             y: face.dragPos.y
 
@@ -691,6 +736,29 @@ Window {
 
                 PathPolyline {
                     path: [Qt.point(0, 0), Qt.point(0, 18), Qt.point(5, 14), Qt.point(9, 22), Qt.point(12, 21), Qt.point(8, 13), Qt.point(14, 13), Qt.point(0, 0)]
+                }
+            }
+
+            // proto(dragux): how many rows the drag carries, as the drag's own picture would say
+            Rectangle {
+                readonly property int count: face.dropHot ? face.mapWho?.ids.length ?? 0 : 0
+
+                x: 14
+                y: 16
+                width: Math.max(height, carried.implicitWidth + Theme.spacingS)
+                height: Theme.fontSizeSmall * 1.5
+                radius: height / 2
+                color: Theme.error
+                visible: count > 1
+
+                Text {
+                    id: carried
+
+                    anchors.centerIn: parent
+                    text: parent.count
+                    font.pixelSize: Theme.fontSizeSmall
+                    font.weight: Font.Medium
+                    color: Theme.surface
                 }
             }
         }

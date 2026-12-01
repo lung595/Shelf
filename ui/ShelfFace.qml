@@ -5,10 +5,12 @@ import qs.Common
 import qs.DCommon.Widgets
 import qs.Services
 import "../core/Actions.js" as Actions
+import "../core/Batch.js" as Batch
 import "../core/Drag.js" as Outgoing
 import "../core/Feed.js" as Feed
 import "../core/Help.js" as Help
 import "../core/Hover.js" as Hover
+import "../core/Palette.js" as Palette
 import "../core/Queue.js" as Queue
 import "../core/Qr.js" as Qr
 import "../core/Stack.js" as Stack
@@ -136,6 +138,52 @@ FocusScope {
     // Alt held: the tiles show for the current row, or the ticked ones, a digit on each
     property bool altHeld: false
     readonly property alias kbar: kbar
+    // proto(dragux): every action as a drop target, in less room. proto.drag says where the drop
+    // map (core/Palette.js, map) shows while a shelf file is dragged: "ressort" (in the header's
+    // place: one band, a family rested on springs open in it), "volet" (in the pane's place, the
+    // list stays: a family opens under itself), "corolle" (around the pointer once it rests).
+    // The same map shows while Alt is held, a digit on each family (proto.digits), so a key and a
+    // drop share one map. "" leaves the tiles as they were. Nothing here touches a file.
+    readonly property string dragLook: proto.drag ?? ""
+    readonly property bool mapByKey: dragLook !== "" && altHeld && !dropHot && (proto.digits ?? "") !== ""
+    // What the map acts on (as acting()): the dragged row, every ticked row when it is one of
+    // them, the rows that joined the drag; under Alt, the rows the keys act on
+    readonly property var mapWho: dragLook === "" ? null : mapSubject()
+    readonly property var dropMap: {
+        const s = mapWho;
+        if (!s || !s.shelf || !s.file || s.kind === "")
+            return [];
+        const own = (s.kinds.length > 1 || s.count > 1 ? Batch.offer(s.kinds, daemon.clouds) : Actions.tiles(s.kind, false, daemon.clouds)).filter(a => a.icon !== "cloud_upload");
+        return Palette.map({
+            "kind": s.kind,
+            "count": s.count,
+            "pdf": s.pdf,
+            "phone": s.phone,
+            "places": Palette.places.map(p => p.name),
+            "own": own,
+            "most": mapView?.most ?? 3
+        });
+    }
+    readonly property bool mapOn: dropMap.length > 0 && (dropHot || mapByKey)
+    // The family under the pointer, the one sprung open, the choice under the pointer in it; -1 for none
+    property int mapHot: -1
+    property int mapOpen: -1
+    property int mapChoice: -1
+    // 0 to 1 while the pointer rests on a family that is about to open
+    property real mapDwell: 0
+    // The ids of the rows that joined the drag (the pointer rested on them), and the row it is on now
+    property var mapMates: []
+    property var mapOver: null
+    // "corolle": where the pointer rested, null until it does; where it last moved from
+    property var mapOrigin: null
+    property point mapFrom: Qt.point(-1, -1)
+    // "corolle" under Alt: the map opens in the middle of the pane, a little low
+    readonly property point mapKeySpot: dragLook === "corolle" ? body.mapToItem(root, (body.edge + body.width) / 2, body.height * 0.62) : Qt.point(0, 0)
+    // The map names its target itself ("volet", "corolle" once open): the line at the foot steps back
+    readonly property bool mapQuiet: paneLoader.active && mapHot >= 0 || bloomLoader.active && mapOn && mapOrigin !== null
+    // The map as drawn (ui/DropStrip.qml, DropPane.qml or DropBloom.qml): aim() reads the pointer,
+    // spot(family, choice) is the middle of a target in the face
+    readonly property Item mapView: stripLoader.item ?? paneLoader.item ?? bloomLoader.item
     readonly property alias keyTiles: tiles
     readonly property real paneEdge: body.edge
 
@@ -313,7 +361,7 @@ FocusScope {
     // the face already has is pressed for it. The rest is made-up work: the rows show it run and
     // end, a moved row wears the Outline look on its way, nothing is moved.
     function command(c) {
-        const ids = acting().ids;
+        const ids = c.ids ?? acting().ids;
         if (c.id === "key")
             return press(c.keys);
         if (c.id === "cut")
@@ -350,6 +398,170 @@ FocusScope {
             else
                 daemon.run(items, at, Actions.act(c.icon, c.label, op, done), "", c.fromTile === true && ids.length === 1);
         }
+    }
+
+    // proto(dragux): what the drop map acts on, shaped as acting()
+    function mapSubject() {
+        if (!dropHot)
+            return acting();
+        const g = daemon.grabbed;
+        const phone = daemon.devices[0]?.name ?? "";
+        // shortcut: something from outside only lands, it has no row yet; live, its action waits
+        // for the row as a drop on a tile does (daemon.waiting). A clipboard row keeps the tiles.
+        if (!g || g.model !== daemon.shelfItems)
+            return {
+                "shelf": onShelf && !g,
+                "file": Actions.files.includes(daemon.dragKind),
+                "kind": daemon.dragKind,
+                "kinds": [daemon.dragKind],
+                "title": "",
+                "count": 0,
+                "pdf": false,
+                "phone": phone,
+                "ids": []
+            };
+        const ticked = daemon.picked;
+        const row = id => items.get(daemon.indexOf(items, id));
+        const rows = (g.stack || ticked.length > 1 && ticked.some(r => r.id === g.id) ? ticked : [row(g.id)]).concat(mapMates.map(row)).filter(r => r);
+        return {
+            "shelf": true,
+            "file": rows.length > 0 && rows.every(r => Actions.files.includes(r.kind)),
+            "kind": rows[0]?.kind ?? "",
+            "kinds": rows.map(r => r.kind).filter((k, i, all) => all.indexOf(k) === i),
+            "title": rows[0]?.title ?? "",
+            "count": rows.length > 1 ? rows.length : 0,
+            "pdf": rows.every(r => r.kind === "pdf" || r.kind === "image"),
+            "phone": phone,
+            "ids": rows.map(r => r.id)
+        };
+    }
+
+    // proto(dragux): the pointer is on family `family` (-1: none) and, in the open one, on its
+    // choice `choice`. Resting on a closed family with choices opens it; away from every family
+    // for a moment, the open one closes, as a sprung folder does when the file leaves it.
+    function mapAim(family, choice) {
+        if (!mapOn || mapByKey)
+            return;
+        if (family !== mapHot) {
+            spring.stop();
+            mapDwell = 0;
+            if (family >= 0 && family !== mapOpen && dropMap[family].choices.length > 1)
+                spring.start();
+        }
+        if (family >= 0)
+            shut.stop();
+        else if (mapOpen >= 0 && !shut.running)
+            shut.start();
+        mapHot = family;
+        mapChoice = family >= 0 && family === mapOpen ? choice : -1;
+    }
+
+    // proto(dragux): the pointer moved. The map takes its aim; a file row of the list rested on
+    // joins the drag, or leaves it (iOS: more items tapped into a drag session); "corolle" opens
+    // where the pointer rests.
+    function mapMoved() {
+        if (dragLook === "" || !dropHot)
+            return;
+        mapView?.aim();
+        const p = list.mapFromItem(root, dragPos.x, dragPos.y);
+        const at = leaving && mapHot < 0 && mapOrigin === null && p.x >= 0 && p.x < list.width && p.y >= 0 && p.y < list.height ? list.indexAt(p.x, p.y + list.contentY) : -1;
+        const row = at >= 0 ? items.get(at) : null;
+        const over = row && Actions.files.includes(row.kind) && (mapMates.includes(row.id) || !(mapWho?.ids ?? []).includes(row.id)) ? row.id : null;
+        if (over !== mapOver) {
+            mapOver = over;
+            over === null ? join.stop() : join.restart();
+        }
+        if (dragLook === "corolle" && Math.hypot(dragPos.x - mapFrom.x, dragPos.y - mapFrom.y) > 8) {
+            mapFrom = dragPos;
+            rest.restart();
+        }
+    }
+
+    // proto(dragux): what a drop does now, { family, choice, ids }: the choice under the pointer,
+    // a family's first choice on a quick drop, Group's on a row that joined; null for a plain drop
+    function mapTarget() {
+        if (!mapOn)
+            return null;
+        const fam = mapHot >= 0 ? dropMap[mapHot] : mapOver !== null && mapMates.includes(mapOver) ? dropMap.find(f => f.id === "group") : null;
+        return fam ? {
+            "family": fam,
+            "choice": fam.choices[mapHot >= 0 && mapChoice >= 0 ? mapChoice : 0],
+            "ids": mapWho.ids
+        } : null;
+    }
+
+    // proto(dragux): a choice in the user's words, "Convert · JPG", "Proton Drive"
+    function mapChoiceText(c) {
+        return c.act && c.choice !== "" ? I18n.trFor("shelf", c.act.label) + " · " + c.choice : I18n.trFor("shelf", c.label);
+    }
+
+    // proto(dragux): a target in the palette's own words, so a drop reads as its command does:
+    // "Move to Proton Drive", "Group · ZIP"
+    function mapSaid(t) {
+        const to = t.family.id === "move" ? I18n.trFor("shelf", "Move to %1") : t.family.id === "copyto" ? I18n.trFor("shelf", "Copy to %1") : "";
+        if (to !== "")
+            return to.arg(I18n.trFor("shelf", t.choice.pick ? "another folder…" : t.choice.label));
+        return t.family.id === "own" ? mapChoiceText(t.choice) : I18n.trFor("shelf", t.family.label) + " · " + I18n.trFor("shelf", t.choice.label);
+    }
+
+    // proto(dragux): the line at the foot of the body while the map shows: { icon, text }, null
+    // for the plain one
+    function mapPill() {
+        if (!mapOn || !dropHot)
+            return null;
+        const t = mapTarget();
+        if (t)
+            return {
+                "icon": t.choice.icon,
+                "text": (t.ids.length > 1 ? t.ids.length + " " + I18n.trFor("shelf", "items") + " · " : "") + mapSaid(t)
+            };
+        if (mapOver !== null && !mapMates.includes(mapOver))
+            return {
+                "icon": "stacks",
+                "text": I18n.trFor("shelf", "Hold still to group with %1").arg(items.get(daemon.indexOf(items, mapOver))?.title ?? "")
+            };
+        return dragLook === "corolle" && leaving && mapOrigin === null ? {
+            "icon": "touch_app",
+            "text": I18n.trFor("shelf", "Hold still for the actions")
+        } : null;
+    }
+
+    // proto(dragux): a target of the map, on the rows it was aimed for. "Other…" opens the palette
+    // on that family for them; the rest is made-up work, as command()'s.
+    function mapRun(t) {
+        altHeld = false;
+        if (t.ids.length === 0)
+            return;
+        if (t.choice.pick) {
+            show(daemon.indexOf(items, t.ids[0]));
+            return kbar.open(t.family.id);
+        }
+        if (t.family.id === "own")
+            return t.ids.forEach(id => daemon.run(items, daemon.indexOf(items, id), t.choice.act, t.choice.choice, false));
+        command(Object.assign({
+            "id": t.family.id,
+            "icon": t.choice.icon,
+            "label": t.family.label,
+            "ids": t.ids
+        }, t.family.id === "move" || t.family.id === "copyto" ? {
+            "arg": t.choice.label
+        } : {
+            "choice": I18n.trFor("shelf", t.choice.label)
+        }));
+    }
+
+    // proto(dragux): Alt+digit on the map. A family with choices opens and they take the digits.
+    function mapPress(n) {
+        const fam = dropMap[mapOpen >= 0 ? mapOpen : n];
+        const choice = mapOpen >= 0 ? fam?.choices[n] : fam?.choices.length === 1 ? fam.choices[0] : null;
+        if (choice)
+            mapRun({
+                "family": fam,
+                "choice": choice,
+                "ids": mapWho.ids
+            });
+        else if (fam && mapOpen < 0)
+            mapOpen = n;
     }
 
     // proto(palette): Ctrl+X. The files of the rows it acts on go on the clipboard as a file
@@ -436,7 +648,7 @@ FocusScope {
         else if (k === Qt.Key_Alt && proto.digits && !ctrl)
             altHeld = true;
         else if (alt && altHeld && k >= Qt.Key_1 && k <= Qt.Key_9)
-            tiles.press(k - Qt.Key_1);
+            dragLook !== "" ? mapPress(k - Qt.Key_1) : tiles.press(k - Qt.Key_1);
         else
             return false;
         event.accepted = true;
@@ -766,7 +978,19 @@ FocusScope {
             return;
         dragPos = Qt.point(-1, -1);
         tiles.spread = -1;
+        // proto(dragux): the map forgets the drag
+        spring.stop();
+        shut.stop();
+        join.stop();
+        rest.stop();
+        mapHot = mapOpen = mapChoice = -1;
+        mapDwell = 0;
+        mapMates = [];
+        mapOver = mapOrigin = null;
+        mapFrom = Qt.point(-1, -1);
     }
+    onDragPosChanged: mapMoved()
+    onAltHeldChanged: altHeld || dropHot || (mapOpen = -1)
     // Ready as soon as the controller is known: at creation when the Loader parents the
     // face first, else when it is parented. A second call is harmless (nothing pending).
     onControllerChanged: {
@@ -900,6 +1124,66 @@ FocusScope {
         anchors.margins: Theme.spacingM
         face: root
         forward: keys
+        // proto(dragux), "ressort": the map takes the header's place, nothing in it serves a drag
+        opacity: stripLoader.active && root.mapOn ? 0 : 1
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
+    }
+
+    // proto(dragux): the drop map, made only for the direction picked
+    Loader {
+        id: stripLoader
+
+        anchors.fill: head
+        active: root.dragLook === "ressort"
+        sourceComponent: DropStrip {
+            face: root
+        }
+    }
+
+    // A family rested on for this long springs open (macOS's spring-loading delay is about as long)
+    NumberAnimation {
+        id: spring
+
+        target: root
+        property: "mapDwell"
+        from: 0
+        to: 1
+        duration: 550
+        onFinished: {
+            root.mapOpen = root.mapHot;
+            root.mapDwell = 0;
+            root.mapView?.aim();
+        }
+    }
+
+    Timer {
+        id: shut
+
+        interval: 450
+        onTriggered: root.mapOpen = -1
+    }
+
+    Timer {
+        id: join
+
+        interval: 500
+        onTriggered: {
+            if (root.mapOver !== null)
+                root.mapMates = root.mapMates.includes(root.mapOver) ? root.mapMates.filter(id => id !== root.mapOver) : root.mapMates.concat([root.mapOver]);
+        }
+    }
+
+    Timer {
+        id: rest
+
+        interval: 350
+        onTriggered: {
+            if (root.dropHot && root.mapOn && root.mapOrigin === null && root.mapOver === null)
+                root.mapOrigin = root.dragPos;
+        }
     }
 
     Tiles {
@@ -1144,7 +1428,7 @@ FocusScope {
             face: root
             current: list.currentIndex
             // proto(palette), "volet": the palette takes the pane's place on the row's surface
-            opacity: kbar.shown && kbar.look === "volet" ? 0 : 1
+            opacity: kbar.shown && kbar.look === "volet" || paneLoader.active && root.mapOn ? 0 : 1
 
             Behavior on opacity {
                 Motion.Effect {}
@@ -1179,12 +1463,64 @@ FocusScope {
             face: root
         }
 
+        // proto(dragux), "volet": the map in the pane's place, on the row's surface
+        Loader {
+            id: paneLoader
+
+            anchors.fill: parent
+            anchors.leftMargin: body.edge
+            active: root.dragLook === "volet"
+            sourceComponent: DropPane {
+                face: root
+            }
+        }
+
+        // proto(dragux): the rows that joined the drag, and the one about to, ringed in the list
+        Repeater {
+            model: root.dragLook === "" || !root.dropHot ? [] : root.mapMates.concat(root.mapOver === null || root.mapMates.includes(root.mapOver) ? [] : [root.mapOver])
+
+            Rectangle {
+                required property var modelData
+                readonly property Item row: list.itemAtIndex(root.daemon.indexOf(root.items, modelData))
+                readonly property bool joined: root.mapMates.includes(modelData)
+
+                y: (row?.y ?? 0) - list.contentY
+                width: list.width
+                height: root.rowHeight
+                visible: row !== null
+                radius: root.bend
+                color: Theme.withAlpha(Theme.primary, joined ? 0.12 : 0.05)
+                border.width: 1
+                border.color: Theme.withAlpha(Theme.primary, joined ? 0.9 : 0.4)
+
+                Behavior on color {
+                    Motion.Tint {}
+                }
+
+                DIcon {
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.spacingS
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "stacks"
+                    size: Theme.fontSizeLarge
+                    color: Theme.primary
+                    scale: parent.joined ? 1 : 0
+
+                    Behavior on scale {
+                        Motion.Spatial {}
+                    }
+                }
+            }
+        }
+
         // Says where a drag lands when it is not on a tile. Light on purpose.
         Item {
             id: land
 
             // Over a tile the drop goes to that tile: the plain landing steps back
-            readonly property bool here: !tiles.aimed
+            readonly property bool here: !tiles.aimed && !root.mapQuiet
+            // proto(dragux): what a drop on the map does, in the palette's words; null for the plain line
+            readonly property var said: root.mapPill()
 
             anchors.fill: parent
             opacity: root.dropHot ? 1 : 0
@@ -1241,14 +1577,14 @@ FocusScope {
 
                     DIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        name: root.leaving ? "north_east" : "south"
+                        name: land.said ? land.said.icon : root.leaving ? "north_east" : "south"
                         size: Theme.fontSizeLarge
                         color: Theme.primaryText
                     }
 
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.leaving ? I18n.trFor("shelf", "Leave the Island to drop it elsewhere") : I18n.trFor("shelf", "Let go here to drop it")
+                        text: land.said ? land.said.text : root.leaving ? I18n.trFor("shelf", "Leave the Island to drop it elsewhere") : I18n.trFor("shelf", "Let go here to drop it")
                         font.pixelSize: Theme.fontSizeSmall
                         font.weight: Font.Medium
                         color: Theme.primaryText
@@ -1524,5 +1860,16 @@ FocusScope {
         id: menu
 
         face: root
+    }
+
+    // proto(dragux), "corolle": the map around the pointer, over everything
+    Loader {
+        id: bloomLoader
+
+        anchors.fill: parent
+        active: root.dragLook === "corolle"
+        sourceComponent: DropBloom {
+            face: root
+        }
     }
 }

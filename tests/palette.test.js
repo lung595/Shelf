@@ -20,4 +20,11 @@ eq("ticked files that are not all PDFs or pictures: no merged PDF", Palette.comm
 eq("a clipboard text: no move, no cut, no share", Palette.commands({ shelf: false, file: false, kind: "text", count: 0, pdf: false, phone: "" }).map(c => c.id).filter(id => id !== "key"), []);
 eq("no phone reachable: no send, and Share's tile has no phone", [Palette.commands(Object.assign({}, image, { phone: "" })).some(c => c.icon === "phonelink"), Palette.families({ kind: "pdf", count: 0, places: [], phone: "" }).share.choices], [false, ["Proton", "E-mail", "QR code"]]);
 eq("the families: Picture for a picture alone, Group for ticked rows", [Object.keys(Palette.families({ kind: "image", count: 0, places: [], phone: "" })), Object.keys(Palette.families({ kind: "pdf", count: 3, places: [], phone: "" }))], [["move", "share", "image"], ["move", "share", "group"]]);
+// proto(dragux): the drop map
+const own = [{ icon: "transform", label: "Convert", choices: ["WebP", "JPG"] }, { icon: "compress", label: "Shrink", choices: [] }];
+const one = Palette.map({ kind: "image", count: 0, pdf: true, phone: "", places: ["Proton Drive", "Downloads", "Documents", "SanDisk Ultra"], own, most: 2 });
+eq("the drop map of one picture: its actions, Picture, Move to, Copy to, Share, always in that order", one.map(f => f.id), ["own", "image", "move", "copyto", "share"]);
+eq("the kind's actions lie flat: one choice per format, then the actions without choices", one[0].choices.map(c => [c.label, c.act.label, c.choice]), [["WebP", "Convert", "WebP"], ["JPG", "Convert", "JPG"], ["Shrink", "Shrink", ""]]);
+eq("Move to and Copy to offer the same places, the first ones then Other…, each with its icon", [one[2].choices.map(c => c.label), one[3].choices.map(c => c.icon), one[2].choices[2].pick], [["Proton Drive", "Downloads", "Other…"], ["cloud", "download", "folder_open"], true]);
+eq("several rows: Group takes Picture's place, and no action of the kind when they share none", Palette.map({ kind: "image", count: 2, pdf: true, phone: "", places: [], own: [] }).map(f => f.id), ["group", "move", "copyto", "share"]);
 done();

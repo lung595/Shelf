@@ -1356,6 +1356,14 @@ Item {
     }
 
     function dragDrop(drop) {
+        // proto(dragux): a shelf row dropped on the drop map (ui/ShelfFace.qml, mapTarget)
+        const mapped = grabbed ? face?.mapTarget?.() ?? null : null;
+        if (mapped) {
+            dragging = false;
+            grabbed.home = true;
+            drop.accept(Qt.CopyAction);
+            return face.mapRun(mapped);
+        }
         const target = face?.target() ?? null;
         if (grabbed) {
             dragging = false;

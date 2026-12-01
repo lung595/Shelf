@@ -54,7 +54,7 @@ function command(id, group, icon, label, more) {
 // (the first three show, the rest are behind "Other…") and the reachable phone's name ("" for none).
 function families(s) {
     const out = {
-        "move": { "icon": "drive_file_move", "label": tr("Move to"), "choices": s.places.slice(0, 3).concat([other]) },
+        "move": { "icon": "drive_file_move", "label": tr("Move to"), "choices": s.places.slice(0, s.most ?? 3).concat([other]) },
         "share": { "icon": "ios_share", "label": tr("Share"), "choices": ["Proton"].concat(s.phone ? [s.phone] : [], [tr("E-mail"), tr("QR code")]) }
     };
     if (s.kind === "image")
@@ -62,6 +62,27 @@ function families(s) {
     if (s.count > 1)
         out.group = { "icon": "stacks", "label": tr("Group"), "choices": ["ZIP"].concat(s.pdf ? ["PDF"] : [], [tr("New folder")]) };
     return out;
+}
+
+// proto(dragux): the drop map. One ordered list of families for a drag and for the keys, so a drop
+// and a key press share one map: what the kind does ("Actions"), then Group (several rows) or
+// Picture (one picture), Move to, Copy to, Share. A family is { id, icon, label, short, choices };
+// a choice { label, icon }, with act and choice for one of the kind's own actions (its label is
+// then the choice, or the action's name), or pick for "Other…" (every place, in the palette).
+// A family's first choice is what a quick drop on it does.
+// s: as families(), plus own, the kind's own actions as core/Actions.js gives them (the cloud
+// aside: it is one of Share's ways), and most, how many places show before "Other…".
+const glyphs = { "Proton": "cloud", "E-mail": "mail", "QR code": "qr_code_2", "ZIP": "folder_zip", "PDF": "picture_as_pdf", "New folder": "create_new_folder",
+                 "Wallpaper": "wallpaper", "Rotate": "rotate_right", "Print…": "print", "No GPS": "location_off", "Other…": "folder_open" };
+function map(s) {
+    const f = families(s);
+    const own = [];
+    for (const a of s.own ?? [])
+        (a.choices.length > 0 ? a.choices : [""]).forEach(c => own.push({ "label": c === "" ? a.label : c, "icon": a.icon, "act": a, "choice": c }));
+    const fam = (id, short, from) => f[from ?? id] ? [{ id, "icon": id === "copyto" ? "folder_copy" : f[id].icon, "label": id === "copyto" ? copyTo : f[id].label, short,
+        "choices": f[from ?? id].choices.map(c => ({ "label": c, "icon": glyphs[c] ?? places.find(p => p.name === c)?.icon ?? (c === s.phone ? "phonelink" : f[from ?? id].icon), "pick": c === other })) }] : [];
+    return (own.length > 0 ? [{ "id": "own", "icon": "bolt", "label": tr("Actions"), "short": tr("Actions"), "choices": own }] : [])
+        .concat(fam("group", tr("Group")), s.count > 1 ? [] : fam("image", tr("Picture")), fam("move", tr("Move")), fam("copyto", tr("Copy"), "move"), fam("share", tr("Share")));
 }
 
 // Every command for s: { shelf, file, kind, count, pdf, phone }. `count` is the number of ticked
