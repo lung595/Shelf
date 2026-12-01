@@ -1789,5 +1789,56 @@
   },
   "Bind all (%1)": {
     "Bind all (%1)": "Tout assigner (%1)"
+  },
+  "Move file to Trash…": {
+    "Move file to Trash…": "Mettre le fichier à la corbeille…"
+  },
+  "Move folder to Trash…": {
+    "Move folder to Trash…": "Mettre le dossier à la corbeille…"
+  },
+  "Delete file permanently…": {
+    "Delete file permanently…": "Supprimer définitivement le fichier…"
+  },
+  "Delete folder permanently…": {
+    "Delete folder permanently…": "Supprimer définitivement le dossier…"
+  },
+  "Only your own files can be deleted from here": {
+    "Only your own files can be deleted from here": "Seuls vos propres fichiers peuvent être supprimés d'ici"
+  },
+  "Delete permanently?": {
+    "Delete permanently?": "Supprimer définitivement ?"
+  },
+  "Move to Trash?": {
+    "Move to Trash?": "Mettre à la corbeille ?"
+  },
+  "“%1” in %2 will be deleted for good. It cannot be brought back.": {
+    "“%1” in %2 will be deleted for good. It cannot be brought back.": "« %1 » dans %2 sera supprimé définitivement. Impossible de le récupérer."
+  },
+  "“%1” in %2 will go to the Trash.": {
+    "“%1” in %2 will go to the Trash.": "« %1 » dans %2 ira à la corbeille."
+  },
+  "Delete permanently": {
+    "Delete permanently": "Supprimer définitivement"
+  },
+  "Move to Trash": {
+    "Move to Trash": "Mettre à la corbeille"
+  },
+  "The file could not be deleted": {
+    "The file could not be deleted": "Le fichier n'a pas pu être supprimé"
+  },
+  "The file could not be moved to the Trash": {
+    "The file could not be moved to the Trash": "Le fichier n'a pas pu être mis à la corbeille"
+  },
+  "%1 deleted": {
+    "%1 deleted": "%1 supprimé"
+  },
+  "%1 moved to the Trash": {
+    "%1 moved to the Trash": "%1 mis à la corbeille"
+  },
+  "Shift+Del": {
+    "Shift+Del": "Maj+Suppr"
+  },
+  "Shelf: delete the file itself for good, after a confirmation": {
+    "Shelf: delete the file itself for good, after a confirmation": "Shelf : supprimer le fichier lui-même définitivement, après confirmation"
   }
 }

@@ -15,7 +15,7 @@ import "ui"
 Item {
     id: h
     width: 650
-    height: 550
+    height: 640
 
     property string isoId: ""
     property var spawned: []

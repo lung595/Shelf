@@ -50,6 +50,7 @@ function sheet(tr) {
         [["Menu", tr("Shift+F10")], tr("Open the row menu")],
         [["Tab"], tr("Switch tabs")],
         [[tr("Del")], tr("Remove the row")],
+        [[tr("Shift+Del")], tr("Shelf: delete the file itself for good, after a confirmation")],
         [["Ctrl+Z"], tr("Bring back what was just removed (5 s)")],
         [["Ctrl+S"], tr("Pin or unpin the row")],
         [[tr("Esc")], tr("Close the menu, the picture's selection, the QR code, the preview, the search, the ticks, then the panel")],

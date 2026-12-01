@@ -24,6 +24,23 @@ function bytes(s) {
     return n;
 }
 
+// A path the row menu may move to the Trash or delete for good, once confirmed: a file or folder
+// of the user's, never Shelf's own folder or a copy in it, the root, the home folder or one that holds it
+function deletable(path, home, cache) {
+    const p = String(path ?? "").replace(/\/+$/, "");
+    if (!p.startsWith("/") || p.split("/").includes("..") || p === cache || p.startsWith(cache + "/"))
+        return false;
+    return !(String(home ?? "") + "/").startsWith(p + "/");
+}
+
+// The command that does it: gio trash, or rm (a folder with all it holds, never past its file
+// system) for a delete for good; null for a path deletable() refuses
+function discard(path, home, cache, forever) {
+    if (!deletable(path, home, cache))
+        return null;
+    return forever ? ["rm", "-rf", "--one-file-system", "--", path] : ["gio", "trash", "--", path];
+}
+
 // { ok, path, error }: the renamed path, in the same folder. error is a code run/Files.qml
 // puts into words; "same" means there is nothing to do and nothing to say.
 function renameTarget(path, name) {

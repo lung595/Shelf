@@ -66,5 +66,9 @@ const blocks = Array.from({ length: Files.scan + 3 }, (_, i) => "Path = d/n" + i
 eq("an archive: the same, by its Path lines", [Files.archiveEntries(blocks).length, Files.count(blocks, true), Files.count(listed, true), Files.count("", true)], [Files.scan, Files.scan + 3, 4, 0]);
 const shown = Files.listing(Files.folderEntries(huge), Files.count(huge, false));
 eq("the total told is every entry, the list still capped", [shown.total, shown.entries.length, shown.entries[0].name], [Files.scan + 7, 500, "n0"]);
+const home = "/home/me", cache = "/home/me/.cache/dms-shelf";
+eq("a file or folder of the user's may be deleted", [Files.deletable("/home/me/Downloads/a.iso", home, cache), Files.deletable("/home/me/Downloads/", home, cache), Files.deletable("/mnt/usb/b.pdf", home, cache)], [true, true, true]);
+eq("never the root, the home folder, one above it, Shelf's folder or its copies", ["/", "", "/home", "/home/me", "/home/me/", cache, cache + "/x.txt", "/home/me/../me", "rel/a"].map(p => Files.deletable(p, home, cache)), [false, false, false, false, false, false, false, false, false]);
+eq("the command: gio trash, rm for good, none when refused", [Files.discard("/mnt/a b", home, cache, false), Files.discard("/mnt/a b", home, cache, true), Files.discard("/home", home, cache, true)], [["gio", "trash", "--", "/mnt/a b"], ["rm", "-rf", "--one-file-system", "--", "/mnt/a b"], null]);
 
 done();

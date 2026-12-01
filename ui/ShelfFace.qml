@@ -222,7 +222,8 @@ FocusScope {
             "name": row.title ?? "",
             "pinned": row.pinned === true,
             "held": daemon.held(items, row),
-            "missing": row.missing === true
+            "missing": row.missing === true,
+            "own": daemon.own(items, at)
         };
         menu.transientSurfaceTracker = where?.tracker ?? null;
         // Its levels stay inside the panel: the top and bottom of the face on the screen
@@ -455,6 +456,8 @@ FocusScope {
                 menu.back(true);
             else if (k === Qt.Key_Menu)
                 menu.hide();
+            else if (k === Qt.Key_Shift)
+                menu.shift = true;
             return;
         }
         // A held key repeats: F1 and Space would open and close without end
@@ -503,6 +506,8 @@ FocusScope {
             root.daemon.copy(root.items, list.currentIndex);
         else if (k === Qt.Key_V && ctrl && root.onShelf && search.text === "")
             root.daemon.shelveNewest();
+        else if (k === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier) && root.onShelf && search.text === "" && root.found > 0)
+            root.daemon.discard(root.items, list.currentIndex, true);
         else if (k === Qt.Key_Delete && search.text === "" && list.count > 0)
             root.daemon.remove(root.items, list.currentIndex);
         else if (k === Qt.Key_S && ctrl && root.found > 0)
@@ -546,6 +551,8 @@ FocusScope {
 
     // The key that opened the sheet or the wide preview is let go after a hold: it closes again
     function keyUp(event) {
+        if (event.key === Qt.Key_Shift)
+            menu.shift = false;
         if (event.isAutoRepeat || heldKey === null || event.key !== heldKey[0])
             return;
         const long = Date.now() - heldKey[1] > holdMs;

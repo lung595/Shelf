@@ -163,7 +163,7 @@ Item {
                     "mimeType": "application/pdf"
                 }]);
             const root = h.texts();
-            tally.check("a shelf file: Open with and Copy as are submenus, no Copy to without favourites, Remove last", [root.includes("Open with"), h.entry("Open with").trailingIcon, h.entry("Copy as").trailingIcon, root.includes("Copy to"), root[root.length - 1]], [true, "chevron_right", "chevron_right", false, "Remove from the shelf"]);
+            tally.check("a shelf file: Open with and Copy as are submenus, no Copy to without favourites, Remove last", [root.includes("Open with"), h.entry("Open with").trailingIcon, h.entry("Copy as").trailingIcon, root.includes("Copy to"), root.slice(-2)], [true, "chevron_right", "chevron_right", false, ["Remove from the shelf", "Move file to Trash…"]]);
             const copy = face.menu.usable.findIndex(e => e.key === "copy");
             h.aim("copy");
             h.key(Qt.Key_Right);
@@ -293,7 +293,12 @@ Item {
             face.select(h.at("photo.png"));
             h.key(Qt.Key_Menu);
             const shown = face.menu.shown.items;
-            tally.check("on a short panel the level fits, More holds the rest, Remove stays last", [Menu.height(shown, face.menu.size) <= h.height - face.menu.menuMargin * 2, h.texts().includes("More"), h.texts()[h.texts().length - 1]], [true, true, "Remove from the shelf"]);
+            tally.check("on a short panel the level fits, More holds the rest, Remove stays last", [Menu.height(shown, face.menu.size) <= h.height - face.menu.menuMargin * 2, h.texts().includes("More"), h.texts().slice(-2)], [true, true, ["Remove from the shelf", "Move file to Trash…"]]);
+            // Shift held while the menu is open: the file's entry deletes it for good, until Shift is let go
+            h.key(Qt.Key_Shift, Qt.ShiftModifier);
+            const held = h.texts().slice(-1)[0];
+            face.keyUp(h.ev(Qt.Key_Shift, 0));
+            tally.check("Shift swaps Move to Trash for Delete permanently, live", [held, h.texts().slice(-1)[0]], ["Delete file permanently…", "Move file to Trash…"]);
             h.aim("more");
             h.key(Qt.Key_Right);
             tally.check("More opens with its back row", [face.menu.trail, h.texts()[0]], [["more"], "More"]);

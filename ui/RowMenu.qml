@@ -25,6 +25,8 @@ DContextMenu {
     property var apps: null
     // The keys of the open submenus, outermost first
     property var trail: []
+    // Shift held while it is open (the face routes the keys): the file's Trash entry deletes for good
+    property bool shift: false
     // Where the face asked it to open, and the panel's edges on its screen
     property real openX: 0
     property real openY: 0
@@ -47,6 +49,8 @@ DContextMenu {
         "installing": face.daemon.tools.installing,
         "apps": apps ?? [],
         "folders": Entries.folders(face.daemon.settings.favourites),
+        "own": row.own === true,
+        "shift": shift,
         "compare": face.daemon.ticks.includes(row.id) && face.daemon.stackActions.some(a => a.id === "compare")
     })
     // The menu's own measures, for Entries.height
@@ -64,6 +68,7 @@ DContextMenu {
     // At the open point, raised and moved left as far as the level needs to end inside the panel
     function show(screen, x, y, keyboard, from, to) {
         trail = [];
+        shift = false;
         apps = null;
         openX = x;
         openY = y;

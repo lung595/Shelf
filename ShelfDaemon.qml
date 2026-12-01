@@ -15,6 +15,7 @@ import "core/Details.js" as Details
 import "core/Diff.js" as Diff
 import "core/Drag.js" as Outgoing
 import "core/Feed.js" as Feed
+import "core/Files.js" as FileRules
 import "core/Flash.js" as FlashRules
 import "core/Host.js" as Host
 import "core/Menu.js" as Menu
@@ -1872,6 +1873,8 @@ Item {
             sendTo(model, at, entry.device);
         else if (entry.id === "delete")
             remove(model, at);
+        else if (entry.id === "trash" || entry.id === "erase")
+            discard(model, at, entry.id === "erase");
         else if (entry.id === "install" && model === store.items)
             tools.install(entry.pkg);
         else if (entry.id === "with")
@@ -1886,6 +1889,40 @@ Item {
             ToastService.showInfo(I18n.trFor("shelf", "Not available yet")); // a Catalogue action on a made-up row
         else if (entry.id === "act")
             run(model, at, entry.action, entry.choice);
+    }
+
+    // A shelf row of the user's own file or folder, which the row menu may move to the Trash
+    function own(model, index) {
+        const path = fileOf(model, index);
+        return path !== "" && FileRules.deletable(path, store.home, store.cacheRoot);
+    }
+
+    // The row menu's "Move to Trash…", or "Delete permanently…" (Shift held there, Shift+Del): the
+    // file itself. DMS's confirmation names it and its folder, Cancel first; once it is gone,
+    // every row of it leaves the shelf (Remove from the shelf only takes the row away).
+    function discard(model, index, forever) {
+        if (gone(model, index))
+            return;
+        if (!own(model, index))
+            return ToastService.showInfo(I18n.trFor("shelf", "Only your own files can be deleted from here"));
+        const path = fileOf(model, index);
+        const name = path.slice(path.lastIndexOf("/") + 1);
+        const folder = path.slice(0, path.lastIndexOf("/")) || "/";
+        confirm.showWithOptions({
+            "title": forever ? I18n.trFor("shelf", "Delete permanently?") : I18n.trFor("shelf", "Move to Trash?"),
+            "message": (forever ? I18n.trFor("shelf", "“%1” in %2 will be deleted for good. It cannot be brought back.") : I18n.trFor("shelf", "“%1” in %2 will go to the Trash.")).arg(name).arg(folder),
+            "confirmText": forever ? I18n.trFor("shelf", "Delete permanently") : I18n.trFor("shelf", "Move to Trash"),
+            "cancelText": I18n.trFor("shelf", "Cancel"),
+            "danger": true,
+            "onConfirm": () => files.discard(path, store.home, store.cacheRoot, forever, ok => {
+                if (!ok)
+                    return ToastService.showError(forever ? I18n.trFor("shelf", "The file could not be deleted") : I18n.trFor("shelf", "The file could not be moved to the Trash"));
+                for (let i = store.items.count - 1; i >= 0; i--)
+                    if (store.items.get(i).path === path)
+                        store.remove(store.items.get(i).id);
+                ToastService.showInfo((forever ? I18n.trFor("shelf", "%1 deleted") : I18n.trFor("shelf", "%1 moved to the Trash")).arg(name));
+            })
+        });
     }
 
     // "Save a copy…": the folder comes from DMS's file browser (saver), the copy never goes over a file

@@ -53,6 +53,15 @@ QtObject {
         });
     }
 
+    // The row menu's "Move to Trash…" or, Shift held, "Delete permanently…", after DMS's
+    // confirmation: the command core/Files.js gives, only for a path it allows. done(ok)
+    function discard(path, home, cache, forever, done) {
+        const argv = Rules.discard(path, home, cache, forever);
+        if (!argv)
+            return done(false);
+        run(argv, code => done(code === 0));
+    }
+
     // The file itself on the clipboard, as a file manager's copy puts it
     function copyFile(path, then) {
         if (!service)

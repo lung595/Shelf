@@ -115,9 +115,20 @@ function entries(row, on) {
     for (const group of [acts, installs, sends])
         if (group.length > 0)
             out.push(item("", "", ""), ...group);
-    out.push(item("", "", ""), item("delete", "delete", on.shelf ? tr("Remove from the shelf") : tr("Delete"), {
+    out.push(item("", "", ""), item("delete", on.shelf ? "playlist_remove" : "delete", on.shelf ? tr("Remove from the shelf") : tr("Delete"), {
         "danger": true
     }));
+    // The file itself, in a section of its own after Remove, so the two are never taken for each
+    // other: only the user's own file (on.own), never Shelf's copy. Shift held (on.shift) swaps the
+    // Trash for a delete for good; each asks first.
+    if (on.shelf && on.own && !row.missing) {
+        const folder = row.kind === "folder";
+        out.push(item("", "", ""), on.shift ? item("erase", "delete_forever", folder ? tr("Delete folder permanently…") : tr("Delete file permanently…"), {
+            "danger": true
+        }) : item("trash", "delete", folder ? tr("Move folder to Trash…") : tr("Move file to Trash…"), {
+            "danger": true
+        }));
+    }
     if (row.missing)
         walk(out, e => e.enabled = e.id === "delete");
     return settle(out.filter((e, i) => e.id !== "" || i > 0));
@@ -181,7 +192,9 @@ function fit(list, room, size, from) {
     const head = from ? [item("back", "arrow_back", from.label, from.text !== undefined ? {
             "text": from.text
         } : {})] : [];
-    const tail = list.length > 1 && list[list.length - 1].id === "delete" ? list.slice(-2) : [];
+    // Remove and the file's Trash (or delete) stay at the end, with the line before each
+    const at = list.findIndex(e => e.id === "delete");
+    const tail = at > 0 ? list.slice(at - 1) : [];
     const body = list.slice(0, list.length - tail.length);
     if (height(head.concat(body, tail), size) <= room)
         return head.concat(body, tail);

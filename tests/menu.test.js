@@ -61,6 +61,11 @@ eq("two devices: one Send to submenu, each named as is and carrying its device",
 eq("the send entry carries its device", Menu.entries({ "kind": "video" }, Object.assign({}, shelf, { "devices": [phone] })).find(e => e.id === "send").device, phone);
 eq("a shelf file without a device: no QR code", ids({ "kind": "video" }, shelf).includes("qr"), false);
 eq("the shelf removes, in red", [Menu.entries({ "kind": "file" }, shelf).pop().label, Menu.entries({ "kind": "file" }, shelf).pop().danger], ["Remove from the shelf", true]);
+const mine = Object.assign({}, shelf, { "own": true });
+const last = (row, on) => Menu.entries(row, on).slice(-4).map(e => [e.id, e.icon, e.label, e.danger === true]);
+eq("a file of the user's: Remove, then its own section to move the file itself to the Trash", last({ "kind": "pdf" }, mine), [["", "", "", false], ["delete", "playlist_remove", "Remove from the shelf", true], ["", "", "", false], ["trash", "delete", "Move file to Trash…", true]]);
+eq("Shift held: delete it for good instead; a folder says folder", [last({ "kind": "pdf" }, Object.assign({}, mine, { "shift": true }))[3], last({ "kind": "folder" }, mine)[3][2]], [["erase", "delete_forever", "Delete file permanently…", true], "Move folder to Trash…"]);
+eq("never for Shelf's own copy, a missing file or the clipboard", [ids({ "kind": "pdf" }, shelf).includes("trash"), ids({ "kind": "pdf", "missing": true }, mine).includes("trash"), ids({ "kind": "text" }, Object.assign({}, clip, { "own": true })).includes("trash")], [false, false, false]);
 const gone = Menu.entries({ "kind": "pdf", "missing": true }, Object.assign({}, shelf, { "devices": [phone] })).filter(e => e.id !== "");
 eq("a file gone missing: every entry greyed but Remove, even with a device", [gone.filter(e => e.enabled !== false).map(e => e.id), gone.some(e => e.id === "send")], [["delete"], true]);
 eq("no line first or twice in a row", [clip, shelf].every(on => ["text", "secret", "image", "otp"].every(kind => {
@@ -109,6 +114,8 @@ const big = Menu.entries({ "kind": "image" }, faved);
 eq("the height of a level: padding, rows, lines, gaps", Menu.height([{ "id": "pin" }, { "id": "" }, { "id": "delete" }], size), 4 * 2 + 40 + 5 + 40 + 2 * 2);
 eq("a level that fits is shown whole", Menu.fit(big, 10000, size, null), big);
 const cut = Menu.fit(big, 400, size, null);
+const trashed = Menu.fit(Menu.entries({ "kind": "image" }, Object.assign({}, faved, { "own": true })), 400, size, null);
+eq("cut short, Remove and the Trash both stay at the end, each after its line", trashed.slice(-4).map(e => e.id), ["", "delete", "", "trash"]);
 eq("past the room, the last entries go into More; Remove stays last and the level fits", [tree(cut), Menu.height(cut, size) <= 400],
    [["pin", "save", "rename", "reveal", ["Open with", []], ["Copy as", ["copy path", "copy name", "copy image"]], ["Copy to", ["copyto", "copyto"]], ["More", [["Convert", ["Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF"]], "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "Ready to share"]], "|", "delete"], true]);
 eq("a submenu's level starts with its back row, named after it", tree(Menu.fit(subOf({ "kind": "image" }, faved, "copyto").items, 400, size, subOf({ "kind": "image" }, faved, "copyto"))), ["back", "copyto", "copyto"]);

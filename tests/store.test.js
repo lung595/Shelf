@@ -115,7 +115,8 @@ try {
 
 const src = new TextDecoder().decode(GLib.file_get_contents(root + "/store/ShelfStore.qml")[1]);
 eq("ShelfStore.qml logs and toasts nothing", src.match(/\b(?:console|ToastService|print)\b\s*[.(]/g), null);
-// One delete for the whole plugin: no QML file starts rm itself, run/Jobs.qml goes through Store.remove too
+// No QML file starts rm itself: Shelf's own files go through Store.remove (run/Jobs.qml too), a
+// file of the user's the row menu deletes through core/Files.js's discard, which refuses the rest
 const qmlFiles = ["ShelfDaemon.qml", "run/Jobs.qml", "run/Flash.qml", "run/Files.qml", "run/Cloud.qml", "run/Ocr.qml", "run/Tools.qml", "store/ShelfStore.qml"];
 eq("no QML file spawns rm", qmlFiles.filter(f => /"rm"|"unlink"|"rmdir"/.test(new TextDecoder().decode(GLib.file_get_contents(root + "/" + f)[1]))), []);
 eq("ShelfStore.qml deletes only through Store.remove", [src.match(/"rm"|"unlink"|"rmdir"/g), (src.match(/Store\.remove\(/g) ?? []).length], [null, 1]);
