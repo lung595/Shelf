@@ -141,6 +141,8 @@ binds {
 
 A setting swaps click and <kbd>Shift</kbd>+click on the Clipboard tab, for those who would rather copy first.
 
+Hold <kbd>Shift</kbd>, <kbd>Ctrl</kbd> or <kbd>Ctrl</kbd>+<kbd>Alt</kbd> alone for a moment and the line of key hints at the foot says what the next key would do for the current row (<kbd>Shift</kbd> on a file of yours: *Del · to the Trash*, its row tinted).
+
 | In the panel | Action |
 | --- | --- |
 | Type | Search (the field unfolds from its icon) |

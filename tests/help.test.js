@@ -23,6 +23,28 @@ eq("private mode: the foot says nothing copied is kept, whatever the row", [at({
 eq("private mode: a removal or a rename still comes first", [keys(at({ private: true, undo: true })), keys(at({ private: true, renaming: true }))], [["", "Ctrl+Z"], ["↵", "Esc"]]);
 eq("never more than four hints", [{}, { shelf: false }, { gone: true }, { previewing: true }, { shelf: false, queue: ["", 1, 2], nameable: true }, { shelf: false, private: true }].every(s => at(s).length <= 4), true);
 
+// A modifier held alone: the state the face keeps, and what the foot then says
+const press = (h, keys) => keys.reduce((s, k) => Help.hold(s, k.replace(/^[+-]/, ""), k[0] !== "-"), h);
+const chordOf = keys => Help.chord(press(Help.idle, keys));
+eq("Shift, Ctrl, or Ctrl and Alt held alone are a chord, in either order", [["+shift"], ["+ctrl"], ["+ctrl", "+alt"], ["+alt", "+ctrl"]].map(chordOf), ["shift", "ctrl", "alt+ctrl", "alt+ctrl"]);
+eq("no chord for nothing held, Alt or Meta alone, or modifiers that mean nothing together", [[], ["+alt"], ["+meta"], ["+ctrl", "+shift"], ["+shift", "+meta"]].map(chordOf), ["", "", "", "", ""]);
+eq("letting go ends it; letting Alt go leaves Ctrl", [chordOf(["+shift", "-shift"]), chordOf(["+ctrl", "+alt", "-alt"])], ["", "ctrl"]);
+eq("any other key ends it, until every modifier is let go", [chordOf(["+shift", "+"]), chordOf(["+shift", "+", "-"]), chordOf(["+ctrl", "+", "+alt"]), chordOf(["+ctrl", "+", "-ctrl", "+ctrl"])], ["", "", "", "ctrl"]);
+eq("a key typed with nothing held spends nothing", chordOf(["+", "-", "+shift"]), "shift");
+eq("a second press of a held modifier does not double it", press(Help.idle, ["+ctrl", "+ctrl"]).mods, ["ctrl"]);
+const row = { shelf: true, row: true, file: true, own: true, typed: false, undo: false, queue: null, copyFirst: false, pinned: false, ticked: false };
+const heldAt = (chord, more) => Help.held(chord, Object.assign({}, row, more), tr);
+eq("Shift on a file of the user's: Del moves it to the Trash, marked", heldAt("shift", {}), [["Del", "to the Trash", "warn"]]);
+eq("Shift says nothing for Shelf's own copy, no row, or words in the search", [heldAt("shift", { own: false }), heldAt("shift", { row: false }), heldAt("shift", { typed: true })], [[], [], []]);
+eq("Shift on the clipboard: Enter copies only, or pastes when a click copies; nothing while the queue has Enter", [heldAt("shift", { shelf: false }), heldAt("shift", { shelf: false, copyFirst: true }), heldAt("shift", { shelf: false, queue: ["", 1, 2] }), heldAt("shift", { shelf: false, row: false })], [[["↵", "copy only"]], [["↵", "paste"]], [], []]);
+eq("Ctrl on a shelf file: folder, copy, pin, tick; the clipboard's Ctrl+V has no room", heldAt("ctrl", {}), [["↵", "folder"], ["C", "copy"], ["S", "pin"], ["Space", "tick"]]);
+eq("Ctrl on a shelf text: no folder, so Ctrl+V shows; a pinned, ticked row says unpin and untick", [keys(heldAt("ctrl", { file: false })), heldAt("ctrl", { pinned: true, ticked: true }).slice(2)], [["C", "S", "Space", "V"], [["S", "unpin"], ["Space", "untick"]]]);
+eq("Ctrl with words in the search: no copy and no Ctrl+V, they go to the search", keys(heldAt("ctrl", { typed: true })), ["↵", "S", "Space"]);
+eq("Ctrl on the clipboard: pin and tick; on an empty shelf: Ctrl+V alone; on an empty clipboard: nothing", [keys(heldAt("ctrl", { shelf: false, file: false })), heldAt("ctrl", { row: false, file: false }), heldAt("ctrl", { shelf: false, row: false, file: false })], [["S", "Space"], [["V", "add the clipboard"]], []]);
+eq("Ctrl while a removal waits: Z undoes it, first", heldAt("ctrl", { undo: true })[0], ["Z", "undo"]);
+eq("Ctrl+Alt on a shelf file: C copies its path; nothing for a text or on the clipboard", [heldAt("alt+ctrl", {}), heldAt("alt+ctrl", { file: false }), heldAt("alt+ctrl", { shelf: false })], [[["C", "copy path"]], [], []]);
+eq("never more than four, and none without a chord", [["shift", "ctrl", "alt+ctrl"].every(c => [{}, { undo: true }, { shelf: false }, { file: false }].every(m => heldAt(c, m).length <= 4)), heldAt("", {})], [true, []]);
+
 // Every key combination of docs/GUIDE.md's keys table is on the F1 sheet ("+click" is the mouse)
 const guide = new TextDecoder().decode(GLib.file_get_contents(root + "/docs/GUIDE.md")[1]);
 const table = guide.slice(guide.indexOf("## Keys and command line"));

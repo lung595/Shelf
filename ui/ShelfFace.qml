@@ -51,9 +51,42 @@ FocusScope {
     // whose press opened something and when, null otherwise; a press shorter than holdMs is a tap.
     property var heldKey: null
     property int holdMs: 350
+    // Shift, Ctrl or Ctrl+Alt held alone for hintMs: the foot says what the next key would do for
+    // the current row (core/Help.js hold(), chord() and held()), until the modifier is let go or
+    // another key is pressed. Nothing moves and nothing is covered: the words take the place of
+    // the foot's own hints. Not in the row menu (Shift fills the file's card there), nor while the
+    // key sheet or a rename has the keys.
+    property var holding: Help.idle
+    property int hintMs: 280
+    readonly property string chord: menu.renderActive || keysShown || renaming !== null || batching ? "" : Help.chord(holding)
+    // The chord the foot speaks for, "" before hintMs and after
+    property string hinted: ""
+    readonly property var heldHints: hinted === "" ? [] : Help.held(hinted, {
+        "shelf": onShelf,
+        "row": it !== null,
+        "file": onShelf && it !== null && it.missing !== true && Actions.files.includes(kind),
+        "own": onShelf && it !== null && it.missing !== true && daemon.own(items, list.currentIndex),
+        "typed": search.text !== "",
+        "undo": undoing,
+        "queue": onShelf ? null : Queue.counter(daemon.queue),
+        "copyFirst": daemon.copyFirst,
+        "pinned": it?.pinned === true,
+        "ticked": it !== null && daemon.ticks.includes(it.id)
+    }, s => I18n.trFor("shelf", s))
+    // The foot says a key takes the current file away: its row is tinted meanwhile (ui/Row.qml)
+    readonly property bool heldWarn: hint.free && heldHints.some(h => h[2] === "warn")
+    // Another chord joins one already spoken for at once (Alt after Ctrl); a first one waits
+    onChordChanged: {
+        if (chord === "" || hinted !== "") {
+            holdWait.stop();
+            hinted = chord;
+        } else
+            holdWait.restart();
+    }
     // This face's session began: a second start while it shows is only the keyboard coming
     property bool started: false
-    onVisibleChanged: visible || (started = false)
+    // Hidden with a modifier down, its release never comes
+    onVisibleChanged: visible || (started = false, holding = Help.idle)
     // A click on a shelf row pins the pane on it: resting the pointer on another row no longer
     // moves it, until the pointer leaves the list or another row is clicked
     property bool pinned: false
@@ -449,6 +482,7 @@ FocusScope {
     function key(event) {
         const k = event.key;
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+        modKey(event, true);
         if (menu.renderActive) {
             event.accepted = true;
             if (k === Qt.Key_Down)
@@ -556,8 +590,26 @@ FocusScope {
             event.accepted = false;
     }
 
+    // A key went down or up: the modifiers held alone (Help.hold). A plain key that comes with no
+    // modifier says none is down any more, whatever release was missed.
+    function modKey(event, down) {
+        if (event.isAutoRepeat)
+            return;
+        const mod = ({
+                [Qt.Key_Shift]: "shift",
+                [Qt.Key_Control]: "ctrl",
+                [Qt.Key_Alt]: "alt",
+                [Qt.Key_Meta]: "meta",
+                [Qt.Key_Super_L]: "meta",
+                [Qt.Key_Super_R]: "meta",
+                [Qt.Key_AltGr]: "meta"
+            })[event.key] ?? "";
+        holding = mod === "" && down && event.modifiers === Qt.NoModifier ? Help.idle : Help.hold(holding, mod, down);
+    }
+
     // The key that opened the sheet or the wide preview is let go after a hold: it closes again
     function keyUp(event) {
+        modKey(event, false);
         if (event.key === Qt.Key_Shift)
             menu.shift = false;
         if (event.isAutoRepeat || heldKey === null || event.key !== heldKey[0])
@@ -668,6 +720,14 @@ FocusScope {
             list.currentIndex = 0;
             Qt.callLater(root.focusFace);
         }
+    }
+
+    // The modifier has been held alone long enough: the foot speaks for it
+    Timer {
+        id: holdWait
+
+        interval: root.hintMs
+        onTriggered: root.hinted = root.chord
     }
 
     // A sweep moved near the list's top or bottom edge scrolls it, faster the closer it gets, and
@@ -1127,14 +1187,20 @@ FocusScope {
     Row {
         id: hint
 
+        objectName: "restHint"
         anchors.bottom: foot.bottom
         anchors.left: foot.left
         spacing: Theme.spacingM
         // The batch field and the stack's bar have the foot, except while a removal waits for Ctrl+Z
-        opacity: batch.shown || bar.shown && !root.undoing ? 0 : 1
+        readonly property bool free: !(batch.shown || bar.shown && !root.undoing)
+        property real shown: free ? 1 : 0
+
+        // A held modifier's keys take its place meanwhile (heldHint): these words are gone before
+        // those come, the two lines are never read through each other
+        opacity: shown * Math.max(0, 1 - heldHint.swap * 2)
         visible: opacity > 0
 
-        Behavior on opacity {
+        Behavior on shown {
             Motion.Effect {}
         }
 
@@ -1171,6 +1237,85 @@ FocusScope {
                     text: parent.modelData[1]
                     font.pixelSize: Theme.fontSizeSmall
                     color: Theme.surfaceVariantText
+                }
+            }
+        }
+    }
+
+    // A modifier held alone: its keycap, then what each key does with it for the current row, where
+    // the foot's hints were (same line, same height). The key that takes the file away is in the
+    // error colour, as its card in the row menu.
+    Row {
+        id: heldHint
+
+        readonly property bool on: root.heldHints.length > 0 && hint.free
+        // What it says stays while it fades out, the modifier already let go
+        property string chord: ""
+        property var keys: []
+
+        objectName: "heldHint"
+        anchors.bottom: foot.bottom
+        anchors.left: foot.left
+        spacing: Theme.spacingM
+        // 0: the foot's own hints, 1: these; each has its half of the way
+        property real swap: on ? 1 : 0
+        opacity: Math.max(0, swap * 2 - 1)
+        visible: opacity > 0
+        function keep() {
+            if (!on)
+                return;
+            heldHint.chord = root.hinted;
+            heldHint.keys = root.heldHints;
+        }
+        onOnChanged: keep()
+
+        Behavior on swap {
+            Motion.Effect {}
+        }
+
+        Connections {
+            target: root
+
+            function onHeldHintsChanged() {
+                heldHint.keep();
+            }
+        }
+
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Theme.spacingXS
+
+            DKeycap {
+                anchors.verticalCenter: parent.verticalCenter
+                text: heldHint.chord === "shift" ? I18n.trFor("shelf", "Shift") : heldHint.chord === "ctrl" ? "Ctrl" : "Ctrl+Alt"
+                textColor: Theme.primary
+            }
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "+"
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.outline
+            }
+        }
+
+        Repeater {
+            model: heldHint.keys
+
+            Row {
+                required property var modelData
+
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Theme.spacingXS
+
+                DKeycap {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: parent.modelData[0]
+                }
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: parent.modelData[1]
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: parent.modelData[2] === "warn" ? Theme.error : Theme.surfaceVariantText
                 }
             }
         }

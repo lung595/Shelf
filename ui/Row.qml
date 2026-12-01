@@ -151,6 +151,22 @@ Item {
         }
     }
 
+    // Shift held alone on this file (ShelfFace.heldWarn): the foot says Del moves it to the Trash,
+    // and the row it means is tinted in the error colour meanwhile. Over nothing, moving nothing.
+    Rectangle {
+        objectName: "warnWash"
+        anchors.fill: parent
+        anchors.margins: 2
+        radius: line.face.bend
+        visible: opacity > 0
+        opacity: line.face.heldWarn && line.ListView.isCurrentItem ? 1 : 0
+        color: Theme.withAlpha(Theme.error, 0.14)
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
+    }
+
     // Passing through: a dashed edge, as the drop zone wears (a place held, nothing kept); whole
     // once the file is up
     Shape {

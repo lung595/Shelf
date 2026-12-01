@@ -52,12 +52,16 @@ QtObject {
         };
     }
 
-    function shift(down) {
+    // A modifier goes down, or up
+    function mod(key, down) {
         const event = {
-            "key": Qt.Key_Shift,
-            "modifiers": down ? Qt.ShiftModifier : Qt.NoModifier
+            key,
+            "modifiers": down ? (key === Qt.Key_Shift ? Qt.ShiftModifier : key === Qt.Key_Control ? Qt.ControlModifier : Qt.AltModifier) : Qt.NoModifier
         };
         down ? face.key(event) : face.keyUp(event);
+    }
+    function shift(down) {
+        mod(Qt.Key_Shift, down);
     }
 
     readonly property var timelines: ({
@@ -90,6 +94,14 @@ QtObject {
                         press(Qt.Key_Menu);
                         face.menu.keyboardNavigation = false;
                     }], [1800, () => shift(true)], [3400, () => shift(false)], [4800, () => shift(true)], [6400]],
+            // A modifier held alone on a file of the user's: after 280 ms the foot says what its keys
+            // do, and Shift tints the row Del would move to the Trash. Shift, let go; Ctrl, joined by Alt
+            "hold": [[0, () => {
+                        win.kept();
+                        face.select(1);
+                    }], [700, () => shift(true)], [2500, () => shift(false)], [3300, () => mod(Qt.Key_Control, true)], [5100, () => mod(Qt.Key_Alt, true)], [6500, () => mod(Qt.Key_Alt, false)], [7300, () => mod(Qt.Key_Control, false)], [8200]],
+            // The same on the Clipboard tab: Shift, then Ctrl
+            "hold-clip": [[0, () => daemon.tab = "clipboard"], [700, () => shift(true)], [2500, () => shift(false)], [3300, () => mod(Qt.Key_Control, true)], [5100, () => mod(Qt.Key_Control, false)], [6000]],
             // Two files dropped again: no second row, the list goes to the first and both say so for 1.5 s
             "here": (() => {
                     const from = Qt.point(win.width * 0.75, win.height * 0.9);

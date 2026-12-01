@@ -50,7 +50,9 @@ import "../../core/Queue.js" as Queue
 // cloud alone beside the ISO's buttons or, in a panel wide enough for them all, in words), trash-card,
 // trash-card-shift and trash-card-keys (the Menu key on the ISO: the file's card at the foot of
 // its menu, at rest, with Shift held, and reached with the keys), ask-trash and ask-forever (its
-// two confirmations), here (two files dropped again: their rows say so).
+// two confirmations), here (two files dropped again: their rows say so), hold-shift, hold-ctrl and
+// hold-ctrl-alt (that modifier held alone on a PDF of the user's: the foot says what its keys do),
+// hold-clip (Shift held on the Clipboard tab).
 // "fr" among the arguments shows the plugin's French (translations/fr.json, read with
 // QML_XHR_ALLOW_FILE_READ=1; face.sh and demo.sh pass both for SHELF_LANG=fr).
 // batch-running (eight made-up pictures on the real shelf in one Convert batch: one done, one
@@ -436,6 +438,18 @@ Window {
             }, () => {}];
     }
 
+    // Modifiers pressed and kept down, as the keyboard sends them
+    function hold(keys) {
+        let modifiers = Qt.NoModifier;
+        for (const k of keys) {
+            modifiers |= k === Qt.Key_Shift ? Qt.ShiftModifier : k === Qt.Key_Control ? Qt.ControlModifier : Qt.AltModifier;
+            face.key({
+                "key": k,
+                modifiers
+            });
+        }
+    }
+
     Component.onCompleted: {
         if (args.indexOf("fr") < 0)
             return;
@@ -462,6 +476,10 @@ Window {
             "trash-card-keys": menued(false, true),
             "ask-trash": asked(false),
             "ask-forever": asked(true),
+            "hold-shift": [() => kept(), () => face.select(1), () => hold([Qt.Key_Shift]), () => {}],
+            "hold-ctrl": [() => kept(), () => face.select(1), () => hold([Qt.Key_Control]), () => {}],
+            "hold-ctrl-alt": [() => kept(), () => face.select(1), () => hold([Qt.Key_Control, Qt.Key_Alt]), () => {}],
+            "hold-clip": [() => daemon.tab = "clipboard", () => hold([Qt.Key_Shift]), () => {}],
             "here": [() => kept(), () => {
                     face.select(1);
                     daemon.here = ["k1", "k3"];
