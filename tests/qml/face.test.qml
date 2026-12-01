@@ -89,6 +89,9 @@ Item {
                 return ink;
             });
             tally.check("a swatch's ink is the theme's, by the colour's lightness", [Qt.colorEqual(inks[0], Theme.surface), Qt.colorEqual(inks[1], Theme.surfaceText)], [true, true]);
+            const film = swatchC.createObject(h, { "it": { "kind": "video", "title": "clip.mp4" }, "accent": "#808080" });
+            tally.check("a video's poster says no made-up length", walk(film, x => /^\d+:\d\d$/.test(x.text ?? ""), []).length, 0);
+            film.destroy();
             // A picture that never gives a colour: its sampler still goes
             h.eye = daemon.tintFrom(-1, "file:///nowhere.heic");
             h.eye.expiry.interval = 50;
