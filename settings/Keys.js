@@ -23,6 +23,7 @@ var SETTINGS = {
     "detectCards": { "def": true },
     "detectIban": { "def": true },
     "detectOtp": { "def": true },
+    "detectPasswords": { "def": true },
     "detectPasswordManagers": { "def": true },
     "otpSeconds": { "def": 60, "choices": [30, 60, 120, 300] },
     "otherSeconds": { "def": 300, "choices": [60, 300, 900, 1800] },
@@ -54,7 +55,8 @@ var DETECTORS = {
     "detectJwt": ["jwt"],
     "detectCards": ["card"],
     "detectIban": ["iban"],
-    "detectOtp": ["otp"]
+    "detectOtp": ["otp"],
+    "detectPasswords": ["password"]
 };
 
 // The saved value `raw` of `key` in the type of its default, or the default when it does not fit

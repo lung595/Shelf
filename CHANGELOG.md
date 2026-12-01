@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Drop on a place**: a file is copied to Downloads or to the USB drive, never over another, or sent to the phone.
 - **The palette.** <kbd>Ctrl</kbd>+<kbd>K</kbd> lists every action of the row, or of the ticked rows, and the panel's own, filtered as you type, in the preview's place. <kbd>Ctrl</kbd>+<kbd>M</kbd> opens it on *Move to*, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> on *Copy to*. See [The palette](docs/GUIDE.md#the-palette).
 - **Move to.** A file goes to a folder, the USB drive or an account at once, its row outlined in dashes on the way; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s moves it back, or deletes the account's copy and takes the file out of the Trash.
+- **Passwords are caught.** A copied word that looks generated (`hT7pVxa3QmK9dE`, `x7#Kq!2mPz9L`) is held and masked like a key, without a password manager's hint; names, file names, versions, hashes and code are left alone. A *Passwords* switch in Settings, Secrets turns it off. See [Secrets](docs/GUIDE.md#secrets).
 - **Print** a picture, a PDF or a document (`lp`, package `cups-client`), and **extract pages** of a PDF (first, last, odd, even), from the row menu or the palette.
 
 ### Changed

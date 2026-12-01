@@ -40,6 +40,7 @@ var ENTRIES = [
     _entry("detectCards", "secrets", "Payment cards", "Card numbers that pass the Luhn check", ["credit", "debit", "visa", "mastercard", "luhn", "bank", "detect", "secret"]),
     _entry("detectIban", "secrets", "IBANs", "Bank account numbers that pass the mod 97 check", ["bank", "account", "iban", "transfer", "detect", "secret"]),
     _entry("detectOtp", "secrets", "2FA codes", "6 to 8 digits alone, such as a one-time code", ["otp", "totp", "code", "two factor", "authenticator", "digits", "detect", "secret"]),
+    _entry("detectPasswords", "secrets", "Passwords", "A single word that mixes letters, digits and symbols like a generated password", ["password", "random", "generated", "detect", "secret"]),
     _entry("detectPasswordManagers", "secrets", "Password manager copies", "Copies that a password manager marks as sensitive", ["password", "keepass", "bitwarden", "1password", "hint", "manager", "detect", "secret"]),
     _entry("otpSeconds", "secrets", "Forget 2FA codes after", "A 2FA code leaves Shelf after this long", ["delete", "countdown", "timer", "expire", "otp", "seconds", "delay", "secret"]),
     _entry("otherSeconds", "secrets", "Forget other secrets after", "Keys, cards and the rest leave Shelf after this long", ["delete", "countdown", "timer", "expire", "minutes", "delay"]),

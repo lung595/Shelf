@@ -82,6 +82,71 @@ eq("look-alikes are not secrets", [
     "ghp_tooshort"
 ].map(Detect.secret), new Array(14).fill(null));
 
+// --- password: a token that looks generated (made-up samples) -------------------------------
+const passwords = [
+    "aZ3kQ9xT2mLp8vR4",          // 16, letters and digits, as Bitwarden or Firefox make them
+    "hT7pVxa3QmK9dE",            // 14, Bitwarden's default shape
+    "x7#Kq!2mPz9L",              // 12, four classes
+    "Xk9-mQ2v-Lp7W",             // dashes
+    "P@ssw0rd",                  // leet
+    "Summer2024!",               // word, digits, symbol
+    "Tr0ub4dor&3",               // xkcd's
+    "qwPZ-4hJx-9mVt-2kRb",       // grouped
+    "k8#mz!q2w",                 // lower, digits, symbols
+    "Zp4vNq8wXt2bLm6cRk1d",      // 20
+    "J8u#2Lx$9qW",
+    "N2xv9QpL0wZr7TbY5mKc3HdF8sGj4",
+    "  aZ3kQ9xT2mLp8vR4\n",      // surrounding blanks
+];
+eq("generated passwords are found", passwords.map(s => (Detect.secret(s) || {}).type), passwords.map(() => "password"));
+eq("a password carries its label", Detect.secret("x7#Kq!2mPz9L"), { type: "password", label: "Password" });
+
+// Passwords the way a manager makes them: one of each class at least, seeded so the test is fixed
+let seed = 42;
+const rnd = n => Math.floor((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648 * n);
+const sets = ["abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "0123456789"];
+const make = len => {
+    const all = sets.join("");
+    const p = sets.map(s => s[rnd(s.length)]);
+    while (p.length < len)
+        p.push(all[rnd(all.length)]);
+    for (let i = p.length - 1; i > 0; i--) {
+        const j = rnd(i + 1);
+        [p[i], p[j]] = [p[j], p[i]];
+    }
+    return p.join("");
+};
+// Measured: about 4% of letters-and-digits passwords read as words and are missed, about 1% with symbols
+const missed = () => {
+    let n = 0;
+    for (let i = 0; i < 300; i++)
+        n += (Detect.secret(make(12 + rnd(21))) || {}).type === "password" ? 0 : 1;
+    return n;
+};
+eq("at least 95% of 300 letters-and-digits passwords of 12 to 32 characters are found", missed() <= 15, true);
+sets.push("!@#$%^&*-_=+?");
+eq("at least 98% of 300 such passwords with symbols are found", missed() <= 6, true);
+
+eq("everyday tokens are not passwords", [
+    "password", "Bonjour", "anticonstitutionnellement", "Hello,World!", // words
+    "getUserName", "get_user_name", "HTMLParser2", "data2Frame", "maxSize", "MAX_SIZE=1024", "org.gnome.Nautilus", // identifiers
+    "x86_64-linux", "feat/add-login-2", "nginx:1.25-alpine", "srv-prod-01.lan", "ISO-8859-1", "ABC-12345-XYZ", // names
+    "Report_2024.pdf", "IMG_2024_0001.JPG", "photo-v2.final.png", "README.md", // file names
+    "v1.2.3-rc1", "1.25.3", "2.0.0+build.7", // versions
+    "a94a8fe5ccb19ba61c4c0873d391e987982fbbd3", "123e4567-e89b-12d3-a456-426614174000", "AA:BB:CC:11:22:33", "fe80::1ff:fe23:4567:890a",
+    "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", // hashes, ids, addresses
+    "React.useState(0)", "arr[0].Name", "x => x2.Id", "Foo::Bar2", "${HOME}/A1", // code
+    "https://example.org/A1b2C3", "someone2@Example.org", "+33 6 12 34 56 78", "/usr/lib64/Qt6", "#A1B2C3", "2024-11-29T14:03:00Z", // other kinds
+    "1920x1080", "29/11/2024", "Paris2024", "PT1H30M", "Aa1Aa1Aa1Aa1", // short or plain
+    "two Words2!", "aZ3kQ9xT2mLp8vR4 and more", // not one token
+    "aZ3kQ9x", // too short
+    "aZ3kQ9xT2mLp8vR4".repeat(9), // too long
+].map(s => [s, Detect.secret(s)]).filter(([, hit]) => hit !== null).map(([s]) => s), []);
+
+// Accepted false alarms, kept in sight: a video id, a CPU model, a code with a word, base64 bytes.
+// "Not sensitive" puts each back; the Passwords switch turns the guess off
+eq("random-looking ids are held too", ["dQw4w9WgXcQ", "i7-13700K", "DSC-0042_Edit", "SGVsbG8gd29ybGQh"].map(s => (Detect.secret(s) || {}).type), new Array(4).fill("password"));
+
 // --- mask -------------------------------------------------------------------------
 eq("two characters at each end, always eight stars", Detect.mask("ghp_a1b2c3d4e5f6g7h83f", "github"), "gh********3f");
 eq("the stars hide the length", Detect.mask("sk-" + fill(48), "openai").length, 12);
