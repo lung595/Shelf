@@ -1,0 +1,319 @@
+.pragma library
+
+.import "Flash.js" as Flash
+
+// What the places read and run (store/Places.qml): every command as an argument array, and what
+// each prints, read back. Folders through find, the files used lately through recently-used.xbel,
+// the cloud drive through rclone (lsjson, about, copyto), a USB drive through lsblk and udisksctl,
+// a phone through kdeconnect-cli. Pure, so tests/drive.test.js pins it on output written by hand:
+// no test runs any of these programs.
+
+// A file on the drive larger than this is not downloaded for a mere preview (Space)
+const previewMax = 5 * 1024 * 1024;
+// The quota is asked again only after this long (ms)
+const quotaAge = 600000;
+// How many rows Recents holds
+const recentCap = 20;
+
+// rclone gives up on a dead network in seconds, not in its ten patient tries
+const patient = ["--contimeout", "10s", "--timeout", "30s", "--retries", "1", "--low-level-retries", "2"];
+const stats = ["--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"];
+
+// A command that may hang on the network or on a dead drive ends after secs (exit 124)
+function limited(secs, argv) {
+    return ["timeout", String(secs)].concat(argv);
+}
+
+// --- the cloud drive -----------------------------------------------------------------------
+
+function remotes() {
+    return ["rclone", "listremotes", "--long"];
+}
+
+// "rclone listremotes --long" prints "name: type" per line: the first Proton Drive remote, ""
+// when there is none. A name rclone itself would refuse is no remote.
+// shortcut: only a protondrive remote is browsed; any rclone remote lists the same way, so widen
+// this (and the tile's name) when another cloud is asked for
+function protonOf(stdout) {
+    for (const line of String(stdout ?? "").split("\n")) {
+        const m = /^([^:]+):\s*(\S+)\s*$/.exec(line);
+        if (m && m[2] === "protondrive" && !/^[-\s]/.test(m[1]) && !m[1].includes("/"))
+            return m[1];
+    }
+    return "";
+}
+
+// A folder (path: its names under the root) or a file of the remote, as rclone names it. The
+// remote's name comes first, so no path reads as an option.
+function at(remote, path) {
+    return remote + ":" + path.join("/");
+}
+
+function listing(remote, path) {
+    return limited(60, ["rclone", "lsjson", at(remote, path), "--no-mimetype"].concat(patient));
+}
+
+// rclone lsjson's array as [{ name, folder, size, time }] (time in ms, 0 when unknown); null
+// when the text is not its JSON
+function listed(stdout) {
+    try {
+        const list = JSON.parse(stdout);
+        if (!Array.isArray(list))
+            return null;
+        return list.filter(e => e && typeof e.Name === "string" && e.Name !== "").map(e => ({
+            "name": e.Name,
+            "folder": e.IsDir === true,
+            "size": e.IsDir === true ? 0 : Math.max(0, Number(e.Size) || 0),
+            "time": Date.parse(e.ModTime) || 0
+        }));
+    } catch (e) {
+        return null;
+    }
+}
+
+function about(remote) {
+    return limited(30, ["rclone", "about", remote + ":", "--json"].concat(patient));
+}
+
+// rclone about --json: { used, total } in bytes, null when it tells no total
+function quota(stdout) {
+    try {
+        const a = JSON.parse(stdout);
+        return a.total > 0 ? { "used": Math.max(0, Number(a.used) || 0), "total": Number(a.total) } : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+// Why an rclone command failed, from its exit code and what it wrote: "rclone" (it could not be
+// started), "missing" (the folder went), "expired" (the session ended or wants its second
+// factor: only "rclone config reconnect" mends it), else "offline" (the drive cannot be reached
+// now; the last list read stays, and F5 tries again)
+function failure(code, log) {
+    const said = String(log ?? "");
+    if (code === 127 || code === 126 || code === -1)
+        return "rclone";
+    if (/directory not found|object not found/i.test(said))
+        return "missing";
+    if (/\b401\b|\b422\b|access token|refresh token|2fa|two.factor|unauthori[sz]ed|invalid (login|password)|re-?login/i.test(said))
+        return "expired";
+    return "offline";
+}
+
+// The session is mended in a terminal, by rclone's own questions (as Cloud.setup)
+function reconnect(terminal, remote) {
+    return [terminal || "xterm", "-e", "rclone", "config", "reconnect", remote + ":"];
+}
+
+// rclone makes no public link on Proton Drive, and a folder's page there is named by ids no
+// listing gives: the drive's own site, at its root
+const site = "https://drive.proton.me/";
+
+// A file of the drive comes down to dest, a path in Shelf's cache (drop()); the copy takes the
+// drive's modification time, which changed() then compares
+function download(remote, path, dest) {
+    return ["rclone", "copyto", at(remote, path), dest].concat(stats);
+}
+
+// "Send back to Proton", after its yes: the local copy replaces the file on the drive
+function sendBack(src, remote, path) {
+    return ["rclone", "copyto", src, at(remote, path)].concat(stats);
+}
+
+// Two FNV-1a hashes of a string as 16 hex digits: a folder's name in the cache that says nothing
+// of the folder it mirrors
+function tag(s) {
+    let a = 2166136261, b = 3339675911;
+    for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        a = Math.imul(a ^ c, 16777619);
+        b = Math.imul(b ^ c, 2246822519);
+    }
+    return (a >>> 0).toString(16).padStart(8, "0") + (b >>> 0).toString(16).padStart(8, "0");
+}
+
+// Where the files of a drive's folder come down: one folder of the cache per folder of the
+// drive, so a name never meets the same name from elsewhere, and a listing finds its downloaded
+// files again after a restart with nothing written about them
+function drop(cache, remote, path) {
+    return cache + "/drive/" + tag(at(remote, path));
+}
+
+// Where one file of that folder lands; "" for a name that could leave its folder (the drive
+// never lists one, and none is trusted to)
+function landing(cache, remote, path, name) {
+    return name === "" || name === "." || name === ".." || name.includes("/") ? "" : drop(cache, remote, path) + "/" + name;
+}
+
+// That folder made, private as the cache is (each folder on the way gets the mode, not only the last)
+function room(cache, dir) {
+    return ["install", "-d", "-m", "700", "--", cache, cache + "/drive", dir];
+}
+
+// A file of the drive against its downloaded copy ({ time } in ms, or none): "online" (not
+// here, or the drive's is newer: it comes down again), "local", or "changed" (edited here since)
+function copyState(time, local) {
+    if (!local || local.time < time - 2000)
+        return "online";
+    return local.time > time + 2000 ? "changed" : "local";
+}
+
+// The folders a file can be put in without asking the drive: the recent destinations first,
+// then every folder of the listings read since the shell started. recent: [path]; seen:
+// { "a/b": [entry] }. Each as { path, recent }. With words typed, only those whose path holds
+// every word ("doc fact" finds Documents › Factures).
+function folders(recent, seen, query) {
+    const out = [], had = {};
+    const add = (path, late) => {
+        const key = path.join("/");
+        if (path.length === 0 || had[key])
+            return;
+        had[key] = true;
+        out.push({ "path": path, "recent": late });
+    };
+    recent.forEach(path => add(path, true));
+    Object.keys(seen).sort().forEach(key => {
+        const base = key === "" ? [] : key.split("/");
+        add(base, false);
+        seen[key].filter(e => e.folder).forEach(e => add(base.concat([e.name]), false));
+    });
+    const words = String(query ?? "").trim().toLowerCase().split(/\s+/).filter(w => w !== "");
+    return out.filter(f => words.every(w => f.path.join(" ").toLowerCase().includes(w)));
+}
+
+// The destinations kept as recent: the newest first, each once, four at most
+function recalled(recent, path) {
+    return [path.slice()].concat(recent.filter(r => r.join("/") !== path.join("/"))).slice(0, 4);
+}
+
+// --- folders of this computer ---------------------------------------------------------------
+
+// One level of a folder: whether it may be read, its type, size, modification time and name.
+// A name may hold tabs and newlines, never a NUL: the NUL ends an entry. -H: a place that is a
+// symlink lists the folder it leads to. dir is absolute, so it never reads as an option.
+function folder(dir) {
+    return ["find", "-H", dir, "-mindepth", "1", "-maxdepth", "1", "(", "-readable", "-printf", "r\\t", "-o", "-printf", "-\\t", ")", "-printf", "%Y\\t%s\\t%T@\\t%f\\0"];
+}
+
+// The same about files named one by one (those of recently-used.xbel): one that went prints
+// nothing. null with no absolute path to ask about: find with no path would walk the current folder.
+function stat(paths) {
+    const real = paths.filter(p => typeof p === "string" && p.startsWith("/"));
+    return real.length === 0 ? null : ["find"].concat(real, ["-maxdepth", "0", "(", "-readable", "-printf", "r\\t", "-o", "-printf", "-\\t", ")", "-printf", "%Y\\t%s\\t%T@\\t%p\\0"]);
+}
+
+// What folder() and stat() print, as [{ name, folder, size, time, denied }] (time in ms). For
+// stat() the name is the whole path.
+function entries(stdout) {
+    return String(stdout ?? "").split("\0").filter(s => s !== "").map(s => {
+        const cut = [];
+        for (let at = s.indexOf("\t"); at !== -1 && cut.length < 4; at = s.indexOf("\t", at + 1))
+            cut.push(at);
+        if (cut.length < 4)
+            return null;
+        const dir = s.slice(cut[0] + 1, cut[1]) === "d";
+        return {
+            "name": s.slice(cut[3] + 1),
+            "folder": dir,
+            "size": dir ? 0 : Number(s.slice(cut[1] + 1, cut[2])) || 0,
+            "time": Math.round(Number(s.slice(cut[2] + 1, cut[3])) * 1000) || 0,
+            "denied": s.slice(0, cut[0]) !== "r"
+        };
+    }).filter(e => e !== null);
+}
+
+// A small text file read whole (recently-used.xbel)
+function read(path) {
+    return ["cat", "--", path];
+}
+
+// recently-used.xbel, the list GTK and Qt apps keep of the files they opened: each local file
+// once as { path, time } (the later of "modified" and "visited", ms)
+function xbel(text) {
+    const out = [], had = {};
+    const plain = s => s.replace(/&(amp|lt|gt|quot|apos);/g, (_, n) => ({ "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'" })[n]);
+    for (const m of String(text ?? "").matchAll(/<bookmark\s([^>]*)>/g)) {
+        const attr = name => new RegExp("\\b" + name + "=\"([^\"]*)\"").exec(m[1])?.[1] ?? "";
+        const href = plain(attr("href"));
+        if (!href.startsWith("file:///"))
+            continue;
+        let path = "";
+        try {
+            path = decodeURIComponent(href.slice(7));
+        } catch (e) {
+            continue;
+        }
+        if (had[path])
+            continue;
+        had[path] = true;
+        out.push({ "path": path, "time": Math.max(Date.parse(attr("modified")) || 0, Date.parse(attr("visited")) || 0) });
+    }
+    return out;
+}
+
+// The xbel files worth asking the disk about: the newest 200 (most went since: temporary files)
+function candidates(marks) {
+    return marks.slice().sort((a, b) => b.time - a.time).slice(0, 200).map(m => m.path);
+}
+
+// Recents: the files of the given lists ([{ path, name, size, time, ... }], folders and dot
+// files left out), each path once, the newest first. A file used lately (uses: path -> time)
+// counts from that use when it is later than its last change.
+function recents(lists, uses) {
+    const by = {};
+    for (const list of lists)
+        for (const e of list)
+            if (!e.folder && !e.name.startsWith(".") && !by[e.path])
+                by[e.path] = Object.assign({}, e, { "time": Math.max(e.time, uses[e.path] ?? 0) });
+    return Object.keys(by).map(p => by[p]).sort((a, b) => b.time - a.time).slice(0, recentCap);
+}
+
+// What the Downloads tile says, from its folder's entries: how many files came today (since
+// `midnight`, ms) and how many are still on their way
+function downloads(list, midnight) {
+    const files = list.filter(e => !e.folder);
+    return {
+        "today": files.filter(e => e.time >= midnight && !/\.(part|crdownload)$/i.test(e.name)).length,
+        "running": files.filter(e => /\.(part|crdownload)$/i.test(e.name)).length
+    };
+}
+
+// --- a USB drive ------------------------------------------------------------------------------
+
+const lsblk = ["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,LABEL,MODEL,VENDOR,TRAN,RM,HOTPLUG,TYPE,MOUNTPOINTS"];
+
+// The first mounted file system of a removable drive that is not the system's own:
+// { name (its label, else the drive's make), size, mount, dev, disk }; null when none is mounted
+// shortcut: one drive at a time, the first lsblk lists; give each its tile when two are plugged
+function usb(stdout) {
+    for (const disk of Flash.parse(stdout) ?? []) {
+        const away = String(disk.tran ?? "").toLowerCase() === "usb" || Flash.yes(disk.rm) || Flash.yes(disk.hotplug);
+        if (!away || Flash.holdsSystem(disk))
+            continue;
+        for (const node of Flash.family(disk)) {
+            const mount = Flash.mounts(node).find(m => m.startsWith("/"));
+            if (mount)
+                return {
+                    "name": String(node.label ?? "").trim() || Flash.title(disk.vendor, disk.model),
+                    "size": Flash.count(node.size),
+                    "mount": mount,
+                    "dev": node.path,
+                    "disk": disk.path
+                };
+        }
+    }
+    return null;
+}
+
+// Eject: the file system is unmounted (its writes are flushed first), then the drive powered
+// off; the second runs only when the first worked
+function eject(drive) {
+    return [["udisksctl", "unmount", "-b", drive.dev, "--no-user-interaction"], ["udisksctl", "power-off", "-b", drive.disk, "--no-user-interaction"]];
+}
+
+// --- a phone ----------------------------------------------------------------------------------
+
+// The devices KDE Connect reaches now; core/Menu.js reads the answer (devices) and sends (share)
+function phones() {
+    return limited(5, ["kdeconnect-cli", "-a", "--id-name-only"]);
+}

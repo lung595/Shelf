@@ -1,0 +1,62 @@
+// core/Drive.js: what the places run and read. The cloud drive's commands and answers (remotes,
+// lsjson, about, why a command failed, where a download lands, a copy changed here), the folders
+// a file can be put in, a folder of this computer through find, recently-used.xbel, Recents,
+// the Downloads tile's counts, a USB drive from lsblk and its eject, the phone's listing.
+// Every output is written by hand: no program runs.
+// Run from the plugin root: gjs tests/drive.test.js (or every file: sh tests/run.sh)
+imports.searchPath.unshift(imports.system.programPath ? imports.system.programPath.replace(/\/[^\/]*$/, "") : "tests");
+const { load, eq, done } = imports.lib;
+
+const Drive = load("Drive.js");
+
+// --- the cloud drive
+eq("the first Proton Drive remote is the place", [Drive.protonOf("kDrive:  webdav\nProton: protondrive\nOther: protondrive\n"), Drive.protonOf("gdrive: drive\n"), Drive.protonOf(""), Drive.protonOf("-x: protondrive\n")], ["Proton", "", "", ""]);
+eq("the remotes are listed with their types", Drive.remotes(), ["rclone", "listremotes", "--long"]);
+eq("a folder is listed with a deadline, and gives up on a dead network", Drive.listing("Proton", ["Documents", "Factures 2026"]), ["timeout", "60", "rclone", "lsjson", "Proton:Documents/Factures 2026", "--no-mimetype", "--contimeout", "10s", "--timeout", "30s", "--retries", "1", "--low-level-retries", "2"]);
+eq("the root is the remote alone", Drive.listing("Proton", [])[4], "Proton:");
+eq("a folder named like an option stays a path", Drive.listing("Proton", ["--delete"])[4], "Proton:--delete");
+const json = JSON.stringify([{ "Path": "Documents", "Name": "Documents", "Size": -1, "ModTime": "2026-03-04T21:33:47+01:00", "IsDir": true, "ID": "x" }, { "Path": "a.pdf", "Name": "a.pdf", "Size": 2048, "ModTime": "2026-12-01T10:00:00Z", "IsDir": false }, { "Name": "" }, null]);
+eq("lsjson: folders and files, sizes and times", Drive.listed(json), [{ "name": "Documents", "folder": true, "size": 0, "time": Date.parse("2026-03-04T20:33:47Z") }, { "name": "a.pdf", "folder": false, "size": 2048, "time": Date.parse("2026-12-01T10:00:00Z") }]);
+eq("an empty folder is a list, a broken answer is none", [Drive.listed("[]"), Drive.listed("[\n"), Drive.listed("{}"), Drive.listed("")], [[], null, null, null]);
+eq("the quota is asked with a deadline", Drive.about("Proton").slice(0, 6), ["timeout", "30", "rclone", "about", "Proton:", "--json"]);
+eq("about: used and total", [Drive.quota('{"total": 429496729600, "used": 280944968418, "free": 1}'), Drive.quota('{"used": 5}'), Drive.quota("nope")], [{ "used": 280944968418, "total": 429496729600 }, null, null]);
+eq("why rclone failed", [Drive.failure(3, "ERROR : error listing: directory not found"), Drive.failure(1, "couldn't initialize a new proton drive instance: 401 Unauthorized"), Drive.failure(1, "Invalid refresh token (Code=10013, Status=422)"), Drive.failure(1, "dial tcp: lookup mail.proton.me: no such host"), Drive.failure(124, ""), Drive.failure(127, ""), Drive.failure(-1, "")], ["missing", "expired", "expired", "offline", "offline", "rclone", "rclone"]);
+eq("the session is mended in a terminal", [Drive.reconnect("kitty", "Proton"), Drive.reconnect("", "Proton")[0]], [["kitty", "-e", "rclone", "config", "reconnect", "Proton:"], "xterm"]);
+eq("a download names its file and where it lands, with progress", Drive.download("Proton", ["Documents", "a.pdf"], "/c/drive/x/a.pdf"), ["rclone", "copyto", "Proton:Documents/a.pdf", "/c/drive/x/a.pdf", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"]);
+eq("Send back replaces the file on the drive", Drive.sendBack("/c/drive/x/a.pdf", "Proton", ["Documents", "a.pdf"]).slice(0, 4), ["rclone", "copyto", "/c/drive/x/a.pdf", "Proton:Documents/a.pdf"]);
+eq("a folder's downloads have their own folder, named by nothing readable", [/^\/c\/drive\/[0-9a-f]{16}$/.test(Drive.drop("/c", "Proton", ["Documents"])), Drive.drop("/c", "Proton", ["Documents"]) === Drive.drop("/c", "Proton", ["Documents"]), Drive.drop("/c", "Proton", ["Documents"]) === Drive.drop("/c", "Proton", ["Photos"]), Drive.drop("/c", "Proton", []).includes("Proton")], [true, true, false, false]);
+eq("a file lands under its folder's own, a name that could climb out nowhere", [Drive.landing("/c", "Proton", ["Documents"], "a.pdf") === Drive.drop("/c", "Proton", ["Documents"]) + "/a.pdf", Drive.landing("/c", "Proton", [], ".."), Drive.landing("/c", "Proton", [], "a/b"), Drive.landing("/c", "Proton", [], "")], [true, "", "", ""]);
+eq("the folder is made private, the cache's own folders too", Drive.room("/c", "/c/drive/ab"), ["install", "-d", "-m", "700", "--", "/c", "/c/drive", "/c/drive/ab"]);
+eq("a copy against the drive's file", [Drive.copyState(10000, undefined), Drive.copyState(10000, { "time": 10400 }), Drive.copyState(10000, { "time": 99000 }), Drive.copyState(99000, { "time": 10000 })], ["online", "local", "changed", "online"]);
+const seen = { "": [{ "name": "Documents", "folder": true }, { "name": "a.pdf", "folder": false }], "Documents": [{ "name": "Factures", "folder": true }, { "name": "Contrats", "folder": true }] };
+eq("where a file can be put: the recent folders first, then those already read", Drive.folders([["Documents", "Factures"], ["Photos"]], seen, "").map(f => [f.path.join("/"), f.recent]), [["Documents/Factures", true], ["Photos", true], ["Documents", false], ["Documents/Contrats", false]]);
+eq("typed words must all be in the path", [Drive.folders([["Photos"]], seen, "doc fact").map(f => f.path.join("/")), Drive.folders([["Photos"]], seen, "  PHO ").map(f => f.path.join("/")), Drive.folders([], seen, "zzz")], [["Documents/Factures"], ["Photos"], []]);
+eq("the last destinations: newest first, each once, four", [Drive.recalled([["a"], ["b"]], ["b"]), Drive.recalled([["a"], ["b"], ["c"], ["d"]], ["e"]).length, Drive.recalled([], [])], [[["b"], ["a"]], 4, [[]]]);
+
+// --- folders of this computer
+eq("a folder is read one level deep, NUL between entries", [Drive.folder("/home/u/Downloads").slice(0, 7), Drive.folder("/d").slice(-1)], [["find", "-H", "/home/u/Downloads", "-mindepth", "1", "-maxdepth", "1"], ["%Y\\t%s\\t%T@\\t%f\\0"]]);
+const out = "r\td\t4096\t1796151877.4947380840\tsub\0-\td\t40\t1796151877.5\tlocked\0r\tf\t2\t1796151000.25\ttab\there.md\0r\tl\t9\t1.0\tlink\0bad\0";
+eq("find's entries: type, size, time, a name with a tab, one that may not be read", Drive.entries(out), [{ "name": "sub", "folder": true, "size": 0, "time": 1796151877495, "denied": false }, { "name": "locked", "folder": true, "size": 0, "time": 1796151877500, "denied": true }, { "name": "tab\there.md", "folder": false, "size": 2, "time": 1796151000250, "denied": false }, { "name": "link", "folder": false, "size": 9, "time": 1000, "denied": false }]);
+eq("files are asked about by path, never none", [Drive.stat(["/a/b.pdf", "relative", "/c d"]).slice(0, 5), Drive.stat(["/a"]).slice(-1), Drive.stat([]), Drive.stat(["x"])], [["find", "/a/b.pdf", "/c d", "-maxdepth", "0"], ["%Y\\t%s\\t%T@\\t%p\\0"], null, null]);
+eq("the list of files used lately is read as it is", Drive.read("/home/u/.local/share/recently-used.xbel"), ["cat", "--", "/home/u/.local/share/recently-used.xbel"]);
+const marks = Drive.xbel('<?xml version="1.0"?>\n<xbel version="1.0">\n  <bookmark href="file:///home/u/Rapport%20final%20&amp;%20co.pdf" added="2026-11-10T19:38:23Z" modified="2026-11-12T08:00:00Z" visited="2026-11-10T19:38:23Z">\n    <info/>\n  </bookmark>\n  <bookmark href="https://example.org/x" modified="2026-11-12T08:00:00Z" visited="2026-11-12T08:00:00Z"/>\n  <bookmark href="file:///home/u/b.png" added="2026-11-01T00:00:00Z" modified="2026-11-01T00:00:00Z" visited="2026-11-20T00:00:00Z">\n  <bookmark href="file:///home/u/b.png" modified="2026-11-01T00:00:00Z" visited="2026-11-01T00:00:00Z">\n  <bookmark href="file:///home/u/%E0%A4%A.txt" modified="2026-11-01T00:00:00Z" visited="2026-11-01T00:00:00Z">\n</xbel>');
+eq("recently-used.xbel: local files, decoded, each once, at their last use", marks, [{ "path": "/home/u/Rapport final & co.pdf", "time": Date.parse("2026-11-12T08:00:00Z") }, { "path": "/home/u/b.png", "time": Date.parse("2026-11-20T00:00:00Z") }]);
+eq("no list, no mark", [Drive.xbel(""), Drive.xbel(null)], [[], []]);
+eq("the newest marks are the ones asked about", [Drive.candidates(marks), Drive.candidates(Array.from({ "length": 260 }, (_, i) => ({ "path": "/f" + i, "time": i }))).length], [["/home/u/b.png", "/home/u/Rapport final & co.pdf"], 200]);
+const file = (path, time, more) => Object.assign({ "path": path, "name": path.slice(path.lastIndexOf("/") + 1), "folder": false, "size": 1, "time": time, "denied": false }, more);
+const recent = Drive.recents([[file("/d/new.pdf", 300), file("/d/dir", 900, { "folder": true }), file("/d/.hidden", 950)], [file("/s/shot.png", 200), file("/d/new.pdf", 300)], [file("/h/old.odt", 50)]], { "/h/old.odt": 400, "/h/gone.pdf": 250 });
+eq("Recents: each file once, the newest use first, no folder, no dot file", recent.map(e => [e.name, e.time]), [["old.odt", 400], ["new.pdf", 300], ["shot.png", 200]]);
+eq("Recents holds twenty rows", Drive.recents([Array.from({ "length": 30 }, (_, i) => file("/d/f" + i, i))], {}).length, 20);
+eq("Downloads: today's files, and those still on their way", Drive.downloads([file("/d/a.pdf", 1000), file("/d/b.pdf", 10), file("/d/c.iso.part", 1000), file("/d/e.zip.crdownload", 5), file("/d/dir", 1000, { "folder": true })], 500), { "today": 1, "running": 2 });
+
+// --- a USB drive, a phone
+const disks = extra => JSON.stringify({ "blockdevices": [{ "name": "nvme0n1", "path": "/dev/nvme0n1", "size": 4e12, "tran": "nvme", "rm": false, "hotplug": false, "type": "disk", "mountpoints": [], "children": [{ "name": "nvme0n1p3", "path": "/dev/nvme0n1p3", "size": 3e12, "label": "fedora", "type": "part", "mountpoints": ["/", "/home"] }] }].concat(extra) });
+const stick = mounts => ({ "name": "sda", "path": "/dev/sda", "size": 30.8e9, "label": null, "model": "Ultra", "vendor": "SanDisk ", "tran": "usb", "rm": true, "hotplug": true, "type": "disk", "mountpoints": [], "children": [{ "name": "sda1", "path": "/dev/sda1", "size": 30.7e9, "label": "VACANCES", "type": "part", "mountpoints": mounts }] });
+eq("a mounted stick: its label, its size, where it is", Drive.usb(disks([stick(["/run/media/u/VACANCES"])])), { "name": "VACANCES", "size": 30.7e9, "mount": "/run/media/u/VACANCES", "dev": "/dev/sda1", "disk": "/dev/sda" });
+eq("no label: the drive's make", Drive.usb(disks([Object.assign(stick([]), { "children": [{ "name": "sda1", "path": "/dev/sda1", "size": 1, "label": "", "type": "part", "mountpoints": ["/mnt/x"] }] })])).name, "SanDisk Ultra");
+eq("not mounted, no drive, the system's own disk, a broken answer: no tile", [Drive.usb(disks([stick([null])])), Drive.usb(disks([])), Drive.usb(disks([Object.assign(stick(["/boot"]), {})])), Drive.usb("nope")], [null, null, null, null]);
+eq("eject unmounts, then powers the drive off", Drive.eject({ "dev": "/dev/sda1", "disk": "/dev/sda" }), [["udisksctl", "unmount", "-b", "/dev/sda1", "--no-user-interaction"], ["udisksctl", "power-off", "-b", "/dev/sda", "--no-user-interaction"]]);
+eq("the phones are listed with a deadline", Drive.phones(), ["timeout", "5", "kdeconnect-cli", "-a", "--id-name-only"]);
+eq("a preview comes down only under 5 MB", [Drive.previewMax, Drive.quotaAge], [5242880, 600000]);
+
+done();
