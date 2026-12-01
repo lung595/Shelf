@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
@@ -46,6 +47,22 @@ Item {
     readonly property int expiring: line.face.onShelf ? Store.expiresIn(model, line.face.daemon.store.lifetime * 3600000, Date.now()) : 0
     // The status line shows it: nothing busier says something else there
     readonly property bool soon: expiring > 0 && !busy && model.done === "" && !(model.ttl > 0) && !gone
+    // proto(palette): Ctrl+C plays once on this row (face.copied), each direction its own way;
+    // Ctrl+X leaves it cut until its file is pasted elsewhere (face.cuts); a row on its way to a
+    // place wears the Outline look (face.carried): a dashed edge, a cloud in the wavy ring.
+    readonly property string fxCopy: line.face.proto.copy ?? ""
+    readonly property string fxCut: line.face.proto.cut ?? ""
+    readonly property bool cut: fxCut !== "" && line.face.cuts.includes(model.id)
+    readonly property bool transit: (line.face.carried[model.id] ?? "") !== ""
+    readonly property bool sent: transit && model.done !== ""
+    // Its leading visual says the state with an icon of its own, in the picture's place
+    readonly property string badge: sent ? "cloud_done" : transit ? "cloud_upload" : cut && fxCut !== "fantome" ? "content_cut" : ""
+    // "Copied", said on the row for a moment ("reflet" in its status line, "sceau" with a seal too)
+    property bool told: false
+    // The dashes of a cut step along once as they come ("pointille")
+    property real march: 0
+    // The row's content steps aside while cut ("encoche")
+    property real nudge: cut && fxCut === "encoche" ? Theme.spacingM : 0
     // The row's picture, grabbed on press; kept so its url still loads when the drag starts
     property var shot: null
     // The clipboard image whose thumbnail this row asked for, to cancel it when the row leaves
@@ -62,6 +79,158 @@ Item {
     width: ListView.view.width
     height: shown ? line.face.rowHeight : 0
     visible: shown
+
+    Behavior on nudge {
+        Motion.Spatial {}
+    }
+    onCutChanged: {
+        if (cut && fxCut === "pointille")
+            marching.restart();
+    }
+    onSentChanged: {
+        if (sent)
+            there.restart();
+    }
+
+    Connections {
+        target: line.face
+
+        function onCopiedChanged() {
+            if (line.face.copied?.id !== model.id || line.fxCopy === "")
+                return;
+            pop.restart();
+            if (line.fxCopy === "reflet")
+                sheen.restart();
+            if (line.fxCopy !== "envol") {
+                line.told = true;
+                untold.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: untold
+
+        interval: 1400
+        onTriggered: line.told = false
+    }
+
+    // Up there for a moment, then a row like any other
+    Timer {
+        id: there
+
+        interval: 1600
+        onTriggered: line.face.arrived(model.id)
+    }
+
+    Motion.Spatial {
+        id: marching
+
+        target: line
+        property: "march"
+        from: 21
+        to: 0
+    }
+
+    // The leading visual swells once: something was taken from this row
+    SequentialAnimation {
+        id: pop
+
+        Motion.Effect {
+            target: lead
+            property: "scale"
+            to: 1.14
+        }
+        Motion.Spatial {
+            target: lead
+            property: "scale"
+            to: 1
+        }
+    }
+
+    // "reflet": one light crosses the row, in its colour
+    ClippingRectangle {
+        anchors.fill: parent
+        radius: line.face.bend
+        color: "transparent"
+        visible: sheen.running
+
+        Rectangle {
+            id: glint
+
+            width: parent.width * 0.5
+            height: parent.height
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+
+                GradientStop {
+                    position: 0
+                    color: Theme.withAlpha(line.accent, 0)
+                }
+                GradientStop {
+                    position: 0.5
+                    color: Theme.withAlpha(line.accent, 0.26)
+                }
+                GradientStop {
+                    position: 1
+                    color: Theme.withAlpha(line.accent, 0)
+                }
+            }
+
+            NumberAnimation {
+                id: sheen
+
+                target: glint
+                property: "x"
+                from: -glint.width
+                to: line.width
+                duration: Theme.expressiveDurations.expressiveDefaultSpatial * 1.2
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
+            }
+        }
+    }
+
+    // A dashed edge: a place held, nothing kept. A cut row's ("pointille"), in the outline's colour,
+    // and a carried row's (Outline), in its own, whole once it is there.
+    Shape {
+        anchors.fill: parent
+        visible: opacity > 0
+        opacity: line.transit || line.cut && line.fxCut === "pointille" ? 1 : 0
+        preferredRendererType: Shape.CurveRenderer
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
+
+        ShapePath {
+            strokeColor: line.transit ? Theme.withAlpha(line.accent, line.sent ? 0.9 : 0.6) : Theme.outline
+            strokeWidth: 1
+            strokeStyle: line.sent ? ShapePath.SolidLine : ShapePath.DashLine
+            dashPattern: [4, 3]
+            dashOffset: line.march
+            fillColor: line.transit ? Theme.withAlpha(line.accent, line.sent ? 0.14 : 0.04) : "transparent"
+
+            PathRectangle {
+                x: 2
+                y: 2
+                width: line.width - 4
+                height: line.height - 4
+                radius: line.face.bend
+            }
+        }
+    }
+
+    // "encoche": the slot the row stepped out of
+    Rectangle {
+        x: Theme.spacingXS
+        anchors.verticalCenter: parent.verticalCenter
+        width: 2
+        height: parent.height * 0.5
+        radius: 1
+        color: Theme.outline
+        opacity: line.nudge / Theme.spacingM
+    }
 
     // The current row has no background of its own: the shared surface draws it. Nor has the
     // row under the pointer when the surface's tab goes to it at once (face.fxShapeFirst): the
@@ -232,11 +401,24 @@ Item {
         strokeWidth: 2
         value: model.ttl > 0 ? model.left / model.ttl : -1
         ringColor: value < 0.2 ? Theme.error : line.accent
+        // proto(palette): a cut row is half there
+        opacity: line.cut ? 0.45 : 1
+        transform: Translate {
+            x: line.nudge
+        }
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
 
         ClippingRectangle {
             anchors.fill: parent
-            radius: model.kind === "color" || model.ttl > 0 || line.busy ? width / 2 : Theme.cornerRadiusM
-            color: model.tint !== "" ? model.tint : Theme.withAlpha(line.accent, 0.16)
+            radius: model.kind === "color" || model.ttl > 0 || line.busy || line.sent ? width / 2 : Theme.cornerRadiusM
+            color: line.sent ? line.accent : model.tint !== "" ? model.tint : Theme.withAlpha(line.accent, 0.16)
+
+            Behavior on color {
+                Motion.Tint {}
+            }
 
             Behavior on radius {
                 Motion.Spatial {}
@@ -245,7 +427,7 @@ Item {
             Image {
                 anchors.fill: parent
                 // A vanished file is never read: its kind's icon stands in
-                visible: model.src !== "" && !line.gone && line.small === ""
+                visible: model.src !== "" && !line.gone && line.small === "" && line.badge === ""
                 source: line.gone || line.small !== "" ? "" : model.src
                 sourceSize: Qt.size(80, 80)
                 fillMode: Image.PreserveAspectCrop
@@ -269,10 +451,11 @@ Item {
 
             DIcon {
                 anchors.centerIn: parent
-                visible: model.tint === "" && ((model.src === "" && line.small === "") || line.gone)
-                name: Actions.glyph[model.kind] ?? "draft"
+                visible: model.tint === "" && ((model.src === "" && line.small === "") || line.gone || line.badge !== "")
+                name: line.badge !== "" ? line.badge : Actions.glyph[model.kind] ?? "draft"
                 size: Theme.iconSize - 4
-                color: line.accent
+                filled: line.sent
+                color: line.sent ? Theme.surface : line.accent
             }
         }
     }
@@ -338,6 +521,37 @@ Item {
         }
     }
 
+    // proto(palette), "fantome": scissors on the corner of the faded picture, snipped in
+    Rectangle {
+        readonly property bool on: line.cut && line.fxCut === "fantome"
+
+        x: lead.x - width / 2 + 3
+        y: lead.y - height / 2 + 3
+        width: Theme.iconSize - 2
+        height: width
+        radius: width / 2
+        color: Theme.surfaceContainerHighest
+        border.width: 1
+        border.color: Theme.outline
+        visible: scale > 0
+        scale: on ? 1 : 0
+        rotation: on ? 0 : -60
+
+        Behavior on scale {
+            Motion.Spatial {}
+        }
+        Behavior on rotation {
+            Motion.Spatial {}
+        }
+
+        DIcon {
+            anchors.centerIn: parent
+            name: "content_cut"
+            size: parent.width - Theme.spacingS
+            color: Theme.surfaceText
+        }
+    }
+
     Column {
         anchors.left: lead.right
         anchors.leftMargin: Theme.spacingM
@@ -346,6 +560,15 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         visible: !line.editing
         spacing: 2
+        // proto(palette): a cut row is half there
+        opacity: line.cut ? 0.5 : 1
+        transform: Translate {
+            x: line.nudge
+        }
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
 
         StyledText {
             width: parent.width
@@ -367,8 +590,8 @@ Item {
             font.pixelSize: Theme.fontSizeSmall
             // Empty (a folder has no subtitle): it takes no room, so the title sits in the middle
             visible: text !== ""
-            text: line.busy ? line.face.progressText(model.op, model.progress) : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.expiring > 0 ? I18n.trFor("shelf", "expires in %1 h").arg(line.expiring) : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : model.sub
-            color: line.busy || line.gone ? line.accent : model.done !== "" ? (model.ok ? Theme.success : Theme.error) : line.soon ? Theme.primary : Theme.surfaceVariantText
+            text: line.told ? I18n.trFor("shelf", "Copied") : line.cut ? I18n.trFor("shelf", "Cut · waits for a paste") : line.busy ? line.face.progressText(model.op, model.progress) : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.expiring > 0 ? I18n.trFor("shelf", "expires in %1 h").arg(line.expiring) : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : model.sub
+            color: line.told ? Theme.primary : line.busy || line.gone ? line.accent : model.done !== "" ? (model.ok ? Theme.success : Theme.error) : line.soon ? Theme.primary : Theme.surfaceVariantText
 
             // "expires in 1 h" takes a click: the row is pinned and stays
             MouseArea {
@@ -416,7 +639,9 @@ Item {
     DMaterialShape {
         id: seal
 
-        readonly property bool landed: model.done !== ""
+        // proto(palette), "sceau": a copy stamps the row for a moment, as an action's end does
+        readonly property bool stamp: line.told && line.fxCopy === "sceau"
+        readonly property bool landed: model.done !== "" || stamp
 
         anchors.right: parent.right
         anchors.rightMargin: Theme.spacingS
@@ -424,7 +649,7 @@ Item {
         width: landed ? 24 : 0
         height: 24
         shape: model.ok ? "cookie9" : "burst"
-        color: model.ok ? Theme.success : Theme.error
+        color: stamp ? Theme.primary : model.ok ? Theme.success : Theme.error
         visible: scale > 0
         scale: landed ? 1 : 0
         rotation: landed ? 0 : -90
@@ -438,8 +663,8 @@ Item {
 
         DIcon {
             anchors.centerIn: parent
-            name: model.ok ? "check" : "close"
-            size: Theme.fontSizeLarge
+            name: seal.stamp ? "content_copy" : model.ok ? "check" : "close"
+            size: seal.stamp ? Theme.fontSizeMedium : Theme.fontSizeLarge
             weight: 700
             color: Theme.surface
         }

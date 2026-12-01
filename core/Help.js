@@ -14,6 +14,9 @@ function hints(s, tr) {
         return [["", tr("Removed ·")], ["Ctrl+Z", tr("undo")]];
     if (s.renaming)
         return [["↵", tr("rename")], [tr("Esc"), tr("cancel")]];
+    // proto(palette): cut rows wait for a paste in a file manager
+    if (s.cut)
+        return [["", tr("Cut ·")], ["Ctrl+V", tr("in Files moves it")], [tr("Esc"), tr("cancel")]];
     const tab = ["Tab", s.shelf ? tr("Clipboard") : tr("Shelf")];
     const help = ["F1", tr("help")];
     // Private mode on the Clipboard tab: the foot says nothing copied is kept, until it ends
@@ -29,7 +32,8 @@ function hints(s, tr) {
         return [[tr("Space"), tr("back")], ["↑↓", tr("next")], ["↵", done], help];
     const enter = s.queue ? ["↵", tr("paste %1 of %2").replace("%1", s.queue[1]).replace("%2", s.queue[2])] : ["↵", done];
     // A pinned entry: naming it says more than widening it
-    return [enter, s.nameable ? ["F2", tr("name")] : [tr("Space"), tr("expand")], tab, help];
+    // proto(palette): the palette is new, so its key takes Space's place in the line
+    return [enter, s.nameable ? ["F2", tr("name")] : s.palette ? ["Ctrl+K", tr("actions")] : [tr("Space"), tr("expand")], tab, help];
 }
 
 // The F1 sheet: every key of the panel, in docs/GUIDE.md's order. [keycaps, what it does]

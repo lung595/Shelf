@@ -1840,5 +1840,182 @@
   },
   "Shelf: move the file itself to the Trash, after a confirmation": {
     "Shelf: move the file itself to the Trash, after a confirmation": "Shelf : mettre le fichier lui-même à la corbeille, après confirmation"
+  },
+  "%1 ticked items": {
+    "%1 ticked items": "%1 éléments cochés"
+  },
+  "Attach to an e-mail": {
+    "Attach to an e-mail": "Joindre à un e-mail"
+  },
+  "Back": {
+    "Back": "Retour"
+  },
+  "Cleaning": {
+    "Cleaning": "Nettoyage"
+  },
+  "Copy to %1": {
+    "Copy to %1": "Copier vers %1"
+  },
+  "Copying": {
+    "Copying": "Copie"
+  },
+  "Ctrl+Shift+M": {
+    "Ctrl+Shift+M": "Ctrl+Maj+M"
+  },
+  "Cut": {
+    "Cut": "Couper"
+  },
+  "Cut ·": {
+    "Cut ·": "Coupé ·"
+  },
+  "Cut · waits for a paste": {
+    "Cut · waits for a paste": "Coupé · en attente du collage"
+  },
+  "Documents": {
+    "Documents": "Documents"
+  },
+  "Downloads": {
+    "Downloads": "Téléchargements"
+  },
+  "E-mail": {
+    "E-mail": "E-mail"
+  },
+  "E-mail opened": {
+    "E-mail opened": "E-mail ouvert"
+  },
+  "Group": {
+    "Group": "Regrouper"
+  },
+  "Group into one ZIP": {
+    "Group into one ZIP": "Regrouper dans un ZIP"
+  },
+  "Location stripped": {
+    "Location stripped": "Position retirée"
+  },
+  "Merge into one PDF": {
+    "Merge into one PDF": "Fusionner en un seul PDF"
+  },
+  "Merged into one PDF": {
+    "Merged into one PDF": "Fusionné en un PDF"
+  },
+  "Merging": {
+    "Merging": "Fusion"
+  },
+  "Move": {
+    "Move": "Déplacer"
+  },
+  "Move to": {
+    "Move to": "Déplacer vers"
+  },
+  "Move to %1": {
+    "Move to %1": "Déplacer vers %1"
+  },
+  "Moved to %1": {
+    "Moved to %1": "Déplacé vers %1"
+  },
+  "Moving": {
+    "Moving": "Déplacement"
+  },
+  "New folder": {
+    "New folder": "Nouveau dossier"
+  },
+  "New folder with these items": {
+    "New folder with these items": "Nouveau dossier avec ces éléments"
+  },
+  "No GPS": {
+    "No GPS": "Sans GPS"
+  },
+  "No action of that name": {
+    "No action of that name": "Aucune action de ce nom"
+  },
+  "On Proton, drive.proton.me opened": {
+    "On Proton, drive.proton.me opened": "Sur Proton, drive.proton.me ouvert"
+  },
+  "Picture": {
+    "Picture": "Image"
+  },
+  "Pin or unpin": {
+    "Pin or unpin": "Épingler ou désépingler"
+  },
+  "Print…": {
+    "Print…": "Imprimer…"
+  },
+  "Put in a new folder": {
+    "Put in a new folder": "Rangé dans un nouveau dossier"
+  },
+  "QR code shown": {
+    "QR code shown": "QR code affiché"
+  },
+  "Remove these items": {
+    "Remove these items": "Retirer ces éléments"
+  },
+  "Rotate": {
+    "Rotate": "Pivoter"
+  },
+  "Rotate left": {
+    "Rotate left": "Pivoter à gauche"
+  },
+  "Rotate right": {
+    "Rotate right": "Pivoter à droite"
+  },
+  "Rotated": {
+    "Rotated": "Pivotée"
+  },
+  "Rotating": {
+    "Rotating": "Rotation"
+  },
+  "Row": {
+    "Row": "Élément"
+  },
+  "Sending": {
+    "Sending": "Envoi"
+  },
+  "Sent to the phone": {
+    "Sent to the phone": "Envoyé au téléphone"
+  },
+  "Sent to the printer": {
+    "Sent to the printer": "Envoyé à l'imprimante"
+  },
+  "Set as wallpaper": {
+    "Set as wallpaper": "Définir comme fond d'écran"
+  },
+  "Share": {
+    "Share": "Partager"
+  },
+  "Share with Proton Drive": {
+    "Share with Proton Drive": "Partager avec Proton Drive"
+  },
+  "Strip the location (GPS)": {
+    "Strip the location (GPS)": "Retirer la position (GPS)"
+  },
+  "Wallpaper": {
+    "Wallpaper": "Fond d'écran"
+  },
+  "Wallpaper set": {
+    "Wallpaper set": "Fond d'écran défini"
+  },
+  "What to do with it?": {
+    "What to do with it?": "Que faire de cet élément ?"
+  },
+  "Where to?": {
+    "Where to?": "Vers où ?"
+  },
+  "actions": {
+    "actions": "actions"
+  },
+  "in Files moves it": {
+    "in Files moves it": "dans Fichiers le déplace"
+  },
+  "opens drive.proton.me": {
+    "opens drive.proton.me": "ouvre drive.proton.me"
+  },
+  "to fetch it on the same Wi-Fi": {
+    "to fetch it on the same Wi-Fi": "pour le récupérer sur le même Wi-Fi"
+  },
+  "Other…": {
+    "Other…": "Autre…"
+  },
+  "another folder…": {
+    "another folder…": "un autre dossier…"
   }
 }

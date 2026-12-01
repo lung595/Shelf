@@ -35,7 +35,10 @@ for clip in $(echo "$clips" | tr ',' ' '); do
     set -- 650 550 "${clip%-light}" "$frames" frames
     { [ "$theme" = light ] || [ "$clip" != "${clip%-light}" ]; } && set -- "$@" light
     # One frame of the animation clock per render, whatever the grab costs (see face.qml)
-    if ! (cd "$here" && QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QT_SCALE_FACTOR=${SCALE:-2} \
+    [ -n "${FR:-}" ] && set -- "$@" fr
+    # PROTO=copy:reflet,palette:volet: the directions of the palette exploration (face.proto)
+    [ -n "${PROTO:-}" ] && set -- "$@" "proto=$PROTO"
+    if ! (cd "$here" && QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QT_SCALE_FACTOR=${SCALE:-2} \
         QSG_RENDER_LOOP=basic QT_QUICK_BACKEND=rhi QSG_RHI_BACKEND=opengl QSG_FIXED_ANIMATION_STEP=1 \
         timeout 600 qml-qt6 -I "$work/imports" face.qml -- "$@") >"$work/log" 2>&1; then
         echo "FAIL $clip" >&2

@@ -369,7 +369,56 @@ Window {
         face.select(0);
     }
 
+    // proto(palette): a key with its modifiers, as the Island hands it to the face
+    function chord(key, modifiers) {
+        face.key({
+            "key": key,
+            "modifiers": modifiers ?? Qt.NoModifier
+        });
+    }
+    // Alt held, then the digit of the tile named by its icon
+    function tileKey(icon) {
+        const t = face.keyTiles;
+        const n = t.base.concat(t.second).findIndex(tile => tile.icon === icon);
+        if (n < 0)
+            return;
+        if (frames)
+            say("Alt+" + (n + 1));
+        chord(Qt.Key_1 + n, Qt.AltModifier);
+    }
+    // The key a film just pressed, written in a corner: no grab shows a keyboard
+    property string pressed: ""
+    function say(keys) {
+        pressed = keys;
+        unsay.restart();
+    }
+
     readonly property var steps: ({
+            // proto(palette): PROTO picks each direction. Ctrl+C on the first shelf row (what
+            // stays of it a second later), Ctrl+X on the second row and on three ticked rows, the
+            // palette (empty, "pro" typed, on Move to alone, on three ticked rows), a row carried
+            // to Proton Drive and there, the tiles under Alt, a tile's choices under Alt+digit
+            "p-copy": [() => chord(Qt.Key_C, Qt.ControlModifier)],
+            "p-cut": [() => chord(Qt.Key_Down), () => chord(Qt.Key_X, Qt.ControlModifier)],
+            "p-cut-many": [() => [1, 2, 4].forEach(i => daemon.tick(daemon.shelfItems.get(i).id)), () => chord(Qt.Key_X, Qt.ControlModifier)],
+            "p-palette": [() => chord(Qt.Key_K, Qt.ControlModifier), () => {}],
+            "p-palette-pro": [() => chord(Qt.Key_K, Qt.ControlModifier), () => face.kbar.field.text = "pro"],
+            "p-palette-move": [() => chord(Qt.Key_M, Qt.ControlModifier), () => {}],
+            "p-palette-ticked": [() => [1, 2, 4].forEach(i => daemon.tick(daemon.shelfItems.get(i).id)), () => chord(Qt.Key_K, Qt.ControlModifier), () => face.kbar.field.text = "reg"],
+            "p-carried": [() => chord(Qt.Key_K, Qt.ControlModifier), () => face.kbar.field.text = "pro", () => {
+                    chord(Qt.Key_Return);
+                    daemon.shelfItems.setProperty(0, "progress", 0.4);
+                    daemon.working = false;
+                }],
+            "p-sent": [() => chord(Qt.Key_K, Qt.ControlModifier), () => face.kbar.field.text = "pro", () => {
+                    chord(Qt.Key_Return);
+                    daemon.shelfItems.setProperty(0, "progress", 0.99);
+                }],
+            "p-alt": [() => chord(Qt.Key_Alt, Qt.AltModifier)],
+            "p-alt-choices": [() => chord(Qt.Key_Alt, Qt.AltModifier), () => chord(Qt.Key_1, Qt.AltModifier)],
+            "p-alt-move": [() => chord(Qt.Key_Alt, Qt.AltModifier), () => tileKey("drive_file_move")],
+            "p-alt-ticked": [() => [1, 2, 4].forEach(i => daemon.tick(daemon.shelfItems.get(i).id)), () => chord(Qt.Key_Alt, Qt.AltModifier), () => tileKey("stacks")],
+            "p-alt-more": [() => chord(Qt.Key_Alt, Qt.AltModifier), () => tileKey("more_horiz")],
             // The batch is set by hand: its jobs would need real tools
             "batch-running": [() => {
                     const names = ["vacances-01.jpg", "vacances-02.jpg", "vacances-03.jpg", "vacances-04.jpg", "plage-coucher-de-soleil-panorama.jpg", "vacances-06.jpg", "vacances-07.jpg", "vacances-08.jpg"];
@@ -644,6 +693,63 @@ Window {
                     path: [Qt.point(0, 0), Qt.point(0, 18), Qt.point(5, 14), Qt.point(9, 22), Qt.point(12, 21), Qt.point(8, 13), Qt.point(14, 13), Qt.point(0, 0)]
                 }
             }
+        }
+
+        // proto(palette), frames mode: the key just pressed
+        Rectangle {
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: Theme.spacingS
+            width: keyName.implicitWidth + Theme.spacingM * 2
+            height: Theme.buttonHeightS - Theme.spacingS
+            radius: Theme.cornerRadiusS
+            color: Theme.primary
+            opacity: win.pressed !== "" ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 120
+                }
+            }
+
+            Text {
+                id: keyName
+
+                anchors.centerIn: parent
+                text: win.pressed
+                font.pixelSize: Theme.fontSizeMedium
+                font.weight: Font.Medium
+                color: Theme.primaryText
+            }
+        }
+    }
+
+    Timer {
+        id: unsay
+
+        interval: 900
+        onTriggered: win.pressed = ""
+    }
+
+    Component.onCompleted: {
+        // "fr" among the arguments: the plugin's French (QML_XHR_ALLOW_FILE_READ=1)
+        if (args.indexOf("fr") >= 0) {
+            const xhr = new XMLHttpRequest();
+            xhr.open("GET", Qt.resolvedUrl("../../translations/fr.json"), false);
+            xhr.send();
+            I18n.table = JSON.parse(xhr.responseText);
+        }
+        // "proto=copy:reflet,palette:volet": the directions of the palette exploration, and a
+        // made-up phone to send to
+        const proto = args.find(a => a.startsWith("proto="));
+        if (proto) {
+            const picks = {};
+            proto.slice(6).split(",").forEach(pair => picks[pair.split(":")[0]] = pair.split(":")[1]);
+            face.proto = picks;
+            daemon.devices = [{
+                    "id": "a1",
+                    "name": "Pixel 8"
+                }];
         }
     }
 

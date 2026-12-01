@@ -52,7 +52,39 @@ QtObject {
         };
     }
 
+    // proto(palette): a key with its modifiers, named in the film's corner
+    function chord(name, key, modifiers) {
+        return () => {
+            win.say(name);
+            win.chord(key, modifiers);
+        };
+    }
+
+    // One more letter typed in the palette's field
+    function type(text) {
+        return () => {
+            win.say(text.slice(-1).toUpperCase());
+            face.kbar.field.text = text;
+        };
+    }
+
     readonly property var timelines: ({
+            // proto(palette), PROTO picks each direction. Ctrl+C on the first row, then on the third
+            "p-copy": [[800, chord("Ctrl+C", Qt.Key_C, Qt.ControlModifier)], [3000, () => press(Qt.Key_Down)], [3250, () => press(Qt.Key_Down)], [3900, chord("Ctrl+C", Qt.Key_C, Qt.ControlModifier)], [6000]],
+            // Ctrl+X on the second row; later its file is pasted in Documents and the row follows it
+            "p-cut": [[400, () => press(Qt.Key_Down)], [1100, chord("Ctrl+X", Qt.Key_X, Qt.ControlModifier)], [3600, () => {
+                        win.say("Fichiers : Ctrl+V");
+                        face.pasted("Documents");
+                    }], [6000]],
+            // Ctrl+K, "pro", Enter: the first row goes to Proton Drive, in the Outline look, and is there
+            "p-palette": [[700, chord("Ctrl+K", Qt.Key_K, Qt.ControlModifier)], [1700, type("p")], [1950, type("pr")], [2200, type("pro")], [3300, chord("↵", Qt.Key_Return)], [9200]],
+            // Ctrl+M: Move to alone, two rows down, Enter
+            "p-move": [[700, chord("Ctrl+M", Qt.Key_M, Qt.ControlModifier)], [1700, chord("↓", Qt.Key_Down)], [2100, chord("↓", Qt.Key_Down)], [3000, chord("↵", Qt.Key_Return)], [8800]],
+            // Alt held: a digit on each tile; Alt+1 opens Convert's choices, Alt+3 picks JPG
+            "p-alt": [[700, chord("Alt", Qt.Key_Alt, Qt.AltModifier)], [2000, chord("Alt+1", Qt.Key_1, Qt.AltModifier)], [3200, chord("Alt+3", Qt.Key_3, Qt.AltModifier)], [7800]],
+            // Alt held, the Move to tile's digit, then Proton Drive's
+            // (on the second page when the tiles have pages)
+            "p-alt-move": [[700, chord("Alt", Qt.Key_Alt, Qt.AltModifier)], [1700, () => win.tileKey("more_horiz")], [2700, () => win.tileKey("drive_file_move")], [3900, chord("Alt+1", Qt.Key_1, Qt.AltModifier)], [9800]],
             // A slow step, a fast sweep down, a fast way back up, one row: the tab springs and stretches
             "hover": [[100, 900, hover(0, 2)], [1700, 1950, hover(2, 5)], [2900, 3150, hover(5, 0)], [4100, 4500, hover(0, 1)], [5400]],
             // The first shelf row (a picture) carried over the tiles: Convert spreads its formats,

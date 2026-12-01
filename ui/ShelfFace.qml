@@ -122,6 +122,22 @@ FocusScope {
     property bool keysShown: false
     // A removal on this tab waits 5 s for Ctrl+Z (daemon.undo): the hint line says so
     readonly property bool undoing: daemon.undo !== null && daemon.undo.tab === daemon.tab
+    // proto(palette): design exploration, all of it off while `proto` is empty. Which direction of
+    // each part shows: { copy: "reflet" | "envol" | "sceau", cut: "pointille" | "fantome" | "encoche",
+    // palette: "feuille" | "volet" | "barre", digits: "pastille" | "icone" | "legende",
+    // tiles: "familles" | "deux" | "pages" }. Nothing here touches a file: the work is made up.
+    property var proto: ({})
+    // Ctrl+C on a shelf row: { id, n }; n counts, so the same row copied twice plays twice
+    property var copied: null
+    // Ctrl+X: the ids of the shelf rows cut, until they are pasted in a file manager or let go
+    property var cuts: []
+    // Rows on their way to a place, id -> its name: they wear the Outline look until they are there
+    property var carried: ({})
+    // Alt held: the tiles show for the current row, or the ticked ones, a digit on each
+    property bool altHeld: false
+    readonly property alias kbar: kbar
+    readonly property alias keyTiles: tiles
+    readonly property real paneEdge: body.edge
 
     // The row the pane describes, read through its delegate so every change shows
     // null too when the search kept no row: the current one is hidden then
@@ -275,6 +291,158 @@ FocusScope {
         };
     }
 
+    // proto(palette): what a command or a tile acts on, the ticked rows else the current one:
+    // { shelf, file, kind, kinds, title, count (ticked), pdf (they can become one PDF), phone, ids }
+    function acting() {
+        const picked = daemon.picked;
+        const rows = picked.length > 0 ? picked : it ? [it] : [];
+        return {
+            "shelf": onShelf,
+            "file": rows.length > 0 && rows.every(r => Actions.files.includes(r.kind)),
+            "kind": rows[0]?.kind ?? "",
+            "kinds": rows.map(r => r.kind).filter((k, i, all) => all.indexOf(k) === i),
+            "title": rows[0]?.title ?? "",
+            "count": picked.length,
+            "pdf": rows.every(r => r.kind === "pdf" || r.kind === "image"),
+            "phone": daemon.devices[0]?.name ?? "",
+            "ids": rows.map(r => r.id)
+        };
+    }
+
+    // proto(palette): a command of the palette or a tile's choice, on every row it acts on. A key
+    // the face already has is pressed for it. The rest is made-up work: the rows show it run and
+    // end, a moved row wears the Outline look on its way, nothing is moved.
+    function command(c) {
+        const ids = acting().ids;
+        if (c.id === "key")
+            return press(c.keys);
+        if (c.id === "cut")
+            return cut();
+        if (c.id === "copy") {
+            copied = {
+                "id": ids[0],
+                "n": (copied?.n ?? 0) + 1
+            };
+            return daemon.copy(items, list.currentIndex);
+        }
+        // shortcut: the folder picker is the `placesfs` branch's; open it from here once merged
+        if (c.pick)
+            return ToastService.showInfo(I18n.trFor("shelf", "Not available yet"));
+        const name = c.arg !== undefined ? I18n.trFor("shelf", c.arg) : c.choice ?? "";
+        const to = c.id === "move" || c.id === "copyto";
+        const op = to ? (c.id === "move" ? I18n.trFor("shelf", "Moving") : I18n.trFor("shelf", "Copying")) + " · " + name : c.choice ? I18n.trFor("shelf", c.label) + " · " + c.choice : I18n.trFor("shelf", c.run ?? "");
+        const done = c.id === "move" ? I18n.trFor("shelf", "Moved to %1").arg(name) : c.id === "copyto" ? I18n.trFor("shelf", "Copied to %1").arg(name) : c.done ? I18n.trFor("shelf", c.done) : I18n.trFor("shelf", "Done");
+        if (c.id === "move") {
+            const on = Object.assign({}, carried);
+            ids.forEach(id => on[id] = name);
+            carried = on;
+        }
+        cuts = cuts.filter(id => !ids.includes(id));
+        for (const id of ids) {
+            const at = daemon.indexOf(items, id);
+            if (at < 0)
+                continue;
+            if (op === "")
+                items.set(at, {
+                    "done": done,
+                    "ok": true
+                });
+            else
+                daemon.run(items, at, Actions.act(c.icon, c.label, op, done), "", c.fromTile === true && ids.length === 1);
+        }
+    }
+
+    // proto(palette): Ctrl+X. The files of the rows it acts on go on the clipboard as a file
+    // manager's cut; the rows stay, cut, until the files are pasted elsewhere or the cut is let go
+    function cut() {
+        const s = acting();
+        if (!onShelf || !s.file)
+            return;
+        copied = null;
+        cuts = s.ids;
+    }
+
+    // proto(palette): the cut files were pasted in a folder: their rows follow them there
+    function pasted(place) {
+        for (const id of cuts) {
+            const at = daemon.indexOf(items, id);
+            if (at >= 0)
+                items.set(at, {
+                    "done": I18n.trFor("shelf", "Moved to %1").arg(place),
+                    "ok": true
+                });
+        }
+        cuts = [];
+    }
+
+    // proto(palette): a carried row has been there for a moment: it is a row like any other again
+    function arrived(id) {
+        const rest = Object.assign({}, carried);
+        delete rest[id];
+        carried = rest;
+    }
+
+    // proto(palette): a key the face already has, pressed by a command
+    function press(keys) {
+        const k = ({
+                "↵": [Qt.Key_Return, Qt.NoModifier],
+                "Ctrl+↵": [Qt.Key_Return, Qt.ControlModifier],
+                "F2": [Qt.Key_F2, Qt.NoModifier],
+                "Ctrl+S": [Qt.Key_S, Qt.ControlModifier],
+                "Del": [Qt.Key_Delete, Qt.NoModifier],
+                "Ctrl+Alt+C": [Qt.Key_C, Qt.ControlModifier | Qt.AltModifier]
+            })[keys];
+        if (k)
+            key({
+                "key": k[0],
+                "modifiers": k[1]
+            });
+    }
+
+    // proto(palette): the keys of the exploration, before the face's own. Ctrl+K opens the palette,
+    // Ctrl+M on "Move to" alone (Ctrl+Shift+M: "Copy to"), which then takes every key; Ctrl+X cuts,
+    // Esc lets a cut go; Alt shows the tiles and Alt+1...9 runs one. Ctrl+C only notes the row: the
+    // copy itself stays the face's. True when the key was taken.
+    function protoKey(event) {
+        if (Object.keys(proto).length === 0)
+            return false;
+        const k = event.key;
+        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+        const alt = (event.modifiers & Qt.AltModifier) !== 0;
+        const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+        if (kbar.shown) {
+            event.accepted = kbar.key(event);
+            return true;
+        }
+        if (renaming !== null || batching || keysShown || !it)
+            return false;
+        if (k === Qt.Key_C && ctrl && !alt && proto.copy && onShelf && search.text === "") {
+            copied = {
+                "id": it.id,
+                "n": (copied?.n ?? 0) + 1
+            };
+            cuts = [];
+            return false;
+        }
+        if (k === Qt.Key_K && ctrl)
+            kbar.open("");
+        else if (k === Qt.Key_M && ctrl && onShelf)
+            kbar.open(shift ? "copyto" : "move");
+        else if (k === Qt.Key_X && ctrl && proto.cut && onShelf && search.text === "")
+            cut();
+        else if (k === Qt.Key_Escape && cuts.length > 0)
+            cuts = [];
+        // shortcut: at once here; live, wait 150 ms so Ctrl+Alt+C or an Alt+Tab never flashes the tiles
+        else if (k === Qt.Key_Alt && proto.digits && !ctrl)
+            altHeld = true;
+        else if (alt && altHeld && k >= Qt.Key_1 && k <= Qt.Key_9)
+            tiles.press(k - Qt.Key_1);
+        else
+            return false;
+        event.accepted = true;
+        return true;
+    }
+
     // Mockup only: makes that row the current one, as resting the pointer on it does
     function show(index) {
         list.currentIndex = index;
@@ -408,13 +576,13 @@ FocusScope {
 
     // What a drop would do now: null for a plain drop, else the tile or the choice under the pointer
     function target() {
-        const open = tiles.base[tiles.spread];
+        const open = tiles.tileAt(tiles.spread);
         if (open && tiles.hotChoice >= 0)
             return {
                 "action": open,
                 "choice": open.choices[tiles.hotChoice]
             };
-        const tile = tiles.base[tiles.hot];
+        const tile = tiles.tileAt(tiles.hot);
         return tile ? {
             "action": tile,
             "choice": daemon.chosen(daemon.dragKind, tile)
@@ -460,6 +628,8 @@ FocusScope {
                 menu.shift = true;
             return;
         }
+        if (protoKey(event))
+            return;
         // A held key repeats: F1 and Space would open and close without end
         if (event.isAutoRepeat && (k === Qt.Key_F1 || (k === Qt.Key_Space && !ctrl && (previewing || search.text === "")))) {
             event.accepted = true;
@@ -553,6 +723,8 @@ FocusScope {
     function keyUp(event) {
         if (event.key === Qt.Key_Shift)
             menu.shift = false;
+        if (event.key === Qt.Key_Alt)
+            altHeld = false;
         if (event.isAutoRepeat || heldKey === null || event.key !== heldKey[0])
             return;
         const long = Date.now() - heldKey[1] > holdMs;
@@ -971,6 +1143,12 @@ FocusScope {
             anchors.leftMargin: body.edge
             face: root
             current: list.currentIndex
+            // proto(palette), "volet": the palette takes the pane's place on the row's surface
+            opacity: kbar.shown && kbar.look === "volet" ? 0 : 1
+
+            Behavior on opacity {
+                Motion.Effect {}
+            }
         }
 
         // Two ticked texts compared, in the pane's place while it shows
@@ -989,6 +1167,13 @@ FocusScope {
 
         KeySheet {
             id: sheet
+
+            anchors.fill: parent
+            face: root
+        }
+
+        KeyPalette {
+            id: kbar
 
             anchors.fill: parent
             face: root
@@ -1132,7 +1317,9 @@ FocusScope {
                 "undo": root.undoing,
                 "queue": root.onShelf ? null : Queue.counter(root.daemon.queue),
                 "nameable": root.remote && root.it !== null && Feed.nameable(root.it),
-                "private": !root.onShelf && root.daemon.privateOn
+                "private": !root.onShelf && root.daemon.privateOn,
+                "cut": root.cuts.length,
+                "palette": (root.proto.palette ?? "") !== ""
             }, s => I18n.trFor("shelf", s))
 
             Row {
@@ -1214,6 +1401,113 @@ FocusScope {
                     property: "opacity"
                     to: 0
                 }
+            }
+        }
+    }
+
+    // proto(palette), copy "envol": the copied row's icon flies to the Clipboard tab, where the
+    // copy now is, and a dot lands on the tab for a moment
+    onCopiedChanged: {
+        if (!copied || proto.copy !== "envol" || !list.currentItem)
+            return;
+        const from = list.currentItem.mapToItem(root, Theme.spacingS, (rowHeight - courier.height) / 2);
+        const to = head.mapToItem(root, head.clipSpot.x, head.clipSpot.y);
+        goX.from = from.x;
+        goX.to = to.x - courier.width / 2;
+        goY.from = from.y;
+        goY.to = to.y - courier.height / 2;
+        // Where the dot lands: read now, the header is laid out by then
+        const corner = head.mapToItem(root, head.clipCorner.x, head.clipCorner.y);
+        dot.x = corner.x - dot.width / 2;
+        dot.y = corner.y - dot.height / 2;
+        go.restart();
+    }
+
+    Rectangle {
+        id: courier
+
+        width: Theme.buttonHeightS
+        height: width
+        radius: Theme.cornerRadiusM
+        color: root.accent
+        opacity: 0
+
+        DIcon {
+            anchors.centerIn: parent
+            name: Actions.glyph[root.kind] ?? "draft"
+            size: Theme.iconSize - 4
+            color: Theme.surface
+        }
+
+        ParallelAnimation {
+            id: go
+
+            Motion.Spatial {
+                id: goX
+
+                target: courier
+                property: "x"
+            }
+            Motion.Spatial {
+                id: goY
+
+                target: courier
+                property: "y"
+            }
+            Motion.Spatial {
+                target: courier
+                property: "scale"
+                from: 1
+                to: 0.45
+            }
+            SequentialAnimation {
+                PropertyAction {
+                    target: courier
+                    property: "opacity"
+                    value: 1
+                }
+                PauseAnimation {
+                    duration: Theme.expressiveDurations.expressiveDefaultSpatial * 0.6
+                }
+                Motion.Effect {
+                    target: courier
+                    property: "opacity"
+                    to: 0
+                }
+                ScriptAction {
+                    script: landed.restart()
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        id: dot
+
+        width: Theme.spacingM
+        height: width
+        radius: width / 2
+        color: Theme.primary
+        border.width: 1
+        border.color: Theme.surface
+        scale: 0
+
+        SequentialAnimation {
+            id: landed
+
+            Motion.Spatial {
+                target: dot
+                property: "scale"
+                from: 0
+                to: 1
+            }
+            PauseAnimation {
+                duration: 900
+            }
+            Motion.Effect {
+                target: dot
+                property: "scale"
+                to: 0
             }
         }
     }

@@ -14,6 +14,11 @@ Item {
     // Where the search field sends its keys before it reads them
     required property Item forward
     readonly property alias search: field
+    // proto(palette): the middle of the Clipboard tab and its top right corner, where a copy lands
+    // shortcut: read off the group's width, the Clipboard tab being its second half or so; ask
+    // DButtonGroup for the segment itself if the tabs ever get uneven
+    readonly property point clipSpot: Qt.point(pill.x + pill.width * 0.5 + Theme.spacingXL, pill.y + pill.height / 2)
+    readonly property point clipCorner: Qt.point(pill.x + pill.width - Theme.spacingS, pill.y + Theme.spacingXS)
 
     height: Theme.buttonHeightS
 
