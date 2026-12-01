@@ -183,8 +183,8 @@ Item {
                             visible: card.lineHeight === pane.line
                             text: card.need ? pane.installText(card.need) : pane.face.mapChoiceText(card.aimed)
                             font.pixelSize: Theme.fontSizeSmall
-                            color: card.lit ? Theme.primaryText : Theme.surfaceVariantText
-                            opacity: card.lit ? 0.8 : 1
+                            color: card.lit && !card.open ? Theme.primaryText : Theme.surfaceVariantText
+                            opacity: card.lit && !card.open ? 0.8 : 1
                         }
                     }
                 }
