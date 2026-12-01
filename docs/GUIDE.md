@@ -16,6 +16,7 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 - [The row menu](#the-row-menu) · [Send to a device](#send-to-a-device)
 - [Writing an ISO to a USB stick](#writing-an-iso-to-a-usb-stick)
 - [Secrets](#secrets)
+- [Places](#places)
 - [Cloud](#cloud)
 - [Keys and command line](#keys-and-command-line)
 - [When the Island cannot host Shelf](#when-the-island-cannot-host-shelf)
@@ -365,6 +366,30 @@ There is no guess from how random a text looks: too many false alarms.
 - Held secrets sit on top of the Clipboard tab, newest first, each with its countdown ring. A search keeps only those whose text holds its words, matched in memory.
 - A secret text dropped on the shelf is held the same way, never kept as a file.
 
+## Places
+
+**Status:** on `dev`. Proton Drive was run against a real account for reading only (remote, quota, listing); downloads, uploads to a chosen folder, *Send back*, a USB drive, eject and a phone were run on programs played by hand, not on real hardware.
+
+Under the header of the Shelf tab sits a row of places: **Recents** (the 20 newest files of Downloads, of Screenshots and of the files your apps opened lately), **Downloads**, **Screenshots**, **Proton** when rclone has a Proton Drive remote (with its quota), a **USB drive** while one is mounted (with *Eject*) and a **phone** while KDE Connect reaches one. <kbd>↑</kbd> from the first row gives the tiles the keys; <kbd>F5</kbd> reads them again.
+
+A click opens the place in the panel: its folder in the list, a breadcrumb in the tabs' place, the pane beside it.
+
+| Key | Does |
+| --- | --- |
+| <kbd>Enter</kbd> | Opens the folder, or the file in its app (a file of the drive comes down first) |
+| <kbd>Backspace</kbd>, <kbd>Alt</kbd>+<kbd>←</kbd> | Up one folder; from the place's root, back to the shelf |
+| <kbd>Esc</kbd> | Back to the shelf |
+| <kbd>Space</kbd> | The preview; a file of the drive comes down for it up to 5 MiB, a larger one says *Too large for a preview* |
+| <kbd>Ctrl</kbd>+<kbd>S</kbd> | Keeps the file on the shelf |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copies the file |
+| <kbd>Ctrl</kbd>+<kbd>H</kbd> | Shows hidden files |
+| <kbd>F5</kbd> | Reads the folder again |
+| typing | Filters the folder shown |
+
+- **Proton Drive.** A folder's first listing takes a few seconds (*Reading Proton…*); a folder read before shows at once and is read again behind. Nothing tells Shelf when the drive changes: it is read when you open a folder and on <kbd>F5</kbd>. Its file names stay in memory, never on disk. A file you open, keep, copy or drag comes down to `~/.cache/dms-shelf/drive/`; it then wears a small check, and opens at once. If you change that copy, its row says *Changed here* and the pane offers **Send back to Proton**, which replaces the online file only after you confirm. There is no public link on Proton Drive: the globe opens drive.proton.me. Offline, the last list stays, greyed but for what was downloaded. A session that ended turns the tile into *Reconnect*, which opens a terminal on `rclone config reconnect`.
+- **Dropping on a place.** While you drag a file, Downloads, the USB drive and the phone are chips under the action tiles: a drop copies the file there (never over another: it takes the next free name) or sends it to the phone. A drop on the folder you are browsing goes into that folder, or into the folder's row you let go on.
+- **Putting a file in a folder of the drive.** The Cloud tile is the drive: it wears its name and its quota. Rest on it and the drive opens under the drag; rest on a folder and it opens too (its ring fills first); let go to send. Or let go on the tile at once: the drive opens and the file waits in a bar at the bottom. The folders you sent to lately come first; typing searches them and the folders already opened since the shell started. <kbd>Enter</kbd> or <kbd>→</kbd> opens a folder, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or *Put here* sends to the folder shown, <kbd>Esc</kbd> cancels. The same file already there counts as sent; another of that name is replaced. Not there yet: making a new folder, and sending later when offline.
+
 ## Cloud
 
 **Status:** works on `dev`, from the Cloud tile and from the Cloud button of a shelf file.
@@ -462,7 +487,7 @@ Open a [bug report](https://github.com/lung595/Shelf/issues/new?template=bug.yml
 
 This is the 1.0 design. On `dev` today, all of it is in place; the full list of programs Shelf starts is in the [README](../README.md#privacy).
 
-- **No network access, no telemetry.** The network is used only by rclone, when you send to the cloud or ask for its remotes, and by KDE Connect, when you send to a device. Links open in your browser only when you click them. The QR code is made by Shelf itself.
+- **No network access, no telemetry.** The network is used only by rclone, when you send to the cloud or ask for its remotes, and, once rclone has a Proton Drive remote, when the Shelf tab opens (its quota, at most every ten minutes), when you browse the drive and when a drag of a file starts over the panel (its root is read ahead); and by KDE Connect, when you send to a device or when the Shelf tab opens (which devices are reachable). Links open in your browser only when you click them. The QR code is made by Shelf itself.
 - **Programs Shelf starts**, each with a fixed list of arguments (never a shell string):
   - when you press a file row, in case you drag it: `python3 -I` with `scripts/portal.py`, which hands the file to the document portal, so a Flatpak app can open it; it ends after 60 s;
   - from a row's menu, when `kdeconnect-cli` is installed: `kdeconnect-cli -a --id-name-only` each time the menu opens, to list the reachable devices; `kdeconnect-cli --device=… --share=FILE` or `--share-text=TEXT` when you pick *Send to*. The text sent is in that program's arguments while it runs, where every account on this machine can read it, so a secret is never offered a device. *Save a copy…* and *Copy to ›* run `test -e`, then `cp -n -T`, never over a file; *Copy contents* runs `stat -L`, then `head -c 65536`; *Open with ›* asks DMS for the file's type and its apps, and DMS starts the app you pick, with the file;
@@ -470,6 +495,7 @@ This is the 1.0 design. On `dev` today, all of it is in place; the full list of 
   - when you run a copied command: your terminal, only after you press *Run*;
   - when you compare two ticked texts: `python3 -I` with a short built-in script (difflib), both texts as JSON on its standard input, each cut past about 1 MB; never for a secret. A shelf text file is read first with `head -c 4000000`;
   - when the Clipboard tab's pane shows an entry that is [code](#copied-code): `bat` with fixed arguments and the entry's text on its standard input (its first 500 lines, 64 KiB at most), once per entry; for YAML also `python3 -I` with a short built-in script that checks it with PyYAML, the text on its standard input; the same script prints a tidy copy when you press *Format*. Never for a secret, a 2FA code or an entry marked sensitive;
+  - for the places of the Shelf tab, each time their row shows (the panel opens on that tab, a place closes) and on <kbd>F5</kbd>, at most every 2 s: `find -H` one level of your Downloads and of `Pictures/Screenshots` (names, sizes and dates, never a content), `cat` of `~/.local/share/recently-used.xbel` then one `find` on the files it names, `lsblk -J` for a mounted USB drive, `kdeconnect-cli -a --id-name-only` when it is installed (5 s at most), `rclone listremotes --long` until a Proton Drive remote is known, then `rclone about REMOTE: --json` at most every ten minutes. When you open a place: `find -H` of the folder shown, or `rclone lsjson REMOTE:FOLDER` (60 s at most) with one `find` of that folder's downloads in `~/.cache/dms-shelf/drive/`; the same `rclone lsjson` of the drive's root when a drag of a file starts over the panel. When you open, keep, copy, drag or preview (<kbd>Space</kbd>, up to 5 MiB) a file of the drive: `install -d -m 700`, then `rclone copyto REMOTE:FILE` into that folder. `rclone copyto` back to the drive only after you confirm *Send back to Proton*, or when you put a file in one of its folders. `test -e` then `cp -n -T` when you drop a file on Downloads or a USB drive, `kdeconnect-cli --share=FILE` on the phone; `udisksctl unmount` then `power-off` when you eject; your terminal with `rclone config reconnect` when you press *Reconnect*. The drive's file names are kept in memory only, until the shell ends;
   - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on the Cloud tile or send a file, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
   - for *Flash to USB…* on an ISO: `realpath -e`, `stat -L`, `findmnt` and `lsblk` (read only) each time the drive list opens and twice more before writing; after you confirm, `udisksctl unmount` for each mounted partition of the stick, then `python3 -I` with `scripts/flash.py`, which runs `pkexec /usr/bin/python3 -I scripts/flash.py --guard`: as root, `lsblk` checks the stick's size and serial, then `/usr/bin/dd` writes onto it; *Verify* reads it back the same way and hashes the image with `scripts/hash.py`. The [README](../README.md#privacy) has each argument;
   - when you press *Install*: `pkexec dnf install -y` with that tool's package (for `tesseract`, with the language packages of the *Text languages* setting, French and English at first); *Install all*, in Settings, Tools, runs it once with every missing package, so one password prompt;

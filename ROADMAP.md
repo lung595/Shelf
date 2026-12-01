@@ -72,12 +72,16 @@ Ideas, not promises, and no dates. The sections below come in this order, each o
 
 ## Places
 
-A mockup on made-up files for now (`store/PlacesMock.qml`); nothing below reads a folder or a drive yet.
+On `dev`. Reading Proton Drive was run against a real account; the rest on programs played by hand.
 
-- [ ] A row of places under the header of the Shelf tab, always there: Recents, Downloads, Screenshots, Proton Drive (an rclone remote named `Proton`, with its quota), a USB drive and a phone while one is there.
-- [ ] A click opens the place in the panel: the same list and pane as the shelf, a breadcrumb in the tabs' place, <kbd>Enter</kbd> into a folder, <kbd>Backspace</kbd> up, <kbd>Esc</kbd> back to the shelf, typing to filter, *Keep* to put a file on the shelf.
-- [ ] Proton Drive: a folder listed before shows at once and is read again behind; a file comes down before it opens or leaves by drag; a local copy that changed is sent back only after a second yes; a name already taken is never replaced (*Keep both*); file names stay in memory.
-- [ ] Drop on a place: copy to Downloads or the drive, upload to Proton, send to the phone.
+- [x] A row of places under the header of the Shelf tab, always there: Recents, Downloads, Screenshots, Proton Drive (an rclone remote named `Proton`, with its quota), a USB drive and a phone while one is there.
+- [x] A click opens the place in the panel: the same list and pane as the shelf, a breadcrumb in the tabs' place, <kbd>Enter</kbd> into a folder, <kbd>Backspace</kbd> up, <kbd>Esc</kbd> back to the shelf, typing to filter, *Keep* to put a file on the shelf.
+- [x] Proton Drive: a folder listed before shows at once and is read again behind; a file comes down before it opens or leaves by drag; a local copy that changed is sent back only after a second yes; file names stay in memory.
+- [x] Drop on a place: copy to Downloads or the drive (never over a file), send to the phone.
+- [x] A file dropped on Cloud is put in a folder of the drive: its folders open under a held drag, or the file waits while the folder is chosen from the keys, the recent ones first.
+- [ ] A new folder on the drive (<kbd>Ctrl</kbd>+<kbd>N</kbd>), and sending later when offline.
+- [ ] The downloaded copies in `~/.cache/dms-shelf/drive/` are never swept: sweep the unchanged ones.
+- [ ] Any rclone remote as a place, more than one USB drive, the phone's files.
 
 ## First release
 
