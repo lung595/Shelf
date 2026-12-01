@@ -655,7 +655,7 @@ Item {
                 variant: "tonal"
                 iconName: "close"
                 text: I18n.trFor("shelf", "Dismiss")
-                onClicked: pane.face.daemon.cloudForget(pane.face.it.id)
+                onClicked: pane.face.daemon.cloudDismiss(pane.face.it.id)
             }
 
             Repeater {

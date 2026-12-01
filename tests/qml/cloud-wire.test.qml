@@ -20,6 +20,8 @@ Item {
     function sent(method) {
         return dms.log.filter(s => s.startsWith(method + " "));
     }
+    property var before
+    property string trip: ""
     function row() {
         return daemon.store.items.get(daemon.store.indexOf(h.photo));
     }
@@ -197,6 +199,47 @@ Item {
             h.send("Send to proton", false);
             fake.play(fake.last(), [], 0);
             tally.check("no face: a send that worked says where it went", [ToastService.shown - toasts, ToastService.said.slice(-1)[0].trim()], [1, "photo.webp: Sent to proton"]);
+            // A file from another app dropped straight on the Cloud tile passes through the shelf
+            daemon.face = {
+                "target": () => ({
+                        "action": h.cloudAction(),
+                        "choice": "Send to proton"
+                    }),
+                "land": () => {}
+            };
+            h.before = daemon.store.items.count;
+            daemon.dragDrop({
+                "urls": ["file:///data/trip.mp4"],
+                "accept": () => {}
+            });
+        }, () => {
+            h.trip = daemon.store.items.get(0).id;
+            const up = fake.last();
+            tally.check("a drop on the Cloud tile: its row is there while it is sent", [daemon.store.items.count - h.before, daemon.passing, up.argv.slice(2, 4)], [1, [h.trip], ["/data/trip.mp4", "proton:Shelf/trip.mp4"]]);
+            fake.play(up, [], 1);
+            tally.check("failed, it stays for Retry", [daemon.store.indexOf(h.trip) >= 0, daemon.passing], [true, [h.trip]]);
+            daemon.cloudRetry(h.trip);
+            fake.play(fake.last(), [], 0);
+            tally.check("once up, it leaves the shelf; the row dropped on the shelf before stays", [daemon.store.indexOf(h.trip), daemon.passing, daemon.store.indexOf(h.photo) >= 0], [-1, [], true]);
+            daemon.dragDrop({
+                "urls": ["file:///data/song.ogg"],
+                "accept": () => {}
+            });
+        }, () => {
+            const song = daemon.store.items.get(0).id;
+            fake.play(fake.last(), [], 1);
+            daemon.cloudDismiss(song);
+            tally.check("dismissed after a failure, it leaves too", [daemon.store.indexOf(song), daemon.passing, daemon.cloudOf[song]], [-1, [], undefined]);
+            daemon.dragDrop({
+                "urls": ["file:///data/keep.pdf"],
+                "accept": () => {}
+            });
+        }, () => {
+            const keep = daemon.store.items.get(0).id;
+            daemon.store.pin(keep, true);
+            fake.play(fake.last(), [], 0);
+            tally.check("pinned while sent, it stays", [daemon.store.indexOf(keep) >= 0, daemon.passing, daemon.store.items.get(daemon.store.indexOf(keep)).cloud], [true, [], "proton"]);
+            daemon.face = null;
         }]
 
     Timer {

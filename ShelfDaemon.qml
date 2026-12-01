@@ -143,6 +143,10 @@ Item {
     property var sharing: ({})
     // Copied pictures' private copies on the shelf (ids): each leaves once its action ended
     property var temps: []
+    // Files dropped from another app straight on the Cloud tile (ids): each row is on the shelf
+    // only while it is sent, and leaves once it is up; one that failed stays for Retry, until
+    // Dismiss. A row pinned meanwhile stays.
+    property var passing: []
     // Shelf row id -> { id }: the cloud send on it (cloud.items), kept while it runs or failed;
     // id "" when no account could be offered, so the pane shows the fix. Replaced whole, like jobOf.
     property var cloudOf: ({})
@@ -749,7 +753,31 @@ Item {
         if (ok || store.indexOf(id) < 0)
             cloudForget(id);
         // A link copied says so in its own toast (Cloud.onLinked); a batch's sends, in the batch's
-        cloudSaid(id, said, ok, !(ok && c.share) && !inBatch(id) && sharing[id] === undefined);
+        const toast = !(ok && c.share) && !inBatch(id) && sharing[id] === undefined;
+        cloudSaid(id, said, ok, toast);
+        if (ok)
+            pass(id, toast ? said : "");
+    }
+
+    // The pane's Dismiss of a failed send: a row that was only passing through leaves with it
+    function cloudDismiss(id) {
+        cloudForget(id);
+        pass(id, "");
+    }
+
+    // A row of passing leaves the shelf, saying (said) in a toast even with a face open, since the
+    // row is gone; a pinned one stays, as a row of the shelf
+    function pass(id, said) {
+        if (!passing.includes(id))
+            return;
+        passing = passing.filter(p => p !== id);
+        const at = store.indexOf(id);
+        if (at < 0 || store.items.get(at).pinned)
+            return;
+        const name = store.items.get(at).name;
+        store.remove(id);
+        if (said !== "" && faces.length > 0)
+            ToastService.showInfo(I18n.trFor("shelf", "%1: %2").arg(name).arg(said));
     }
 
     function cloudSaid(id, said, ok, toast) {
@@ -1108,6 +1136,7 @@ Item {
         waiting = waiting.filter(w => !ready.includes(w));
         for (const w of ready) {
             temps = temps.concat(w.temp ? w.ids : []);
+            passing = passing.concat(w.passing ? w.ids : []);
             // Only files the action makes one result of go in a batch (Text, Mount, Flash do not):
             // else the first file runs it, as a drop of one
             const fit = w.send ? [] : w.ids.filter(id => Batch.makes(store.items.get(store.indexOf(id)).kind, w.action));
@@ -1338,8 +1367,11 @@ Item {
                     ids,
                     "action": target.action,
                     "choice": target.choice,
-                    "fromTile": true
+                    "fromTile": true,
+                    "passing": target.action.icon === "cloud_upload" && !cloudFixes.includes(target.choice)
                 }]);
+        // Rows that landed already (a file probed at once) start their action now
+        landed();
     }
 
     // Click or Enter pastes into the app below, Shift only copies. A clipboard row goes through
