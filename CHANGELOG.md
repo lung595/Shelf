@@ -26,6 +26,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Fixed
 
 - <kbd>Ctrl</kbd>+<kbd>Z</kbd> after *Move to the Trash* brings the file back even when the desktop's Trash listing (gvfs) has not caught up: the home Trash is read from its own files first.
+- A click beside a picture's selected text lets the selection go: on the picture zoomed in, on the space around it, or anywhere on the pane.
+- A long selection of a picture's text stays on its one line under the picture, cut in the middle, instead of spilling over the size above it.
 
 ## 1.2.0 - 2026-12-01
 

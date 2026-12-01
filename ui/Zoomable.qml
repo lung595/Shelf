@@ -140,18 +140,30 @@ Item {
         // the pointer without a button leads the loupe.
         MouseArea {
             property point last: Qt.point(0, 0)
+            // The press moved the picture: its release is no click
+            property bool moved: false
 
+            objectName: "stageBack"
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton
             hoverEnabled: true
             preventStealing: stage.zoomed
             cursorShape: stage.peering ? Qt.BlankCursor : pressed && stage.zoomed ? Qt.ClosedHandCursor : Qt.ArrowCursor
-            onPressed: mouse => last = Qt.point(mouse.x, mouse.y)
+            onPressed: mouse => {
+                last = Qt.point(mouse.x, mouse.y);
+                moved = false;
+            }
             onPositionChanged: mouse => {
                 if (!pressed)
                     return stage.hover(mouse.x, mouse.y, mouse.modifiers);
+                moved = true;
                 stage.drag(mouse.x - last.x, mouse.y - last.y);
                 last = Qt.point(mouse.x, mouse.y);
+            }
+            // A click beside the text of a zoomed picture lets the selection go, as it does fitted
+            onClicked: {
+                if (!moved && stage.live)
+                    stage.live.clear();
             }
             // The wheel is taken here and on the words above, as the shell's own areas take it: a
             // WheelHandler on the frame got nothing in the Island
