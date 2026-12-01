@@ -2758,6 +2758,10 @@ Item {
             if (entry.isImage)
                 return store.addData(entry.data, entry.mimeType);
             const text = Feed.decodeText(entry.data);
+            // A copied file comes as its uri-list: the files land, not their URIs as a text
+            const urls = entry.mimeType === "text/uri-list" ? text.split("\n").map(l => l.trim()).filter(l => l.startsWith("file://")) : [];
+            if (urls.length > 0)
+                return accept({ urls });
             if (secrets.heldAs(text) === null)
                 store.addText(text);
         });

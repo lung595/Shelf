@@ -129,6 +129,18 @@ Item {
             paste();
             tally.check("a picture is written as a picture, from its data", [argvs.map(a => a[a.length - 1]), argvs[0]?.[3].endsWith(".png")], [["base64"], true]);
         }, () => {
+            // A file manager's copy: the files land as a drop of them would, not their URIs as a text
+            h.newest = {
+                "id": 11,
+                "isImage": false,
+                "mimeType": "text/uri-list",
+                "data": Actions.toBase64("file:///d/made%20up.txt\r\nfile:///d/other.pdf\r\n")
+            };
+            h.written = [];
+            daemon.store.runner = (argv, input, done) => done(0, argv[0] === "stat" ? "30 regular file" : "");
+            paste();
+            tally.check("a copied file lands as itself, each one, no text written", [daemon.store.items.count, daemon.store.items.get(0).path, daemon.store.items.get(1).path, h.written], [3, "/d/other.pdf", "/d/made up.txt", []]);
+        }, () => {
             face.search.text = "made";
             dms.sent();
             tally.check("words in the search: the key is the search field's", [paste(), dms.sent()], [false, []]);
@@ -136,7 +148,7 @@ Item {
             daemon.tab = "clipboard";
         }, () => {
             dms.sent();
-            tally.check("on the Clipboard tab: the key is the search field's", [paste(), dms.sent().filter(m => m === "clipboard.getEntry"), daemon.store.items.count], [false, [], 1]);
+            tally.check("on the Clipboard tab: the key is the search field's", [paste(), dms.sent().filter(m => m === "clipboard.getEntry"), daemon.store.items.count], [false, [], 3]);
         }]
 
     Timer {
