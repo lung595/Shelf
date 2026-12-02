@@ -15,6 +15,7 @@ var SETTINGS = {
     "lifetime": { "def": 24, "choices": [1, 8, 24, 72, 168] },  // hours an unpinned shelf item stays
     "emptyAfterDrop": { "def": false },
     "keepAcrossReboots": { "def": false },
+    "autoShots": { "def": false },  // new pictures of the Screenshots folder land on the shelf
     "clipboardClick": { "def": "paste", "choices": ["paste", "copy"] },
     "typeFilters": { "def": true },  // a leading is:image, is:link... narrows the clipboard search
     "favourites": { "def": [] },  // up to five folders "Copy to" offers, absolute paths

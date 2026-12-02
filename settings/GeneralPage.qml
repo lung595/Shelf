@@ -62,6 +62,14 @@ CategoryPage {
         defaultValue: Keys.DEFAULTS.keepAcrossReboots
     }
 
+    ToggleSetting {
+        settingKey: "autoShots"
+        visible: page.shown("autoShots")
+        label: page.label("autoShots")
+        description: page.help("autoShots")
+        defaultValue: Keys.DEFAULTS.autoShots
+    }
+
     SelectionSetting {
         settingKey: "clipboardClick"
         visible: page.shown("clipboardClick")

@@ -944,6 +944,12 @@
   "Keep the shelf across reboots": {
     "Keep the shelf across reboots": "Garder le shelf après un redémarrage"
   },
+  "Put new screenshots on the shelf": {
+    "Put new screenshots on the shelf": "Mettre les nouvelles captures d'écran sur le shelf"
+  },
+  "Each picture saved to the Screenshots folder from now on lands on the shelf by itself": {
+    "Each picture saved to the Screenshots folder from now on lands on the shelf by itself": "Chaque image enregistrée désormais dans le dossier Captures d'écran arrive seule sur le shelf"
+  },
   "Keys, cards and the rest leave Shelf after this long": {
     "Keys, cards and the rest leave Shelf after this long": "Clés, cartes et le reste quittent Shelf après ce délai"
   },
