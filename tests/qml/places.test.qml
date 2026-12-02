@@ -143,7 +143,7 @@ Item {
             tally.check("Backspace is the field's while it holds words", [h.press(Qt.Key_Backspace), places.path], [false, ["Documents"]]);
             h.press(Qt.Key_Escape);
             tally.check("Esc clears the filter first", [face.search.text, face.browsing], ["", true]);
-            tally.check("the shelf's own keys do nothing here", [h.press(Qt.Key_Delete), h.press(Qt.Key_F2), h.press(Qt.Key_Space, Qt.ControlModifier), places.rows.count, daemon.ticks, face.renaming], [true, true, true, 7, [], null]);
+            tally.check("the shelf's own keys do nothing here", [h.press(Qt.Key_Space, Qt.ControlModifier), h.press(Qt.Key_Menu), places.rows.count, daemon.ticks, face.renaming], [true, true, 7, [], null]);
             // A cloud file comes down before it opens
             face.select(h.at("attestation-domicile.pdf"));
             h.press(Qt.Key_Return);
@@ -306,6 +306,58 @@ Item {
             h.press(Qt.Key_F5);
             fake.step();
             tally.check("F5 tries the drive again", [places.proton, places.offline, h.titles()], ["ok", false, ["2026-11.tar.zst"]]);
+            // As a file manager: back and forward, a new folder named at once, a rename, a cut
+            // and paste, a delete
+            places.goto(["Documents"]);
+            fake.step();
+            face.select(h.at("Factures"));
+            h.press(Qt.Key_Return);
+            fake.step();
+            named("placeBack").clicked();
+            fake.step();
+            tally.check("the header's back arrow goes up a folder, not out of the place", [face.browsing, places.path, h.crumbs.list.map(c => c.label)], [true, ["Documents"], ["Proton", "Documents"]]);
+            tally.check("forward can go back down", [places.canForward, named("placeForward").enabled], [true, true]);
+            h.press(Qt.Key_Right, Qt.AltModifier);
+            fake.step();
+            tally.check("Alt+→ goes back down the folder left", [places.path, places.canForward], [["Documents", "Factures"], false]);
+            h.press(Qt.Key_Backspace);
+            fake.step();
+            face.select(h.at("Contrats"));
+            h.press(Qt.Key_Return);
+            fake.step();
+            tally.check("entering another folder forgets the way forward", [places.path, places.canForward], [["Documents", "Contrats"], false]);
+            h.press(Qt.Key_Backspace);
+            fake.step();
+            h.press(Qt.Key_N, Qt.ControlModifier | Qt.ShiftModifier);
+            fake.step();
+            fake.step();
+            tally.check("Ctrl+Shift+N makes a folder on the drive, then its name is in F2's field", [h.ran("rclone", "mkdir", "Proton:Documents/New folder").length, face.renaming !== null && face.renaming === face.it.id, face.it.title], [1, true, "New folder"]);
+            face.finishRename("Vieux");
+            fake.step();
+            tally.check("Enter in the field renames it on the drive", [h.ran("rclone", "moveto", "Proton:Documents/New folder", "Proton:Documents/Vieux").length, h.titles().includes("Vieux"), h.titles().includes("New folder")], [1, true, false]);
+            face.select(h.at("CV-2026.pdf"));
+            h.press(Qt.Key_F2);
+            tally.check("F2 renames a file of the drive", face.renaming === face.it.id, true);
+            face.finishRename("Contrats");
+            tally.check("never onto a name already there", h.ran("moveto", "Proton:Documents/Contrats").length, 0);
+            face.select(h.at("CV-2026.pdf"));
+            h.press(Qt.Key_X, Qt.ControlModifier);
+            face.select(h.at("Vieux"));
+            h.press(Qt.Key_Return);
+            fake.step();
+            h.press(Qt.Key_V, Qt.ControlModifier);
+            fake.step();
+            tally.check("Ctrl+X, then Ctrl+V in another folder moves it there", [h.ran("rclone", "moveto", "Proton:Documents/CV-2026.pdf", "Proton:Documents/Vieux/CV-2026.pdf").length, h.titles(), places.cut], [1, ["CV-2026.pdf"], null]);
+            h.press(Qt.Key_Backspace);
+            fake.step();
+            face.select(h.at("Vieux"));
+            const asks = daemon.confirm;
+            h.press(Qt.Key_Delete);
+            tally.check("Del on a folder of the drive asks first, in the danger style", [asks.shouldBeVisible, asks.confirmTitle, asks.danger, h.ran("purge").length], [true, "Delete “Vieux” from Proton?", true, 0]);
+            asks._activate(1);
+            fake.step();
+            fake.step();
+            tally.check("confirmed: rclone purges it, and the folder is read again", [h.ran("rclone", "purge", "Proton:Documents/Vieux").length, h.titles().includes("Vieux")], [1, false]);
             face.closePlace();
             // Off the made-up rows, a file of a place has the shelf's own preview (ui/FilePreview.qml)
             daemon.mock = false;
@@ -313,6 +365,10 @@ Item {
             face.select(h.at("billets-train.pdf"));
         }, () => {
             tally.check("a file of this computer is previewed as on the shelf: its date and size are asked first", fake.calls.filter(argv => argv[0] === "stat" && argv.includes("/d/Downloads/billets-train.pdf")).map(argv => argv.join(" ")), ["stat -L -c %Y %s -- /d/Downloads/billets-train.pdf"]);
+            h.press(Qt.Key_Delete);
+            tally.check("Del on a file of this computer asks to move it to the Trash", [daemon.confirm.confirmTitle, daemon.confirm.danger], ["Move “billets-train.pdf” to the Trash?", false]);
+            daemon.confirm._activate(1);
+            tally.check("confirmed: gio trash", h.ran("gio", "trash", "/d/Downloads/billets-train.pdf").length, 1);
             face.closePlace();
             daemon.mock = true;
             places.runner = null;

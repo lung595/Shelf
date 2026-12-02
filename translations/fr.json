@@ -2386,5 +2386,65 @@
   },
   "Alt held: the drop pane of the row or the ticked rows; a digit runs a line, or opens it and then picks its choice": {
     "Alt held: the drop pane of the row or the ticked rows; a digit runs a line, or opens it and then picks its choice": "Alt maintenu : le volet de dépôt de la ligne ou des lignes cochées ; un chiffre lance une ligne, ou l'ouvre puis choisit"
+  },
+  "%1 cut: Ctrl+V in another folder moves it there": {
+    "%1 cut: Ctrl+V in another folder moves it there": "%1 coupé : Ctrl+V dans un autre dossier l’y déplace"
+  },
+  "“%1” is already here": {
+    "“%1” is already here": "« %1 » existe déjà ici"
+  },
+  "Could not delete %1": {
+    "Could not delete %1": "Impossible de supprimer %1"
+  },
+  "Could not make the folder": {
+    "Could not make the folder": "Impossible de créer le dossier"
+  },
+  "Could not move %1": {
+    "Could not move %1": "Impossible de déplacer %1"
+  },
+  "Could not rename %1": {
+    "Could not rename %1": "Impossible de renommer %1"
+  },
+  "Delete “%1” from %2?": {
+    "Delete “%1” from %2?": "Supprimer « %1 » de %2 ?"
+  },
+  "Delete from the drive (Del)": {
+    "Delete from the drive (Del)": "Supprimer du drive (Suppr)"
+  },
+  "Forward (Alt+→)": {
+    "Forward (Alt+→)": "Suivant (Alt+→)"
+  },
+  "Move to the Trash (Del)": {
+    "Move to the Trash (Del)": "Mettre à la corbeille (Suppr)"
+  },
+  "New folder": {
+    "New folder": "Nouveau dossier"
+  },
+  "The file is deleted from the drive.": {
+    "The file is deleted from the drive.": "Le fichier est supprimé du drive."
+  },
+  "The folder and everything in it are deleted from the drive.": {
+    "The folder and everything in it are deleted from the drive.": "Le dossier et tout son contenu sont supprimés du drive."
+  },
+  "This name cannot be used": {
+    "This name cannot be used": "Ce nom ne peut pas être utilisé"
+  },
+  "Up one folder (Backspace)": {
+    "Up one folder (Backspace)": "Dossier parent (Retour arrière)"
+  },
+  "You can restore it from the Trash.": {
+    "You can restore it from the Trash.": "Vous pouvez le récupérer dans la corbeille."
+  },
+  "In a place: forward again, down the folders just left (or the mouse's side buttons)": {
+    "In a place: forward again, down the folders just left (or the mouse's side buttons)": "Dans un lieu : suivant, redescendre dans les dossiers quittés (ou les boutons latéraux de la souris)"
+  },
+  "In a place: delete the file or folder after one confirmation, or rename it": {
+    "In a place: delete the file or folder after one confirmation, or rename it": "Dans un lieu : supprimer le fichier ou dossier après une confirmation, ou le renommer"
+  },
+  "In a place: make a new folder": {
+    "In a place: make a new folder": "Dans un lieu : créer un dossier"
+  },
+  "In a place: cut the file, then move it into another folder": {
+    "In a place: cut the file, then move it into another folder": "Dans un lieu : couper le fichier, puis le déplacer dans un autre dossier"
   }
 }

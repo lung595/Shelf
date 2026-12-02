@@ -5,6 +5,7 @@ import "../core/Actions.js" as Actions
 import "../core/Cloud.js" as CloudRules
 import "../core/Drag.js" as Outgoing
 import "../core/Drive.js" as Drive
+import "../core/Files.js" as FileRules
 import "../core/Jobs.js" as Jobs
 import "../core/Menu.js" as Menu
 import "../core/Places.js" as Places
@@ -41,6 +42,13 @@ Item {
     // The place being browsed, "" at rest, and the folders under its root
     property string at: ""
     property var path: []
+    // The folders left by going up, as a path: → (Alt+→, the header's arrow) goes back down it
+    property var ahead: []
+    readonly property bool canForward: ahead.length > path.length && path.every((p, i) => ahead[i] === p)
+    // Ctrl+X: a row of this place waiting for the folder Ctrl+V puts it in, { at, from, name }
+    property var cut: null
+    // A folder just made: the face renames its row once it is listed
+    property string fresh: ""
     // The folder's rows, in the shelf rows' own shape (ShelfDaemon.item) and a few roles more
     // (line()). Each folder shown is a model of its own (two, turn about): the list takes a new
     // folder whole, where emptying and filling one model would have every row leave and arrive by itself
@@ -480,6 +488,8 @@ Item {
             return mend();
         at = id;
         path = [];
+        ahead = [];
+        cut = null;
         query = "";
         load();
         went(0);
@@ -489,6 +499,8 @@ Item {
     function close() {
         at = "";
         path = [];
+        ahead = [];
+        cut = null;
         loading = refreshing = fault = false;
         ask = null;
         letGo();
@@ -505,6 +517,8 @@ Item {
         if (r.dest !== "")
             return goto(r.dest.split("/"));
         if (r.folder) {
+            if (!canForward || ahead[path.length] !== r.title)
+                ahead = [];
             path = path.concat([r.title]);
             query = "";
             load();
@@ -537,6 +551,8 @@ Item {
     function jump(depth) {
         if (depth >= path.length)
             return;
+        if (!canForward)
+            ahead = path.slice();
         child = path[depth];
         path = path.slice(0, depth);
         query = "";
@@ -546,10 +562,21 @@ Item {
 
     // Straight to a folder (a recent destination, a search result, a folder a drag rested on)
     function goto(to) {
+        ahead = [];
         path = to.slice();
         query = "";
         load();
         went(0);
+    }
+
+    // Back down the folder left by going up (Alt+→, the header's arrow)
+    function forward() {
+        if (!canForward)
+            return;
+        path = ahead.slice(0, path.length + 1);
+        query = "";
+        load();
+        went(1);
     }
 
     // F5: the folder shown is read again, and the drive asked whether it answers
@@ -593,6 +620,117 @@ Item {
         query = words;
         if (at === "proton" && carry)
             show();
+    }
+
+    // --- what is changed in a place, as a file manager does ------------------------------------
+
+    // The places whose own files can be changed from here: Recents mixes folders, the phone
+    // only shows. A row of the drive needs the drive to answer.
+    readonly property bool changing: at !== "" && at !== "phone" && !offline
+    readonly property bool making: changing && at !== "recents"
+
+    function changeable(r) {
+        return !!r && changing && r.op === "" && !r.missing && !r.denied && !r.partial && r.dest === "" && (at === "proton" || r.path !== "");
+    }
+
+    // The folder of the drive, or of this computer, the rows shown are in
+    function here(name) {
+        return at === "proton" ? path.concat([name]) : [dirOf(at, path), name].join("/");
+    }
+
+    function taken(name) {
+        return (seen[key] ?? []).some(e => e.name === name);
+    }
+
+    // The folder shown is read again once a change is done; a failure is said
+    function after(what) {
+        return code => {
+            if (code !== 0)
+                failed(what);
+            load();
+        };
+    }
+
+    // Del, the pane's bin: after DMS's confirmation, a file of this computer goes to the Trash,
+    // one of the drive is deleted there (a folder with all it holds)
+    function remove(index) {
+        const r = rows.get(index);
+        if (!changeable(r))
+            return;
+        const cloud = at === "proton";
+        const argv = cloud ? Drive.remove(remote, here(r.name), r.folder) : FileRules.discard(r.path, daemon.store.home, cache, false);
+        if (!argv)
+            return failed(I18n.trFor("shelf", "Only your own files can be deleted from here"));
+        const name = r.name;
+        daemon.confirm.showWithOptions({
+            "title": (cloud ? I18n.trFor("shelf", "Delete “%1” from %2?").arg(name).arg(names.proton) : I18n.trFor("shelf", "Move “%1” to the Trash?").arg(name)),
+            "message": cloud ? (r.folder ? I18n.trFor("shelf", "The folder and everything in it are deleted from the drive.") : I18n.trFor("shelf", "The file is deleted from the drive.")) : I18n.trFor("shelf", "You can restore it from the Trash."),
+            "confirmText": cloud ? I18n.trFor("shelf", "Delete") : I18n.trFor("shelf", "Move to the Trash"),
+            "cancelText": I18n.trFor("shelf", "Cancel"),
+            "danger": cloud,
+            "onConfirm": () => run(argv, after(I18n.trFor("shelf", "Could not delete %1").arg(name)))
+        });
+    }
+
+    // F2's field, once Enter gave the name: the row's file takes it, never over another one
+    function rename(id, name) {
+        const i = daemon.indexOf(rows, id);
+        const r = i >= 0 ? rows.get(i) : null;
+        if (!changeable(r) || name === r.name)
+            return;
+        if (name.trim() === "" || name.includes("/") || name === "." || name === "..")
+            return failed(I18n.trFor("shelf", "This name cannot be used"));
+        if (taken(name))
+            return failed(I18n.trFor("shelf", "“%1” is already here").arg(name));
+        set(id, {
+            "title": name
+        });
+        if (at !== "proton")
+            return daemon.files.rename(r.path, name, result => {
+                if (!result.ok && result.error !== "")
+                    failed(result.error);
+                load();
+            });
+        // shortcut: rclone moveto replaces a file of that name made since the folder was read; ask the drive first if that ever bites
+        run(Drive.move(remote, here(r.name), here(name)), after(I18n.trFor("shelf", "Could not rename %1").arg(r.name)));
+    }
+
+    // Ctrl+Shift+N: a new folder in the folder shown, which F2's field then names
+    function makeFolder() {
+        if (!making)
+            return;
+        const base = I18n.trFor("shelf", "New folder");
+        let name = base;
+        for (let n = 2; taken(name); n++)
+            name = base + " " + n;
+        fresh = name;
+        run(at === "proton" ? Drive.mkdir(remote, here(name)) : ["mkdir", "--", here(name)], after(I18n.trFor("shelf", "Could not make the folder")));
+    }
+
+    // Ctrl+X marks a row; Ctrl+V in another folder of the same place moves it there
+    function cutRow(index) {
+        const r = rows.get(index);
+        if (!changeable(r) || at === "recents")
+            return;
+        cut = {
+            "at": at,
+            "from": at === "proton" ? path.slice() : r.path,
+            "dir": dirOf(at, path),
+            "name": r.name
+        };
+        said(I18n.trFor("shelf", "%1 cut: Ctrl+V in another folder moves it there").arg(r.name));
+    }
+
+    function pasteCut() {
+        const c = cut;
+        if (!c || c.at !== at || !making)
+            return false;
+        if (taken(c.name))
+            return failed(I18n.trFor("shelf", "“%1” is already here").arg(c.name)), true;
+        cut = null;
+        const why = I18n.trFor("shelf", "Could not move %1").arg(c.name);
+        run(at === "proton" ? Drive.move(remote, c.from.concat([c.name]), here(c.name)) : ["mv", "-n", "-T", "--", c.from, here(c.name)], after(why));
+        return true;
     }
 
     // --- a file of the drive on this computer ---------------------------------------------------

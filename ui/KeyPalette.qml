@@ -226,8 +226,18 @@ Item {
             Keys.onPressed: event => event.accepted = kp.key(event)
         }
 
+        EdgeFade {
+            id: listEdges
+
+            target: list
+        }
+
         DListView {
             id: list
+            // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
+            fadeEdges: false
+            layer.enabled: listEdges.needed
+            layer.effect: listEdges.effect
 
             anchors.left: parent.left
             anchors.right: parent.right

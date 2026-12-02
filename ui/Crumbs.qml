@@ -3,10 +3,10 @@ import qs.Common
 import qs.DCommon.Widgets
 import "../core/Places.js" as Rules
 
-// The header's left side while a place is browsed, where the tabs were: a way back to the
-// shelf, then the breadcrumb as pills, "Proton › Documents › Factures". The place is the filled
-// pill the Shelf tab was; the folder shown is the tonal one; the folders between are words to
-// click. A path too long for the header folds its middle into "…" (core/Places.js, crumbs).
+// The header's left side while a place is browsed, where the tabs were: back and forward, then
+// the breadcrumb as a file manager draws it, "Proton / Documents / Factures". The place has its
+// tile's icon; the folder shown is the tonal pill; every other one is a word to click.
+// Back goes up a folder (out of the place from its root), forward back down the folder left. A path too long for the header folds its middle into "…" (core/Places.js, crumbs).
 // A new folder's pill pops in; the others do not move.
 Item {
     id: crumbs
@@ -16,11 +16,12 @@ Item {
     readonly property var tile: source.tiles.find(t => t.id === source.at) ?? null
     // The width the header leaves it
     property real room: 0
-    readonly property real arrow: Theme.fontSizeLarge
+    // The room a "/" between two crumbs takes
+    readonly property real arrow: words.advanceWidth("/") + Theme.spacingS * 2
     // The place's pill, as wide as the tab it replaces would be for that word
     readonly property real rootWidth: Theme.fontSizeLarge + 2 + Theme.spacingS + words.advanceWidth(source.names[source.at] ?? "") + Theme.spacingL * 2
     // Where that pill is in this item: the hop lands on it (ShelfFace)
-    readonly property real rootX: back.width + Theme.spacingXS
+    readonly property real rootX: back.width + ahead.width + Theme.spacingXS
     // False while the hop draws it on its way
     property bool rootShown: true
     // The crumbs drawn: `list`, changed row by row (sync). A property, not a child: a model in
@@ -78,8 +79,23 @@ Item {
             iconSize: Theme.iconSize
             iconName: "arrow_back"
             iconColor: Theme.surfaceVariantText
-            tooltipText: I18n.trFor("shelf", "Back to the shelf (Esc)")
-            onClicked: crumbs.face.closePlace()
+            tooltipText: crumbs.source.path.length > 0 ? I18n.trFor("shelf", "Up one folder (Backspace)") : I18n.trFor("shelf", "Back to the shelf (Esc)")
+            onClicked: crumbs.source.path.length > 0 ? crumbs.source.up() : crumbs.face.closePlace()
+        }
+
+        DActionButton {
+            id: ahead
+
+            objectName: "placeForward"
+            anchors.verticalCenter: parent.verticalCenter
+            buttonSize: Theme.buttonHeightS
+            iconSize: Theme.iconSize
+            iconName: "arrow_forward"
+            iconColor: Theme.surfaceVariantText
+            enabled: crumbs.source.canForward
+            opacity: enabled ? 1 : 0.38
+            tooltipText: I18n.trFor("shelf", "Forward (Alt+→)")
+            onClicked: crumbs.source.forward()
         }
 
         Item {
@@ -125,11 +141,13 @@ Item {
                     }
                 }
 
-                DIcon {
+                StyledText {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !crumb.root
-                    name: "chevron_right"
-                    size: crumbs.arrow
+                    width: crumbs.arrow
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "/"
+                    font.pixelSize: Theme.fontSizeMedium
                     color: Theme.surfaceVariantText
                 }
 
@@ -138,9 +156,9 @@ Item {
 
                     anchors.verticalCenter: parent.verticalCenter
                     width: crumb.root ? crumbs.rootWidth : crumbs.widthOf(crumb.label)
-                    height: crumb.root ? Theme.buttonHeightS : Theme.buttonHeightS - Theme.spacingS
+                    height: Theme.buttonHeightS - Theme.spacingS
                     radius: Math.min(height / 2, Theme.cornerRadiusFull)
-                    color: crumb.root ? (crumb.off ? Theme.surfaceContainerHighest : Theme.primary) : crumb.last ? Theme.withAlpha(Theme.primary, 0.14) : Theme.withAlpha(Theme.surfaceText, over.hovered ? Theme.stateLayerHover : 0)
+                    color: crumb.last ? Theme.withAlpha(crumb.off ? Theme.surfaceText : Theme.primary, 0.14) : Theme.withAlpha(Theme.surfaceText, over.hovered ? Theme.stateLayerHover : 0)
                     opacity: crumb.root && !crumbs.rootShown ? 0 : 1
 
                     Behavior on color {
@@ -169,8 +187,8 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: crumb.label
                             font.pixelSize: Theme.fontSizeMedium
-                            font.weight: crumb.root || crumb.last ? Font.Medium : Font.Normal
-                            color: crumb.root ? (crumb.off ? Theme.surfaceText : Theme.primaryText) : crumb.last ? Theme.primary : Theme.surfaceVariantText
+                            font.weight: crumb.last ? Font.Medium : Font.Normal
+                            color: crumb.last && !crumb.off ? Theme.primary : crumb.last ? Theme.surfaceText : Theme.surfaceVariantText
                         }
                     }
 

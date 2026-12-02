@@ -129,8 +129,17 @@ Item {
         }
     }
 
+    EdgeFade {
+        id: listEdges
+
+        target: list
+    }
+
     ListView {
         id: list
+        // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
+        layer.enabled: listEdges.needed
+        layer.effect: listEdges.effect
 
         anchors.top: parent.top
         anchors.topMargin: view.face.rowHeight

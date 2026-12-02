@@ -255,8 +255,17 @@ Item {
         color: Theme.surface
         clip: true
 
+        EdgeFade {
+            id: cardEdges
+
+            target: card
+        }
+
         Flickable {
             id: card
+            // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
+            layer.enabled: cardEdges.needed
+            layer.effect: cardEdges.effect
 
             anchors.fill: parent
             anchors.margins: Theme.spacingM
