@@ -15,6 +15,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Edit text in the panel.** A text file on the shelf (.txt, .md, .conf, .json, .sh, .py…), a dropped text and a copied text open in an editor, as in DMS's Notepad. Changes save by themselves a moment after you stop typing, and at once with Ctrl+S. Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes, Ctrl+F finds. Markdown shows as in Obsidian's live preview: titles, bold, links and task boxes are drawn, and their marks come back on the line you edit. A click on a task box ticks it. Files over 1 MiB and binary files stay read-only. Copied code keeps its coloured view.
 - **Select files in a place.** In Downloads or any other place, rows can be ticked as on the shelf: Ctrl+click, the check, Ctrl+Space, Shift+Up or Down, and Ctrl+A for every row shown. Del moves the ticked files to the Trash after one question, Shift+Del deletes them for good after a warning, and Ctrl+C copies them. Files that cannot be deleted from there are left and named in the question. Esc clears the ticks.
 
+### Changed
+
+- **A quieter foot.** The key hints at the bottom of the panel are smaller, with lower keys and more room between them. <kbd>Ctrl</kbd> <kbd>K</kbd> *Actions* now sits at the bottom right whatever the hints say; a click on it opens the palette, as the keys do. On a narrow panel the hints on the left give way to it.
+
 ### Fixed
 
 - **Commands pasted with a prompt.** A copied `! sudo …` or `user@host:~$ sudo …` is a command again, with its terminal background and *Run*. *Run* leaves the prompt out.

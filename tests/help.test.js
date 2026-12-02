@@ -10,8 +10,8 @@ const keys = list => list.map(h => h[0]);
 const base = { shelf: true, empty: false, previewing: false, renaming: false, gone: false, undo: false, queue: null, nameable: false, private: false };
 const at = more => Help.hints(Object.assign({}, base, more), tr);
 
-eq("the shelf at rest: open, the palette, Tab names the clipboard, F1", at({}), [["↵", "open"], ["Ctrl+K", "actions"], ["Tab", "Clipboard"], ["F1", "help"]]);
-eq("the clipboard at rest: Tab names the shelf", at({ shelf: false }), [["↵", "paste"], ["Ctrl+K", "actions"], ["Tab", "Shelf"], ["F1", "help"]]);
+eq("the shelf at rest: open, Tab names the clipboard, F1 (Ctrl+K has its own place)", at({}), [["↵", "open"], ["Tab", "Clipboard"], ["F1", "help"]]);
+eq("the clipboard at rest: Tab names the shelf", at({ shelf: false }), [["↵", "paste"], ["Tab", "Shelf"], ["F1", "help"]]);
 eq("renaming: Enter renames, Esc cancels, nothing else", at({ renaming: true }), [["↵", "rename"], ["Esc", "cancel"]]);
 eq("a pinned clipboard row: F2 names it, in the palette's place", at({ shelf: false, nameable: true }), [["↵", "paste"], ["F2", "name"], ["Tab", "Shelf"], ["F1", "help"]]);
 eq("no row: only Tab and F1", keys(at({ empty: true })), ["Tab", "F1"]);
