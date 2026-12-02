@@ -115,7 +115,7 @@ Each render is written as `<state>-<W>x<H>-<theme>-<motion>.png` in `OUTDIR`, cr
 - **No infinite animation.** A looping motion runs only while the face is shown and moving (`face.moving`), and never with DMS's animations off.
 - **Argv, not shell strings.** Every program is started with an argument array from `core/Catalogue.js`. A file name never goes through a shell, and a relative one is passed as `./name` so it cannot read as an option.
 - **Privacy.** The text of a row never goes into a log, a toast, the state file or the settings. `dms ipc call shelf status` holds counts and states only. Secrets live in memory only.
-- **Files are deleted only inside the cache.** Shelf deletes or overwrites files only under `~/.cache/dms-shelf/`; results always get a new name there. Never touch the user's original.
+- **Files are deleted only inside the cache.** Shelf deletes or overwrites files only under `~/.cache/dms-shelf/`; results always get a new name there. Never touch the user's original, except in the pane's editor (`ui/Editor.qml`), where the user edits it on purpose: FileView's atomic write, only when the text changed.
 - **Drag only on the daemon's carrier.** `Drag.*` properties live on the daemon's `carrier` item, never on a row or the face: the face can be destroyed mid-drag.
 - **Island safety.** Every DMS internal the daemon touches is checked before use; when one is missing, the Island keeps DMS's own view. Do not remove the watchdog or the safe give-back.
 - **Strings** go through `I18n.trFor("shelf", ...)`, with the French in `translations/fr.json`; `tests/i18n.test.js` checks that every key is there.

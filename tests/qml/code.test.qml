@@ -252,7 +252,8 @@ Item {
         }, () => {
             fetched();
         }, () => {
-            tally.check("prose runs nothing and keeps the preview", [h.take().length, view.shows, hero.visible], [0, false, true]);
+            // Copied prose opens in the pane's editor (ui/Editor.qml) in the preview's place
+            tally.check("prose runs nothing and goes to the editor", [h.take().length, view.shows, hero.visible, find(face, o => o.undos !== undefined).shows], [0, false, false, true]);
             tally.check("prose keeps its Text pill and its figures", [mark().said, figures().length > 0], [["Text", ""], true]);
             daemon.secrets.hold("def leak():\n    return 'made-up-pass'\n\nprint(leak())");
         }, () => {

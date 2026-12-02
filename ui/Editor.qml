@@ -1,0 +1,493 @@
+import QtQuick
+import QtQuick.Controls
+import Quickshell.Io
+import qs.Common
+import qs.Services
+import qs.DCommon.Widgets
+import "../core/Code.js" as Code
+import "../core/Detect.js" as Detect
+import "../core/Edit.js" as Edit
+import "../core/Peek.js" as Peek
+
+// The pane's text editor, in the preview's place, as DMS's Notepad edits a note: a shelf text
+// file up to 1 MiB (.txt .md .conf .json .sh .py…; past that, or binary, the read-only preview
+// stays), a text dropped on the shelf, a copied text of the clipboard history (not copied code,
+// which keeps Source's coloured view). Saved by itself 600 ms after the last key, on Ctrl+S,
+// when the row changes and when the face closes, only when the text changed: a file through
+// FileView's atomic write (a temporary file renamed over it), a copied text through DMS's
+// clipboard.editEntry. Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z, Ctrl+F.
+//
+// Markdown is edited in Obsidian's live preview (core/Edit.js has its rules). One TextArea in
+// rich text, made again from the source on every key and on every cursor move that reveals or
+// hides marks: every source character stays in it (a hidden mark is 1 px and transparent), so
+// Qt's own cursor, selection, wrapping and mouse work unchanged, and a position is the source's.
+// Setting the text clears Qt's undo, hence our own history (Edit.history) in every mode.
+Item {
+    id: editor
+
+    required property var face
+    // The pane's FilePreview: it already read the file's size, and stays the read-only view
+    required property var peek
+
+    readonly property var it: face.it
+    readonly property var daemon: face.daemon
+    // What to edit: "f|<path>" a file, "c|<id>" a copied text; "" nothing
+    readonly property string want: {
+        if (!it || daemon.mock)
+            return "";
+        const kind = it.kind ?? "";
+        if (face.remote)
+            return (it.id ?? -1) >= 0 && (kind === "text" || kind === "json") ? "c|" + it.id : "";
+        if (!face.onShelf)
+            return "";
+        if (!face.browsing && daemon.dropped(face.items, it))
+            return (kind === "text" || kind === "json") && (it.path ?? "") !== "" ? "f|" + it.path : "";
+        const form = peek.ready ? peek.form : "";
+        return (form === "md" || form === "code") && peek.done.size <= Edit.most.bytes && Edit.kind(it.name || it.path) !== "" ? "f|" + peek.path : "";
+    }
+    // The text being edited: { key, path, id, look: "md" | "code" | "text", saved (the text last
+    // saved or read) }; null while it loads or when it cannot be edited
+    property var doc: null
+    readonly property bool shows: doc !== null && doc.key === want
+    // The source, which the TextArea shows (as rich text in live preview)
+    property string src: ""
+    readonly property bool live: doc?.look === "md" && src.length <= Edit.most.live
+    property var undos: Edit.history()
+    // The selection before the last change, for undo to put back
+    property var sel: ({ "from": 0, "to": 0 })
+    // Our own writes into the TextArea, which are no edit
+    property bool applying: false
+    // The rich text shown now, so a cursor move that changes nothing sets nothing
+    property string drawn: ""
+    // A mouse button is down in the text: a redraw would end its selection, it waits
+    property bool held: false
+    property bool finding: false
+    property var found: []
+    property int match: -1
+    // What a save writes, until FileView says it is written
+    property string writing: ""
+
+    function look() {
+        return {
+            "size": area.font.pixelSize,
+            "mono": mono.font.family,
+            "faint": String(Theme.surfaceVariantText),
+            "accent": String(face.accent),
+            "code": String(Theme.withAlpha(Theme.surfaceText, 0.08)),
+            "mark": String(Theme.withAlpha(Theme.warning, 0.3))
+        };
+    }
+
+    // --- load and save --------------------------------------------------------------------
+    function load() {
+        save();
+        doc = null;
+        undos = Edit.history();
+        file.path = "";
+        finish();
+        const key = want;
+        if (key === "")
+            return;
+        if (key.startsWith("f|"))
+            return file.path = key.slice(2);
+        const id = Number(key.slice(2));
+        daemon.feed.fullText(id, text => {
+            // Copied code stays in Source's coloured view (ui/Source.qml), read-only
+            if (want === key && Detect.secret(text) === null && Code.detect(text) === null)
+                open(key, text, "", id, "text");
+        });
+    }
+
+    function open(key, text, path, id, kind) {
+        if (!Edit.readable(text) || text.length > Edit.most.bytes)
+            return;
+        doc = {
+            "key": key,
+            "path": path,
+            "id": id,
+            "look": kind,
+            "saved": text
+        };
+        put(text, 0, 0);
+        area.cursorPosition = 0;
+    }
+
+    // Writes now what changed; nothing when nothing did
+    function save() {
+        autosave.stop();
+        if (!doc || src === doc.saved)
+            return;
+        const text = src;
+        if (doc.path !== "") {
+            writing = text;
+            file.setText(text);
+        } else {
+            daemon.feed.edit(doc.id, text);
+            doc.saved = text;
+        }
+    }
+
+    FileView {
+        id: file
+
+        blockWrites: true
+        atomicWrites: true
+        printErrors: false
+        watchChanges: false
+        onLoaded: {
+            const key = "f|" + path;
+            if (editor.want === key)
+                editor.open(key, text(), path, -1, Edit.kind(editor.it.name || path));
+        }
+        onSaved: {
+            if (editor.doc && editor.doc.path === path)
+                editor.doc.saved = editor.writing;
+        }
+        onSaveFailed: ToastService.showError(I18n.trFor("shelf", "Could not save the file"))
+    }
+
+    Timer {
+        id: autosave
+
+        interval: 600
+        onTriggered: editor.save()
+    }
+
+    // A Timer, not Qt.callLater: a call queued while the face closes would land on a destroyed editor
+    Timer {
+        id: reload
+
+        interval: 0
+        onTriggered: editor.load()
+    }
+    onWantChanged: {
+        save();
+        reload.restart();
+    }
+    Component.onCompleted: reload.restart()
+    Component.onDestruction: save()
+
+    // --- the text -------------------------------------------------------------------------
+    // Shows text with the selection from..to (the cursor at `to`)
+    function put(text, from, to) {
+        const y = flick.contentY;
+        applying = true;
+        src = text;
+        area.textFormat = live ? TextEdit.RichText : TextEdit.PlainText;
+        drawn = live ? Edit.html(text, editor.revealing(from, to), look()) : "";
+        area.text = live ? drawn : text;
+        area.cursorPosition = Math.min(from, area.length);
+        area.moveCursorSelection(Math.min(to, area.length), TextEdit.SelectCharacters);
+        sel = { "from": Math.min(from, to), "to": Math.max(from, to) };
+        flick.contentY = y;
+        applying = false;
+    }
+
+    // The selection that reveals marks: none while the editor has no focus, all is drawn then
+    function revealing(from, to) {
+        return area.activeFocus ? { "from": Math.min(from, to), "to": Math.max(from, to) } : { "from": -2, "to": -2 };
+    }
+
+    function anchor() {
+        return area.cursorPosition === area.selectionStart ? area.selectionEnd : area.selectionStart;
+    }
+
+    // The live preview again for where the cursor is now
+    function redraw() {
+        if (!live || applying || held)
+            return;
+        if (Edit.html(src, revealing(anchor(), area.cursorPosition), look()) !== drawn)
+            put(src, anchor(), area.cursorPosition);
+    }
+
+    // A change made by the user (typed) or by the editor (a tick, a tab): kept for undo, saved soon
+    function change(text, from, to, typing) {
+        Edit.record(undos, {
+            "text": src,
+            "from": sel.from,
+            "to": sel.to
+        }, Date.now(), typing);
+        put(text, from, to);
+        autosave.restart();
+        if (finding)
+            search();
+    }
+
+    function edited() {
+        if (applying || !doc)
+            return;
+        const now = live ? Edit.plain(area.getText(0, area.length)) : area.text;
+        if (now === src)
+            return Qt.callLater(redraw);
+        if (live)
+            change(now, anchor(), area.cursorPosition, Edit.typed(src, now));
+        else {
+            Edit.record(undos, {
+                "text": src,
+                "from": sel.from,
+                "to": sel.to
+            }, Date.now(), Edit.typed(src, now));
+            src = now;
+            autosave.restart();
+            if (finding)
+                search();
+        }
+    }
+
+    function step(back) {
+        const now = {
+            "text": src,
+            "from": anchor(),
+            "to": area.cursorPosition
+        };
+        const to = back ? Edit.undo(undos, now) : Edit.redo(undos, now);
+        if (!to)
+            return;
+        put(to.text, to.from, to.to);
+        autosave.restart();
+    }
+
+    // --- find -----------------------------------------------------------------------------
+    function search() {
+        found = Edit.matches(src, field.text);
+        match = found.length ? Math.max(0, Math.min(match, found.length - 1)) : -1;
+    }
+
+    function go(by) {
+        if (found.length === 0)
+            return;
+        match = (match + by + found.length) % found.length;
+        const m = found[match];
+        area.cursorPosition = m.from;
+        area.moveCursorSelection(m.to, TextEdit.SelectCharacters);
+    }
+
+    function find() {
+        finding = true;
+        field.text = area.selectedText !== "" && !area.selectedText.includes("\n") ? area.selectedText : field.text;
+        search();
+        field.forceActiveFocus();
+    }
+
+    function finish() {
+        finding = false;
+        found = [];
+        match = -1;
+    }
+
+    // --- clicks in the live preview ---------------------------------------------------------
+    // A task's box ticks it; Ctrl opens a web or mail link. Anything else goes on to the text
+    function click(mouse) {
+        if (!live)
+            return false;
+        const p = area.mapFromItem(hits, mouse.x, mouse.y);
+        const pos = area.positionAt(p.x, p.y);
+        if (mouse.modifiers & Qt.ControlModifier) {
+            const sure = Peek.link(Edit.linkAt(src, pos));
+            if (sure === "")
+                return false;
+            save();
+            daemon.close();
+            daemon.files.open(sure);
+            return true;
+        }
+        const all = Edit.lines(src);
+        const n = all.findIndex(l => pos >= l.from && pos <= l.to);
+        const l = all[n];
+        if (!l || l.kind !== "task" || Edit.touches(revealing(sel.from, sel.to), l.mark[0], l.mark[1]))
+            return false;
+        const r = area.positionToRectangle(l.from);
+        if (p.x >= r.x || p.y < r.y || p.y > r.y + r.height)
+            return false;
+        change(Edit.toggle(src, n), sel.from, sel.to, false);
+        return true;
+    }
+
+    // The fonts DMS's own text uses, read off its StyledText
+    StyledText {
+        id: prose
+
+        visible: false
+    }
+    StyledText {
+        id: mono
+
+        visible: false
+        isMonospace: true
+    }
+
+    // DMS Notepad's find bar
+    Row {
+        id: bar
+
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: editor.finding ? field.height : 0
+        visible: editor.finding
+        spacing: Theme.spacingXS
+
+        DSearchField {
+            id: field
+
+            width: parent.width - count.width - up.width - down.width - shut.width - parent.spacing * 4
+            fieldHeight: Theme.buttonHeightS
+            placeholderText: I18n.trFor("shelf", "Find")
+            keyForwardTargets: [keys]
+            onTextChanged: editor.search()
+        }
+
+        Item {
+            id: keys
+
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Escape) {
+                    editor.finish();
+                    area.forceActiveFocus();
+                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                    editor.go(event.modifiers & Qt.ShiftModifier ? -1 : 1);
+                else
+                    return;
+                event.accepted = true;
+            }
+        }
+
+        StyledText {
+            id: count
+
+            anchors.verticalCenter: parent.verticalCenter
+            text: field.text === "" ? "" : editor.found.length ? (editor.match + 1) + "/" + editor.found.length : I18n.trFor("shelf", "No matches")
+            font.pixelSize: Theme.fontSizeSmall
+            color: editor.found.length ? Theme.primary : Theme.surfaceVariantText
+        }
+
+        DActionButton {
+            id: up
+
+            anchors.verticalCenter: parent.verticalCenter
+            buttonSize: Theme.buttonHeightS - Theme.spacingXS
+            iconSize: Theme.iconSize - 4
+            iconName: "keyboard_arrow_up"
+            iconColor: enabled ? Theme.surfaceText : Theme.onSurface_38
+            tooltipText: I18n.trFor("shelf", "Previous match")
+            enabled: editor.found.length > 0
+            onClicked: editor.go(-1)
+        }
+
+        DActionButton {
+            id: down
+
+            anchors.verticalCenter: parent.verticalCenter
+            buttonSize: Theme.buttonHeightS - Theme.spacingXS
+            iconSize: Theme.iconSize - 4
+            iconName: "keyboard_arrow_down"
+            iconColor: enabled ? Theme.surfaceText : Theme.onSurface_38
+            tooltipText: I18n.trFor("shelf", "Next match")
+            enabled: editor.found.length > 0
+            onClicked: editor.go(1)
+        }
+
+        DActionButton {
+            id: shut
+
+            anchors.verticalCenter: parent.verticalCenter
+            buttonSize: Theme.buttonHeightS - Theme.spacingXS
+            iconSize: Theme.iconSize - 4
+            iconName: "close"
+            iconColor: Theme.surfaceText
+            tooltipText: I18n.trFor("shelf", "Close")
+            onClicked: {
+                editor.finish();
+                area.forceActiveFocus();
+            }
+        }
+    }
+
+    // On the theme's surface, as the code card and the Markdown sheet
+    Rectangle {
+        id: sheet
+
+        anchors.top: bar.bottom
+        anchors.topMargin: editor.finding ? Theme.spacingS : 0
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        radius: Theme.cornerRadiusM
+        color: Theme.surface
+        clip: true
+
+        Flickable {
+            id: flick
+
+            anchors.fill: parent
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+
+            TextArea.flickable: TextArea {
+                id: area
+
+                objectName: "editorArea"
+                padding: Theme.spacingM
+                font.family: editor.doc?.look === "code" ? mono.font.family : prose.font.family
+                font.pixelSize: editor.doc?.look === "code" ? Theme.fontSizeSmall : Theme.fontSizeMedium
+                color: Theme.surfaceText
+                selectionColor: Theme.primary
+                selectedTextColor: Theme.primaryText
+                selectByMouse: true
+                selectByKeyboard: true
+                persistentSelection: true
+                wrapMode: TextEdit.Wrap
+                textFormat: TextEdit.PlainText
+                inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                background: null
+
+                onTextChanged: editor.edited()
+                onCursorPositionChanged: {
+                    if (editor.applying)
+                        return;
+                    editor.sel = {
+                        "from": area.selectionStart,
+                        "to": area.selectionEnd
+                    };
+                    editor.redraw();
+                }
+                onSelectionEndChanged: cursorPositionChanged()
+                onActiveFocusChanged: editor.redraw()
+                onPressed: editor.held = true
+                onReleased: {
+                    editor.held = false;
+                    editor.redraw();
+                }
+
+                Keys.onPressed: event => {
+                    const ctrl = event.modifiers & Qt.ControlModifier;
+                    const shift = event.modifiers & Qt.ShiftModifier;
+                    if (ctrl && event.key === Qt.Key_Z)
+                        editor.step(!shift);
+                    else if (ctrl && event.key === Qt.Key_Y)
+                        editor.step(false);
+                    else if (ctrl && event.key === Qt.Key_S)
+                        editor.save();
+                    else if (ctrl && event.key === Qt.Key_F)
+                        editor.find();
+                    else if (event.key === Qt.Key_Tab && editor.live) {
+                        // Qt's rich text would indent its list; Markdown wants the character
+                        const a = area.selectionStart, b = area.selectionEnd;
+                        editor.change(editor.src.slice(0, a) + "\t" + editor.src.slice(b), a + 1, a + 1, false);
+                    } else
+                        return;
+                    event.accepted = true;
+                }
+
+                // Over the text, taking only a click on a task's box or a Ctrl+click on a link
+                MouseArea {
+                    id: hits
+
+                    anchors.fill: parent
+                    enabled: editor.live
+                    onPressed: mouse => mouse.accepted = editor.click(mouse)
+                }
+            }
+        }
+    }
+}

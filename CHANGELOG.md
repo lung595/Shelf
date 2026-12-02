@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **USB drive when plugged.** Shelf mounts it and shows it in the Island, with its name, its size, *Open* and *Eject*.
 - **Swipe to go back.** Two fingers across the touchpad go back or forward in a place, as in Firefox: a small bubble comes in from the edge. A quick flick is enough.
 - **Settings button.** A gear in the header, right of +, opens the *Places* settings.
+- **Edit text in the panel.** A text file on the shelf (.txt, .md, .conf, .json, .sh, .py…), a dropped text and a copied text open in an editor, as in DMS's Notepad. Changes save by themselves a moment after you stop typing, and at once with Ctrl+S. Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes, Ctrl+F finds. Markdown shows as in Obsidian's live preview: titles, bold, links and task boxes are drawn, and their marks come back on the line you edit. A click on a task box ticks it. Files over 1 MiB and binary files stay read-only. Copied code keeps its coloured view.
 
 ### Fixed
 

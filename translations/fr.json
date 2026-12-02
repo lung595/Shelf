@@ -2509,5 +2509,23 @@
   },
   "%1 could not be mounted": {
     "%1 could not be mounted": "%1 n'a pas pu être montée"
+  },
+  "Could not save the entry": {
+    "Could not save the entry": "Impossible d'enregistrer l'entrée"
+  },
+  "Could not save the file": {
+    "Could not save the file": "Impossible d'enregistrer le fichier"
+  },
+  "Find": {
+    "Find": "Rechercher"
+  },
+  "Next match": {
+    "Next match": "Résultat suivant"
+  },
+  "No matches": {
+    "No matches": "Aucun résultat"
+  },
+  "Previous match": {
+    "Previous match": "Résultat précédent"
   }
 }
