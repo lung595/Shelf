@@ -23,7 +23,7 @@ function quota(used, total) {
     return [tr("%1 / %2 GB"), gb(used), gb(total)];
 }
 
-// The tiles, in their fixed order, from what the places source knows:
+// The tiles, in the settings' order, from what the places source knows:
 //   { recent: { name }, downloads: { today, running, progress }, shots: { src, min },
 //     proton: { state, used, total }, usb: { name, size } or null, phone: { name } or null }
 // proton.state: "ok", "offline" (the last list read is still shown), "expired" (the session
@@ -69,10 +69,15 @@ function tiles(s) {
             "id": "phone", "icon": "smartphone", "label": s.phone.name, "named": true, "rank": 4, "firm": true, "drop": true, "does": "send",
             "detail": [tr("Drop to send")]
         });
+    // The settings' order (s.order, ids; one it does not name goes last) and hidden tiles (s.hidden);
+    // s.details false keeps only the lines that tell a state (Offline, Reconnect, in progress)
+    const order = s.order ?? [];
+    const rank = t => order.includes(t.id) ? order.indexOf(t.id) : order.length + list.indexOf(t);
+    const shown = list.filter(t => !(s.hidden ?? []).includes(t.id)).sort((a, b) => rank(a) - rank(b));
     // s.sending: { id: 0 to 1 }, a drop on that tile on its way there; -1 when how far cannot be told
-    return list.map(t => Object.assign({
+    return shown.map(t => Object.assign({
         "named": false, "detail": null, "tone": "", "fill": -1, "busy": false, "src": "", "drop": false, "does": "open", "firm": false, "eject": false
-    }, t, s.sending?.[t.id] === undefined ? {} : {
+    }, t, s.details === false && !t.tone ? { "detail": null } : {}, s.sending?.[t.id] === undefined ? {} : {
         "busy": true, "tone": "live", "firm": true, "fill": s.sending[t.id],
         "detail": s.sending[t.id] < 0 ? [tr("Sending…")] : [tr("Sending · %1 %"), Math.round(s.sending[t.id] * 100)]
     }));

@@ -68,6 +68,20 @@ Item {
             face.openDrive();
             tally.check("the drive opened from Share lets the shelf's ticks go", [face.browsing, daemon.ticks.length], [true, 0]);
             face.closePlace();
+        }, () => {
+            // A drive plugged: the first read only learns what is there; a new one is announced once
+            const places = daemon.places, heard = [];
+            const hear = d => heard.push(d.name);
+            places.plugged.connect(hear);
+            const key = { "name": "KEY", "size": 1, "mount": "/run/media/u/KEY", "dev": "/dev/sdz1", "disk": "/dev/sdz" };
+            places.usbSeen = undefined;
+            places.noticed(null);
+            places.noticed(key);
+            places.noticed(key);
+            places.noticed(null);
+            places.noticed(key);
+            places.plugged.disconnect(hear);
+            tally.check("a drive is announced when plugged, once, again after it went", heard, ["KEY", "KEY"]);
         }]
 
     Timer {

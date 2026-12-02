@@ -22,6 +22,7 @@ import "core/Host.js" as Host
 import "core/Menu.js" as Menu
 import "core/Ocr.js" as OcrRules
 import "core/Peek.js" as Peek
+import "core/Parse.js" as Parse
 import "core/Private.js" as Private
 import "core/Queue.js" as Queue
 import "core/Rename.js" as Rename
@@ -395,6 +396,7 @@ Item {
         daemon: root
         onFailed: reason => ToastService.showError(reason)
         onSaid: words => ToastService.showInfo(words)
+        onPlugged: drive => root.plugged(drive)
         // rclone asks its own questions (the password, the second factor) in a terminal
         onMend: Quickshell.execDetached(Drive.reconnect(SessionData.resolveTerminal(), places.remote))
     }
@@ -2722,7 +2724,7 @@ Item {
 
     // In the user's terminal, as DMS starts its own commands; a risky one asks there first
     function runCommand(text) {
-        const command = text.trim().replace(/^\$\s+/, "");
+        const command = Detect.unprompt(text);
         const ask = Detect.risk(command).length > 0 ? I18n.trFor("shelf", "This command may be dangerous. Run it? [y/N]") : "";
         close();
         // In the environment, not argv: the terminal's argv stays readable by every local account
@@ -2900,6 +2902,26 @@ Item {
     }
 
     // DMS picks the Island of the focused screen, as it does for Mod+V
+    // A USB drive just plugged (store/PlaceStore.qml): its files opened at once, or a notification
+    // the Island shows with Open and Eject (notify-send waits for the button and prints its name)
+    function plugged(drive) {
+        if (settings.usbOpen === true)
+            return openUsb();
+        if (settings.usbNotify === false)
+            return;
+        places.run(["notify-send", "-a", "Shelf", "-i", "drive-removable-media", "-A", "open=" + I18n.trFor("shelf", "Open"), "-A", "eject=" + I18n.trFor("shelf", "Eject"), drive.name, I18n.trFor("shelf", "USB drive · %1").arg(Parse.size(drive.size))], (code, out) => {
+            if (out.trim() === "open")
+                openUsb();
+            else if (out.trim() === "eject")
+                places.eject();
+        });
+    }
+
+    function openUsb() {
+        places.open("usb");
+        open("shelf", false);
+    }
+
     function open(wanted, toggle) {
         const onIsland = taken.some(t => t.controller.expanded && t.controller.activeActivity === "clipboard");
         const shown = onIsland || fallback.shouldBeVisible || PopoutService.clipboardHistoryModal?.shouldBeVisible === true;

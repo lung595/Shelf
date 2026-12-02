@@ -19,6 +19,13 @@ var SETTINGS = {
     "clipboardClick": { "def": "paste", "choices": ["paste", "copy"] },
     "typeFilters": { "def": true },  // a leading is:image, is:link... narrows the clipboard search
     "favourites": { "def": [] },  // up to five folders "Copy to" offers, absolute paths
+    // Places: the tiles above the shelf (ids of PLACES), in their order, those hidden; a USB drive plugged
+    "placeOrder": { "def": ["recents", "downloads", "screenshots", "proton", "usb", "phone"] },
+    "placesHidden": { "def": [] },
+    "tileDetails": { "def": true },  // the line under a tile's name; off, only state lines stay (Offline, Sending…)
+    "usbMount": { "def": true },  // a drive plugged is mounted at once
+    "usbNotify": { "def": true },  // a drive plugged shows in the Island, with Open and Eject
+    "usbOpen": { "def": false },  // a drive plugged opens its files in Shelf
     // Secrets: one switch per detector (see DETECTORS), the delays in seconds, and "never on disk"
     "detectTokens": { "def": true },
     "detectPrivateKeys": { "def": true },
@@ -48,6 +55,9 @@ var SETTINGS = {
     "host": { "def": "auto", "choices": ["auto", "island", "window"] }
 };
 
+// The tiles a place setting may name, in their order out of the box
+var PLACES = SETTINGS.placeOrder.def;
+
 var DEFAULTS = {};
 for (const key in SETTINGS)
     DEFAULTS[key] = SETTINGS[key].def;
@@ -69,6 +79,10 @@ function value(key, raw) {
     if (!s)
         return undefined;
     let v = raw;
+    if (key === "placeOrder" || key === "placesHidden") {
+        const known = (Array.isArray(raw) ? raw : []).filter((p, i, a) => PLACES.indexOf(p) >= 0 && a.indexOf(p) === i);
+        return key === "placesHidden" ? known : known.concat(PLACES.filter(p => known.indexOf(p) < 0));
+    }
     if (Array.isArray(s.def))
         return Array.isArray(raw) ? raw.filter((p, i) => typeof p === "string" && (key === "ignoreApps" ? /^[\w.-]+$/.test(p) : p.startsWith("/")) && raw.indexOf(p) === i).slice(0, s.max || 5) : s.def.slice();
     if (typeof s.def === "boolean")

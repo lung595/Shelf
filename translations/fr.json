@@ -2449,5 +2449,65 @@
   },
   "Move": {
     "Move": "Déplacer"
+  },
+  "A hidden tile stays listed here, greyed, to turn it on again": {
+    "A hidden tile stays listed here, greyed, to turn it on again": "Une tuile masquée reste ici, grisée, pour la réafficher"
+  },
+  "Details under the names": {
+    "Details under the names": "Détails sous les noms"
+  },
+  "Hidden tiles": {
+    "Hidden tiles": "Tuiles masquées"
+  },
+  "Its files are ready at once; off, it mounts when you open its tile": {
+    "Its files are ready at once; off, it mounts when you open its tile": "Ses fichiers sont prêts tout de suite ; sinon elle se monte à l'ouverture de sa tuile"
+  },
+  "Its name and size, with Open and Eject": {
+    "Its name and size, with Open and Eject": "Son nom et sa taille, avec Ouvrir et Éjecter"
+  },
+  "Mount a USB drive when plugged": {
+    "Mount a USB drive when plugged": "Monter une clé USB au branchement"
+  },
+  "Move down": {
+    "Move down": "Descendre"
+  },
+  "Move up": {
+    "Move up": "Monter"
+  },
+  "Open a USB drive's files when plugged": {
+    "Open a USB drive's files when plugged": "Ouvrir les fichiers d'une clé USB au branchement"
+  },
+  "Places": {
+    "Places": "Lieux"
+  },
+  "Shelf opens on the drive's files as soon as it is mounted": {
+    "Shelf opens on the drive's files as soon as it is mounted": "Shelf s'ouvre sur les fichiers de la clé dès qu'elle est montée"
+  },
+  "Show a USB drive in the Island when plugged": {
+    "Show a USB drive in the Island when plugged": "Montrer une clé USB dans l'Island au branchement"
+  },
+  "The second line of a tile, such as the space left or the age of the last screenshot": {
+    "The second line of a tile, such as the space left or the age of the last screenshot": "La seconde ligne d'une tuile, comme l'espace restant ou l'âge de la dernière capture"
+  },
+  "The tiles above the shelf: which, in what order, what a USB drive does": {
+    "The tiles above the shelf: which, in what order, what a USB drive does": "Les tuiles au-dessus de l'étagère : lesquelles, dans quel ordre, ce que fait une clé USB"
+  },
+  "Tiles": {
+    "Tiles": "Tuiles"
+  },
+  "Turn a tile off to hide it; the first one sits on the left of the row": {
+    "Turn a tile off to hide it; the first one sits on the left of the row": "Éteindre une tuile la masque ; la première est à gauche de la rangée"
+  },
+  "USB drive": {
+    "USB drive": "Clé USB"
+  },
+  "Eject": {
+    "Eject": "Éjecter"
+  },
+  "USB drive · %1": {
+    "USB drive · %1": "Clé USB · %1"
+  },
+  "%1 could not be mounted": {
+    "%1 could not be mounted": "%1 n'a pas pu être montée"
   }
 }

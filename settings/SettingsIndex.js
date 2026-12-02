@@ -16,6 +16,7 @@ function _entry(id, category, label, help, keywords) {
 // icon, and the one-line help beside the page title
 var CATEGORIES = [
     { "id": "general", "icon": "inventory_2", "name": "General", "help": "Keys, how long items stay, what a click does" },
+    { "id": "places", "icon": "location_on", "name": "Places", "help": "The tiles above the shelf: which, in what order, what a USB drive does" },
     { "id": "secrets", "icon": "key", "name": "Secrets", "help": "What counts as a secret, how long it stays" },
     { "id": "actions", "icon": "bolt", "name": "Actions", "help": "What a quick drop on the drop pane does" },
     { "id": "cloud", "icon": "cloud", "name": "Cloud", "help": "Sending files with rclone" },
@@ -34,6 +35,14 @@ var ENTRIES = [
     _entry("typeFilters", "general", "Type filters in search (is:…)", "Start a search with is:image, is:link, is:color, is:code… to see that type only", ["filter", "type", "kind", "image", "link", "color", "code", "search", "is"]),
     _entry("favourites", "general", "Favourite folders", "Up to five folders a shelf file can be copied to, from its menu or by a drag", ["folder", "favourite", "favorite", "copy", "documents", "destination", "target", "place"]),
     _entry("panelSize", "general", "Panel size", "Set by DMS's Clipboard size, in Settings, Clipboard, Appearance", ["size", "big", "small", "width", "height", "micro", "compact", "medium", "large", "sheet"]),
+
+    // --- places --------------------------------------------------------------------
+    _entry("placeOrder", "places", "Tiles", "Turn a tile off to hide it; the first one sits on the left of the row", ["tile", "place", "order", "move", "sort", "recents", "downloads", "screenshots", "proton", "usb", "phone", "row"]),
+    _entry("placesHidden", "places", "Hidden tiles", "A hidden tile stays listed here, greyed, to turn it on again", ["hide", "hidden", "show", "remove", "tile", "place"]),
+    _entry("tileDetails", "places", "Details under the names", "The second line of a tile, such as the space left or the age of the last screenshot", ["detail", "subtitle", "quota", "line", "compact", "minimal", "tile"]),
+    _entry("usbMount", "places", "Mount a USB drive when plugged", "Its files are ready at once; off, it mounts when you open its tile", ["usb", "stick", "drive", "mount", "plug", "udisks", "automount"]),
+    _entry("usbNotify", "places", "Show a USB drive in the Island when plugged", "Its name and size, with Open and Eject", ["usb", "notification", "notify", "island", "popup", "plug", "alert"]),
+    _entry("usbOpen", "places", "Open a USB drive's files when plugged", "Shelf opens on the drive's files as soon as it is mounted", ["usb", "open", "browse", "files", "plug", "auto"]),
 
     // --- secrets -------------------------------------------------------------------
     _entry("detectTokens", "secrets", "API keys and tokens", "GitHub, GitLab, Slack, Stripe, AWS, Google and OpenAI-style keys", ["token", "api", "key", "github", "gitlab", "slack", "stripe", "aws", "google", "openai", "detect", "secret"]),

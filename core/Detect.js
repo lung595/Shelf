@@ -24,7 +24,7 @@ function kind(text) {
     if (/^\+?[\d\s().-]+$/.test(t) && digits >= 7 && digits <= 15 && !/^\d{1,3}(?:\.\d{1,3}){3}$/.test(t)
         && (/^[+(0]/.test(t) || /^\d{3}[-. ]\d{3}[-. ]\d{4}$/.test(t)))
         return "phone";
-    if (isCommand(t.split("\n")[0].replace(/^\$\s+/, "")) || /^\$\s+\S/.test(t))
+    if (isCommand(unprompt(t.split("\n")[0])) || /^\$\s+\S/.test(t))
         return "command";
     if (!t.includes("\n") && (/^(?:~|\.{1,2})?\/(?!\/)[^\0]*$/.test(t) || /^file:\/\/\//.test(t) || /^[a-z]:\\/i.test(t)))
         return "path";
@@ -51,6 +51,12 @@ function isTimestamp(t) {
     if (/^\d{13}$/.test(t))
         return +t >= lo * 1000 && +t < hi * 1000;
     return /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(t);
+}
+
+// A command line as pasted from a terminal or a chat: without "nakkitp@fedora:~$ ", "$ ",
+// Claude Code's "! " or a fancy "❯ " in front
+function unprompt(line) {
+    return line.trim().replace(/^[\w.-]+@[\w.-]+(?::[^\s$#]*)?\s*[$#]\s+/, "").replace(/^[$!❯]\s+/, "");
 }
 
 // shortcut: known tool names only, English words like "find" or "make" stay text; add a list if missed

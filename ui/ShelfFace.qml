@@ -98,6 +98,20 @@ FocusScope {
     property bool sendMove: false
     // The place last left, { at, ahead }: the mouse's forward button opens it again
     property var lastPlace: null
+    // Two fingers across the touchpad, Firefox's way: right goes back, left forward, as the
+    // side buttons. swipeX: how far the fingers went, + to the right; swipeLock: 1 once the
+    // gesture is sideways, -1 once it is a scroll (it goes to the list), 0 before it is told
+    property real swipeX: 0
+    property int swipeLock: 0
+    property real swipeSeen: 0
+    readonly property real swipeReach: Theme.buttonHeightM * 1.5
+    // The last event's speed, px/s: a quick flick counts too (Firefox's SwipeTracker: way gone
+    // + 0.05 s of speed past its threshold), but not one turning back as the fingers leave
+    property real swipeSpeed: 0
+    property double swipeAt: 0
+    // Kept once the fingers left, so the bubble leaves by its own edge
+    property bool swipeAhead: false
+    readonly property real swipeT: Math.min(1, Math.abs(swipeX) / swipeReach)
     // The title of the current row while its folder is read again: it stays the current one
     property string heldTitle: ""
     readonly property int rowHeight: Theme.listItemHeight
@@ -515,8 +529,10 @@ FocusScope {
             daemon.clearTab();
         else if (what === "settings") {
             daemon.close();
+            // Shelf's own settings, on its Places page (ShelfSettings.qml reads settingsPage once)
+            PluginService.savePluginData("shelf", "settingsPage", "places");
             if (typeof PopoutService.openSettingsWithTab === "function")
-                PopoutService.openSettingsWithTab("plugins");
+                PopoutService.openSettingsWithTab("plugin:shelf");
         }
     }
 
@@ -1098,6 +1114,45 @@ FocusScope {
         places.open(tile.id);
         if (moving)
             hop.go(from, crumbRect(), true, tile.icon, strip.name(tile), i, lit);
+    }
+
+    // A wheel event: taken (true) while it is a sideways swipe that can go somewhere, else it
+    // goes to the list. A touchpad's deltas are pixels; inverted is natural scrolling, where the
+    // content follows the fingers
+    function swipeWheel(w) {
+        const d = w.pixelDelta.x !== 0 || w.pixelDelta.y !== 0 ? w.pixelDelta : Qt.point(w.angleDelta.x / 8, w.angleDelta.y / 8);
+        swipeEnd.restart();
+        if (swipeLock === 0) {
+            swipeSeen += Math.abs(d.x) + Math.abs(d.y);
+            if (Math.abs(d.y) >= Math.abs(d.x) || w.angleDelta.y !== 0 && w.pixelDelta.x === 0 && w.pixelDelta.y === 0)
+                swipeLock = swipeSeen > 4 || Math.abs(d.y) > 0 ? -1 : 0;
+            else if (swipeSeen > 4)
+                swipeLock = 1;
+        }
+        if (swipeLock !== 1)
+            return false;
+        const fingers = w.inverted ? d.x : -d.x;
+        const now = Date.now();
+        swipeSpeed = swipeAt > 0 ? fingers / Math.max(0.008, (now - swipeAt) / 1000) : 0;
+        swipeAt = now;
+        const next = swipeX + fingers;
+        // Only the way the gesture can go: the other way it rests at 0
+        const can = next < 0 ? (browsing ? places.canForward : onShelf && lastPlace !== null) : browsing;
+        swipeX = can ? next : 0;
+        if (swipeX !== 0)
+            swipeAhead = swipeX < 0;
+        return true;
+    }
+
+    function swipeDone() {
+        const way = Math.sign(swipeX), speed = swipeSpeed * way;
+        if (swipeX !== 0 && speed >= 0 && Math.abs(swipeX) + 0.05 * speed >= swipeReach)
+            sideButton(swipeAhead);
+        swipeX = 0;
+        swipeSpeed = 0;
+        swipeAt = 0;
+        swipeLock = 0;
+        swipeSeen = 0;
     }
 
     function sideButton(ahead) {
@@ -1759,6 +1814,19 @@ FocusScope {
         face: root
     }
 
+    // The swipe's bubble, at the body's edge
+    Item {
+        anchors.fill: body
+        clip: true
+        z: 5
+
+        Ui.SwipeBubble {
+            t: root.swipeT
+            ahead: root.swipeAhead
+            live: root.swipeLock === 1 && root.swipeX !== 0
+        }
+    }
+
     // The mouse's side buttons: back goes up a folder (out of the place from its root),
     // forward back down, as the header's arrows do; on the shelf, forward opens the place last
     // left again. On press, not as a tap: a click that moves a little is still taken. Other
@@ -1769,6 +1837,15 @@ FocusScope {
         acceptedButtons: Qt.BackButton | Qt.ForwardButton
         enabled: root.renaming === null && !root.previewing && !menu.renderActive && (root.browsing || root.lastPlace !== null && root.onShelf)
         onPressed: mouse => root.sideButton(mouse.button === Qt.ForwardButton)
+        onWheel: wheel => wheel.accepted = root.swipeWheel(wheel)
+    }
+
+    // Once the fingers are off for a moment the swipe is over: past its end it acts
+    Timer {
+        id: swipeEnd
+
+        interval: 160
+        onTriggered: root.swipeDone()
     }
 
     // The place's folders changed: the body follows (arrived)
@@ -2058,6 +2135,15 @@ FocusScope {
             // The list scrolls to its current row by itself, which a row taken by a pointer
             // at rest must not do
             highlightFollowsCurrentItem: !root.byPointer
+            // A swipe pulls it a little the fingers' way, with resistance
+            transform: Translate {
+                x: root.swipeLock === 1 ? Math.sign(root.swipeX) * Theme.spacingL * (1 - Math.pow(1 - root.swipeT, 2)) : 0
+
+                Behavior on x {
+                    enabled: root.swipeLock !== 1
+                    Motion.Spatial {}
+                }
+            }
 
             // The pointer left the list: a clicked row no longer holds the pane, and the tab
             // is its row's again

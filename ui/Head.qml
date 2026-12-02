@@ -378,6 +378,18 @@ Item {
             onClicked: head.face.daemon.browse()
         }
 
+        DActionButton {
+            objectName: "settings"
+            anchors.verticalCenter: parent.verticalCenter
+            visible: !head.browsing
+            buttonSize: Theme.buttonHeightS
+            iconSize: Theme.iconSize
+            iconName: "settings"
+            iconColor: Theme.surfaceVariantText
+            tooltipText: I18n.trFor("shelf", "Settings")
+            onClicked: head.face.panelDo("settings")
+        }
+
         // A cloud drive sends no notice of a change: the folder is read again on demand
         DActionButton {
             objectName: "placeRefresh"

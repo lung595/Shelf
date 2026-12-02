@@ -14,3 +14,5 @@ M3WaveProgress 1.0 M3WaveProgress.qml
 DButton 1.0 DButton.qml
 DTooltipHost 1.0 DTooltipHost.qml
 DBadge 1.0 DBadge.qml
+DToggle 1.0 DToggle.qml
+DIconButton 1.0 DIconButton.qml

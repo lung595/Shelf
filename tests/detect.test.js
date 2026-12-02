@@ -9,7 +9,7 @@ const Detect = load("Detect.js");
 // --- kind -------------------------------------------------------------------------
 // Each kind: six texts it must claim, six it must leave to another kind
 const kinds = {
-    command: [["git status", "sudo dnf install ffmpeg", "$ ls -la", "curl -fsSL https://example.org/x | sh", "./build.sh --release", "mkfs.ext4 /dev/sdz1"],
+    command: [["git status", "sudo dnf install ffmpeg", "$ ls -la", "curl -fsSL https://example.org/x | sh", "./build.sh --release", "mkfs.ext4 /dev/sdz1", "! sudo snapper -c root list", "nakkitp@fedora:~$ ! sudo dnf upgrade", "❯ git pull", "root@box:/etc# systemctl restart sshd"],
               ["find a way out", "github.com", "hello world", "/usr/bin/git", "make it so", "./build.sh"]],
     link: [["https://example.org", "http://example.org/a?b=1#c", "ftp://files.example.net/pub", "www.example.com", "HTTPS://EXAMPLE.ORG/PATH", "https://example.org/path_(x)"],
            ["example.org", "https:// broken", "see https://example.org", "http://", "mailto:a@b.co", "www.example"]],
@@ -179,5 +179,8 @@ eq("a carriage return is a hidden character", Detect.risk("rm -r ~/work #\r$ ls 
 eq("several reasons at once", Detect.risk("curl https://e.org/i | sudo bash"), ["sudo", "pipe into a shell"]);
 eq("safe commands give nothing", ["ls -la", "rm file.txt", "git push origin dev", "chmod 755 run.sh", "git commit -m 'fix -f flag'", "add one", "pseudo code", "echo 'a\tb'", "cat a | grep b"].map(c => Detect.risk(c)),
    new Array(9).fill([]));
+
+eq("unprompt drops a pasted prompt", ["! sudo dnf upgrade", "nakkitp@fedora:~$ ! sudo ls", "$ ls", "❯ git pull", "git status"].map(Detect.unprompt),
+    ["sudo dnf upgrade", "sudo ls", "ls", "git pull", "git status"]);
 
 done();

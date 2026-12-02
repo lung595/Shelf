@@ -19,14 +19,30 @@ PluginSettings {
 
     // DMS hands the service over after the page is built and reloads only its direct
     // children: the widgets inside the pages load again from here
-    onPluginServiceChanged: reload(pages)
+    onPluginServiceChanged: {
+        reload(pages);
+        openAsked();
+    }
     Connections {
         target: root.pluginService
         enabled: root.pluginService !== null
         function onPluginDataChanged(changedPluginId) {
-            if (changedPluginId === root.pluginId)
-                root.reload(pages);
+            if (changedPluginId !== root.pluginId)
+                return;
+            root.reload(pages);
+            root.openAsked();
         }
+    }
+
+    // The panel's settings button saves "settingsPage" (a category) before it opens this page:
+    // that category opens, and the ask is forgotten so the next opening is as usual
+    function openAsked() {
+        const asked = pluginService ? loadValue("settingsPage", "") : "";
+        if (!asked)
+            return;
+        saveValue("settingsPage", "");
+        if (view.info(asked))
+            view.open(asked);
     }
 
     function reload(item) {
@@ -124,6 +140,9 @@ PluginSettings {
                         spacing: view.filtering ? Theme.spacingL : 0
 
                         GeneralPage {
+                            view: view
+                        }
+                        PlacesPage {
                             view: view
                         }
                         SecretsPage {

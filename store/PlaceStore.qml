@@ -104,6 +104,8 @@ Item {
     // A sentence for a toast: what went wrong, what was done while no row could say it
     signal failed(string reason)
     signal said(string words)
+    // A USB drive was just plugged (mounted first when the settings say so): the daemon shows it
+    signal plugged(var drive)
     // The session ended: the daemon opens a terminal on rclone's own questions
     signal mend
 
@@ -153,7 +155,10 @@ Item {
         }),
         "usb": places.usb,
         "phone": places.phone,
-        "sending": places.sending
+        "sending": places.sending,
+        "order": daemon.settings?.placeOrder,
+        "hidden": daemon.settings?.placesHidden,
+        "details": daemon.settings?.tileDetails
     })
     readonly property string key: keyOf(at, path)
     // The newest first where a place is a pile, by name where it is a tree
@@ -216,6 +221,7 @@ Item {
             usb = code === 0 ? Drive.usb(out) : null;
             if (!usb && at === "usb")
                 close();
+            noticed(usb);
         });
         if (runner !== null || daemon.tools.has("kdeconnect-cli"))
             run(Drive.phones(), (code, out) => phone = code === 0 ? Menu.devices(out)[0] ?? null : null);
@@ -486,6 +492,8 @@ Item {
     function open(id) {
         if (id === "proton" && proton === "expired")
             return mend();
+        if (id === "usb" && usb?.mount === "")
+            return mountUsb(ok => ok && open("usb"));
         at = id;
         path = [];
         ahead = [];
@@ -1148,6 +1156,88 @@ Item {
                 places.letGo();
         }
     }
+
+    // --- a drive plugged ---------------------------------------------------------------------
+
+    // The disk of the drive last read ("" for none), so only a drive newly plugged is announced;
+    // undefined before the first read, which announces nothing (it was there before Shelf)
+    property var usbSeen: undefined
+    property var watcher: null
+
+    function noticed(drive) {
+        const disk = drive?.disk ?? "";
+        const first = usbSeen === undefined;
+        if (disk === usbSeen)
+            return;
+        usbSeen = disk;
+        if (first || !drive)
+            return;
+        if (drive.mount === "" && daemon.settings.usbMount !== false)
+            return mountUsb(ok => ok && plugged(usb));
+        plugged(drive);
+    }
+
+    // The drive's file system mounted, then lsblk read again for where; done(mounted)
+    function mountUsb(done) {
+        const drive = usb;
+        run(Drive.mount(drive), code => {
+            if (code !== 0) {
+                failed(I18n.trFor("shelf", "%1 could not be mounted").arg(drive.name));
+                return done(false);
+            }
+            run(Drive.lsblk, (c, out) => {
+                if (c === 0)
+                    usb = Drive.usb(out);
+                done((usb?.mount ?? "") !== "");
+            });
+        });
+    }
+
+    // udev says when a drive comes or goes, so its tile shows without the panel being opened
+    // again. Only with the real programs: a test's runner answers no udevadm.
+    function watch() {
+        if (runner !== null || watcher !== null || daemon.mock)
+            return;
+        const began = Date.now();
+        watcher = daemon.tools.spawn(Drive.watch, {
+            "stdout": line => {
+                if (Drive.plugged(line))
+                    replug.restart();
+            },
+            "stderr": () => {},
+            "exit": () => {
+                watcher = null;
+                // Watched a while then stopped: again later; failed at once (no udevadm): never
+                if (Date.now() - began > 10000)
+                    rewatch.start();
+            }
+        });
+    }
+
+    // A drive's partitions come one after another: read once they settled
+    Timer {
+        id: replug
+        interval: 800
+        onTriggered: places.glance(true)
+    }
+    Timer {
+        id: rewatch
+        interval: 10000
+        onTriggered: places.watch()
+    }
+    // The drives there before Shelf: known, so none is announced as plugged
+    Component.onCompleted: Qt.callLater(() => {
+        if (runner !== null || daemon.mock)
+            return;
+        run(Drive.lsblk, (code, out) => {
+            if (usbSeen !== undefined)
+                return;
+            usb = code === 0 ? Drive.usb(out) : null;
+            usbSeen = usb?.disk ?? "";
+        });
+        watch();
+    })
+    Component.onDestruction: watcher?.kill()
 
     // --- a drive, a session ---------------------------------------------------------------------
 

@@ -299,12 +299,17 @@ function downloads(list, midnight) {
 
 // --- a USB drive ------------------------------------------------------------------------------
 
-const lsblk = ["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,LABEL,MODEL,VENDOR,TRAN,RM,HOTPLUG,TYPE,MOUNTPOINTS"];
+const lsblk = ["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,LABEL,MODEL,VENDOR,TRAN,RM,HOTPLUG,TYPE,FSTYPE,MOUNTPOINTS"];
+
+// File systems udisks cannot mount for us: a node holding one is no drive to browse
+const unmountable = ["", "swap", "crypto_LUKS", "LVM2_member", "linux_raid_member", "zfs_member"];
 
 // The first mounted file system of a removable drive that is not the system's own:
-// { name (its label, else the drive's make), size, mount, dev, disk }; null when none is mounted
+// { name (its label, else the drive's make), size, mount, dev, disk }. With none mounted, the
+// first file system one holds, mount "" (mount() mounts it); null when there is none
 // shortcut: one drive at a time, the first lsblk lists; give each its tile when two are plugged
 function usb(stdout) {
+    let idle = null;
     for (const disk of Flash.parse(stdout) ?? []) {
         const away = String(disk.tran ?? "").toLowerCase() === "usb" || Flash.yes(disk.rm) || Flash.yes(disk.hotplug);
         if (!away || Flash.holdsSystem(disk))
@@ -319,9 +324,33 @@ function usb(stdout) {
                     "dev": node.path,
                     "disk": disk.path
                 };
+            // A disk with partitions mounts by them, even when it carries a file system itself
+            // (a live ISO's iso9660): udisks refuses the disk
+            if (!idle && !(node.children?.length > 0) && !unmountable.includes(String(node.fstype ?? "")))
+                idle = {
+                    "name": String(node.label ?? "").trim() || Flash.title(disk.vendor, disk.model),
+                    "size": Flash.count(node.size),
+                    "mount": "",
+                    "dev": node.path,
+                    "disk": disk.path
+                };
         }
     }
-    return null;
+    return idle;
+}
+
+// Mounts a drive's file system where udisks puts it (/run/media/<user>/<label>); lsblk tells where
+function mount(drive) {
+    return ["udisksctl", "mount", "-b", drive.dev, "--no-user-interaction"];
+}
+
+// Block devices that come and go, one line per udev event: "UDEV [12.3] add /devices/… (block)".
+// Into a pipe udevadm holds its lines back until 4 KB: stdbuf makes it say each at once.
+const watch = ["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--subsystem-match=block"];
+
+// Whether a line of watch is a drive plugged or pulled (not a change of an existing one)
+function plugged(line) {
+    return /\s(add|remove)\s/.test(String(line ?? ""));
 }
 
 // Eject: the file system is unmounted (its writes are flushed first), then the drive powered

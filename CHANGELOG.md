@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Added
+
+- **Places settings.** A new *Places* page in the settings. It shows or hides each tile, moves tiles up or down the row, and turns the line under tile names off. It also sets what a USB drive does when plugged: mount it, show it in the Island, open its files.
+- **USB drive when plugged.** Shelf mounts it and shows it in the Island, with its name, its size, *Open* and *Eject*.
+- **Swipe to go back.** Two fingers across the touchpad go back or forward in a place, as in Firefox: a small bubble comes in from the edge. A quick flick is enough.
+- **Settings button.** A gear in the header, right of +, opens the *Places* settings.
+
+### Fixed
+
+- **Commands pasted with a prompt.** A copied `! sudo …` or `user@host:~$ sudo …` is a command again, with its terminal background and *Run*. *Run* leaves the prompt out.
+
 ## 1.4.0 - 2026-12-02
 
 A file of a place goes straight to another place, without the shelf.

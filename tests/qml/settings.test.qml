@@ -102,7 +102,7 @@ Item {
             widgets = walk(settings, c => c.settingKey !== undefined && c.defaultValue !== undefined, []);
             pages = walk(settings, c => c.category !== undefined && c.view !== undefined, []);
             view = pages[0].view;
-            tally.check("six pages, in the order of the rail", pages.map(p => p.category), ["general", "secrets", "actions", "cloud", "tools", "advanced"]);
+            tally.check("seven pages, in the order of the rail", pages.map(p => p.category), ["general", "places", "secrets", "actions", "cloud", "tools", "advanced"]);
             tally.check("every key has one widget, and no widget is unknown", widgets.map(w => w.settingKey).sort(), Object.keys(Keys.SETTINGS).sort());
             tally.check("every widget starts at its default", widgets.filter(w => JSON.stringify(w.defaultValue) !== JSON.stringify(typeof Keys.DEFAULTS[w.settingKey] === "boolean" || Array.isArray(Keys.DEFAULTS[w.settingKey]) ? Keys.DEFAULTS[w.settingKey] : String(Keys.DEFAULTS[w.settingKey]))).map(w => w.settingKey), []);
             tally.check("the choices offered are the table's", widgets.filter(w => w.options !== undefined && JSON.stringify(w.options.map(o => o.value)) !== JSON.stringify(Keys.SETTINGS[w.settingKey].choices.map(String))).map(w => w.settingKey), []);
@@ -114,6 +114,18 @@ Item {
             tally.check("the nested widgets load what was saved", [widget("lifetime").value, widget("detectCards").value, widget("host").value, widget("favourites").value], ["168", false, "window", ["/home/u/Documents"]]);
             tally.check("loading writes back nothing new", service.saves.filter(([k, v]) => String(v) !== String(service.data[k])), []);
             tally.check("the daemon reads the saved values typed", [Keys.read(load).lifetime, Keys.read(load).detectCards, Keys.read(load).host, Keys.read(load).otpSeconds], [168, false, "window", 60]);
+            // The panel's settings button: it saves the page to open, then opens the settings
+            service.savePluginData("shelf", "settingsPage", "places");
+        }, () => {
+            tally.check("the panel's settings button opens Places, and the ask is forgotten", [shown(), service.data.settingsPage], [["places"], ""]);
+            const tiles = widget("placeOrder").parent;
+            tiles.move("proton", -1);
+            tiles.show("recents", false);
+        }, () => {
+            const tiles = widget("placeOrder").parent;
+            tally.check("the arrows move a tile, a switch hides it and it stays listed", [Keys.read(load).placeOrder.slice(0, 4), Keys.read(load).placesHidden, tiles.order.value.length], [["recents", "downloads", "proton", "screenshots"], ["recents"], 6]);
+            tiles.show("recents", true);
+            tiles.move("proton", 1);
             view.query = "secret";
         }, () => {
             tally.check("a search shows only the pages with a match", shown().includes("secrets") && !shown().includes("tools"), true);
@@ -152,7 +164,7 @@ Item {
             apps.field.text = "x; rm -rf ~";
             apps.field.accepted();
             tally.check("Ignore copies from: an app id typed is saved trimmed, anything else dropped, the field emptied", [Keys.read(load).ignoreApps, apps.field.text, buttons(apps).map(b => b.text)], [["org.keepassxc.KeePassXC"], "", ["Add", "Remove"]]);
-            pages[5].resetRequested();
+            pages[6].resetRequested();
         }, () => {
             tally.check("the reset puts every setting back", Keys.read(load), Keys.DEFAULTS);
             tally.check("the widgets show the defaults again", [widget("lifetime").value, widget("emptyAfterDrop").value, widget("host").value], ["24", false, "auto"]);
@@ -181,7 +193,7 @@ Item {
         }, () => {
             const shown = installs().filter(b => b.visible);
             tally.check("each package with a missing command offers Install; 7zip does not, nor bat the manager cannot bring", [shown.length, shown.map(b => b.text)[0], installs().length - shown.length], [15, "Install", 2]);
-            tally.check("bat says how to get it instead", walk(pages[4], c => c.text === "Install bat with your package manager", []).length, 1);
+            tally.check("bat says how to get it instead", walk(pages[5], c => c.text === "Install bat with your package manager", []).length, 1);
             shown[0].clicked();
         }, () => {
             const shown = installs().filter(b => b.visible);
@@ -194,18 +206,18 @@ Item {
             };
         }, () => {
             tally.check("the probe after it takes the button away", [installs().filter(b => b.visible).length, installs().every(b => b.enabled)], [14, true]);
-            const all = walk(pages[4], c => c.text === "Install all (2)" && c.clicked !== undefined, []);
+            const all = walk(pages[5], c => c.text === "Install all (2)" && c.clicked !== undefined, []);
             tally.check("several missing: one Install all button", all.map(b => b.visible), [true]);
             all[0].clicked();
         }, () => {
             const shown = installs().filter(b => b.visible);
-            tally.check("install all asks for the lot; every button says Installing and none starts another", [fakeTools.asked[fakeTools.asked.length - 1], shown.every(b => b.text === "Installing…" && !b.enabled), walk(pages[4], c => c.text === "Installing all…" && c.clicked !== undefined, []).length], ["*", true, 1]);
+            tally.check("install all asks for the lot; every button says Installing and none starts another", [fakeTools.asked[fakeTools.asked.length - 1], shown.every(b => b.text === "Installing…" && !b.enabled), walk(pages[5], c => c.text === "Installing all…" && c.clicked !== undefined, []).length], ["*", true, 1]);
             fakeTools.installing = "";
             // The page's fade-in and the found setting's highlight follow DMS's animation speed
             Theme.currentAnimationBaseDuration = 1000;
             view.open("secrets");
         }, () => {
-            const page = pages[1];
+            const page = pages[2];
             const anims = page.data.filter(o => o.duration !== undefined || o.animations !== undefined);
             const enter = anims.find(a => a.property === "opacity" && a.from === 0);
             const fade = anims.find(a => a.animations !== undefined);
@@ -227,7 +239,7 @@ Item {
     }
     // The Programs page's Install buttons, one per package row
     function installs() {
-        return walk(pages[4], c => c.text !== undefined && c.clicked !== undefined && c.radius !== undefined && (c.text === "Install" || c.text === "Installing…"), []);
+        return walk(pages[5], c => c.text !== undefined && c.clicked !== undefined && c.radius !== undefined && (c.text === "Install" || c.text === "Installing…"), []);
     }
 
     Timer {
