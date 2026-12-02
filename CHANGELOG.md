@@ -5,15 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+## 1.3.0 - 2026-12-02
+
+Places: your folders, Proton Drive, a USB drive and a phone, browsed in the panel; a drop pane that says what a drop will do; and the palette.
+
 ### Added
 
-- **Places.** A row under the header of the Shelf tab: Recents, Downloads, Screenshots, Proton Drive (an rclone remote, with its quota), a USB drive while one is mounted (with *Eject*) and a phone while KDE Connect reaches one. A click opens the place in the panel: <kbd>Enter</kbd> into a folder, <kbd>Backspace</kbd> up, <kbd>Esc</kbd> back to the shelf, typing to filter, <kbd>Ctrl</kbd>+<kbd>S</kbd> to keep a file on the shelf. See [Places](docs/GUIDE.md#places).
+- **Places.** A row under the header of the Shelf tab: Recents, Downloads, Screenshots, Proton Drive (an rclone remote, with its quota), a USB drive while one is mounted (with *Eject*) and a phone while KDE Connect reaches one. A click opens the place in the panel: <kbd>Enter</kbd> into a folder, <kbd>Backspace</kbd> up, <kbd>Esc</kbd> back to the shelf, typing to filter, <kbd>Ctrl</kbd>+<kbd>S</kbd> to keep a file on the shelf. The mouse's back button goes up a folder, then out of the place; its forward button goes back down, and on the shelf opens the place last left again. See [Places](docs/GUIDE.md#places).
 - **Proton Drive in the panel.** A folder read before shows at once and is read again behind; a file comes down before it opens, is kept or leaves by drag; a copy you changed is sent back only after you confirm. Its file names stay in memory.
 - **The drop pane.** While something is dragged over the Island, a pane beside the rows lists what a drop can do in the palette's words: *Actions*, *Image* (or *More*, or *Group* for several rows) and *Send to*, where every place, phone and account is once. *Send to* opens on a *Copy* | *Move* switch: rest on a side, or press <kbd>Alt</kbd>+<kbd>M</kbd>, to pick it. A drop on a line runs its first choice; resting on it opens its choices; *Other…* opens the palette on *Copy to* or *Move to*. A ticked row dragged carries every ticked row; another row rested on joins the drag and a drop makes a ZIP. Hold <kbd>Alt</kbd> for the same pane with a digit on each line. See [Dropping onto the Island](docs/GUIDE.md#dropping-onto-the-island).
 - **A folder of the drive for what you send.** The drive in the drop pane's *Send to*: rest on it and it opens under the drag, its folders too; or drop at once and choose the folder from the keys, the recent ones first. *Put here* (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>) sends to the folder shown. While a drag is held in the drive, resting on the header's back arrow goes up a folder, and out of the drive from its root.
 - **New screenshots on the shelf.** *Put new screenshots on the shelf* (Settings, General, off by default) watches the Screenshots folder with `gio monitor` and adds each new picture. See [Places](docs/GUIDE.md#places).
 - **Drop on a place**: a file is copied to Downloads or to the USB drive, never over another, or sent to the phone.
-- **The palette.** <kbd>Ctrl</kbd>+<kbd>K</kbd> lists every action of the row, or of the ticked rows, and the panel's own, filtered as you type, in the preview's place. <kbd>Ctrl</kbd>+<kbd>M</kbd> opens it on *Move to*, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> on *Copy to*. See [The palette](docs/GUIDE.md#the-palette).
+- **The palette.** <kbd>Ctrl</kbd>+<kbd>K</kbd> lists every action of the row, or of the ticked rows, and the panel's own, filtered as you type, in the preview's place. <kbd>Ctrl</kbd>+<kbd>M</kbd> opens it on *Move to*, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> on *Copy to*; there, <kbd>←</kbd> with nothing typed gives the keys back to the rows. See [The palette](docs/GUIDE.md#the-palette).
 - **Move to.** A file goes to a folder, the USB drive or an account at once, its row outlined in dashes on the way; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s moves it back, or deletes the account's copy and takes the file out of the Trash.
 - **Passwords are caught.** A copied word that looks generated (`hT7pVxa3QmK9dE`, `x7#Kq!2mPz9L`) is held and masked like a key, without a password manager's hint; names, file names, versions, hashes and code are left alone. A *Passwords* switch in Settings, Secrets turns it off. See [Secrets](docs/GUIDE.md#secrets).
 - **Ignore copies from.** A list of app ids in Settings, Secrets (empty by default): a copy made while one of them has the focus leaves DMS's history and is not kept. The focused window stands in for the copying app. See [Secrets](docs/GUIDE.md#secrets).
@@ -61,6 +65,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - A copied colour's pill and figures are readable on the pane in both themes; its swatches still show the colour itself.
 - A file name with a line break or tab shows whole in its row (⏎ / space); the file itself is untouched.
 - Adding a file already on the shelf while the first add is still being checked no longer makes a second row.
+
+### Known
+
+- The mouse's side buttons and the drop pane's *Copy* | *Move* switch are tested in made-up runs only, not yet with a real mouse.
+- *Copy* | *Move* applies to folders and the USB drive; Proton Drive and a phone always get a copy.
 
 ## 1.2.0 - 2026-12-01
 

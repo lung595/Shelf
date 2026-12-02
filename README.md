@@ -12,7 +12,7 @@ Copy a token and it comes back masked, then goes away by itself.
 </div>
 
 > [!NOTE]
-> **The `dev` branch, after 1.2.0.** What is not in 1.2.0 yet is under *Unreleased* in the [changelog](CHANGELOG.md). Not yet run with real hardware or tools: *Flash to USB* (tested with made-up drives only), the text of a PDF page (without `pdftotext`), *Ready to share* (without `exiftool` and a real `rclone` remote).
+> **Version 1.3.0.** Everything below is in this release. Not yet run with real hardware or tools: *Flash to USB* (tested with made-up drives only), the text of a PDF page (without `pdftotext`), *Ready to share* (without `exiftool` and a real `rclone` remote).
 
 ## What it looks like
 
