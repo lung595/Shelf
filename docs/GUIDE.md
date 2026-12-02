@@ -19,7 +19,7 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 - [Secrets](#secrets)
 - [Places](#places)
 - [Cloud](#cloud)
-- [Keys and command line](#keys-and-command-line)
+- [Keys and command line](#keys-and-command-line) · [Add from a file manager](#add-from-a-file-manager)
 - [When the Island cannot host Shelf](#when-the-island-cannot-host-shelf)
 - [Settings](#settings)
 - [Report a problem](#report-a-problem)
@@ -489,10 +489,43 @@ dms ipc call shelf open shelf         # open on a tab, never close
 dms ipc call shelf status             # JSON, counts and states only
 dms ipc call shelf queue start        # the paste queue: start, stop, paste the next entry,
 dms ipc call shelf queue next         # or its counts as JSON (status), never an entry
+dms ipc call shelf add "$PWD/file"    # shelve a file or folder: an absolute path, as a drop would
+dms ipc call shelf paste 2            # paste the Clipboard tab's 2nd row into the focused app
+dms ipc call shelf paste sig          # paste the pinned entry named "sig" (F2 names one)
 dms ipc call shelf private on         # private mode: nothing copied is kept for 10 min (off ends it)
 ```
 
 The `shelf` target has more commands, for working on Shelf only: see [Developer commands](DEBUGGING.md#developer-commands).
+
+`paste N` counts the rows as the Clipboard tab shows them with no search: the held secrets first, then the history, 1 the newest. A held secret goes back as a new text, as a click on its row does. `paste NAME` takes the pinned entry with that name, case aside; a part of a name works when only one name holds it. Bind either to a key in your compositor, as `queue next` above. An unknown or ambiguous name answers `SHELF_NOT_FOUND` and pastes nothing.
+
+### Add from a file manager
+
+`add` takes one absolute path. A file already on the shelf is not added twice, and one that does not exist shows *Could not add to the shelf*. A file manager can call it on the selected files.
+
+Nautilus: save this as `~/.local/share/nautilus/scripts/Add to Shelf` and make it executable (`chmod +x`). It is then in the right-click menu, under *Scripts*.
+
+```sh
+#!/bin/sh
+# Nautilus gives the selected files one per line
+printf '%s\n' "$NAUTILUS_SCRIPT_SELECTED_FILE_PATHS" | while IFS= read -r f; do
+    [ -n "$f" ] && dms ipc call shelf add "$f"
+done
+```
+
+Dolphin: save this as `~/.local/share/kio/servicemenus/shelf-add.desktop` and make it executable. It is then in the right-click menu, under *Actions*.
+
+```ini
+[Desktop Entry]
+Type=Service
+MimeType=all/all;
+Actions=add
+
+[Desktop Action add]
+Name=Add to Shelf
+Icon=list-add
+Exec=dms ipc call shelf add %f
+```
 
 DMS's own `dms ipc call clipboard toggle`, the bar's clipboard button, a bar popout, a screenshot, a click outside and <kbd>Esc</kbd> still close an open Island.
 

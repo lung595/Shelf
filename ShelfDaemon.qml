@@ -3404,6 +3404,69 @@ Item {
                 });
             return "SHELF_USAGE: queue start|stop|next|status";
         }
+
+        // Shelves a file or folder from a script or a file manager, as a drop of it would (accept():
+        // one already there is pointed at, not added twice). An absolute path only; the store's stat
+        // (an argv, no shell) says when it does not exist
+        function add(path: string): string {
+            if (!/^\/[^\0\n]*$/.test(path))
+                return "SHELF_USAGE: add /absolute/path";
+            root.accept({
+                "urls": [path]
+            });
+            return "SHELF_OK";
+        }
+
+        // Pastes into the focused app, as a click on its row would. N: the Clipboard tab's Nth row
+        // with no search, 1 the newest (held secrets first, then the history); else the pinned entry
+        // with that name, the exact name first, else the only one whose name holds it
+        function paste(what: string): string {
+            const q = String(what ?? "").trim();
+            if (q === "")
+                return "SHELF_USAGE: paste N|NAME";
+            if (!root.clipboard || root.mock)
+                return "SHELF_UNAVAILABLE";
+            const go = id => {
+                const at = root.indexOf(root.feed.rows, id);
+                if (at >= 0)
+                    return root.paste(root.feed.rows, at, false);
+                root.clipboard.pasteEntry({
+                    "id": id
+                }, root.close);
+            };
+            if (!/^[1-9]\d{0,3}$/.test(q)) {
+                const names = root.feed.names;
+                const ids = Feed.byName(names, q);
+                const id = ids.find(i => names[i].trim().toLowerCase() === q.toLowerCase()) ?? (ids.length === 1 ? ids[0] : 0);
+                if (!id)
+                    return "SHELF_NOT_FOUND";
+                go(id);
+                return "SHELF_OK";
+            }
+            const n = Number(q);
+            // Newest first: a later secret sits further down the list. One deleted and held for undo is gone
+            const held = [];
+            for (let i = root.secrets.items.count - 1; i >= 0; i--) {
+                const sid = root.secrets.items.get(i).id;
+                if (!root.undo?.ids.includes(root.rowIdOf(sid)))
+                    held.push(sid);
+            }
+            if (n <= held.length) {
+                root.feed.put(root.secrets.pasteOf(held[n - 1]), root.deliver);
+                return "SHELF_OK";
+            }
+            const k = n - held.length;
+            // shortcut: entries the tab hides (claimed secrets, removed for undo) past one page shift N; page further if one asks
+            root.feed.send("clipboard.search", {
+                "query": "",
+                "limit": k + root.feed.pageSize,
+                "offset": 0
+            }, r => {
+                const e = (r.result?.entries ?? []).filter(e => !root.feed.hides(e))[k - 1];
+                e ? go(e.id) : ToastService.showInfo(I18n.trFor("shelf", "Nothing to paste there"));
+            });
+            return "SHELF_OK";
+        }
     }
 
     // The choice each action used last and the names of the pinned entries, as the user left them
