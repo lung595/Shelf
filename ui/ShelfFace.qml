@@ -420,7 +420,7 @@ FocusScope {
                 "icon": "folder",
                 "dir": f.path
             });
-        if (places.usb)
+        if (places.usb && places.usbBare === "")
             out.push({
                 "key": "usb",
                 "name": places.usb.name,
@@ -475,6 +475,8 @@ FocusScope {
             }) : [],
             "link": one && onShelf ? it.cloud ?? "" : "",
             "usb": places.usb?.name ?? "",
+            // Nothing is mounted from a blank or locked drive: no Eject for it
+            "bare": places.usbBare !== "",
             // Only inside the drive, or with the keys on its tile
             "format": places.usb?.tran === "usb" && (places.at === "usb" || places.tiles[tileFocus]?.id === "usb"),
             "priv": daemon.privateOn,
@@ -1092,6 +1094,9 @@ FocusScope {
         const tile = places.tiles[i];
         if (!tile)
             return;
+        // A drive with nothing to open: its menu, where "Format…" is
+        if (tile.does === "menu")
+            return strip.menuAt(i, strip.lefts[i], strip.height, tileFocus === i);
         tileFocus = -1;
         if (tile.does === "reconnect")
             return places.reconnect();

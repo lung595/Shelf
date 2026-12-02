@@ -68,8 +68,11 @@ Item {
     property string remote: ""
     property string proton: "none"
     property var quota: null
-    // A mounted USB drive (Drive.usb) and the first phone KDE Connect reaches ({ id, name }), or null
+    // A USB drive (Drive.usb) and the first phone KDE Connect reaches ({ id, name }), or null
     property var usb: null
+    // That drive has nothing to mount: "blank" or "locked" (Drive.bare), "" when it has. Its
+    // tile then only leads to "Format…": nothing of it is opened, dropped on or ejected
+    readonly property string usbBare: Drive.bare(usb)
     property var phone: null
     // The drive cannot be asked now: only what was read or downloaded before is there
     readonly property bool offline: at === "proton" && proton !== "ok"
@@ -153,7 +156,11 @@ Item {
             "used": 0,
             "total": 0
         }),
-        "usb": places.usb,
+        "usb": places.usb ? {
+            "name": places.usb.name,
+            "size": places.usb.size,
+            "bare": places.usbBare
+        } : null,
         "phone": places.phone,
         "sending": places.sending,
         "order": daemon.settings?.placeOrder,
@@ -219,7 +226,8 @@ Item {
         readRecents(() => {});
         run(Drive.lsblk, (code, out) => {
             usb = code === 0 ? Drive.usb(out) : null;
-            if (!usb && at === "usb")
+            // Pulled, or wiped since: there is no folder of it to show any more
+            if ((!usb || usbBare !== "") && at === "usb")
                 close();
             noticed(usb);
         });
@@ -492,6 +500,8 @@ Item {
     function open(id) {
         if (id === "proton" && proton === "expired")
             return mend();
+        if (id === "usb" && usbBare !== "")
+            return;
         if (id === "usb" && usb?.mount === "")
             return mountUsb(ok => ok && open("usb"));
         at = id;

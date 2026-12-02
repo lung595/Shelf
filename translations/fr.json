@@ -2717,5 +2717,11 @@
   "Format…": {
     "Format…": "Formater…",
     "Format": "Formater"
+  },
+  "Not formatted": {
+    "Not formatted": "Non formaté"
+  },
+  "Encrypted": {
+    "Encrypted": "Chiffré"
   }
 }

@@ -75,7 +75,8 @@ function fromMenu(tree) {
 // [{ key, name, icon, cloud }] (named, never translated: a folder's or an account's own name, or
 // already in the user's language); menu: the row menu's tree (core/Menu.js entries), [] for
 // ticked rows; link: the account a row's file was sent to ("" for none), whose link can be
-// copied again; usb: the plugged drive's name ("" for none); format: that drive is the one
+// copied again; usb: the plugged drive's name ("" for none); bare: nothing is mounted from it
+// and nothing can be (blank, locked), so it has no Eject; format: that drive is the one
 // browsed or the tile the keys are on, and may be formatted; priv, queue: private mode and the
 // paste queue are on.
 function commands(s) {
@@ -108,7 +109,7 @@ function commands(s) {
         out.push(command("key", tr("Row"), "playlist_remove", many ? tr("Remove these items") : tr("Remove"), { "keys": tr("Del"), "danger": true }));
     }
     // The panel's own, with no row needed
-    if ((s.usb ?? "") !== "")
+    if ((s.usb ?? "") !== "" && s.bare !== true)
         out.push(command("do", tr("Panel"), "eject", tr("Eject %1"), { "arg": s.usb, "what": "eject" }));
     // Its sheet and a confirmation come first: nothing is erased from here
     if ((s.usb ?? "") !== "" && s.format === true)

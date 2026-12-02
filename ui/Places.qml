@@ -76,8 +76,8 @@ Item {
     property bool live: false
     readonly property alias menu: menu
 
-    // The menu of tile i, at x, y in the row (under the tile from the keys): only the drive has
-    // one. true when it opened.
+    // The menu of tile i, at x, y in the row (under the tile from the keys, or for a click on a
+    // drive with nothing to open): only the drive has one. true when it opened.
     function menuAt(i, x, y, keyboard) {
         if (all[i]?.id !== "usb")
             return false;
@@ -347,14 +347,18 @@ Item {
 
     // The drive's menu, on DMS's own context menu as the row menu is: it never takes the
     // keyboard, the face routes the keys to it while it is open. "Format…" only for a drive on
-    // USB; it opens the format sheet, which asks before anything is erased.
+    // USB; it opens the format sheet, which asks before anything is erased. A blank or locked
+    // drive has nothing to open or to unmount: "Format…" alone.
     DContextMenu {
         id: menu
+
+        readonly property bool bare: strip.source.usbBare !== ""
 
         menuItems: [{
                 "type": "item",
                 "icon": "folder_open",
                 "text": I18n.trFor("shelf", "Open"),
+                "hidden": menu.bare,
                 "action": () => strip.face.openPlace(strip.all.findIndex(t => t.id === "usb"))
             }, {
                 "type": "item",
@@ -363,11 +367,13 @@ Item {
                 "hidden": strip.source.usb?.tran !== "usb",
                 "action": () => strip.face.daemon.formatAsk()
             }, {
-                "type": "separator"
+                "type": "separator",
+                "hidden": menu.bare
             }, {
                 "type": "item",
                 "icon": "eject",
                 "text": I18n.trFor("shelf", "Eject %1").arg(strip.source.usb?.name ?? ""),
+                "hidden": menu.bare,
                 "action": () => strip.source.eject()
             }]
     }

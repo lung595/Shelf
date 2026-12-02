@@ -12,7 +12,8 @@ import "ui"
 // asks first, in the danger style, Cancel selected; only its yes starts the script, the job on
 // its stdin and no passphrase in its arguments; the step and the share done show; a success
 // says "Formatted as exFAT" and opens the drive; a failure and a cancel read in plain words and
-// leave the sheet open; a drive that is not on USB, or read-only, is never formatted.
+// leave the sheet open; a drive that is not on USB, or read-only, is never formatted; a blank or
+// locked stick keeps its tile, which only leads to Format….
 // Nothing runs: every program is made up. Run with tests/qml/run.sh.
 Item {
     id: h
@@ -25,6 +26,8 @@ Item {
     property bool ro: false
     property string mount: "/run/media/u/KEY"
     property string label: "Mes: Photos"
+    // What its partition holds: FAT32 at first (what the drive holds never picks the format)
+    property string fstype: "vfat"
     // The mkfs tools the probe does not find
     property var absent: ["mkfs.ntfs"]
     // scripts/format.py waiting for the test to answer: its handlers, and the job it read
@@ -86,8 +89,7 @@ Item {
                             "label": h.label,
                             "uuid": "U1",
                             "type": "part",
-                            // FAT32 now: what the drive holds never picks the format
-                            "fstype": "vfat",
+                            "fstype": h.fstype,
                             "mountpoints": [h.mount === "" ? null : h.mount]
                         }]
                 }]
@@ -315,6 +317,39 @@ Item {
             tally.check("a read-only stick: the sheet says why, and offers no Format…", [h.one("formatRefused").text, h.named("formatGo").length, h.named("formatName").length, h.one("formatCancel").text], ["It is read-only (check its write-protect switch)", 0, 0, "Close"]);
             h.one("formatCancel").clicked();
             h.ro = false;
+            // --- nothing on it to mount -------------------------------------------------------------
+            h.fstype = "";
+            h.label = "";
+            h.mount = "";
+            h.plug();
+        }, () => {
+            const at = daemon.places.tiles.findIndex(t => t.id === "usb");
+            const tile = daemon.places.tiles[at];
+            tally.check("a blank stick (wiped, a format cancelled) keeps its tile, which says so: no drop, no Eject", [daemon.places.usbBare, tile.label, tile.detail, tile.drop, tile.eject], ["blank", "SanDisk Ultra", ["Not formatted"], false, false]);
+            face.openPlace(at);
+            tally.check("a click on it opens its menu, where Format… is alone; nothing is opened or mounted", [h.strip().menu.renderActive, h.entries(), daemon.places.at, h.ran("udisksctl").length], [true, ["Format…"], "", 0]);
+            h.strip().menu.hide();
+            face.tileFocus = at;
+            tally.check("the palette, the keys on its tile: Format, no Eject; it is no place to move a file to", [face.commands().filter(c => c.what === "format" || c.what === "eject").map(c => c.what), face.destinations().some(p => p.key === "usb")], [["format"], false]);
+            face.tileFocus = -1;
+            tally.check("the Island's card says it and offers Format…", [daemon.usbState(daemon.places.usb).words, daemon.usbCardChoices(daemon.places.usb).map(c => c.id), daemon.usbChoices(daemon.places.usb).map(c => c.id)], ["Not formatted", ["ignore", "format"], ["ignore"]]);
+            h.open();
+        }, () => {
+            tally.check("its sheet: the drive under its make, exFAT, this partition", [h.one("formatTitle").text, h.one("format-exfat").variant, h.one("formatName").text, h.one("formatWhole").description], ["Format SanDisk Ultra", "filled", "", "Only /dev/sdz1 is formatted; the rest of the drive stays."]);
+            h.one("formatGo").clicked();
+            daemon.confirm._activate(1);
+            tally.check("and it is formatted as any drive", [h.job.target, h.job.type, h.job.options.label], ["/dev/sdz1", "exfat", ""]);
+            h.held.end(1);
+            h.sheet.close();
+            h.fstype = "crypto_LUKS";
+            h.plug();
+        }, () => {
+            const at = daemon.places.tiles.findIndex(t => t.id === "usb");
+            tally.check("a locked encrypted stick: its tile says Encrypted, the card too, and Format… is all it offers", [daemon.places.usbBare, daemon.places.tiles[at].detail, daemon.usbState(daemon.places.usb).words, daemon.usbCardChoices(daemon.places.usb).map(c => c.id), h.strip().menuAt(at, 0, 0, false), h.entries()], ["locked", ["Encrypted"], "Encrypted", ["ignore", "format"], true, ["Format…"]]);
+            h.strip().menu.hide();
+            h.fstype = "exfat";
+            h.label = "Vacances d'été";
+            h.mount = "/run/media/u/Vacances d'été";
             h.tran = "sata";
             h.plug();
         }, () => {

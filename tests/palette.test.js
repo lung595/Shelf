@@ -33,6 +33,7 @@ const clip = Palette.commands(at({ shelf: false, file: false, kind: "text", plac
 eq("a clipboard search offers Clear N matching just before the full clear; none for no match", [Palette.withMatching(clip, 3).filter(c => c.id === "do").map(c => [c.what, c.arg]), Palette.withMatching(clip, 0)],
    [[["private", undefined], ["queue", undefined], ["clearMatching", "3"], ["clear", undefined], ["settings", undefined]], clip]);
 eq("a plugged drive can be ejected", Palette.commands(at({ usb: "KEY" })).find(c => c.what === "eject").arg, "KEY");
+eq("a blank or locked drive has no Eject, and still its Format", [Palette.commands(at({ usb: "KEY", bare: true, format: true })).filter(c => c.what === "eject" || c.what === "format").map(c => c.what)], [["format"]]);
 const formats = s => Palette.commands(at(s)).filter(c => c.what === "format").map(c => [c.label, c.arg, c.danger]);
 eq("Format only for the drive browsed or under the keys, never without a drive", [formats({ usb: "KEY" }), formats({ usb: "KEY", format: true }), formats({ usb: "", format: true })], [[], [["Format %1…", "KEY", true]], []]);
 eq("ticked rows: one Remove for all, no Rename", [labels(at({ many: true }), "", "").includes("Remove these items"), labels(at({ many: true }), "", "").includes("Rename")], [true, false]);

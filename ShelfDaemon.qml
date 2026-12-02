@@ -3011,6 +3011,9 @@ Item {
         const state = (kind, icon, words) => ({ kind, icon, words });
         if (drive.mount !== "")
             return usbRo === drive.dev ? state("mounted", "lock", I18n.trFor("shelf", "Mounted read-only")) : state("mounted", "check_circle", I18n.trFor("shelf", "Mounted"));
+        // Nothing on it to mount: said as a drive Shelf does not mount, which leaves Format… and Ignore
+        if (Drive.bare(drive) !== "")
+            return Drive.bare(drive) === "locked" ? state("unsupported", "lock", I18n.trFor("shelf", "Encrypted")) : state("unsupported", "block", I18n.trFor("shelf", "Not formatted"));
         if (!Drive.allowed(drive))
             return state("unsupported", "block", I18n.trFor("shelf", "Not mounted: %1 not supported").arg(drive.fstype));
         if (Drive.trusted(settings.usbTrusted, drive))
