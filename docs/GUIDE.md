@@ -490,14 +490,14 @@ dms ipc call shelf status             # JSON, counts and states only
 dms ipc call shelf queue start        # the paste queue: start, stop, paste the next entry,
 dms ipc call shelf queue next         # or its counts as JSON (status), never an entry
 dms ipc call shelf add "$PWD/file"    # shelve a file or folder: an absolute path, as a drop would
-dms ipc call shelf paste 2            # paste the Clipboard tab's 2nd row into the focused app
+dms ipc call shelf paste 2            # paste the 2nd newest entry into the focused app
 dms ipc call shelf paste sig          # paste the pinned entry named "sig" (F2 names one)
 dms ipc call shelf private on         # private mode: nothing copied is kept for 10 min (off ends it)
 ```
 
 The `shelf` target has more commands, for working on Shelf only: see [Developer commands](DEBUGGING.md#developer-commands).
 
-`paste N` counts the rows as the Clipboard tab shows them with no search: the held secrets first, then the history, 1 the newest. A held secret goes back as a new text, as a click on its row does. `paste NAME` takes the pinned entry with that name, case aside; a part of a name works when only one name holds it. Bind either to a key in your compositor, as `queue next` above. An unknown or ambiguous name answers `SHELF_NOT_FOUND` and pastes nothing.
+`paste N` counts newest first, 1 the newest: the held secrets first, then the history by the time it was copied, a pinned entry in its place (not on top, as the tab lists it). A held secret goes back as a new text, as a click on its row does. `paste NAME` takes the pinned entry with that name, case aside; a part of a name works when only one name holds it. Bind either to a key in your compositor, as `queue next` above. An unknown or ambiguous name answers `SHELF_NOT_FOUND` and pastes nothing.
 
 ### Add from a file manager
 

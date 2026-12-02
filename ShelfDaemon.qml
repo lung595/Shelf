@@ -3417,9 +3417,10 @@ Item {
             return "SHELF_OK";
         }
 
-        // Pastes into the focused app, as a click on its row would. N: the Clipboard tab's Nth row
-        // with no search, 1 the newest (held secrets first, then the history); else the pinned entry
-        // with that name, the exact name first, else the only one whose name holds it
+        // Pastes into the focused app, as a click on its row would. N: the Nth newest, held secrets
+        // first, then the history by time, pinned or not (the tab lists pinned ones on top; the
+        // backend's search does not); else the pinned entry with that name, the exact name first,
+        // else the only one whose name holds it. One held for undo is gone
         function paste(what: string): string {
             const q = String(what ?? "").trim();
             if (q === "")
@@ -3436,7 +3437,7 @@ Item {
             };
             if (!/^[1-9]\d{0,3}$/.test(q)) {
                 const names = root.feed.names;
-                const ids = Feed.byName(names, q);
+                const ids = Feed.byName(names, q).filter(i => !root.undo?.ids.includes(i));
                 const id = ids.find(i => names[i].trim().toLowerCase() === q.toLowerCase()) ?? (ids.length === 1 ? ids[0] : 0);
                 if (!id)
                     return "SHELF_NOT_FOUND";

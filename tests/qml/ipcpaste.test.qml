@@ -2,7 +2,7 @@ import QtQuick
 import qs.Services
 
 // The add and paste IPC verbs. add shelves an absolute path as a drop of it would, once; anything
-// else is refused and nothing runs. paste N pastes the Clipboard tab's Nth row (held secrets first,
+// else is refused and nothing runs. paste N pastes the Nth newest (held secrets first,
 // then the history, an entry held for undo skipped); paste NAME pastes the pinned entry so named,
 // the exact name before a partial one, and refuses an unknown or ambiguous one.
 // A fake DMS and clipboard record what would be pasted. Made-up entries only. Run with tests/qml/run.sh.
@@ -116,7 +116,13 @@ Item {
             };
             tally.check("an exact name before a partial one", [ipc.paste("SIG"), clip.pasted.slice(-1)], ["SHELF_OK", [21]]);
             tally.check("the only name that holds it", [ipc.paste("long"), clip.pasted.slice(-1)], ["SHELF_OK", [22]]);
-            tally.check("an ambiguous or unknown name pastes nothing", [ipc.paste("addr"), ipc.paste("nope"), clip.pasted.length], ["SHELF_NOT_FOUND", "SHELF_NOT_FOUND", 5]);
+            daemon.undo = {
+                "ids": [21],
+                "floor": 0
+            };
+            tally.check("a named entry held for undo is gone: the partial one is the only one left", [ipc.paste("sig"), clip.pasted.slice(-1)], ["SHELF_OK", [22]]);
+            daemon.undo = null;
+            tally.check("an ambiguous or unknown name pastes nothing", [ipc.paste("addr"), ipc.paste("nope"), clip.pasted.length], ["SHELF_NOT_FOUND", "SHELF_NOT_FOUND", 6]);
             daemon.clipboard = null;
             tally.check("no clipboard service: unavailable", ipc.paste("1"), "SHELF_UNAVAILABLE");
         } catch (e) {
