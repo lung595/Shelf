@@ -1317,8 +1317,10 @@ FocusScope {
             root.daemon.remove(root.items, list.currentIndex);
         // Ctrl+S on ticked rows pins them all, or unpins them all when every one is pinned already
         else if (k === Qt.Key_S && ctrl && !typed && ticked.length > 0) {
-            const pin = root.daemon.picked.some(r => !r.pinned);
-            for (const r of root.daemon.picked)
+            // A held secret or a missing file takes no pin: it must not keep the others from unpinning
+            const rows = root.daemon.picked.filter(r => r.missing !== true && !root.daemon.held(root.items, r));
+            const pin = rows.some(r => !r.pinned);
+            for (const r of rows)
                 if (r.pinned !== pin)
                     root.daemon.togglePin(root.items, root.daemon.indexOf(root.items, r.id));
         } else if (k === Qt.Key_S && ctrl && root.found > 0)

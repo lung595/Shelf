@@ -123,6 +123,11 @@ Item {
             face.select(daemon.store.indexOf(h.ids["c.png"]));
             h.ctrl(Qt.Key_S);
             tally.check("no tick: the current row alone, as before", h.pins(), ["a.txt", "b.pdf", "c.png"]);
+            daemon.store.pin(h.ids["c.png"], false);
+            daemon.store.items.setProperty(daemon.store.indexOf(h.ids["c.png"]), "missing", true);
+            daemon.ticks = [h.ids["a.txt"], h.ids["b.pdf"], h.ids["c.png"]];
+            h.ctrl(Qt.Key_S);
+            tally.check("a missing file ticked takes no pin and keeps none from unpinning", h.pins(), []);
             daemon.tab = "clipboard";
         }, () => {
             tally.check("the clipboard tab shows the history", face.found, 2);
