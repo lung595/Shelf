@@ -105,6 +105,19 @@ Item {
     readonly property bool windowForced: settings.host === "window"
     // Islands hosting the face now; with none, every open goes to the shelf's window
     property int hosted: 0
+    // The plugged drive the Island's card shows (ui/UsbCard.qml), null when none
+    property var usbCard: null
+    // A click on the card is mounting it
+    property bool usbBusy: false
+    // The partition a click here mounted read-only, "" for none: only then is it said to be
+    property string usbRo: ""
+    // The Island whose power menu slot the card borrows, { t (its entry of taken), original }:
+    // the one slot whose sheet takes its size from its content. null when none is lent
+    property var usbLent: null
+    // That Island's sheet is open on the card
+    property bool usbShown: false
+    // How long the card rests with the pointer away: longer while it still asks
+    readonly property int usbRest: usbCard && usbCard.mount !== "" ? 8000 : 20000
     // The shelf's own window, where no Island hosts the face
     readonly property alias shelfWindow: fallback
     // The General setting: a click or Enter on a clipboard row copies, Shift pastes
@@ -2833,6 +2846,10 @@ Item {
             } catch (e) {}
             return false;
         });
+        if (usbLent && !taken.includes(usbLent.t)) {
+            usbLent = null;
+            hideUsb();
+        }
         let misses = 0;
         for (const host of hosts) {
             if (gaveUp || windowForced || taken.some(t => t.host === host))
@@ -2867,6 +2884,8 @@ Item {
     }
 
     function giveBack() {
+        hideUsb();
+        giveUsb();
         for (const t of taken) {
             try {
                 t.controller.sessionStarted.disconnect(root.arrive);
@@ -2902,39 +2921,167 @@ Item {
     }
 
     // DMS picks the Island of the focused screen, as it does for Mod+V
-    // A USB drive just plugged (store/PlaceStore.qml), or just mounted by a click: a notification
-    // the Island shows (notify-send waits for the button and prints its name). Not mounted: Mount
-    // (read-only unless trusted), Trust this drive, Ignore; mounted: Open and Eject. A trusted
-    // drive's files open at once when the settings say so; nothing else opens by itself. The
-    // drive's make and size show under its label, so a label copied from another stick shows.
+    // A USB drive just plugged (store/PlaceStore.qml), or just mounted by a click: the Island
+    // opens a little on its card (ui/UsbCard.qml), or a notification says it where no Island
+    // can. Not mounted: Mount (read-only unless trusted), Trust and mount, Ignore; mounted: Open
+    // and Eject. A trusted drive's files open at once when the settings say so; nothing else
+    // opens by itself.
     function plugged(drive) {
-        const trusted = Drive.trusted(settings.usbTrusted, drive);
-        if (drive.mount !== "" && trusted && settings.usbOpen === true)
+        if (drive.mount !== "" && Drive.trusted(settings.usbTrusted, drive) && settings.usbOpen === true)
             return openUsb();
         if (settings.usbNotify === false)
             return;
-        const choice = (id, words) => ["-A", id + "=" + words];
-        let body = Drive.markup(drive.make + " · " + Parse.size(drive.size)), actions = [];
+        if (!showUsb(drive))
+            notifyUsb(drive);
+    }
+
+    // How a drive's state is said: { kind, icon, words }
+    function usbState(drive) {
+        const state = (kind, icon, words) => ({ kind, icon, words });
         if (drive.mount !== "")
-            actions = choice("open", I18n.trFor("shelf", "Open")).concat(choice("eject", I18n.trFor("shelf", "Eject")));
-        else if (!Drive.allowed(drive))
-            body += "\n" + Drive.markup(I18n.trFor("shelf", "Not mounted: %1 not supported").arg(drive.fstype));
-        else if (trusted)
-            actions = choice("mount", I18n.trFor("shelf", "Mount")).concat(choice("ignore", I18n.trFor("shelf", "Ignore")));
-        else
-            actions = choice("mount", I18n.trFor("shelf", "Mount read-only")).concat(choice("trust", I18n.trFor("shelf", "Trust this drive")), choice("ignore", I18n.trFor("shelf", "Ignore")));
-        places.run(["notify-send", "-a", "Shelf", "-i", "drive-removable-media"].concat(actions, ["--", Drive.markup(drive.name), body]), (code, out) => {
-            const said = out.trim();
-            if (said === "open")
-                openUsb();
-            else if (said === "eject")
-                places.eject();
-            else if (said === "trust" || said === "mount") {
-                if (said === "trust")
-                    trust(drive);
-                places.mountUsb(ok => ok && plugged(places.usb), drive);
-            }
+            return usbRo === drive.dev ? state("mounted", "lock", I18n.trFor("shelf", "Mounted read-only")) : state("mounted", "check_circle", I18n.trFor("shelf", "Mounted"));
+        if (!Drive.allowed(drive))
+            return state("unsupported", "block", I18n.trFor("shelf", "Not mounted: %1 not supported").arg(drive.fstype));
+        if (Drive.trusted(settings.usbTrusted, drive))
+            return state("trusted", "verified_user", I18n.trFor("shelf", "Trusted drive"));
+        return state("unknown", "shield", I18n.trFor("shelf", "Unknown drive"));
+    }
+
+    // What a drive offers, first the one most wanted: [{ id, icon, words }]. No Mount for a file
+    // system Shelf does not mount; no trust for one with no UUID to know it by again.
+    function usbChoices(drive) {
+        const choice = (id, icon, words) => ({ id, icon, words });
+        const ignore = choice("ignore", "", I18n.trFor("shelf", "Ignore"));
+        if (drive.mount !== "")
+            return [choice("open", "folder_open", I18n.trFor("shelf", "Open")), choice("eject", "eject", I18n.trFor("shelf", "Eject"))];
+        if (!Drive.allowed(drive))
+            return [ignore];
+        if (Drive.trusted(settings.usbTrusted, drive))
+            return [choice("mount", "usb", I18n.trFor("shelf", "Mount")), ignore];
+        return [choice("mount", "lock", I18n.trFor("shelf", "Mount read-only"))].concat((drive.uuid ?? "") !== "" ? [choice("trust", "verified_user", I18n.trFor("shelf", "Trust and mount"))] : [], [ignore]);
+    }
+
+    // A choice of the card or of the notification, on that drive. A mount that worked shows
+    // the drive again, mounted: the same card turns to Open and Eject.
+    function usbAct(id, drive) {
+        if (id === "open")
+            openUsb();
+        else if (id === "eject") {
+            hideUsb();
+            places.eject();
+        } else if (id === "trust" || id === "mount") {
+            if (usbBusy)
+                return;
+            if (id === "trust")
+                trust(drive);
+            const ro = !Drive.trusted(settings.usbTrusted, drive);
+            usbBusy = true;
+            places.mountUsb(ok => {
+                usbBusy = false;
+                if (!ok)
+                    return;
+                usbRo = ro ? places.usb.dev : "";
+                plugged(places.usb);
+            }, drive);
+        } else
+            hideUsb();
+    }
+
+    // The Island of the focused screen, when it hosts the shelf, is closed and has the power
+    // menu internals the card leans on; null otherwise (an Island open on something keeps it)
+    function usbIsland() {
+        const focused = typeof CompositorService?.getFocusedScreen === "function" ? CompositorService.getFocusedScreen()?.name ?? "" : "";
+        const free = taken.filter(t => {
+            const c = t.controller;
+            return !c.expanded && t.content.powerMenuExpandedComponent !== undefined && !!c.destinationState?.powermenu && ["setPowerMenuContentWidth", "setDestinationContentHeight"].every(f => typeof c[f] === "function");
         });
+        return free.find(t => t.host.screen?.name === focused) ?? free[0] ?? null;
+    }
+
+    // The card on an Island: true when one shows it. The Island's power menu slot holds the
+    // card until it closed (giveUsb); a drive shown while the card is there only changes it.
+    function showUsb(drive) {
+        try {
+            // The slot is still lent from the last card, and that Island went on to something else
+            if (usbLent && usbLent.t.controller.expanded && usbLent.t.controller.activeActivity !== "powermenu")
+                giveUsb();
+            const lent = usbLent ?? {
+                "t": usbIsland()
+            };
+            if (!lent.t)
+                return false;
+            const c = lent.t.controller;
+            if (!usbLent) {
+                lent.original = lent.t.content.powerMenuExpandedComponent;
+                lent.t.content.powerMenuExpandedComponent = usbFace;
+            }
+            usbBack.stop();
+            usbLent = lent;
+            usbCard = drive;
+            // With the keyboard, so Escape closes it; the card itself gives no button the focus
+            if (!(c.expanded && c.activeActivity === "powermenu") && !c.requestActivity("powermenu", true, true)) {
+                hideUsb();
+                giveUsb();
+                return false;
+            }
+            if (!usbShown)
+                usbGuard.restart();
+            return true;
+        } catch (e) {
+            // An internal went missing (a DMS update): the notification says it instead
+            hideUsb();
+            giveUsb();
+            return false;
+        }
+    }
+
+    // The card goes: its sheet closes if it is still the Island's, and the slot is given back
+    // once the sheet has folded (the card stays drawn while it does)
+    function hideUsb() {
+        usbCard = null;
+        usbBusy = false;
+        usbShown = false;
+        usbGuard.stop();
+        if (!usbLent)
+            return;
+        try {
+            const c = usbLent.t.controller;
+            // Asked for and not built yet: the request goes too, or the power menu would open in its place
+            if (c.expanded && c.activeActivity === "powermenu" || c.destinationState.powermenu.pending)
+                c.requestCollapse();
+        } catch (e) {} // the Island left first (screen unplugged)
+        usbBack.restart();
+    }
+
+    // The power menu slot gets DMS's own face back, unless something else took it since
+    function giveUsb() {
+        usbBack.stop();
+        const lent = usbLent;
+        usbLent = null;
+        try {
+            if (lent && lent.t.content.powerMenuExpandedComponent === usbFace)
+                lent.t.content.powerMenuExpandedComponent = lent.original;
+        } catch (e) {}
+    }
+
+    // Where no Island can show the card: a notification (notify-send waits for the button and
+    // prints its id). The drive's make and size show under its label, so a label copied from
+    // another stick shows; once mounted the body says so too, or DMS drops it as a repeat of
+    // the first (same app, title and body within 5 s).
+    function notifyUsb(drive) {
+        const state = usbState(drive);
+        const body = Drive.markup(drive.make + " · " + Parse.size(drive.size)) + (state.kind === "mounted" || state.kind === "unsupported" ? "\n" + Drive.markup(state.words) : "");
+        const actions = state.kind === "unsupported" ? [] : usbChoices(drive).reduce((all, c) => all.concat(["-A", c.id + "=" + c.words]), []);
+        places.run(["notify-send", "-a", "Shelf", "-i", "drive-removable-media"].concat(actions, ["--", Drive.markup(drive.name), body]), (code, out) => {
+            if (out.trim() !== "")
+                usbAct(out.trim(), drive);
+        });
+    }
+
+    function usbLeft() {
+        const c = usbLent?.t.controller;
+        if (usbShown && c && !(c.expanded && c.activeActivity === "powermenu"))
+            hideUsb();
     }
 
     // The drive is kept on the Places page's trusted list: mounted read-write from now on
@@ -2947,9 +3094,13 @@ Item {
             pluginService.savePluginData(pluginId, "usbTrusted", list);
     }
 
+    // The card goes with it: at once, or, while the Island still builds the shelf's face, when
+    // that face takes the sheet (folding now would cancel the request)
     function openUsb() {
         places.open("usb");
         open("shelf", false);
+        if (!asked)
+            hideUsb();
     }
 
     function open(wanted, toggle) {
@@ -3058,6 +3209,80 @@ Item {
         ShelfFace {
             daemon: root
         }
+    }
+
+    Component {
+        id: usbFace
+
+        UsbCard {
+            daemon: root
+            controller: root.usbLent?.t.controller ?? null
+        }
+    }
+
+    // What the Island lending its slot does with it: the card's sheet opened, or it closed or
+    // went to something else (a click outside, Escape, the launcher) and the card goes. The
+    // power menu asked for while the slot is still ours, the card gone: it gets its face at once.
+    Connections {
+        target: root.usbLent?.t.controller ?? null
+
+        function onSessionStarted(activityId) {
+            if (activityId !== "powermenu")
+                return;
+            if (!root.usbCard)
+                return root.giveUsb();
+            root.usbShown = true;
+            usbGuard.stop();
+        }
+        function onExpandedChanged() {
+            root.usbLeft();
+        }
+        function onActiveActivityChanged() {
+            root.usbLeft();
+        }
+    }
+
+    // The drive pulled, or another one in its place: its card goes
+    Connections {
+        target: places
+
+        function onUsbChanged() {
+            const now = places.usb;
+            if (root.usbCard && (now?.dev !== root.usbCard.dev || now.uuid !== root.usbCard.uuid))
+                root.hideUsb();
+            if (!now)
+                root.usbRo = "";
+        }
+    }
+
+    // The card rests a while, then the Island folds; the pointer on the Island keeps it
+    Timer {
+        interval: root.usbRest
+        running: root.usbShown && !root.usbBusy && root.usbLent?.t.controller.pointerInside !== true
+        onTriggered: root.hideUsb()
+    }
+
+    // A card that never opened (its face failed to build) must not keep the power menu's
+    // slot: the notification says the drive instead
+    Timer {
+        id: usbGuard
+
+        interval: 3000
+        onTriggered: {
+            const drive = root.usbCard;
+            root.hideUsb();
+            root.giveUsb();
+            if (drive)
+                root.notifyUsb(drive);
+        }
+    }
+
+    // The sheet has folded by then
+    Timer {
+        id: usbBack
+
+        interval: 700
+        onTriggered: root.giveUsb()
     }
 
     Component {
@@ -3464,6 +3689,14 @@ Item {
                     "total": root.queue.items.length
                 });
             return "SHELF_USAGE: queue start|stop|next|status";
+        }
+
+        // The USB drive that is there is read again and shown as one just plugged: its card back
+        // after Ignore, without unplugging. Mounts nothing, and waits as a plug does while locked
+        function usb(): string {
+            places.usbSeen = "";
+            places.glance(true);
+            return "SHELF_OK";
         }
 
         // Shelves a file or folder from a script or a file manager, as a drop of it would (accept():

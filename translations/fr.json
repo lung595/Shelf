@@ -2516,8 +2516,20 @@
   "Mount read-only": {
     "Mount read-only": "Monter en lecture seule"
   },
-  "Trust this drive": {
-    "Trust this drive": "Faire confiance à cette clé"
+  "Trust and mount": {
+    "Trust and mount": "Faire confiance et monter"
+  },
+  "Unknown drive": {
+    "Unknown drive": "Clé inconnue"
+  },
+  "Trusted drive": {
+    "Trusted drive": "Clé de confiance"
+  },
+  "Mounted read-only": {
+    "Mounted read-only": "Montée en lecture seule"
+  },
+  "Mounted": {
+    "Mounted": "Montée"
   },
   "Trusted drives": {
     "Trusted drives": "Clés de confiance"

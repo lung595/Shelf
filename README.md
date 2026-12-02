@@ -191,6 +191,7 @@ dms ipc call shelf queue start        # the paste queue: start, stop, next, stat
 dms ipc call shelf add "$PWD/file"    # shelve a file or folder (an absolute path), as a drop would
 dms ipc call shelf paste 2            # paste the 2nd newest entry; a word pastes the pinned entry of that name
 dms ipc call shelf private on         # private mode: nothing copied is kept for 10 min (off ends it)
+dms ipc call shelf usb                # show the plugged USB drive's card in the Island again
 ```
 
 The `shelf` target has more commands, for working on Shelf only: see [Developer commands](docs/DEBUGGING.md#developer-commands).

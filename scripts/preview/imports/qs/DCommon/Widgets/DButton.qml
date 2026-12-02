@@ -9,6 +9,7 @@ Rectangle {
     property string iconName: ""
     property string variant: "filled"
     property bool danger: false
+    property bool busy: false
     property var tooltipText: null
     signal clicked
 

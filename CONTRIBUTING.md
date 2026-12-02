@@ -53,6 +53,7 @@ Shelf is a composite plugin with a single daemon. The daemon holds every bit of 
 | Zoom | `ui/Zoomable.qml` | The zooming stage of a picture and of a PDF page, with the Live Text overlay |
 | Tiles | `ui/Tiles.qml` | The four tiles while dragging, and the second row of choices |
 | Places | `ui/Places.qml`, `ui/Crumbs.qml`, `ui/PlacePane.qml`, `ui/Loading.qml`, `ui/Stow.qml` | The row of places under the header, and a place browsed in the face: its breadcrumb, its pane, its first listing; the bar of a file that waits for its folder on the drive |
+| USB card | `ui/UsbCard.qml` | A drive just plugged, in the Island's own sheet: its name, make, size and state, *Mount read-only*, *Trust and mount*, *Ignore*, then *Open* and *Eject*. The daemon (`showUsb`) lends it the power menu's slot and gives the slot back. `sh scripts/preview/usb.sh OUTDIR` pictures it |
 | Places rules | `core/Places.js` | The tiles and what each says, their widths in a narrow row, the breadcrumb and its fold, the order of a folder's rows, what a row's state allows |
 | Places commands | `core/Drive.js` | Every command of the places as an argument array, and each answer read back: `find`, `recently-used.xbel`, `rclone lsjson`, `about` and `copyto`, `lsblk`, `udisksctl`, `kdeconnect-cli` |
 | Places source | `store/PlaceStore.qml` | What the tiles say, the folder being browsed, downloads from the drive into the cache's `drive/`, drops copied or sent; listings in memory only. `scripts/preview/FakePlaces.qml` plays its programs for the tests and the previews |
