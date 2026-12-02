@@ -30,7 +30,8 @@ Window {
             "disk": "/dev/sdz",
             "fstype": scene === "unsupported" ? "btrfs" : "exfat",
             "serial": "S1",
-            "uuid": "U1"
+            "uuid": "U1",
+            "tran": "usb"
         })
     readonly property var mountedStick: Object.assign({}, stick, {
         "mount": "/run/media/u/FWUPDATE"
@@ -43,7 +44,8 @@ Window {
         });
     }
 
-    width: 640
+    // As wide as the card's widest state: four buttons, in French
+    width: 760
     height: 260
     visible: true
     color: Theme.surfaceContainerHighest

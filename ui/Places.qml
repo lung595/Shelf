@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
+import qs.Widgets
 import "../core/Places.js" as Rules
 
 // The places of the Shelf tab, always there under the header: Recents, Downloads, Screenshots,
@@ -9,7 +10,8 @@ import "../core/Places.js" as Rules
 // badge (a ring for the drive's quota or a transfer, the last capture for Screenshots), its name
 // and one line of detail. A row too narrow for every name reduces the least telling tiles to
 // their badge; the tile under the pointer or the keys opens again, taking its room from the
-// others (core/Places.js, layout). A click opens the place in the face (ShelfFace.openPlace).
+// others (core/Places.js, layout). A click opens the place in the face (ShelfFace.openPlace);
+// a right click on the drive's tile, or the Menu key on it, opens its menu: Open, Format…, Eject.
 // While something is dragged, the drop pane (ui/DropPane.qml) takes the pane's place and the
 // places a drop can go to become slim chips; the drive's is the drop pane's Share itself.
 Item {
@@ -72,6 +74,19 @@ Item {
     }
     // The tiles unfold only after the first layout: the row is there, whole, when the panel opens
     property bool live: false
+    readonly property alias menu: menu
+
+    // The menu of tile i, at x, y in the row (under the tile from the keys, or for a click on a
+    // drive with nothing to open): only the drive has one. true when it opened.
+    function menuAt(i, x, y, keyboard) {
+        if (all[i]?.id !== "usb")
+            return false;
+        const where = strip.face.surface();
+        const at = mapToItem(strip.face, keyboard ? lefts[i] : x, keyboard ? height : y);
+        menu.transientSurfaceTracker = where?.tracker ?? null;
+        menu.open(where?.screen ?? null, (where?.x ?? 0) + at.x + Theme.spacingXS, (where?.y ?? 0) + at.y + Theme.spacingXS, keyboard === true);
+        return true;
+    }
 
     function name(tile) {
         return tile.named ? tile.label : I18n.trFor("shelf", tile.label);
@@ -109,6 +124,7 @@ Item {
     // What the tiles say is read each time the row shows (the panel opens, a place closes)
     onShownChanged: {
         hovered = -1;
+        menu.hide();
         if (shown)
             source.glance();
     }
@@ -205,8 +221,9 @@ Item {
 
                 anchors.fill: parent
                 enabled: !tile.chip
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
-                onClicked: strip.face.openPlace(tile.index)
+                onClicked: mouse => mouse.button === Qt.RightButton ? strip.menuAt(tile.index, tile.x + mouse.x, mouse.y, false) : strip.face.openPlace(tile.index)
             }
 
             // The badge: the place's icon, or its last picture, in a ring when there is one to show
@@ -326,5 +343,38 @@ Item {
                 onClicked: strip.source.eject()
             }
         }
+    }
+
+    // The drive's menu, on DMS's own context menu as the row menu is: it never takes the
+    // keyboard, the face routes the keys to it while it is open. "Format…" only for a drive on
+    // USB; it opens the format sheet, which asks before anything is erased. A blank or locked
+    // drive has nothing to open or to unmount: "Format…" alone.
+    DContextMenu {
+        id: menu
+
+        readonly property bool bare: strip.source.usbBare !== ""
+
+        menuItems: [{
+                "type": "item",
+                "icon": "folder_open",
+                "text": I18n.trFor("shelf", "Open"),
+                "hidden": menu.bare,
+                "action": () => strip.face.openPlace(strip.all.findIndex(t => t.id === "usb"))
+            }, {
+                "type": "item",
+                "icon": "usb",
+                "text": I18n.trFor("shelf", "Format…"),
+                "hidden": strip.source.usb?.tran !== "usb",
+                "action": () => strip.face.daemon.formatAsk()
+            }, {
+                "type": "separator",
+                "hidden": menu.bare
+            }, {
+                "type": "item",
+                "icon": "eject",
+                "text": I18n.trFor("shelf", "Eject %1").arg(strip.source.usb?.name ?? ""),
+                "hidden": menu.bare,
+                "action": () => strip.source.eject()
+            }]
     }
 }

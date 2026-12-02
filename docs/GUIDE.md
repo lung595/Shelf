@@ -16,6 +16,7 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 - [The row menu](#the-row-menu) · [Send to a device](#send-to-a-device)
 - [The palette](#the-palette)
 - [Writing an ISO to a USB stick](#writing-an-iso-to-a-usb-stick)
+- [Formatting a USB drive](#formatting-a-usb-drive)
 - [Secrets](#secrets)
 - [Places](#places)
 - [Cloud](#cloud)
@@ -344,7 +345,7 @@ Without a reachable device, a text or a link gets *QR code*: the code is drawn i
 | *Open with*, *Actions*, *Share*, *File* | The [row menu](#the-row-menu)'s entries, a submenu's choices as *Convert › JPG*; a missing tool offers its *Install* entry. A picture, a PDF or a document can be printed (`lp`); a PDF gives its first, last, odd or even pages as a new PDF |
 | *Share* | *Copy the link again*, for a file sent to an account that makes links |
 | *Clipboard*, *Row* | What a key already does, with its key: copy, copy the path, open or paste, expand, show in folder, rename, pin, remove |
-| *Panel* | Eject the USB drive, private mode and the paste queue (Clipboard tab), clear the tab, Shelf's settings |
+| *Panel* | Eject the USB drive, [format it](#formatting-a-usb-drive) (inside the drive, or with the keys on its tile), private mode and the paste queue (Clipboard tab), clear the tab, Shelf's settings |
 
 *Move to* moves at once. A folder of this computer takes the file, never over another one, and the row follows it; an account gets it by an upload, then the file goes to the Trash (Shelf's own copy is only let go) and its row leaves. On the way the row is outlined in dashes; the foot then says *Moved · Ctrl+Z undo* for 5 seconds. <kbd>Ctrl</kbd>+<kbd>Z</kbd> moves the file back to its folder, or takes it out of the Trash and deletes the copy the account received.
 
@@ -373,7 +374,45 @@ The card shows the drive, the percent, the speed and the time left. *Cancel* sto
 
 Once written, *Verify* reads back exactly the image's length from the stick (one more password prompt), computes its SHA-256 and the image's, and says *Verified* or *Does not match*.
 
-This is the one place Shelf writes outside `~/.cache/dms-shelf/`: the stick you confirmed, and nothing else.
+With [*Format…*](#formatting-a-usb-drive), this is one of the two places Shelf writes outside `~/.cache/dms-shelf/`: the stick you confirmed, and nothing else.
+
+## Formatting a USB drive
+
+**Status:** built and tested on `dev` with a made-up drive and a played UDisks only; not yet run on a real drive.
+
+> [!WARNING]
+> *Format…* erases what you format: the partition, or with *Whole drive* every partition of the drive. Nothing can bring the files back. Before you confirm, check the name, the size and the `/dev/sdX` line against the drive in your hand.
+
+*Format…* is in three places, and each opens the same sheet:
+
+- the menu of the drive's tile in [Places](#places): right-click it, or press <kbd>Menu</kbd> with the keys on it;
+- the [palette](#the-palette) (<kbd>Ctrl</kbd>+<kbd>K</kbd>), while you are inside the drive or the keys are on its tile;
+- the card the Island shows when a drive is plugged, as its last button.
+
+Only a removable drive on USB is offered. An internal disk, a built-in card reader and the drive the system runs from never are; a read-only drive and one in an LVM or a RAID get the sheet, which says why it will not format them.
+
+The sheet names the drive (*SanDisk Ultra · 29 GiB · /dev/sda*) and offers:
+
+| Choice | What it does |
+| --- | --- |
+| Format | exFAT (selected first), FAT32, NTFS, ext4 or btrfs. A format whose `mkfs` tool is missing is greyed; the line under it names the package and has *Install* |
+| Name | The volume's name, filled with the current one. Only what the format keeps stays as you type: 11 plain capitals on FAT32, 15 characters on exFAT, 32 on NTFS, 16 bytes on ext4, 255 on btrfs |
+| *Encrypt with a passphrase (LUKS)* | The volume is encrypted (LUKS2); the passphrase is typed twice, masked. Only Linux unlocks such a drive, and a lost passphrase cannot be recovered |
+| *Full erase* | Zeros are written over everything first. Slow: minutes on a small stick, hours on a large drive |
+| *Whole drive (new partition table)* | The drive gets a new GPT table and one partition (typed *Microsoft basic data* for exFAT, FAT32 and NTFS, so Windows and macOS read it). Off, only the partition the tile shows is formatted and the rest of the drive stays. It is on at first for a drive that does not have exactly one partition, such as a stick an installer was written to |
+
+*Format…* asks first, in DMS's confirmation in its danger style: *Format “VACANCES”?*, then the drive's make, size and device and what will be erased. *Cancel* is selected; <kbd>Enter</kbd> on it, or <kbd>Esc</kbd>, erases nothing and leaves the sheet as it was. *Format* starts:
+
+1. The drive is checked again, through UDisks: removable, on USB, not a system drive, of the size and behind the `/dev/disk/by-id` name you confirmed, nothing of the running system mounted from it. Anything else stops there, and nothing was changed.
+2. What is mounted from it is unmounted, and an unlocked encrypted volume locked.
+3. UDisks formats it, as GNOME Disks does. polkit decides whether a password is asked: for a removable drive in your own session it usually asks none. There is no `pkexec`.
+4. The new volume is unlocked if it is encrypted, with the passphrase you just typed, then mounted (read-write, no program runs from it), and opens in the panel. A toast says *Formatted as exFAT*.
+
+Meanwhile the sheet shows the step, and for a full erase the percent done. Closed, it shows them again when you open *Format…* again. *Cancel* stops a full erase; a file system being made runs to its end. A failure says what went wrong in one sentence (password prompt closed, drive busy, drive unplugged) and whether the drive must be formatted again; the sheet stays open to try again.
+
+The passphrase goes to the script on its standard input and to UDisks over D-Bus. It is never in a command line, a log, a toast or a file, and Shelf does not keep it: the two fields are emptied when the format starts.
+
+Shelf does not unlock an encrypted drive when you plug it again: your file manager asks for its passphrase. A btrfs drive is mounted right after its format, but is not among the file systems Shelf mounts when a drive is plugged.
 
 ## Secrets
 
@@ -403,7 +442,7 @@ The password guess misses about 4 generated passwords in 100 made only of letter
 
 **Status:** on `dev`. Proton Drive was run against a real account for reading only (remote, quota, listing); downloads, uploads to a chosen folder, *Send back*, a USB drive, eject and a phone were run on programs played by hand, not on real hardware.
 
-Under the header of the Shelf tab sits a row of places: **Recents** (the 20 newest files of Downloads, of Screenshots and of the files your apps opened lately), **Downloads**, **Screenshots**, **Proton** when rclone has a Proton Drive remote (with its quota), a **USB drive** while one is mounted (with *Eject*) and a **phone** while KDE Connect reaches one. <kbd>↑</kbd> from the first row gives the tiles the keys; <kbd>F5</kbd> reads them again.
+Under the header of the Shelf tab sits a row of places: **Recents** (the 20 newest files of Downloads, of Screenshots and of the files your apps opened lately), **Downloads**, **Screenshots**, **Proton** when rclone has a Proton Drive remote (with its quota), a **USB drive** while one is mounted (with *Eject*) and a **phone** while KDE Connect reaches one. <kbd>↑</kbd> from the first row gives the tiles the keys; <kbd>F5</kbd> reads them again. A right click on the drive's tile, or <kbd>Menu</kbd> with the keys on it, opens its menu: *Open*, [*Format…*](#formatting-a-usb-drive) and *Eject*.
 
 A click opens the place in the panel: its folder in the list, a breadcrumb in the tabs' place, the pane beside it.
 
@@ -593,6 +632,7 @@ The full list of programs Shelf starts is in the [README](../README.md#privacy).
   - for the places of the Shelf tab, each time their row shows (the panel opens on that tab, a place closes) and on <kbd>F5</kbd>, at most every 2 s: `find -H` one level of your Downloads and of `Pictures/Screenshots` (names, sizes and dates, never a content), `cat` of `~/.local/share/recently-used.xbel` then one `find` on the files it names, `lsblk -J` for a mounted USB drive, `kdeconnect-cli -a --id-name-only` when it is installed (5 s at most), `rclone listremotes --long` until a Proton Drive remote is known, then `rclone about REMOTE: --json` at most every ten minutes. When you open a place: `find -H` of the folder shown, or `rclone lsjson REMOTE:FOLDER` (60 s at most) with one `find` of that folder's downloads in `~/.cache/dms-shelf/drive/`; the same `rclone lsjson` of the drive's root when a drag of a file starts over the panel. When you open, keep, copy, drag or preview (<kbd>Space</kbd>, up to 5 MiB) a file of the drive: `install -d -m 700`, then `rclone copyto REMOTE:FILE` into that folder. `rclone copyto` back to the drive only after you confirm *Send back to Proton*, or when you put a file in one of its folders. `test -e` then `cp -n -T` when you drop a file on Downloads or a USB drive, `kdeconnect-cli --share=FILE` on the phone; `udisksctl mount -b PARTITION -o ro,noexec,nosymfollow` when you click *Mount* on a USB drive (without `ro` for a drive you trusted, and without the click when *Mount trusted drives when plugged* is on; only FAT, exFAT, NTFS and ext4), `udisksctl unmount` then `power-off` when you eject; your terminal with `rclone config reconnect` when you press *Reconnect*. The drive's file names are kept in memory only, until the shell ends;
   - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on *Share* or send a file, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;
   - for *Flash to USB…* on an ISO: `realpath -e`, `stat -L`, `findmnt` and `lsblk` (read only) each time the drive list opens and twice more before writing; after you confirm, `udisksctl unmount` for each mounted partition of the stick, then `python3 -I` with `scripts/flash.py`, which runs `pkexec /usr/bin/python3 -I scripts/flash.py --guard`: as root, `lsblk` checks the stick's size and serial, then `/usr/bin/dd` writes onto it; *Verify* reads it back the same way and hashes the image with `scripts/hash.py`. The [README](../README.md#privacy) has each argument;
+  - for *Format…* on a USB drive: `lsblk` (read only) each time its sheet opens; after you confirm, `python3 -I` with `scripts/format.py`, its job on its standard input, which asks UDisks2 over D-Bus to unmount, format, unlock and mount the drive you confirmed. No `pkexec`: polkit decides. The [README](../README.md#privacy) has each step;
   - when you press *Install*: `pkexec` with your package manager (`dnf install -y`, `apt-get install -y`, `pacman -S --needed --noconfirm` or `zypper --non-interactive install`) and that tool's package (for `tesseract`, with the language packages of the *Text languages* setting, French and English at first); *Install all*, in Settings, Tools, runs it once with every missing package, so one password prompt;
   - at load and after an install: a check of which tools exist (`command -v` for each), then `tesseract --list-langs` for the languages it has;
   - on the Shelf tab: `gio open` (or `xdg-open` where `gio` is missing) when you open a row or a folder's entry; `gdbus call` to your file manager's `org.freedesktop.FileManager1.ShowItems` for <kbd>Ctrl</kbd>+<kbd>Enter</kbd> and *Show in folder*; `stat` (the file's device and inode, never its content), `mv -n -T`, then `stat` again when you rename a row's file with <kbd>F2</kbd>, and before a rename of several files one `find` that tells which of the new names exist; `cat` reads a dropped link or text back from its file in `~/.cache/dms-shelf/` when you open, copy or run an action on it; `stat` and `find` (one level, through a symlinked folder) to list a folder, `7z l` to list an archive, for the preview;

@@ -322,12 +322,15 @@ function markup(s) {
 }
 
 // The first mounted file system of a removable drive that is not the system's own:
-// { name (its label, else the drive's make), make, size, mount, dev, disk, fstype, serial, uuid }.
-// With none mounted, the first file system one holds, mount "" (mount() mounts it); null when
-// there is none
+// { name (its label, else the drive's make), make, size, mount, dev, disk, fstype, serial, uuid,
+// tran (its bus, "usb": the only one "Format…" is offered on) }.
+// With none mounted, the first file system one holds, mount "" (mount() mounts it). With none
+// to mount at all, a drive on USB that holds a medium is still given, by its encrypted
+// partition, else its first partition, else the disk itself: blank, wiped or locked, it has its
+// tile and can be formatted (bare() says which). null when there is no drive
 // shortcut: one drive at a time, the first lsblk lists; give each its tile when two are plugged
 function usb(stdout) {
-    let idle = null;
+    let idle = null, empty = null;
     const drive = (disk, node, mount) => {
         const make = clean(Flash.title(disk.vendor, disk.model));
         return {
@@ -339,7 +342,8 @@ function usb(stdout) {
             "disk": disk.path,
             "fstype": String(node.fstype ?? ""),
             "serial": clean(disk.serial),
-            "uuid": clean(node.uuid)
+            "uuid": clean(node.uuid),
+            "tran": String(disk.tran ?? "").toLowerCase()
         };
     };
     for (const disk of Flash.parse(stdout) ?? []) {
@@ -357,8 +361,21 @@ function usb(stdout) {
                 && (!idle || !allowed(idle) && filesystems.includes(String(node.fstype ?? ""))))
                 idle = drive(disk, node, "");
         }
+        // An empty card reader is no drive; only USB, the one bus "Format…" takes
+        if (!empty && String(disk.tran ?? "").toLowerCase() === "usb" && Flash.count(disk.size) > 0) {
+            const ends = Flash.family(disk).filter(node => !(node.children?.length > 0));
+            empty = drive(disk, ends.find(node => node.fstype === "crypto_LUKS") ?? ends[0], "");
+        }
     }
-    return idle;
+    return idle ?? empty;
+}
+
+// What a drive with nothing to mount is: "locked" (encrypted; Shelf does not unlock it), "blank"
+// (no file system, or none that is a volume); "" for a drive with a file system
+function bare(drive) {
+    if (!drive || drive.mount !== "" || !unmountable.includes(drive.fstype ?? ""))
+        return "";
+    return drive.fstype === "crypto_LUKS" ? "locked" : "blank";
 }
 
 // Whether Shelf may mount the drive's file system at all

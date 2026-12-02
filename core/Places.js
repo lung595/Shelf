@@ -25,7 +25,9 @@ function quota(used, total) {
 
 // The tiles, in the settings' order, from what the places source knows:
 //   { recent: { name }, downloads: { today, running, progress }, shots: { src, min },
-//     proton: { state, used, total }, usb: { name, size } or null, phone: { name } or null }
+//     proton: { state, used, total }, usb: { name, size, bare } or null, phone: { name } or null }
+// usb.bare: "blank" or "locked" for a drive with nothing to mount (core/Drive.js bare): its tile
+// says so, takes no drop, has no Eject, and a click opens its menu, where "Format…" is.
 // proton.state: "ok", "offline" (the last list read is still shown), "expired" (the session
 // ended or wants its second factor: the tile reconnects instead of opening), "none" (no remote
 // named Proton: no tile).
@@ -34,7 +36,7 @@ function quota(used, total) {
 // A tile: id, icon, label (`named`: a device's own name, never translated), detail as
 // [template, arg...] or null, tone ("", "live", "off", "error"), fill (the ring around its icon,
 // 0 to 1, or -1), busy (a wavy ring), src (a picture in place of the icon), drop (a drag may be
-// dropped on it), does ("open", "reconnect" or "send"), firm (its detail is never cut), rank
+// dropped on it), does ("open", "reconnect", "send" or "menu"), firm (its detail is never cut), rank
 // (the higher, the longer it keeps its label in a narrow row).
 function tiles(s) {
     const list = [{
@@ -60,10 +62,11 @@ function tiles(s) {
             "detail": p === "expired" ? [tr("Reconnect")] : p === "offline" ? [tr("Offline")] : s.proton.total > 0 ? quota(s.proton.used, s.proton.total) : null
         });
     if (s.usb)
-        list.push({
-            "id": "usb", "icon": "usb", "label": s.usb.name, "named": true, "rank": 5, "firm": true, "drop": true, "eject": true,
-            "detail": ["%1", Parse.size(s.usb.size)]
-        });
+        list.push(Object.assign({ "id": "usb", "icon": "usb", "label": s.usb.name, "named": true, "rank": 5, "firm": true }, (s.usb.bare ?? "") !== "" ? {
+            "does": "menu", "tone": "off", "detail": [s.usb.bare === "locked" ? tr("Encrypted") : tr("Not formatted")]
+        } : {
+            "drop": true, "eject": true, "detail": ["%1", Parse.size(s.usb.size)]
+        }));
     if (s.phone)
         list.push({
             "id": "phone", "icon": "smartphone", "label": s.phone.name, "named": true, "rank": 4, "firm": true, "drop": true, "does": "send",

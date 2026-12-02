@@ -11,7 +11,8 @@ QtObject {
         return term;
     }
 
+    // As DMS looks a term up: under its context when it has one, else under itself
     function trFor(pluginId, term, context) {
-        return table[term]?.[term] ?? term;
+        return table[context]?.[term] ?? table[term]?.[term] ?? term;
     }
 }

@@ -2578,5 +2578,150 @@
   },
   "These are the folder's own files: Shift+Del moves them to the Trash": {
     "These are the folder's own files: Shift+Del moves them to the Trash": "Ce sont les vrais fichiers du dossier : Maj+Suppr les met à la corbeille"
+  },
+  "%1 needs %2": {
+    "%1 needs %2": "%1 a besoin de %2"
+  },
+  "Creating the partition…": {
+    "Creating the partition…": "Création de la partition…"
+  },
+  "Encrypt with a passphrase (LUKS)": {
+    "Encrypt with a passphrase (LUKS)": "Chiffrer avec une phrase secrète (LUKS)"
+  },
+  "Erasing…": {
+    "Erasing…": "Effacement…"
+  },
+  "Every partition is erased; the drive gets one partition (GPT).": {
+    "Every partition is erased; the drive gets one partition (GPT).": "Toutes les partitions sont effacées ; le lecteur reçoit une seule partition (GPT)."
+  },
+  "Everything on %1 is erased. This cannot be undone.": {
+    "Everything on %1 is erased. This cannot be undone.": "Tout le contenu de %1 est effacé. C'est irréversible."
+  },
+  "Everything on the drive is erased, every partition of it. This cannot be undone.": {
+    "Everything on the drive is erased, every partition of it. This cannot be undone.": "Tout le contenu du lecteur est effacé, toutes ses partitions. C'est irréversible."
+  },
+  "Format %1": {
+    "Format %1": "Formater %1"
+  },
+  "Format %1…": {
+    "Format %1…": "Formater %1…"
+  },
+  "Format a USB drive": {
+    "Format a USB drive": "Formater une clé USB"
+  },
+  "Format “%1”?": {
+    "Format “%1”?": "Formater « %1 » ?"
+  },
+  "Formatted as %1": {
+    "Formatted as %1": "Formaté en %1"
+  },
+  "Formatting a USB drive as exFAT": {
+    "Formatting a USB drive as exFAT": "Formatage d'une clé USB en exFAT"
+  },
+  "Formatting a USB drive as FAT32": {
+    "Formatting a USB drive as FAT32": "Formatage d'une clé USB en FAT32"
+  },
+  "Formatting a USB drive as NTFS": {
+    "Formatting a USB drive as NTFS": "Formatage d'une clé USB en NTFS"
+  },
+  "Formatting a USB drive as ext4": {
+    "Formatting a USB drive as ext4": "Formatage d'une clé USB en ext4"
+  },
+  "Formatting a USB drive as btrfs": {
+    "Formatting a USB drive as btrfs": "Formatage d'une clé USB en btrfs"
+  },
+  "Formatting could not be started.": {
+    "Formatting could not be started.": "Le formatage n'a pas pu démarrer."
+  },
+  "Formatting needs Python's GObject bindings (python3-gobject).": {
+    "Formatting needs Python's GObject bindings (python3-gobject).": "Le formatage a besoin des liaisons GObject de Python (python3-gobject)."
+  },
+  "Formatting stopped with an error.": {
+    "Formatting stopped with an error.": "Le formatage s'est arrêté sur une erreur."
+  },
+  "Formatting the drive was not authorised.": {
+    "Formatting the drive was not authorised.": "Le formatage du lecteur n'a pas été autorisé."
+  },
+  "Formatting…": {
+    "Formatting…": "Formatage…"
+  },
+  "Full erase": {
+    "Full erase": "Effacement complet"
+  },
+  "In use by LVM or RAID": {
+    "In use by LVM or RAID": "Utilisé par LVM ou RAID"
+  },
+  "Leave the drive plugged in until it is done.": {
+    "Leave the drive plugged in until it is done.": "Laisse le lecteur branché jusqu'à la fin."
+  },
+  "Looking at the drive…": {
+    "Looking at the drive…": "Lecture du lecteur…"
+  },
+  "Mounting…": {
+    "Mounting…": "Montage…"
+  },
+  "Name of the volume": {
+    "Name of the volume": "Nom du volume"
+  },
+  "Not a removable USB drive": {
+    "Not a removable USB drive": "Pas un lecteur USB amovible"
+  },
+  "Nothing was changed.": {
+    "Nothing was changed.": "Rien n'a été modifié."
+  },
+  "Only %1 is formatted; the rest of the drive stays.": {
+    "Only %1 is formatted; the rest of the drive stays.": "Seule %1 est formatée ; le reste du lecteur est conservé."
+  },
+  "Only Linux can unlock it. A lost passphrase cannot be recovered.": {
+    "Only Linux can unlock it. A lost passphrase cannot be recovered.": "Seul Linux peut le déverrouiller. Une phrase secrète perdue ne se retrouve pas."
+  },
+  "Passphrase": {
+    "Passphrase": "Phrase secrète"
+  },
+  "Passphrase, again": {
+    "Passphrase, again": "Phrase secrète, à nouveau"
+  },
+  "The drive is no longer there.": {
+    "The drive is no longer there.": "Le lecteur n'est plus là."
+  },
+  "The drive must be formatted again before it can be used.": {
+    "The drive must be formatted again before it can be used.": "Le lecteur doit être formaté à nouveau avant de pouvoir servir."
+  },
+  "The two passphrases differ": {
+    "The two passphrases differ": "Les deux phrases secrètes diffèrent"
+  },
+  "Type a passphrase": {
+    "Type a passphrase": "Saisis une phrase secrète"
+  },
+  "UDisks is not running on this computer.": {
+    "UDisks is not running on this computer.": "UDisks ne tourne pas sur cet ordinateur."
+  },
+  "Unlocking…": {
+    "Unlocking…": "Déverrouillage…"
+  },
+  "Unmounting…": {
+    "Unmounting…": "Démontage…"
+  },
+  "Up to %1 characters": {
+    "Up to %1 characters": "Jusqu'à %1 caractères"
+  },
+  "Up to %1 characters, in capitals": {
+    "Up to %1 characters, in capitals": "Jusqu'à %1 caractères, en majuscules"
+  },
+  "Whole drive (new partition table)": {
+    "Whole drive (new partition table)": "Tout le lecteur (nouvelle table de partitions)"
+  },
+  "Writes zeros over everything first. Slow: minutes on a small stick, hours on a large drive.": {
+    "Writes zeros over everything first. Slow: minutes on a small stick, hours on a large drive.": "Écrit d'abord des zéros partout. Lent : des minutes sur une petite clé, des heures sur un grand lecteur."
+  },
+  "Format…": {
+    "Format…": "Formater…",
+    "Format": "Formater"
+  },
+  "Not formatted": {
+    "Not formatted": "Non formaté"
+  },
+  "Encrypted": {
+    "Encrypted": "Chiffré"
   }
 }

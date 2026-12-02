@@ -2,7 +2,8 @@ import QtQuick
 import qs.Common
 
 // Stands in for DMS's DTextField offscreen: a rounded box with one line of text,
-// with the calls the shelf's rename field makes (select, forceActiveFocus, inputFocused)
+// with the calls the shelf's rename field makes (select, forceActiveFocus, inputFocused) and
+// what the format sheet's fields set (a masked passphrase with its eye, textEdited)
 FocusScope {
     id: field
     property alias text: input.text
@@ -10,7 +11,11 @@ FocusScope {
     property real fieldHeight: 48
     readonly property bool inputFocused: input.activeFocus
     property string placeholderText: ""
+    property int echoMode: TextInput.Normal
+    property bool showPasswordToggle: false
+    property bool passwordVisible: false
     signal accepted
+    signal textEdited
 
     function select(start, end) {
         input.select(start, end);
@@ -40,6 +45,8 @@ FocusScope {
         selectionColor: Theme.primary
         selectedTextColor: Theme.surface
         font.pixelSize: Theme.fontSizeMedium
+        echoMode: field.echoMode
         onAccepted: field.accepted()
+        onTextEdited: field.textEdited()
     }
 }

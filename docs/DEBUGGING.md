@@ -101,6 +101,7 @@ The `shelf` target answers more than the commands in the README. These are for w
 | `show N` | Shows row N in the pane |
 | `act` | Pretends the first shelf row was dropped on its first tile (mock mode only) |
 | `fake KIND X Y` | Pretends a drag of that kind at x, y (pixels) in the panel; an empty kind ends it |
+| `formatting STEP SHARE` | Shows the Island's format pill as a format would, with no drive touched: STEP is `unmount`, `erase`, `table`, `format`, `unlock` or `mount`, SHARE 0 to 100 or `""` for none (the whole line waves); `formatting off ""` ends it (mock mode only) |
 | `grab NAME.png` | Saves a picture of the panel, never of the screen, and only of made-up rows, as `~/.cache/dms-shelf/grab-NAME.png`, and prints that path |
 | `refresh` | Reloads the whole shell, DMS and every plugin, not only Shelf |
 

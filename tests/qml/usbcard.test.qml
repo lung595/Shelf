@@ -4,7 +4,8 @@ import "core/Drive.js" as Drive
 
 // A USB drive plugged, on a made-up Island: the daemon lends the power menu's sheet to its card
 // (ui/UsbCard.qml), which offers Mount read-only, Trust and mount, Ignore; a click mounts and
-// the same card turns to Open and Eject; a file system Shelf does not mount gets no Mount;
+// the same card turns to Open and Eject; a file system Shelf does not mount gets no Mount; a
+// drive on USB always has Format… last (tests/qml/format.test.qml follows it);
 // Ignore, a click outside and Eject close it and DMS gets its power menu back. An Island open
 // on something else is left alone: the notification says the drive. Run with tests/qml/run.sh.
 Item {
@@ -192,14 +193,14 @@ Item {
             h.plug("exfat");
             tally.check("an unknown drive opens the Island on its card, with the keyboard, and no notification", [ctl.asked, content.powerMenuExpandedComponent !== stockPower, daemon.usbShown, h.notes().length], [[["powermenu", true, true]], true, true, 0]);
             tally.check("the card asks the Island for a small sheet and says it is ready", [ctl.ready, ctl.sheetWidth >= 340 && ctl.sheetWidth < 700, ctl.sheetHeight > 0 && ctl.sheetHeight < 200], [true, true, true]);
-            tally.check("its three choices, nothing mounted", [h.names(), h.ran("udisksctl").length], [["mount", "trust", "ignore"], 0]);
+            tally.check("its three choices and Format…, nothing mounted", [h.names(), h.ran("udisksctl").length], [["mount", "trust", "ignore", "format"], 0]);
             tally.check("the label and the make as plain text, the state under them", [h.text("usbName").text, h.text("usbName").textFormat === Text.PlainText, h.text("usbMake").text.split(" · ")[0], h.text("usbMake").textFormat === Text.PlainText, h.text("usbState").text], ["<b>KEY</b>", true, "SanDisk Ultra & Co", true, "Unknown drive"]);
             tally.check("no button has the focus: a key on its way mounts nothing", h.buttons().some(b => b.activeFocus), false);
             h.click("mount");
             tally.check("Mount read-only: read-only, no program runs from it, no symlink followed out", h.ran("udisksctl"), [["udisksctl", "mount", "-b", "/dev/sdz1", "-o", "ro,noexec,nosymfollow", "--no-user-interaction"]]);
             tally.check("the same card says it is mounted, the Island still open on it", [h.text("usbState").text, daemon.usbCard.mount, ctl.expanded, ctl.folded, h.notes().length], ["Mounted read-only", "/run/media/u/KEY", true, 0, 0]);
         }, () => {
-            tally.check("and turned to Open and Eject", h.names(), ["open", "eject"]);
+            tally.check("and turned to Open and Eject, Format… kept", h.names(), ["open", "eject", "format"]);
             h.click("eject");
             tally.check("Eject unmounts and folds the Island", [h.ran("udisksctl").slice(1).map(a => a[1]), ctl.folded, daemon.usbCard, daemon.usbShown], [["unmount", "power-off"], 1, null, false]);
             tally.check("the card stays drawn while the sheet folds", [content.powerMenuExpandedComponent !== stockPower, h.text("usbName").text], [true, "<b>KEY</b>"]);
@@ -207,7 +208,7 @@ Item {
             tally.check("then the power menu has its own face back", content.powerMenuExpandedComponent === stockPower, true);
             h.calls = [];
             h.plug("btrfs");
-            tally.check("a file system Shelf does not mount: said so, no Mount", [h.names(), h.text("usbState").text, ctl.expanded], [["ignore"], "Not mounted: btrfs not supported", true]);
+            tally.check("a file system Shelf does not mount: said so, no Mount", [h.names(), h.text("usbState").text, ctl.expanded], [["ignore", "format"], "Not mounted: btrfs not supported", true]);
             h.click("ignore");
             tally.check("Ignore folds the Island, nothing ran", [ctl.folded, daemon.usbCard, h.calls.length], [2, null, 0]);
         }, () => {

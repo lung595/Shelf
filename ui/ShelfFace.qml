@@ -420,7 +420,7 @@ FocusScope {
                 "icon": "folder",
                 "dir": f.path
             });
-        if (places.usb)
+        if (places.usb && places.usbBare === "")
             out.push({
                 "key": "usb",
                 "name": places.usb.name,
@@ -475,6 +475,10 @@ FocusScope {
             }) : [],
             "link": one && onShelf ? it.cloud ?? "" : "",
             "usb": places.usb?.name ?? "",
+            // Nothing is mounted from a blank or locked drive: no Eject for it
+            "bare": places.usbBare !== "",
+            // Only inside the drive, or with the keys on its tile
+            "format": places.usb?.tran === "usb" && (places.at === "usb" || places.tiles[tileFocus]?.id === "usb"),
             "priv": daemon.privateOn,
             "queue": daemon.queue.on
         });
@@ -509,6 +513,8 @@ FocusScope {
     function panelDo(what) {
         if (what === "eject")
             places.eject();
+        else if (what === "format")
+            daemon.formatAsk();
         else if (what === "private")
             daemon.privateOn ? daemon.privateEnd() : daemon.privateStart();
         else if (what === "queue")
@@ -1088,6 +1094,9 @@ FocusScope {
         const tile = places.tiles[i];
         if (!tile)
             return;
+        // A drive with nothing to open: its menu, where "Format…" is
+        if (tile.does === "menu")
+            return strip.menuAt(i, strip.lefts[i], strip.height, tileFocus === i);
         tileFocus = -1;
         if (tile.does === "reconnect")
             return places.reconnect();
@@ -1199,6 +1208,12 @@ FocusScope {
                 openPlace(tileFocus);
             else if (k === Qt.Key_Down || k === Qt.Key_Escape)
                 tileFocus = -1;
+            // The drive's menu, from the keys
+            else if (k === Qt.Key_Menu || k === Qt.Key_F10 && shift)
+                strip.menuAt(tileFocus, 0, 0, true);
+            // A modifier alone moves nothing: Ctrl+K still finds the keys on the tile
+            else if ([Qt.Key_Control, Qt.Key_Shift, Qt.Key_Alt, Qt.Key_Meta].includes(k))
+                return false;
             else {
                 // Any other key is the list's or the search's again
                 tileFocus = -1;
@@ -1307,6 +1322,19 @@ FocusScope {
                 menu.hide();
             else if (k === Qt.Key_Shift)
                 menu.shift = true;
+            return;
+        }
+        // The drive tile's menu takes the keys while it is open, as the row menu does
+        if (strip.menu.renderActive) {
+            event.accepted = true;
+            if (k === Qt.Key_Down)
+                strip.menu.selectNext();
+            else if (k === Qt.Key_Up)
+                strip.menu.selectPrevious();
+            else if (k === Qt.Key_Return || k === Qt.Key_Enter)
+                strip.menu.activateSelected();
+            else if (k === Qt.Key_Escape || k === Qt.Key_Menu)
+                strip.menu.hide();
             return;
         }
         if (paletteKey(event))

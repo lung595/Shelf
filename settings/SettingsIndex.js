@@ -99,5 +99,10 @@ var TOOL_USES = {
     "rclone": "Cloud",
     "kde-connect": "Sending to a device",
     "bat": "Colours in copied code and text files",
-    "cups-client": "Printing"
+    "cups-client": "Printing",
+    "exfatprogs": "Formatting a USB drive as exFAT",
+    "dosfstools": "Formatting a USB drive as FAT32",
+    "ntfsprogs": "Formatting a USB drive as NTFS",
+    "e2fsprogs": "Formatting a USB drive as ext4",
+    "btrfs-progs": "Formatting a USB drive as btrfs"
 };

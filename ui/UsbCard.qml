@@ -8,7 +8,8 @@ import "../core/Parse.js" as Parse
 // (ShelfDaemon.qml showUsb lends it the power menu's sheet, the one that takes its size from
 // its content). The drive's label, its make and size, how it stands (unknown, trusted, not
 // supported, mounted) and what a click does: Mount read-only, Trust and mount, Ignore; once
-// mounted the same card turns to Open and Eject. The label and the make come from the stick:
+// mounted the same card turns to Open and Eject. A drive on USB also has "Format…", last and
+// quiet, which opens the format sheet (and its confirmation). The label and the make come from the stick:
 // plain text, never markup. Its parts come in one after the other once the sheet opens; the
 // daemon folds the Island after a rest, and Escape does at once.
 FocusScope {
@@ -22,7 +23,7 @@ FocusScope {
     property var drive: null
     readonly property var live: daemon.usbCard
     readonly property var says: drive ? daemon.usbState(drive) : null
-    readonly property var choices: drive ? daemon.usbChoices(drive) : []
+    readonly property var choices: drive ? daemon.usbCardChoices(drive) : []
     readonly property bool mounted: says?.kind === "mounted"
     // The buttons on screen: the choices, a moment late when they change (swap)
     property var shown: []
@@ -296,8 +297,8 @@ FocusScope {
                 objectName: "usb-" + modelData.id
                 text: modelData.words
                 iconName: modelData.icon
-                // The first is the one most wanted; Ignore stays quiet beside a Mount
-                variant: modelData.id === "ignore" ? (index === 0 ? "tonal" : "text") : index === 0 ? "filled" : "tonal"
+                // The first is the one most wanted; Ignore stays quiet beside a Mount, Format… always
+                variant: modelData.id === "format" ? "text" : modelData.id === "ignore" ? (index === 0 ? "tonal" : "text") : index === 0 ? "filled" : "tonal"
                 busy: card.daemon.usbBusy && card.picked === modelData.id
                 enabled: busy || !card.daemon.usbBusy
                 opacity: 0

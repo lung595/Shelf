@@ -119,6 +119,9 @@ Item {
     property var usbLent: null
     // That Island's sheet is open on the card
     property bool usbShown: false
+    // The Islands whose clipboard pill shows the format running (ui/FormatPill.qml),
+    // [{ t (its entry of taken), original }]: empty when none is lent
+    property var pillLent: []
     // How long the card rests with the pointer away: longer while it still asks
     readonly property int usbRest: usbCard && usbCard.mount !== "" ? 8000 : 20000
     // The shelf's own window, where no Island hosts the face
@@ -146,6 +149,8 @@ Item {
     readonly property alias secrets: secrets
     readonly property alias jobs: jobs
     readonly property alias usb: usb
+    readonly property alias formatter: formatter
+    readonly property alias formatSheet: formatSheet
     readonly property alias confirm: confirm
     readonly property alias tools: tools
     readonly property alias cloud: cloud
@@ -350,6 +355,16 @@ Item {
 
         tools: tools
         jobs: jobs
+    }
+
+    // "Format…" on the plugged drive: the look at it for the sheet, then the format itself
+    Format {
+        id: formatter
+
+        tools: tools
+        places: places
+        busy: () => usb.busy(null)
+        onDone: (drive, name, mount) => root.formatted(name)
     }
 
     // The accounts are listed on the first aim at the Cloud tile or the first send, never at load
@@ -1207,6 +1222,62 @@ Item {
             "title": choice.label,
             drive,
             image
+        });
+    }
+
+    // "Format…" on the plugged drive (its tile's menu, the palette, the Island's card): its sheet
+    // (ui/FormatSheet.qml) opens on the drive, read again. The face and the card make room for
+    // it: a sheet over the screen takes the keyboard. Only for a drive on USB.
+    function formatAsk() {
+        if (places.usb?.tran !== "usb")
+            return;
+        hideUsb();
+        if (face)
+            close();
+        formatter.open(places.usb);
+        formatSheet.open();
+    }
+
+    // The sheet's "Format…", wherever the sheet was opened from: DMS's confirmation in its danger
+    // style, Cancel first, naming the drive (its volume, its make, size and device) and what
+    // goes. Nothing is touched before its yes. The passphrase rides in choice to the script's
+    // stdin and is let go of at once, whatever the answer; the sheet's fields keep it on a no.
+    function formatConfirm(choice) {
+        const d = formatter.found?.drive ?? null;
+        if (!d)
+            return;
+        const drop = () => {
+            choice.passphrase = "";
+            choice.again = "";
+        };
+        const large = d.large ? "\n\n" + I18n.trFor("shelf", "This is a large drive — make sure it is the USB stick.") : "";
+        confirm.showWithOptions({
+            "title": I18n.trFor("shelf", "Format “%1”?").arg(d.label || d.name),
+            "message": d.name + " · " + Parse.size(d.size) + " · " + d.path + "\n\n" + (choice.whole ? I18n.trFor("shelf", "Everything on the drive is erased, every partition of it. This cannot be undone.") : I18n.trFor("shelf", "Everything on %1 is erased. This cannot be undone.").arg(d.part)) + large,
+            // "Format" alone is the code view's (tidy this JSON): the drive's sits beside
+            // "Format…" in the translations, which DMS reads as its context
+            "confirmText": I18n.trFor("shelf", "Format", "Format…"),
+            "cancelText": I18n.trFor("shelf", "Cancel"),
+            "danger": true,
+            "onConfirm": () => {
+                formatter.start(choice);
+                drop();
+            },
+            "onCancel": drop
+        });
+    }
+
+    // Formatted: the toast says as what, and the new volume, which the script mounted, opens in
+    // the places. It was mounted read-write: a mount of the card's from before no longer counts.
+    function formatted(name) {
+        formatSheet.close();
+        usbRo = "";
+        ToastService.showInfo(I18n.trFor("shelf", "Formatted as %1").arg(name));
+        places.reread(drive => {
+            // The same drive, not one just plugged, whatever udev said while its partitions changed
+            places.usbSeen = drive?.disk ?? "";
+            if ((drive?.mount ?? "") !== "")
+                openUsb();
         });
     }
 
@@ -2884,11 +2955,15 @@ Item {
         }
         incompatible = misses;
         hosted = taken.length;
+        // An Island that came while a format runs shows it too
+        if (formatter.working)
+            formatPill();
     }
 
     function giveBack() {
         hideUsb();
         giveUsb();
+        givePill();
         for (const t of taken) {
             try {
                 t.controller.sessionStarted.disconnect(root.arrive);
@@ -2930,6 +3005,9 @@ Item {
     // and Eject. A trusted drive's files open at once when the settings say so; nothing else
     // opens by itself.
     function plugged(drive) {
+        // Its partitions come and go while it is formatted: the sheet has the screen
+        if (formatter.working)
+            return;
         if (drive.mount !== "" && Drive.trusted(settings.usbTrusted, drive) && settings.usbOpen === true)
             return openUsb();
         if (settings.usbNotify === false)
@@ -2943,6 +3021,9 @@ Item {
         const state = (kind, icon, words) => ({ kind, icon, words });
         if (drive.mount !== "")
             return usbRo === drive.dev ? state("mounted", "lock", I18n.trFor("shelf", "Mounted read-only")) : state("mounted", "check_circle", I18n.trFor("shelf", "Mounted"));
+        // Nothing on it to mount: said as a drive Shelf does not mount, which leaves Format… and Ignore
+        if (Drive.bare(drive) !== "")
+            return Drive.bare(drive) === "locked" ? state("unsupported", "lock", I18n.trFor("shelf", "Encrypted")) : state("unsupported", "block", I18n.trFor("shelf", "Not formatted"));
         if (!Drive.allowed(drive))
             return state("unsupported", "block", I18n.trFor("shelf", "Not mounted: %1 not supported").arg(drive.fstype));
         if (Drive.trusted(settings.usbTrusted, drive))
@@ -2964,12 +3045,26 @@ Item {
         return [choice("mount", "lock", I18n.trFor("shelf", "Mount read-only"))].concat((drive.uuid ?? "") !== "" ? [choice("trust", "verified_user", I18n.trFor("shelf", "Trust and mount"))] : [], [ignore]);
     }
 
+    // What the Island's card offers: those, then "Format…" for a drive on USB, whatever it
+    // holds (the notification keeps to the first ones)
+    function usbCardChoices(drive) {
+        return usbChoices(drive).concat(drive.tran === "usb" ? [{
+                "id": "format",
+                "icon": "",
+                "words": I18n.trFor("shelf", "Format…")
+            }] : []);
+    }
+
     // A choice of the card or of the notification, on that drive. A mount that worked shows
     // the drive again, mounted: the same card turns to Open and Eject.
     function usbAct(id, drive) {
         if (id === "open")
             openUsb();
-        else if (id === "eject") {
+        else if (id === "format") {
+            // Only the drive the card shows: an old card formats nothing once another stick took its place
+            if (places.usb?.dev === drive.dev && places.usb.uuid === drive.uuid)
+                formatAsk();
+        } else if (id === "eject") {
             hideUsb();
             places.eject();
         } else if (id === "trust" || id === "mount") {
@@ -3054,6 +3149,69 @@ Item {
                 c.requestCollapse();
         } catch (e) {} // the Island left first (screen unplugged)
         usbBack.restart();
+    }
+
+    // A format runs (run/Format.qml): every closed Island that hosts the shelf folds to a pill
+    // with its step and its wave, in the clipboard's compact slot, the shelf's own (a click on it
+    // opens the shelf). Something else that takes the Island (the launcher, a notification) has
+    // it, and the pill comes back once it folds home. Done or failed: the pill folds home, and
+    // DMS's own pill is given back once it has. In dot mode the Island draws its dot instead of
+    // any pill: left alone.
+    function formatPill() {
+        if (!formatter.working) {
+            pillLent.forEach(l => {
+                try {
+                    const c = l.t.controller;
+                    // A click on the pill still building the shelf: a fold would drop that open
+                    if (!c.expanded && c.activeActivity === "clipboard" && !c.destinationState?.clipboard?.pending)
+                        c.requestCollapse();
+                } catch (e) {} // the Island left first (screen unplugged)
+            });
+            if (pillLent.length > 0)
+                pillBack.restart();
+            return;
+        }
+        pillBack.stop();
+        for (const t of taken) {
+            try {
+                const c = t.controller;
+                // Not in fits(): only the pill leans on these, and an Island without them keeps its own face
+                if (t.content.clipboardCompactComponent === undefined || typeof c.setDestinationContentLength !== "function" || c.dotMode === true)
+                    continue;
+                if (!pillLent.some(l => l.t === t)) {
+                    pillLent = pillLent.concat([{
+                            "t": t,
+                            "original": t.content.clipboardCompactComponent
+                        }]);
+                    t.content.clipboardCompactComponent = pillFace;
+                }
+                if (!c.expanded && (c.activeActivity === "home" || c.activeActivity === "media"))
+                    c.requestActivity("clipboard", false, false);
+            } catch (e) {} // an internal went missing (a DMS update): that Island shows what it had
+        }
+    }
+
+    // The compact clipboard slots get DMS's own pill back, unless something else took one since
+    function givePill() {
+        pillBack.stop();
+        pillLent.forEach(l => {
+            try {
+                if (l.t.content.clipboardCompactComponent === pillFace)
+                    l.t.content.clipboardCompactComponent = l.original;
+            } catch (e) {}
+        });
+        pillLent = [];
+    }
+
+    // The Island under a pill: its controller, found up the pill's parents (the Island loads the
+    // pill inside the content the slot belongs to)
+    function pillController(item) {
+        for (let p = item; p; p = p.parent) {
+            const l = pillLent.find(l => l.t.content === p);
+            if (l)
+                return l.t.controller;
+        }
+        return null;
     }
 
     // The power menu slot gets DMS's own face back, unless something else took it since
@@ -3171,6 +3329,13 @@ Item {
         }
     }
 
+    // "Format…"'s sheet, over the screen
+    FormatSheet {
+        id: formatSheet
+
+        daemon: root
+    }
+
     // The row menu's "Save a copy…": a folder, then saveIn()
     FileBrowserModal {
         id: saver
@@ -3220,6 +3385,44 @@ Item {
         UsbCard {
             daemon: root
             controller: root.usbLent?.t.controller ?? null
+        }
+    }
+
+    Component {
+        id: pillFace
+
+        FormatPill {
+            daemon: root
+            controller: root.pillController(parent)
+        }
+    }
+
+    Connections {
+        target: formatter
+
+        function onWorkingChanged() {
+            root.formatPill();
+        }
+    }
+
+    // An Island that folds home while a format runs gets the pill back
+    Instantiator {
+        model: root.pillLent
+
+        delegate: Connections {
+            required property var modelData
+
+            target: modelData.t.controller
+            ignoreUnknownSignals: true
+
+            function onExpandedChanged() {
+                if (root.formatter.working)
+                    root.formatPill();
+            }
+            function onActiveActivityChanged() {
+                if (root.formatter.working)
+                    root.formatPill();
+            }
         }
     }
 
@@ -3278,6 +3481,14 @@ Item {
             if (drive)
                 root.notifyUsb(drive);
         }
+    }
+
+    // The pill has folded home by then
+    Timer {
+        id: pillBack
+
+        interval: 700
+        onTriggered: root.givePill()
     }
 
     // The sheet has folded by then
@@ -3699,6 +3910,20 @@ Item {
         function usb(): string {
             places.usbSeen = "";
             places.glance(true);
+            return "SHELF_OK";
+        }
+
+        // Mockup only: the Island's format pill as a format would show it, nothing run and no drive
+        // touched: a step of core/Format.js (unmount, erase, table, format, unlock, mount) and its
+        // share 0 to 100, "" for none; the step "off" ends it
+        function formatting(step: string, share: string): string {
+            if (!root.mock)
+                return "SHELF_MOCK_ONLY";
+            if (root.formatter.handle)
+                return "SHELF_BUSY";
+            root.formatter.step = step === "off" ? "" : step;
+            root.formatter.progress = share === "" ? -1 : parseFloat(share) / 100;
+            root.formatter.working = step !== "off";
             return "SHELF_OK";
         }
 
