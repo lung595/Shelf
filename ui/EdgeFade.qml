@@ -2,30 +2,52 @@ import QtQuick
 import QtQuick.Effects
 import qs.Common
 
-// The soft edges of what scrolls: what goes past an edge melts into whatever is behind it. A
-// mask on the view's own alpha, never a painted colour: the panel is tinted glass, and a strip
-// in a guessed surface colour (DMS's fadeEdges) shows as a grey slab over it. Each edge comes
-// in with the distance scrolled past it, as Material's fading edge does, so a list at its top
-// has a sharp top. On the view, beside this item (not inside it: a Flickable's children scroll):
+// The soft edges of what scrolls, as Apple's progressive blur: what nears an edge blurs, then
+// melts into whatever is behind it. Drawn from the view's own picture, never a painted colour:
+// the panel is tinted glass, and a strip in a guessed surface colour (DMS's fadeEdges) shows as
+// a grey slab over it. Each edge comes in with the distance scrolled past it, as Material's
+// fading edge does, so a list at its top has a sharp top. On the view, beside this item (not
+// inside it: a Flickable's children scroll):
 //     layer.enabled: edges.needed
 //     layer.effect: edges.effect
 Item {
     id: edges
 
     required property Flickable target
-    property real length: Theme.spacingXL
+    property real length: Theme.spacingXL * 1.5
     readonly property real above: Math.min(1, Math.max(0, (target.contentY - target.originY) / length))
     readonly property real below: Math.min(1, Math.max(0, (target.originY + target.contentHeight - target.height - target.contentY) / length))
-    // Only a view with something to scroll is drawn through the mask: one that fits stays as it is
+    // Only a view with something to scroll is drawn through the masks: one that fits stays as it is
     readonly property bool needed: target.contentHeight > target.height + 1
     readonly property real reach: height > 0 ? Math.min(0.5, length / height) : 0
     readonly property Component effect: Component {
-        MultiEffect {
-            maskEnabled: true
-            maskSource: edges
-            // A smooth step over the mask's whole alpha
-            maskThresholdMin: 0.5
-            maskSpreadAtMin: 1
+        // The view's picture twice: sharp in the middle, blurred toward the edges, the two
+        // crossfading so the blur grows with the nearness of the edge
+        Item {
+            property var source
+
+            MultiEffect {
+                anchors.fill: parent
+                source: parent.source
+                autoPaddingEnabled: false
+                maskEnabled: true
+                maskSource: sharp
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1
+            }
+
+            MultiEffect {
+                anchors.fill: parent
+                source: parent.source
+                autoPaddingEnabled: false
+                blurEnabled: true
+                blurMax: 32
+                blur: 1
+                maskEnabled: true
+                maskSource: soft
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1
+            }
         }
     }
 
@@ -33,27 +55,74 @@ Item {
     y: target.y
     width: target.width
     height: target.height
-    visible: false
-    layer.enabled: needed
 
-    Rectangle {
+    // Where the sharp picture shows: all of the middle, fading out over each edge
+    Item {
+        id: sharp
+
         anchors.fill: parent
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: Qt.rgba(0, 0, 0, 1 - edges.above)
+        visible: false
+        layer.enabled: edges.needed
+
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop {
+                    position: 0
+                    color: Qt.rgba(0, 0, 0, 1 - edges.above)
+                }
+                GradientStop {
+                    position: edges.reach
+                    color: "black"
+                }
+                GradientStop {
+                    position: 1 - edges.reach
+                    color: "black"
+                }
+                GradientStop {
+                    position: 1
+                    color: Qt.rgba(0, 0, 0, 1 - edges.below)
+                }
             }
-            GradientStop {
-                position: edges.reach
-                color: "black"
-            }
-            GradientStop {
-                position: 1 - edges.reach
-                color: "black"
-            }
-            GradientStop {
-                position: 1
-                color: Qt.rgba(0, 0, 0, 1 - edges.below)
+        }
+    }
+
+    // Where the blurred picture shows: none in the middle, most of it near each edge, then less
+    // at the very edge, so the content dissolves rather than stops
+    Item {
+        id: soft
+
+        anchors.fill: parent
+        visible: false
+        layer.enabled: edges.needed
+
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop {
+                    position: 0
+                    color: Qt.rgba(0, 0, 0, edges.above * 0.35)
+                }
+                GradientStop {
+                    position: edges.reach * 0.4
+                    color: Qt.rgba(0, 0, 0, edges.above)
+                }
+                GradientStop {
+                    position: edges.reach
+                    color: "transparent"
+                }
+                GradientStop {
+                    position: 1 - edges.reach
+                    color: "transparent"
+                }
+                GradientStop {
+                    position: 1 - edges.reach * 0.4
+                    color: Qt.rgba(0, 0, 0, edges.below)
+                }
+                GradientStop {
+                    position: 1
+                    color: Qt.rgba(0, 0, 0, edges.below * 0.35)
+                }
             }
         }
     }
