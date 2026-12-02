@@ -95,6 +95,9 @@ Item {
     property int serial: 0
     // One entry per Island: { host, content, original, drop, controller }
     property var taken: []
+    // Open, in the Island or in its window. The face goes back and forward with the mouse's side
+    // buttons, so the swipeBack plugin, which reads this, swipes here although no app has the keyboard
+    readonly property bool takesSideButtons: fallback.shouldBeVisible || taken.some(t => t.controller.expanded && t.controller.activeActivity === "clipboard")
     // Islands left alone because an internal the shelf needs is missing (a DMS update)
     property int incompatible: 0
     // The face failed to open once: the Islands keep DMS's own until the plugin reloads
@@ -3640,7 +3643,7 @@ Item {
                 "incompatible": root.incompatible,
                 "gaveUp": root.gaveUp,
                 "mock": root.mock,
-                "open": fallback.shouldBeVisible || root.taken.some(t => t.controller.expanded && t.controller.activeActivity === "clipboard"),
+                "open": root.takesSideButtons,
                 "window": fallback.shouldBeVisible,
                 "tab": root.tab,
                 "faceLive": root.face !== null,

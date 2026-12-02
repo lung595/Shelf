@@ -41,6 +41,7 @@ Shelf lives in DMS's Island, in the place of its clipboard view. One panel, two 
 - **Private mode.** The eye button, or `dms ipc call shelf private on`, and nothing you copy is kept for 10 minutes (5 to 60, in Settings), not even in DMS's history.
 - **An ISO onto a USB stick.** *Flash to USB…* lists only USB sticks (never the system's drive, never the one holding the image), asks before it erases anything, shows the progress, and can read the stick back to check it.
 - **Cloud through rclone.** Send a file to one of your rclone remotes, or send it and copy a public link, with a progress bar. The file goes into a `Shelf/` folder (on Proton Drive, a folder you pick): the same file already there counts as sent, another file of that name is replaced (Proton Drive and Google Drive keep the old one as a revision). A file dropped straight on *Share* only passes through the shelf; a shelf file with a copy on an account wears a small cloud and names the account. The network is used only for these gestures.
+- **Back and forward with a swipe.** In a place, the header's arrows and the mouse's side buttons go back and forward; with the [Swipe Back](https://github.com/lung595/swipeBack) plugin, two fingers across the touchpad do too.
 - **Nothing on screen at rest.** No bar pill, no widget: Shelf shows only when the Island opens. Where no Island can host it, the same panel opens just under the bar.
 
 ## Getting started
