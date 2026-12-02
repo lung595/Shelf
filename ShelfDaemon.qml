@@ -143,6 +143,8 @@ Item {
     readonly property alias secrets: secrets
     readonly property alias jobs: jobs
     readonly property alias usb: usb
+    readonly property alias formatter: formatter
+    readonly property alias formatSheet: formatSheet
     readonly property alias confirm: confirm
     readonly property alias tools: tools
     readonly property alias cloud: cloud
@@ -347,6 +349,16 @@ Item {
 
         tools: tools
         jobs: jobs
+    }
+
+    // "Format…" on the plugged drive: the look at it for the sheet, then the format itself
+    Format {
+        id: formatter
+
+        tools: tools
+        places: places
+        busy: () => usb.busy(null)
+        onDone: (drive, name, mount) => root.formatted(name)
     }
 
     // The accounts are listed on the first aim at the Cloud tile or the first send, never at load
@@ -1204,6 +1216,62 @@ Item {
             "title": choice.label,
             drive,
             image
+        });
+    }
+
+    // "Format…" on the plugged drive (its tile's menu, the palette, the Island's card): its sheet
+    // (ui/FormatSheet.qml) opens on the drive, read again. The face and the card make room for
+    // it: a sheet over the screen takes the keyboard. Only for a drive on USB.
+    function formatAsk() {
+        if (places.usb?.tran !== "usb")
+            return;
+        hideUsb();
+        if (face)
+            close();
+        formatter.open(places.usb);
+        formatSheet.open();
+    }
+
+    // The sheet's "Format…", wherever the sheet was opened from: DMS's confirmation in its danger
+    // style, Cancel first, naming the drive (its volume, its make, size and device) and what
+    // goes. Nothing is touched before its yes. The passphrase rides in choice to the script's
+    // stdin and is let go of at once, whatever the answer; the sheet's fields keep it on a no.
+    function formatConfirm(choice) {
+        const d = formatter.found?.drive ?? null;
+        if (!d)
+            return;
+        const drop = () => {
+            choice.passphrase = "";
+            choice.again = "";
+        };
+        const large = d.large ? "\n\n" + I18n.trFor("shelf", "This is a large drive — make sure it is the USB stick.") : "";
+        confirm.showWithOptions({
+            "title": I18n.trFor("shelf", "Format “%1”?").arg(d.label || d.name),
+            "message": d.name + " · " + Parse.size(d.size) + " · " + d.path + "\n\n" + (choice.whole ? I18n.trFor("shelf", "Everything on the drive is erased, every partition of it. This cannot be undone.") : I18n.trFor("shelf", "Everything on %1 is erased. This cannot be undone.").arg(d.part)) + large,
+            // "Format" alone is the code view's (tidy this JSON): the drive's sits beside
+            // "Format…" in the translations, which DMS reads as its context
+            "confirmText": I18n.trFor("shelf", "Format", "Format…"),
+            "cancelText": I18n.trFor("shelf", "Cancel"),
+            "danger": true,
+            "onConfirm": () => {
+                formatter.start(choice);
+                drop();
+            },
+            "onCancel": drop
+        });
+    }
+
+    // Formatted: the toast says as what, and the new volume, which the script mounted, opens in
+    // the places. It was mounted read-write: a mount of the card's from before no longer counts.
+    function formatted(name) {
+        formatSheet.close();
+        usbRo = "";
+        ToastService.showInfo(I18n.trFor("shelf", "Formatted as %1").arg(name));
+        places.reread(drive => {
+            // The same drive, not one just plugged, whatever udev said while its partitions changed
+            places.usbSeen = drive?.disk ?? "";
+            if ((drive?.mount ?? "") !== "")
+                openUsb();
         });
     }
 
@@ -2927,6 +2995,9 @@ Item {
     // and Eject. A trusted drive's files open at once when the settings say so; nothing else
     // opens by itself.
     function plugged(drive) {
+        // Its partitions come and go while it is formatted: the sheet has the screen
+        if (formatter.working)
+            return;
         if (drive.mount !== "" && Drive.trusted(settings.usbTrusted, drive) && settings.usbOpen === true)
             return openUsb();
         if (settings.usbNotify === false)
@@ -2961,12 +3032,26 @@ Item {
         return [choice("mount", "lock", I18n.trFor("shelf", "Mount read-only"))].concat((drive.uuid ?? "") !== "" ? [choice("trust", "verified_user", I18n.trFor("shelf", "Trust and mount"))] : [], [ignore]);
     }
 
+    // What the Island's card offers: those, then "Format…" for a drive on USB, whatever it
+    // holds (the notification keeps to the first ones)
+    function usbCardChoices(drive) {
+        return usbChoices(drive).concat(drive.tran === "usb" ? [{
+                "id": "format",
+                "icon": "",
+                "words": I18n.trFor("shelf", "Format…")
+            }] : []);
+    }
+
     // A choice of the card or of the notification, on that drive. A mount that worked shows
     // the drive again, mounted: the same card turns to Open and Eject.
     function usbAct(id, drive) {
         if (id === "open")
             openUsb();
-        else if (id === "eject") {
+        else if (id === "format") {
+            // Only the drive the card shows: an old card formats nothing once another stick took its place
+            if (places.usb?.dev === drive.dev && places.usb.uuid === drive.uuid)
+                formatAsk();
+        } else if (id === "eject") {
             hideUsb();
             places.eject();
         } else if (id === "trust" || id === "mount") {
@@ -3166,6 +3251,13 @@ Item {
             if (!shouldBeVisible)
                 Qt.callLater(() => root.face?.focusFace());
         }
+    }
+
+    // "Format…"'s sheet, over the screen
+    FormatSheet {
+        id: formatSheet
+
+        daemon: root
     }
 
     // The row menu's "Save a copy…": a folder, then saveIn()

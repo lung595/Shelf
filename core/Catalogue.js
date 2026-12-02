@@ -19,7 +19,9 @@ const pkgs = {
     "pdfinfo": "poppler-utils",
     "qpdf": "qpdf", "exiftool": "perl-Image-ExifTool", "soffice": "libreoffice-writer", "pandoc": "pandoc-cli",
     "udisksctl": "udisks2", "gdbus": "glib2", "xdg-open": "xdg-utils", "rclone": "rclone",
-    "kdeconnect-cli": "kde-connect", "bat": "bat", "lp": "cups-client"
+    "kdeconnect-cli": "kde-connect", "bat": "bat", "lp": "cups-client",
+    // The file systems "Format…" offers on a USB drive (core/Format.js): UDisks runs these
+    "mkfs.exfat": "exfatprogs", "mkfs.vfat": "dosfstools", "mkfs.ntfs": "ntfsprogs", "mkfs.ext4": "e2fsprogs", "mkfs.btrfs": "btrfs-progs"
 };
 
 // The languages tesseract reads, as its -l takes them ("fra+eng"): the "Text languages" setting,
@@ -38,16 +40,16 @@ const renames = {
     "apt-get": {
         // Debian's bat installs batcat, which the probe would never find
         "ffmpeg-free": "ffmpeg", "7zip": "p7zip-full", "tesseract": "tesseract-ocr", "perl-Image-ExifTool": "libimage-exiftool-perl",
-        "pandoc-cli": "pandoc", "glib2": "libglib2.0-bin", "kde-connect": "kdeconnect", "bat": null
+        "pandoc-cli": "pandoc", "glib2": "libglib2.0-bin", "kde-connect": "kdeconnect", "bat": null, "ntfsprogs": "ntfs-3g"
     },
     "pacman": {
         "ffmpeg-free": "ffmpeg", "python3": "python", "poppler-utils": "poppler", "perl-Image-ExifTool": "perl-image-exiftool",
-        "libreoffice-writer": "libreoffice-fresh", "kde-connect": "kdeconnect"
+        "libreoffice-writer": "libreoffice-fresh", "kde-connect": "kdeconnect", "ntfsprogs": "ntfs-3g"
     },
     "zypper": {
         // openSUSE names its language packs by language ("french"), not by tesseract's code
         "ffmpeg-free": "ffmpeg", "tesseract": null, "poppler-utils": "poppler-tools", "perl-Image-ExifTool": "exiftool",
-        "pandoc-cli": "pandoc", "glib2": "glib2-tools", "kde-connect": "kdeconnect-kde"
+        "pandoc-cli": "pandoc", "glib2": "glib2-tools", "kde-connect": "kdeconnect-kde", "btrfs-progs": "btrfsprogs"
     }
 };
 

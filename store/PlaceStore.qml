@@ -1258,11 +1258,16 @@ Item {
                 failed(I18n.trFor("shelf", "%1 could not be mounted").arg(drive.name));
                 return done(false);
             }
-            run(Drive.lsblk, (c, out) => {
-                if (c === 0)
-                    usb = Drive.usb(out);
-                done((usb?.mount ?? "") !== "");
-            });
+            reread(now => done((now?.mount ?? "") !== ""));
+        });
+    }
+
+    // The drive as lsblk shows it now (just mounted, just formatted): done(drive)
+    function reread(done) {
+        run(Drive.lsblk, (code, out) => {
+            if (code === 0)
+                usb = Drive.usb(out);
+            done(usb);
         });
     }
 

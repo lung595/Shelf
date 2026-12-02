@@ -322,7 +322,8 @@ function markup(s) {
 }
 
 // The first mounted file system of a removable drive that is not the system's own:
-// { name (its label, else the drive's make), make, size, mount, dev, disk, fstype, serial, uuid }.
+// { name (its label, else the drive's make), make, size, mount, dev, disk, fstype, serial, uuid,
+// tran (its bus, "usb": the only one "Format…" is offered on) }.
 // With none mounted, the first file system one holds, mount "" (mount() mounts it); null when
 // there is none
 // shortcut: one drive at a time, the first lsblk lists; give each its tile when two are plugged
@@ -339,7 +340,8 @@ function usb(stdout) {
             "disk": disk.path,
             "fstype": String(node.fstype ?? ""),
             "serial": clean(disk.serial),
-            "uuid": clean(node.uuid)
+            "uuid": clean(node.uuid),
+            "tran": String(disk.tran ?? "").toLowerCase()
         };
     };
     for (const disk of Flash.parse(stdout) ?? []) {

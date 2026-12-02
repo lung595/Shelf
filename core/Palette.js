@@ -69,13 +69,14 @@ function fromMenu(tree) {
     return out;
 }
 
-// Every command for s: { shelf, file, many, kind, places, menu, link, usb, priv, queue }.
+// Every command for s: { shelf, file, many, kind, places, menu, link, usb, format, priv, queue }.
 // kind: the current row's ("" for none: the panel's own commands only); file: every row it acts
 // on has a file; many: ticked rows (more than one); places: where a file can go,
 // [{ key, name, icon, cloud }] (named, never translated: a folder's or an account's own name, or
 // already in the user's language); menu: the row menu's tree (core/Menu.js entries), [] for
 // ticked rows; link: the account a row's file was sent to ("" for none), whose link can be
-// copied again; usb: the plugged drive's name ("" for none); priv, queue: private mode and the
+// copied again; usb: the plugged drive's name ("" for none); format: that drive is the one
+// browsed or the tile the keys are on, and may be formatted; priv, queue: private mode and the
 // paste queue are on.
 function commands(s) {
     const out = [];
@@ -109,6 +110,9 @@ function commands(s) {
     // The panel's own, with no row needed
     if ((s.usb ?? "") !== "")
         out.push(command("do", tr("Panel"), "eject", tr("Eject %1"), { "arg": s.usb, "what": "eject" }));
+    // Its sheet and a confirmation come first: nothing is erased from here
+    if ((s.usb ?? "") !== "" && s.format === true)
+        out.push(command("do", tr("Panel"), "usb", tr("Format %1…"), { "arg": s.usb, "what": "format", "danger": true }));
     if (!s.shelf) {
         out.push(command("do", tr("Panel"), "visibility_off", s.priv ? tr("End private mode") : tr("Private mode"), { "what": "private" }));
         out.push(command("do", tr("Panel"), "queue", s.queue ? tr("Stop the paste queue") : tr("Paste queue"), { "what": "queue" }));
