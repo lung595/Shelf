@@ -72,7 +72,7 @@ FocusScope {
     // What it acts on (as acting()): the dragged row, the ticked ones when they are dragged, the
     // rows that joined the drag; something from outside has no row yet (ids empty, the rows it
     // makes on landing take the drop). Under Alt: the ticked rows, else the current one.
-    readonly property var mapWho: dropHot && !browsing || mapByKey ? mapSubject() : null
+    readonly property var mapWho: dropHot && (!browsing || leaving) || mapByKey ? mapSubject() : null
     readonly property var dropMap: mapWho ? mapFamilies(mapWho) : []
     readonly property bool mapOn: dropMap.length > 0 && mapWho !== null
     // The family under the pointer, the one sprung open, the choice under the pointer in it; -1 for none
@@ -811,6 +811,16 @@ FocusScope {
     function mapFamilies(s) {
         if (s.kind === "")
             return [];
+        // A file of a place held over its panel: Send to its other places, straight from where it
+        // is (places.receive), never through the shelf
+        if (browsing)
+            return s.kinds.includes("folder") ? [] : Palette.map({
+                "share": places.tiles.filter(t => t.id !== places.at && (t.drop || t.id === "proton" && places.proton === "ok")).map(t => ({
+                            "label": strip.name(t),
+                            "icon": t.icon,
+                            "tile": t.id
+                        }))
+            });
         const shelf = s.outside || onShelf;
         const model = s.outside ? daemon.shelfItems : items;
         const real = model === daemon.feed.rows;
@@ -952,7 +962,7 @@ FocusScope {
             return I18n.trFor("shelf", c.act.label) + " · " + (c.act.icon === "cloud_upload" ? c.choice : I18n.trFor("shelf", c.choice));
         if (c.drive)
             return driveLine !== "" ? c.label + " · " + driveLine : c.label;
-        return c.place || c.device ? c.label : I18n.trFor("shelf", c.label);
+        return c.place || c.device || c.tile ? c.label : I18n.trFor("shelf", c.label);
     }
 
     // A target in the palette's own words, so a drop reads as its command does:
@@ -961,7 +971,7 @@ FocusScope {
         const to = t.family === "move" ? I18n.trFor("shelf", "Move to %1") : t.family === "copyto" ? I18n.trFor("shelf", "Copy to %1") : "";
         if (to !== "")
             return to.arg(t.choice.pick ? I18n.trFor("shelf", "another folder…") : t.choice.label);
-        if (t.choice.device)
+        if (t.choice.device || t.choice.tile)
             return I18n.trFor("shelf", "Send to %1").arg(t.choice.label);
         return t.family === "group" ? I18n.trFor("shelf", t.label) + " · " + I18n.trFor("shelf", t.choice.label) : mapChoiceText(t.choice);
     }
@@ -1009,8 +1019,14 @@ FocusScope {
     function target() {
         // The folder being browsed takes the files dropped on it, where a place can take any;
         // at rest, so does an aimed place
+        if (browsing && leaving) {
+            const t = mapTarget();
+            return t?.choice.tile ? {
+                "place": t.choice.tile
+            } : null;
+        }
         if (browsing)
-            return leaving || !["proton", "downloads", "usb"].includes(places.at) ? null : {
+            return !["proton", "downloads", "usb"].includes(places.at) ? null : {
                 "place": places.at
             };
         if (strip.hot >= 0)

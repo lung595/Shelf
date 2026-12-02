@@ -262,9 +262,29 @@ Item {
             tally.check("the tile's ring goes once the phone has it", places.sending, {});
             face.openPlace(1);
             tally.check("the copy is in Downloads", h.titles().includes("devis.pdf"), true);
+            // A file of the place held over its panel: Send to its other places, not the shelf
+            daemon.grabbed = {
+                "model": places.rows,
+                "id": places.rows.get(h.at("devis.pdf")).id
+            };
+            daemon.dragKind = "pdf";
+            daemon.dragging = true;
+            const send = face.dropMap.findIndex(f => f.id === "send");
+            tally.check("a row of a place dragged: the drop pane sends it to the other places", [face.dropMap.length, face.dropMap[send]?.choices.map(c => c.tile)], [1, ["proton", "usb", "phone"]]);
+            face.mapOpen = send;
+            face.mapAim(send, 1);
+            tally.check("on the USB drive's line, a drop goes there", [face.target(), face.mapPill().text], [{
+                    "place": "usb"
+                }, "Send to SanDisk"]);
+            h.shelf = daemon.shelfItems.count;
+            daemon.dragDrop({
+                "accept": () => {}
+            });
+            daemon.grabbed = null;
+            tally.check("let go: copied to the drive straight from Downloads, the shelf unchanged", [h.ran("cp").pop().includes("/run/media/demo/SANDISK"), daemon.shelfItems.count - h.shelf, daemon.dragging], [true, 0, false]);
             face.closePlace();
             face.openPlace(4);
-            tally.check("the drive is browsed as a folder", [places.at, h.titles()], ["usb", ["Photos", "System Volume Information", "Fedora-Workstation-45.iso", "présentation.pptx"]]);
+            tally.check("the drive is browsed as a folder", [places.at, h.titles()], ["usb", ["Photos", "System Volume Information", "devis.pdf", "Fedora-Workstation-45.iso", "présentation.pptx"]]);
             places.eject();
             tally.check("ejecting the drive being browsed unmounts it, powers it off and gives the shelf back", [face.browsing, places.usb, places.tiles.some(t => t.id === "usb"), fake.calls.filter(argv => argv[0] === "udisksctl").map(argv => argv.join(" "))], [false, null, false, ["udisksctl unmount -b /dev/sda1 --no-user-interaction", "udisksctl power-off -b /dev/sda --no-user-interaction"]]);
             // A first listing takes its time: nothing to show, then the folder whole in a new model
