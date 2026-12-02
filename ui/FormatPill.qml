@@ -4,7 +4,8 @@ import qs.DCommon.Widgets
 import "../core/Format.js" as Rules
 
 // A format running, as the closed Island shows it: ShelfDaemon.qml formatPill lends it the
-// clipboard's compact slot (the shelf's own sheet is behind it, so a click opens the shelf).
+// clipboard's compact slot. A click on it opens the format's sheet, which shows the format running,
+// not the shelf the slot leads to: the pill lies over the Island's own click, which would.
 // The drive, the step and its share, then the wave bar: it fills to the share, or the whole line
 // waves while UDisks tells none (WaveBar, still with DMS's animations off). The Island sizes the
 // pill from the length it is told, as DMS's own compact faces tell theirs. On a side edge the
@@ -28,6 +29,13 @@ Item {
     onVerticalChanged: report()
     onControllerChanged: report()
     Component.onCompleted: report()
+
+    MouseArea {
+        objectName: "pillClick"
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: pill.daemon.formatSheet.open()
+    }
 
     Row {
         id: row

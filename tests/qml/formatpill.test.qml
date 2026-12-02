@@ -5,9 +5,9 @@ import qs.Services
 // The format's pill on the closed Island (ShelfDaemon.qml formatPill, ui/FormatPill.qml), on the
 // real daemon and a made-up Island whose controller folds and opens as DMS's does: while a format
 // runs the Island folds to the clipboard's compact slot, which shows the pill, its step and its
-// wave (filled to the share, or the whole line when none is told); something else that takes the
-// Island gets it, and the pill comes back once it folds home; done, the Island folds home and DMS's
-// own pill is given back; an Island without the internals the pill needs is left as it was; a
+// wave (filled to the share, or the whole line when none is told); a click on it opens the format's
+// sheet, not the shelf; something else that takes the Island gets it, and the pill comes back once
+// it folds home; done, the Island folds home and DMS's own pill is given back; an Island without the internals the pill needs is left as it was; a
 // daemon that goes while a format runs gives the slot back. Run with tests/qml/run.sh.
 Item {
     id: h
@@ -151,6 +151,10 @@ Item {
             const last = h.reported[h.reported.length - 1] ?? [];
             tally.check("the Island is told the pill's length", [last[0], last[1] > 0], ["clipboard", true]);
             tally.check("an Island without the pill's internals is left as it was", [oldCtl.activeActivity, oldContent.clipboardCompactComponent === undefined], ["home", true]);
+            h.daemon.formatSheet.close();
+            h.part("pillClick").clicked(null);
+            tally.check("a click on the pill opens the format's sheet, the Island stays closed", [h.daemon.formatSheet.shouldBeVisible, ctl.expanded, ctl.activeActivity], [true, false, "clipboard"]);
+            h.daemon.formatSheet.close();
             f.step = "format";
             f.progress = -1;
             tally.check("no share told: no figure, the whole line waves", [h.part("pillStep")?.text, h.part("pillBar")?.known, h.part("pillBar")?.value], ["Formatting…", false, 1]);
