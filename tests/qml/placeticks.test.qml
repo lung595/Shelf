@@ -62,6 +62,12 @@ Item {
             tally.check("Esc closes the place and lets any tick go", [face.browsing, daemon.ticks.length], [false, 0]);
             h.press(Qt.Key_Escape);
             tally.check("the next Esc closes the Island", h.closed, true);
+        }, () => {
+            // A drag held on Share opens the drive by openDrive, not openPlace
+            daemon.ticks = [daemon.shelfItems.get(0).id];
+            face.openDrive();
+            tally.check("the drive opened from Share lets the shelf's ticks go", [face.browsing, daemon.ticks.length], [true, 0]);
+            face.closePlace();
         }]
 
     Timer {

@@ -703,6 +703,8 @@ FocusScope {
         const at = dropPane.spot(dropMap.findIndex(f => f.id === "share"), mapChoice);
         const from = at.x >= 0 ? Qt.rect(at.x - width / 8, at.y - Theme.buttonHeightM / 2, width / 4, Theme.buttonHeightM) : Qt.rect(width - Theme.spacingM - width / 4, body.y, width / 4 - Theme.spacingM, Theme.buttonHeightM);
         tileFocus = -1;
+        // As openPlace: no shelf tick stays under the place's rows (the drag keeps its own stack)
+        daemon.ticks = [];
         places.open("proton");
         if (moving)
             hop.go(from, crumbRect(), true, "cloud", strip.name(places.tiles[i]), i, true);
