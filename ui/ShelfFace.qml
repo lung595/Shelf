@@ -703,6 +703,8 @@ FocusScope {
         const at = dropPane.spot(dropMap.findIndex(f => f.id === "share"), mapChoice);
         const from = at.x >= 0 ? Qt.rect(at.x - width / 8, at.y - Theme.buttonHeightM / 2, width / 4, Theme.buttonHeightM) : Qt.rect(width - Theme.spacingM - width / 4, body.y, width / 4 - Theme.spacingM, Theme.buttonHeightM);
         tileFocus = -1;
+        // As openPlace: no shelf tick stays under the place's rows (the drag keeps its own stack)
+        daemon.ticks = [];
         places.open("proton");
         if (moving)
             hop.go(from, crumbRect(), true, "cloud", strip.name(places.tiles[i]), i, true);
@@ -1050,6 +1052,8 @@ FocusScope {
             return places.said(I18n.trFor("shelf", "Drop a file on %1 to send it").arg(tile.label));
         const from = tileRect(i);
         const lit = strip.open === i;
+        // Ticks are the shelf's rows: none is kept while a place's rows are shown
+        daemon.ticks = [];
         places.open(tile.id);
         if (moving)
             hop.go(from, crumbRect(), true, tile.icon, strip.name(tile), i, lit);
@@ -1063,6 +1067,7 @@ FocusScope {
         const from = crumbRect();
         const tile = places.tiles[i];
         places.close();
+        daemon.ticks = [];
         arrived(0);
         if (moving)
             hop.go(from, tileRect(i), false, tile.icon, strip.name(tile), i, false);
@@ -1251,7 +1256,8 @@ FocusScope {
             if (!(ctrl && k === Qt.Key_A))
                 root.textAll = false;
         }
-        if ((k === Qt.Key_Down || k === Qt.Key_Up) && shift && root.it)
+        // A place's rows take no tick (ui/Row.qml hides it): there Shift+↑↓ only moves and Ctrl+A does nothing
+        if ((k === Qt.Key_Down || k === Qt.Key_Up) && shift && root.it && !root.browsing)
             root.extend(k === Qt.Key_Down ? 1 : -1);
         else if (k === Qt.Key_Down || k === Qt.Key_Up)
             list.currentIndex = Stack.step(kept, list.currentIndex, k === Qt.Key_Down ? 1 : -1);
@@ -1263,7 +1269,7 @@ FocusScope {
             // The field's own Ctrl+A first: it selects the words typed
             root.textAll = true;
             event.accepted = false;
-        } else if (k === Qt.Key_A && ctrl)
+        } else if (k === Qt.Key_A && ctrl && !root.browsing)
             root.daemon.ticks = Stack.tickAll(root.daemon.ticks, kept.map(i => root.items.get(i).id));
         else if ((k === Qt.Key_F && ctrl || k === Qt.Key_Slash && !ctrl) && !root.searching)
             root.wantSearch = true;
@@ -1930,7 +1936,13 @@ FocusScope {
             Behavior on opacity {
                 Motion.Effect {}
             }
-            add: Transition {
+            // Motion off (DMS's None): no transitions at all, as 0 ms remove and displaced ones
+            // never finish and leave every other removed row drawn (Theme.snapListModelChanges)
+            add: Theme.currentAnimationBaseDuration > 0 ? addIn : null
+            remove: Theme.currentAnimationBaseDuration > 0 ? removeOut : null
+            displaced: Theme.currentAnimationBaseDuration > 0 ? displacedBy : null
+            Transition {
+                id: addIn
                 Motion.Effect {
                     property: "opacity"
                     from: 0
@@ -1944,7 +1956,8 @@ FocusScope {
             }
             // The row says what shrink and rise mean for it (ui/Row.qml): one that only passed
             // through leaves upward while the rows under it close the gap, any other shrinks away
-            remove: Transition {
+            Transition {
+                id: removeOut
                 Motion.Effect {
                     property: "opacity"
                     to: 0
@@ -1960,7 +1973,8 @@ FocusScope {
             }
             // A row pushed down while it still fades in loses its add transition: finish the fade
             // here, or it stays see-through (Qt's ViewTransition docs, interrupted animations)
-            displaced: Transition {
+            Transition {
+                id: displacedBy
                 Motion.Spatial {
                     properties: "y"
                 }
