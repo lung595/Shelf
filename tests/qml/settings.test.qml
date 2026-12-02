@@ -22,7 +22,8 @@ Item {
                 "lifetime": "168",
                 "detectCards": false,
                 "host": "window",
-                "favourites": ["/home/u/Documents"]
+                "favourites": ["/home/u/Documents"],
+                "usbTrusted": ["4C53|1A2B-3C4D|KEY"]
             })
         property var saves: []
         // The daemon as DMS lists it, with a fake probe: only 7z found, nothing installed for real
@@ -141,6 +142,12 @@ Item {
             widget("otpSeconds").value = "30";
         }, () => {
             tally.check("a change saves", [service.data.emptyAfterDrop, Keys.read(load).otpSeconds], [true, 30]);
+            view.open("places");
+        }, () => {
+            const trusted = widget("usbTrusted");
+            tally.check("Places lists the trusted drives, each with Remove and no Add", [buttons(trusted).filter(b => b.visible).map(b => b.text), trusted.rows(trusted.value)[0].detail], [["Remove"], "4C53 · 1A2B-3C4D"]);
+            buttons(trusted).filter(b => b.visible)[0].clicked();
+            tally.check("Remove forgets the drive", Keys.read(load).usbTrusted, []);
             view.open("general");
             widget("favourites").picker.accepted(["file:///srv/My%20Share"]);
         }, () => {

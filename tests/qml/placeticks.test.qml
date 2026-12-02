@@ -82,6 +82,53 @@ Item {
             places.noticed(key);
             places.plugged.disconnect(hear);
             tally.check("a drive is announced when plugged, once, again after it went", heard, ["KEY", "KEY"]);
+        }, () => {
+            // Nothing mounts without a click: an unknown drive only is announced, even with
+            // "Mount trusted drives" on; while the screen is locked, not even that until unlocked
+            const places = daemon.places, heard = [];
+            const hear = d => heard.push(d.name);
+            places.plugged.connect(hear);
+            daemon.settings = Object.assign({}, daemon.settings, {
+                "usbMount": true,
+                "usbTrusted": []
+            });
+            const idle = {
+                "name": "<b>NEW</b>",
+                "make": "SanDisk & Co",
+                "size": 1,
+                "mount": "",
+                "dev": "/dev/sdy1",
+                "disk": "/dev/sdy",
+                "fstype": "vfat",
+                "serial": "S1",
+                "uuid": "U1"
+            };
+            const from = fake.calls.length;
+            places.usbSeen = "";
+            places.noticed(idle);
+            tally.check("an unknown drive is announced, never mounted", [heard, fake.calls.slice(from).filter(a => a[0] === "udisksctl").length], [["<b>NEW</b>"], 0]);
+            const note = fake.calls.slice(from).find(a => a[0] === "notify-send") ?? [];
+            tally.check("its notification: Mount read-only, Trust, Ignore; label and make escaped", [note.filter((a, i) => note[i - 1] === "-A"), note.slice(-2)[0], note.slice(-1)[0].split(" · ")[0]], [["mount=Mount read-only", "trust=Trust this drive", "ignore=Ignore"], "&lt;b&gt;NEW&lt;/b&gt;", "SanDisk &amp; Co"]);
+            places.noticed(null);
+            daemon.session = {
+                "locked": true
+            };
+            places.noticed(idle);
+            tally.check("locked: a drive plugged is held back", [heard.length, places.heldBack, places.usbSeen], [1, true, ""]);
+            daemon.session = null;
+            tally.check("unlocked: read again", places.heldBack, false);
+            places.noticed(idle);
+            tally.check("then announced", heard.length, 2);
+            // Trusted and "Mount trusted drives" on: mounted at once, read-write, still noexec
+            places.noticed(null);
+            daemon.settings = Object.assign({}, daemon.settings, {
+                "usbTrusted": ["S1|U1|NEW"]
+            });
+            places.usb = idle;
+            const at = fake.calls.length;
+            places.noticed(idle);
+            tally.check("a trusted drive mounts read-write, noexec, nosymfollow", fake.calls.slice(at).filter(a => a[0] === "udisksctl"), [["udisksctl", "mount", "-b", "/dev/sdy1", "-o", "noexec,nosymfollow", "--no-user-interaction"]]);
+            places.plugged.disconnect(hear);
         }]
 
     Timer {

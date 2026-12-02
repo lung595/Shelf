@@ -2,9 +2,10 @@ import QtQuick
 import qs.Common
 import qs.Modules.Plugins
 import "Keys.js" as Keys
+import "../core/Drive.js" as Drive
 
 // The tiles above the shelf: which show, in what order, whether they carry their line of detail,
-// and what a USB drive does when plugged. Runs nothing.
+// what a USB drive does when plugged, and the drives trusted. Runs nothing.
 CategoryPage {
     id: page
     category: "places"
@@ -28,5 +29,16 @@ CategoryPage {
             description: page.help(modelData)
             defaultValue: Keys.DEFAULTS[modelData]
         }
+    }
+
+    FolderList {
+        settingKey: "usbTrusted"
+        visible: page.shown("usbTrusted")
+        label: page.label("usbTrusted")
+        description: page.help("usbTrusted")
+        defaultValue: Keys.DEFAULTS.usbTrusted
+        picks: false
+        icon: "verified_user"
+        rows: v => Drive.trustedRows(v)
     }
 }

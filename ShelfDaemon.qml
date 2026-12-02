@@ -2902,19 +2902,49 @@ Item {
     }
 
     // DMS picks the Island of the focused screen, as it does for Mod+V
-    // A USB drive just plugged (store/PlaceStore.qml): its files opened at once, or a notification
-    // the Island shows with Open and Eject (notify-send waits for the button and prints its name)
+    // A USB drive just plugged (store/PlaceStore.qml), or just mounted by a click: a notification
+    // the Island shows (notify-send waits for the button and prints its name). Not mounted: Mount
+    // (read-only unless trusted), Trust this drive, Ignore; mounted: Open and Eject. A trusted
+    // drive's files open at once when the settings say so; nothing else opens by itself. The
+    // drive's make and size show under its label, so a label copied from another stick shows.
     function plugged(drive) {
-        if (settings.usbOpen === true)
+        const trusted = Drive.trusted(settings.usbTrusted, drive);
+        if (drive.mount !== "" && trusted && settings.usbOpen === true)
             return openUsb();
         if (settings.usbNotify === false)
             return;
-        places.run(["notify-send", "-a", "Shelf", "-i", "drive-removable-media", "-A", "open=" + I18n.trFor("shelf", "Open"), "-A", "eject=" + I18n.trFor("shelf", "Eject"), drive.name, I18n.trFor("shelf", "USB drive · %1").arg(Parse.size(drive.size))], (code, out) => {
-            if (out.trim() === "open")
+        const choice = (id, words) => ["-A", id + "=" + words];
+        let body = Drive.markup(drive.make + " · " + Parse.size(drive.size)), actions = [];
+        if (drive.mount !== "")
+            actions = choice("open", I18n.trFor("shelf", "Open")).concat(choice("eject", I18n.trFor("shelf", "Eject")));
+        else if (!Drive.allowed(drive))
+            body += "\n" + Drive.markup(I18n.trFor("shelf", "Not mounted: %1 not supported").arg(drive.fstype));
+        else if (trusted)
+            actions = choice("mount", I18n.trFor("shelf", "Mount")).concat(choice("ignore", I18n.trFor("shelf", "Ignore")));
+        else
+            actions = choice("mount", I18n.trFor("shelf", "Mount read-only")).concat(choice("trust", I18n.trFor("shelf", "Trust this drive")), choice("ignore", I18n.trFor("shelf", "Ignore")));
+        places.run(["notify-send", "-a", "Shelf", "-i", "drive-removable-media"].concat(actions, ["--", Drive.markup(drive.name), body]), (code, out) => {
+            const said = out.trim();
+            if (said === "open")
                 openUsb();
-            else if (out.trim() === "eject")
+            else if (said === "eject")
                 places.eject();
+            else if (said === "trust" || said === "mount") {
+                if (said === "trust")
+                    trust(drive);
+                places.mountUsb(ok => ok && plugged(places.usb), drive);
+            }
         });
+    }
+
+    // The drive is kept on the Places page's trusted list: mounted read-write from now on
+    function trust(drive) {
+        const list = Keys.value("usbTrusted", Drive.trust(settings.usbTrusted, drive));
+        settings = Object.assign({}, settings, {
+            "usbTrusted": list
+        });
+        if (typeof pluginService?.savePluginData === "function")
+            pluginService.savePluginData(pluginId, "usbTrusted", list);
     }
 
     function openUsb() {

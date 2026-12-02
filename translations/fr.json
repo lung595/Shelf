@@ -2459,14 +2459,14 @@
   "Hidden tiles": {
     "Hidden tiles": "Tuiles masquées"
   },
-  "Its files are ready at once; off, it mounts when you open its tile": {
-    "Its files are ready at once; off, it mounts when you open its tile": "Ses fichiers sont prêts tout de suite ; sinon elle se monte à l'ouverture de sa tuile"
+  "A trusted drive is ready at once; any other waits for your click and mounts read-only": {
+    "A trusted drive is ready at once; any other waits for your click and mounts read-only": "Une clé de confiance est prête tout de suite ; toute autre attend votre clic et se monte en lecture seule"
   },
-  "Its name and size, with Open and Eject": {
-    "Its name and size, with Open and Eject": "Son nom et sa taille, avec Ouvrir et Éjecter"
+  "Its name, make and size, with Mount, then Open and Eject": {
+    "Its name, make and size, with Mount, then Open and Eject": "Son nom, sa marque et sa taille, avec Monter, puis Ouvrir et Éjecter"
   },
-  "Mount a USB drive when plugged": {
-    "Mount a USB drive when plugged": "Monter une clé USB au branchement"
+  "Mount trusted drives when plugged": {
+    "Mount trusted drives when plugged": "Monter les clés de confiance au branchement"
   },
   "Move down": {
     "Move down": "Descendre"
@@ -2474,8 +2474,8 @@
   "Move up": {
     "Move up": "Monter"
   },
-  "Open a USB drive's files when plugged": {
-    "Open a USB drive's files when plugged": "Ouvrir les fichiers d'une clé USB au branchement"
+  "Open a trusted drive's files when plugged": {
+    "Open a trusted drive's files when plugged": "Ouvrir les fichiers d'une clé de confiance au branchement"
   },
   "Places": {
     "Places": "Lieux"
@@ -2504,10 +2504,25 @@
   "Eject": {
     "Eject": "Éjecter"
   },
-  "USB drive · %1": {
-    "USB drive · %1": "Clé USB · %1"
+  "Not mounted: %1 not supported": {
+    "Not mounted: %1 not supported": "Non montée : %1 non pris en charge"
   },
   "%1 could not be mounted": {
     "%1 could not be mounted": "%1 n'a pas pu être montée"
+  },
+  "Ignore": {
+    "Ignore": "Ignorer"
+  },
+  "Mount read-only": {
+    "Mount read-only": "Monter en lecture seule"
+  },
+  "Trust this drive": {
+    "Trust this drive": "Faire confiance à cette clé"
+  },
+  "Trusted drives": {
+    "Trusted drives": "Clés de confiance"
+  },
+  "Mounted read-write. A drive can fake another's serial and ID: a convenience, not a proof": {
+    "Mounted read-write. A drive can fake another's serial and ID: a convenience, not a proof": "Montées en lecture-écriture. Une clé peut imiter le numéro de série et l'identifiant d'une autre : un confort, pas une preuve"
   }
 }

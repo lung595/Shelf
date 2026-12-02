@@ -104,7 +104,7 @@ Item {
     // A sentence for a toast: what went wrong, what was done while no row could say it
     signal failed(string reason)
     signal said(string words)
-    // A USB drive was just plugged (mounted first when the settings say so): the daemon shows it
+    // A USB drive was just plugged (mounted first only when trusted and the settings say so): the daemon shows it
     signal plugged(var drive)
     // The session ended: the daemon opens a terminal on rclone's own questions
     signal mend
@@ -1163,24 +1163,45 @@ Item {
     // undefined before the first read, which announces nothing (it was there before Shelf)
     property var usbSeen: undefined
     property var watcher: null
+    // The session is locked: a drive plugged then is left alone (not mounted, not announced)
+    // until it is unlocked, so nobody at the keyboard can get a stick read meanwhile
+    readonly property bool locked: daemon.session?.locked === true
+    property bool heldBack: false
 
+    onLockedChanged: {
+        if (!locked && heldBack) {
+            heldBack = false;
+            replug.restart();
+        }
+    }
+
+    // Nothing is mounted without a click, except a drive trusted on the Places page when
+    // "Mount trusted drives" is on; the daemon's notification offers the click
     function noticed(drive) {
         const disk = drive?.disk ?? "";
         const first = usbSeen === undefined;
         if (disk === usbSeen)
             return;
+        if (!first && drive && locked) {
+            heldBack = true;
+            return;
+        }
         usbSeen = disk;
         if (first || !drive)
             return;
-        if (drive.mount === "" && daemon.settings.usbMount !== false)
+        if (drive.mount === "" && daemon.settings.usbMount === true && Drive.trusted(daemon.settings.usbTrusted, drive))
             return mountUsb(ok => ok && plugged(usb));
         plugged(drive);
     }
 
-    // The drive's file system mounted, then lsblk read again for where; done(mounted)
-    function mountUsb(done) {
+    // The drive's file system mounted (read-only unless trusted), then lsblk read again for
+    // where; done(mounted). With which, only that drive: a click on an old notification mounts
+    // nothing once another stick took its place.
+    function mountUsb(done, which) {
         const drive = usb;
-        run(Drive.mount(drive), code => {
+        if (!drive || which && (which.dev !== drive.dev || which.uuid !== drive.uuid))
+            return done(false);
+        run(Drive.mount(drive, Drive.trusted(daemon.settings.usbTrusted, drive)), code => {
             if (code !== 0) {
                 failed(I18n.trFor("shelf", "%1 could not be mounted").arg(drive.name));
                 return done(false);

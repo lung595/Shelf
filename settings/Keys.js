@@ -23,9 +23,10 @@ var SETTINGS = {
     "placeOrder": { "def": ["recents", "downloads", "screenshots", "proton", "usb", "phone"] },
     "placesHidden": { "def": [] },
     "tileDetails": { "def": true },  // the line under a tile's name; off, only state lines stay (Offline, Sending…)
-    "usbMount": { "def": true },  // a drive plugged is mounted at once
-    "usbNotify": { "def": true },  // a drive plugged shows in the Island, with Open and Eject
-    "usbOpen": { "def": false },  // a drive plugged opens its files in Shelf
+    "usbMount": { "def": false },  // a trusted drive plugged is mounted at once; any other waits for a click
+    "usbNotify": { "def": true },  // a drive plugged shows in the Island, with Mount, or Open and Eject
+    "usbOpen": { "def": false },  // a trusted drive mounted opens its files in Shelf
+    "usbTrusted": { "def": [], "max": 20 },  // "serial|uuid|name" per trusted drive (core/Drive.js trust)
     // Secrets: one switch per detector (see DETECTORS), the delays in seconds, and "never on disk"
     "detectTokens": { "def": true },
     "detectPrivateKeys": { "def": true },
@@ -84,7 +85,7 @@ function value(key, raw) {
         return key === "placesHidden" ? known : known.concat(PLACES.filter(p => known.indexOf(p) < 0));
     }
     if (Array.isArray(s.def))
-        return Array.isArray(raw) ? raw.filter((p, i) => typeof p === "string" && (key === "ignoreApps" ? /^[\w.-]+$/.test(p) : p.startsWith("/")) && raw.indexOf(p) === i).slice(0, s.max || 5) : s.def.slice();
+        return Array.isArray(raw) ? raw.filter((p, i) => typeof p === "string" && (key === "ignoreApps" ? /^[\w.-]+$/.test(p) : key === "usbTrusted" ? /^[^|\n]*\|[^|\n]+\|[^|\n]*$/.test(p) : p.startsWith("/")) && raw.indexOf(p) === i).slice(0, s.max || 5) : s.def.slice();
     if (typeof s.def === "boolean")
         v = raw === true || raw === "true" ? true : raw === false || raw === "false" ? false : null;
     else if (typeof s.def === "number")

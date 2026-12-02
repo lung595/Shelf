@@ -10,6 +10,7 @@ import "../core/Menu.js" as Menu
 // picked with DMS's folder picker and saved as their paths only. A card of the page like
 // NoteRow: its label and help with "Add a folder", then each folder with its Remove button.
 // It loads and saves itself as DMS's setting widgets do; the reset sets `value` like theirs.
+// With picks off it only lists and removes (the trusted USB drives: rows maps the entries).
 Rectangle {
     id: list
 
@@ -19,6 +20,10 @@ Rectangle {
     property var defaultValue: []
     property var value: []
     readonly property alias picker: picker
+    property bool picks: true
+    property string icon: "folder_copy"
+    // Each saved entry as { name, path (the entry Remove takes), detail (the second line, else path) }
+    property var rows: v => Menu.folders(v)
     property bool loading: false
 
     function findSettings() {
@@ -74,7 +79,7 @@ Rectangle {
             DIcon {
                 id: glyph
                 anchors.verticalCenter: parent.verticalCenter
-                name: "folder_copy"
+                name: list.icon
                 size: 20
                 color: Theme.primary
             }
@@ -82,7 +87,7 @@ Rectangle {
                 id: texts
                 anchors.left: glyph.right
                 anchors.leftMargin: Theme.spacingM
-                anchors.right: adder.left
+                anchors.right: list.picks ? adder.left : parent.right
                 anchors.rightMargin: Theme.spacingM
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
@@ -103,6 +108,7 @@ Rectangle {
             }
             ActionButton {
                 id: adder
+                visible: list.picks
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: I18n.trFor("shelf", "Add a folder")
@@ -112,7 +118,7 @@ Rectangle {
         }
 
         Repeater {
-            model: Menu.folders(list.value)
+            model: list.rows(list.value)
 
             Item {
                 id: folder
@@ -137,7 +143,7 @@ Rectangle {
                     }
                     StyledText {
                         width: parent.width
-                        text: folder.modelData.path
+                        text: folder.modelData.detail ?? folder.modelData.path
                         elide: Text.ElideMiddle
                         font.pixelSize: Theme.fontSizeSmall
                         color: Theme.surfaceVariantText

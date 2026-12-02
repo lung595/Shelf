@@ -299,17 +299,49 @@ function downloads(list, midnight) {
 
 // --- a USB drive ------------------------------------------------------------------------------
 
-const lsblk = ["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,LABEL,MODEL,VENDOR,TRAN,RM,HOTPLUG,TYPE,FSTYPE,MOUNTPOINTS"];
+const lsblk = ["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,LABEL,MODEL,VENDOR,SERIAL,UUID,TRAN,RM,HOTPLUG,TYPE,FSTYPE,MOUNTPOINTS"];
 
 // File systems udisks cannot mount for us: a node holding one is no drive to browse
 const unmountable = ["", "swap", "crypto_LUKS", "LVM2_member", "linux_raid_member", "zfs_member"];
+// The only file systems Shelf mounts: those of sticks, and ext4. Any other (iso9660, udf,
+// hfsplus, btrfs...) is shown as not supported and never mounted: less kernel code a forged
+// stick can reach.
+const filesystems = ["vfat", "exfat", "ntfs", "ntfs3", "ext4"];
+
+// A label or a make as the drive gives it, safe to show: no control or direction-changing
+// characters (a newline or an RTL override could fake another name), no "|" (trust() splits on
+// it), one line, 40 characters at most
+function clean(s) {
+    const one = String(s ?? "").replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩|]/g, " ").replace(/\s+/g, " ").trim();
+    return one.length > 40 ? one.slice(0, 39) + "…" : one;
+}
+
+// Text for a notification: its body is markup, and the Island decodes the summary's entities too
+function markup(s) {
+    return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
 
 // The first mounted file system of a removable drive that is not the system's own:
-// { name (its label, else the drive's make), size, mount, dev, disk }. With none mounted, the
-// first file system one holds, mount "" (mount() mounts it); null when there is none
+// { name (its label, else the drive's make), make, size, mount, dev, disk, fstype, serial, uuid }.
+// With none mounted, the first file system one holds, mount "" (mount() mounts it); null when
+// there is none
 // shortcut: one drive at a time, the first lsblk lists; give each its tile when two are plugged
 function usb(stdout) {
     let idle = null;
+    const drive = (disk, node, mount) => {
+        const make = clean(Flash.title(disk.vendor, disk.model));
+        return {
+            "name": clean(node.label) || make,
+            "make": make,
+            "size": Flash.count(node.size),
+            "mount": mount,
+            "dev": node.path,
+            "disk": disk.path,
+            "fstype": String(node.fstype ?? ""),
+            "serial": clean(disk.serial),
+            "uuid": clean(node.uuid)
+        };
+    };
     for (const disk of Flash.parse(stdout) ?? []) {
         const away = String(disk.tran ?? "").toLowerCase() === "usb" || Flash.yes(disk.rm) || Flash.yes(disk.hotplug);
         if (!away || Flash.holdsSystem(disk))
@@ -317,31 +349,55 @@ function usb(stdout) {
         for (const node of Flash.family(disk)) {
             const mount = Flash.mounts(node).find(m => m.startsWith("/"));
             if (mount)
-                return {
-                    "name": String(node.label ?? "").trim() || Flash.title(disk.vendor, disk.model),
-                    "size": Flash.count(node.size),
-                    "mount": mount,
-                    "dev": node.path,
-                    "disk": disk.path
-                };
+                return drive(disk, node, mount);
             // A disk with partitions mounts by them, even when it carries a file system itself
             // (a live ISO's iso9660): udisks refuses the disk
             if (!idle && !(node.children?.length > 0) && !unmountable.includes(String(node.fstype ?? "")))
-                idle = {
-                    "name": String(node.label ?? "").trim() || Flash.title(disk.vendor, disk.model),
-                    "size": Flash.count(node.size),
-                    "mount": "",
-                    "dev": node.path,
-                    "disk": disk.path
-                };
+                idle = drive(disk, node, "");
         }
     }
     return idle;
 }
 
-// Mounts a drive's file system where udisks puts it (/run/media/<user>/<label>); lsblk tells where
-function mount(drive) {
-    return ["udisksctl", "mount", "-b", drive.dev, "--no-user-interaction"];
+// Whether Shelf may mount the drive's file system at all
+function allowed(drive) {
+    return filesystems.includes(drive?.fstype);
+}
+
+// A trusted drive is kept as "serial|uuid|name": the stick's serial and its file system's UUID.
+// Both are written by whoever made the stick and can be copied onto another one: trust is a
+// convenience (mounted read-write, without a click when the settings say so), never proof of
+// which stick this is.
+function key(drive) {
+    return (drive?.serial ?? "") + "|" + (drive?.uuid ?? "");
+}
+
+function trusted(list, drive) {
+    return (drive?.uuid ?? "") !== "" && (list ?? []).some(e => String(e).startsWith(key(drive) + "|"));
+}
+
+// The list with the drive added, once; unchanged for a file system with no UUID to tell it by
+function trust(list, drive) {
+    if ((drive?.uuid ?? "") === "" || trusted(list, drive))
+        return list.slice();
+    return list.concat([key(drive) + "|" + clean(drive.name)]);
+}
+
+// The trusted list as the Places page shows it: { name, path (the entry, for Remove), detail }
+function trustedRows(list) {
+    return list.map(e => {
+        const p = String(e).split("|");
+        return { "name": p[2] || p[1], "path": e, "detail": (p[0] !== "" ? p[0] + " · " : "") + p[1] };
+    });
+}
+
+// Mounts a drive's file system where udisks puts it (/run/media/<user>/<label>); lsblk tells
+// where. No program runs from it and no symlink is followed out of it (udisks adds nosuid and
+// nodev itself); read-only unless trusted. null for a file system Shelf does not mount.
+function mount(drive, trusted) {
+    if (!allowed(drive))
+        return null;
+    return ["udisksctl", "mount", "-b", drive.dev, "-o", (trusted ? "" : "ro,") + "noexec,nosymfollow", "--no-user-interaction"];
 }
 
 // Block devices that come and go, one line per udev event: "UDEV [12.3] add /devices/… (block)".

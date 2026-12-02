@@ -40,9 +40,10 @@ var ENTRIES = [
     _entry("placeOrder", "places", "Tiles", "Turn a tile off to hide it; the first one sits on the left of the row", ["tile", "place", "order", "move", "sort", "recents", "downloads", "screenshots", "proton", "usb", "phone", "row"]),
     _entry("placesHidden", "places", "Hidden tiles", "A hidden tile stays listed here, greyed, to turn it on again", ["hide", "hidden", "show", "remove", "tile", "place"]),
     _entry("tileDetails", "places", "Details under the names", "The second line of a tile, such as the space left or the age of the last screenshot", ["detail", "subtitle", "quota", "line", "compact", "minimal", "tile"]),
-    _entry("usbMount", "places", "Mount a USB drive when plugged", "Its files are ready at once; off, it mounts when you open its tile", ["usb", "stick", "drive", "mount", "plug", "udisks", "automount"]),
-    _entry("usbNotify", "places", "Show a USB drive in the Island when plugged", "Its name and size, with Open and Eject", ["usb", "notification", "notify", "island", "popup", "plug", "alert"]),
-    _entry("usbOpen", "places", "Open a USB drive's files when plugged", "Shelf opens on the drive's files as soon as it is mounted", ["usb", "open", "browse", "files", "plug", "auto"]),
+    _entry("usbMount", "places", "Mount trusted drives when plugged", "A trusted drive is ready at once; any other waits for your click and mounts read-only", ["usb", "stick", "drive", "mount", "plug", "udisks", "automount"]),
+    _entry("usbNotify", "places", "Show a USB drive in the Island when plugged", "Its name, make and size, with Mount, then Open and Eject", ["usb", "notification", "notify", "island", "popup", "plug", "alert"]),
+    _entry("usbOpen", "places", "Open a trusted drive's files when plugged", "Shelf opens on the drive's files as soon as it is mounted", ["usb", "open", "browse", "files", "plug", "auto"]),
+    _entry("usbTrusted", "places", "Trusted drives", "Mounted read-write. A drive can fake another's serial and ID: a convenience, not a proof", ["usb", "trust", "trusted", "remember", "stick", "read-only", "security"]),
 
     // --- secrets -------------------------------------------------------------------
     _entry("detectTokens", "secrets", "API keys and tokens", "GitHub, GitLab, Slack, Stripe, AWS, Google and OpenAI-style keys", ["token", "api", "key", "github", "gitlab", "slack", "stripe", "aws", "google", "openai", "detect", "secret"]),

@@ -7,8 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
-- **Places settings.** A new *Places* page in the settings. It shows or hides each tile, moves tiles up or down the row, and turns the line under tile names off. It also sets what a USB drive does when plugged: mount it, show it in the Island, open its files.
-- **USB drive when plugged.** Shelf mounts it and shows it in the Island, with its name, its size, *Open* and *Eject*.
+- **Places settings.** A new *Places* page in the settings. It shows or hides each tile, moves tiles up or down the row, and turns the line under tile names off. It also sets what a USB drive does when plugged, and lists the drives you trust.
+- **USB drive when plugged.** Shelf shows it in the Island with its name, make and size, and mounts nothing until you click *Mount*. A drive you do not know is mounted read-only; *Trust this drive* mounts it normally from then on, and *Mount trusted drives when plugged* skips the click for those. No program can run from a drive, and only FAT, exFAT, NTFS and ext4 drives are mounted. A drive plugged while the screen is locked waits until you unlock it. Once mounted: *Open* and *Eject*.
 - **Swipe to go back.** Two fingers across the touchpad go back or forward in a place, as in Firefox: a small bubble comes in from the edge. A quick flick is enough.
 - **Settings button.** A gear in the header, right of +, opens the *Places* settings.
 
