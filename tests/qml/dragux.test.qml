@@ -73,13 +73,17 @@ Item {
             tally.check("at rest: no drop pane", [face.mapOn, face.dropMap], [false, []]);
             carry(0);
         }, () => {
-            tally.check("one picture: its families", [face.dropMap.map(f => f.id), face.mapOn], [["own", "image", "move", "copyto", "share"], true]);
-            over("move");
-            tally.check("a quick drop on a family applies its first choice", [face.mapTarget()?.family, face.mapSaid(face.mapTarget())], ["move", "Move to Downloads"]);
+            tally.check("one picture: its families, every place once in Send to", [face.dropMap.map(f => f.id), face.mapOn], [["own", "image", "send"], true]);
+            over("send");
+            tally.check("a quick drop on a family applies its first choice, a copy by default", [face.mapTarget()?.family, face.mapSaid(face.mapTarget())], ["copyto", "Copy to Downloads"]);
         }, () => {
-            tally.check("rested on, the family opened", face.mapOpen, at("move"));
-            const second = face.dropMap[at("move")].choices[1].label;
-            over("move", 1);
+            tally.check("rested on, the family opened", face.mapOpen, at("send"));
+            const verbs = find(face.dropPane, c => c.objectName === "verbs" && c.visible);
+            const p = verbs.mapToItem(face, verbs.width * 0.9, verbs.height / 2);
+            face.dragAt(p.x, p.y);
+            tally.check("resting on Move flips the switch", [face.sendMove, face.mapTarget()?.family], [true, "move"]);
+            const second = face.dropMap[at("send")].choices[1].label;
+            over("send", 1);
             const said = face.mapSaid(face.mapTarget());
             const mapped = face.target()?.mapped;
             drop();
@@ -112,9 +116,11 @@ Item {
             face.show(2);
             key(Qt.Key_Alt, Qt.AltModifier);
             tally.check("Alt held: the pane of the current row", [face.mapByKey, face.mapOn], [true, true]);
-            tally.check("its families", face.dropMap.map(f => f.id), ["own", "move", "copyto", "share"]);
+            tally.check("its families", face.dropMap.map(f => f.id), ["own", "send"]);
+            key(Qt.Key_M, Qt.AltModifier);
+            tally.check("Alt+M flips Send to's switch back to Copy", face.sendMove, false);
             key(Qt.Key_Eacute, Qt.AltModifier);
-            tally.check("Alt+2 (é on AZERTY) opens Move to", face.dropMap[face.mapOpen]?.id, "move");
+            tally.check("Alt+2 (é on AZERTY) opens Send to", face.dropMap[face.mapOpen]?.id, "send");
             key(Qt.Key_1, Qt.AltModifier);
             tally.check("Alt+1 then runs its first choice, and the family closes", face.mapOpen, -1);
             face.keyUp({

@@ -97,7 +97,8 @@ Item {
         const k = event.key;
         // Ctrl+M again on "Move to" (Ctrl+Shift+M on "Copy to") runs the selected place, as Enter
         const again = k === Qt.Key_M && (event.modifiers & Qt.ControlModifier) && scope === ((event.modifiers & Qt.ShiftModifier) ? "copyto" : "move");
-        if (k === Qt.Key_Escape || k === Qt.Key_K && (event.modifiers & Qt.ControlModifier))
+        // ← with nothing typed: back to the rows on the left, as Esc
+        if (k === Qt.Key_Escape || k === Qt.Key_K && (event.modifiers & Qt.ControlModifier) || k === Qt.Key_Left && field.text === "")
             close();
         else if (k === Qt.Key_Down || k === Qt.Key_Up)
             at = Math.max(0, Math.min(results.length - 1, at + (k === Qt.Key_Down ? 1 : -1)));

@@ -107,7 +107,7 @@ Item {
             daemon.dragKind = "image";
             daemon.dragging = true;
         }, () => {
-            tally.check("a picture from outside: its families", face.dropMap.map(f => f.id), ["own", "image", "move", "copyto", "share"]);
+            tally.check("a picture from outside: its families", face.dropMap.map(f => f.id), ["own", "image", "send"]);
             over("own");
             tally.check("a quick drop on a family applies its first choice", [face.target()?.action.label, face.target()?.choice], ["Convert", "WebP"]);
             daemon.jobs.restore({
@@ -119,8 +119,8 @@ Item {
         }, () => {
             over("own", face.dropMap[fam("own")].choices.findIndex(c => c.act.icon === "document_scanner"));
             tally.check("in an open family, the choice under the pointer is the target", face.target()?.action.icon, "document_scanner");
-            over("share");
-            tally.check("Share offers the made-up accounts, never listed", [face.target()?.choice, daemon.cloud.loading], ["Send to Proton Drive", false]);
+            over("send");
+            tally.check("Send to has each made-up account once, as a place, never listed", [face.dropMap[fam("send")].choices.filter(c => c.label === "Proton Drive" || c.label === "Send to Proton Drive").length, daemon.cloud.loading], [1, false]);
             daemon.dragging = false;
             tally.check("the drag ended: no target", face.target(), null);
             // The stack from the keyboard: Ctrl+Space ticks the current row, Esc lets the stack go
@@ -186,10 +186,10 @@ Item {
             daemon.dragKind = "image";
             daemon.dragging = true;
         }, () => {
-            over("share");
+            over("send");
             over("own");
-            over("share");
-            tally.check("a drag passing over Share runs no rclone", h.spawned, []);
+            over("send");
+            tally.check("a drag passing over Send to runs no rclone", h.spawned, []);
         }, () => {
             tally.check("resting on it lists the accounts", h.spawned.map(a => a.slice(0, 2)), [["rclone", "listremotes"]]);
             daemon.dragging = false;
@@ -206,11 +206,14 @@ Item {
             daemon.dragKind = "iso";
             daemon.dragging = true;
         }, () => {
-            const move = face.dropMap[fam("move")];
-            tally.check("an ISO with a favourite: Move to Downloads, the favourite, the accounts, then Other…", [move.choices.slice(0, 3).map(c => c.label), move.choices[move.choices.length - 1].label], [["Downloads", "ISOs", "Proton Drive"], "Other…"]);
+            const send = face.dropMap[fam("send")];
+            tally.check("an ISO with a favourite: Send to Downloads, the favourite, the accounts, then Other…", [send.choices.slice(0, 3).map(c => c.label), send.choices[send.choices.length - 1].label], [["Downloads", "ISOs", "Proton Drive"], "Other…"]);
             tally.check("its own actions, each choice of them", face.dropMap[fam("own")].choices.map(c => c.label), ["SHA-256", "SHA-1", "MD5", "Mount", "Folder", "Flash to USB…"]);
-            over("move");
-            tally.check("a quick drop on Move to takes it to Downloads, in the palette's words", [face.target()?.mapped.choice.label, face.mapSaid(face.mapTarget())], ["Downloads", "Move to Downloads"]);
+            over("send");
+            tally.check("a quick drop on Send to copies it to Downloads, in the palette's words", [face.target()?.mapped.choice.label, face.mapSaid(face.mapTarget())], ["Downloads", "Copy to Downloads"]);
+            face.sendMove = true;
+            tally.check("its switch on Move: the same drop moves it", face.mapSaid(face.mapTarget()), "Move to Downloads");
+            face.sendMove = false;
             daemon.dragging = false;
             daemon.grabbed = null;
             daemon.settings = h.kept;

@@ -10,6 +10,8 @@ import qs.DCommon.Widgets
 // held file does in the Finder, and the other families step back to one thin line each. Under
 // Alt each line, then each choice, wears its digit. A choice whose tool is missing is greyed as
 // DMS greys a disabled control and says Install (daemon.lacking): a drop on it installs it.
+// Send to opens on a Copy | Move switch (an M3 Expressive connected button group) over its
+// places: the pointer resting on a side picks it, as Alt+M does.
 Item {
     id: pane
 
@@ -31,8 +33,12 @@ Item {
             return face.mapAim(-1, -1);
         for (let i = 0; i < cards.count; i++) {
             const card = cards.itemAt(i);
-            if (p.y >= card.y - column.spacing / 2 && p.y < card.y + card.height + column.spacing / 2)
+            if (p.y >= card.y - column.spacing / 2 && p.y < card.y + card.height + column.spacing / 2) {
+                const verb = card.verbAt(p.x, p.y - card.y);
+                if (verb >= 0)
+                    face.sendMove = verb === 1;
                 return face.mapAim(i, card.choiceAt(p.x, p.y - card.y));
+            }
         }
         face.mapAim(-1, -1);
     }
@@ -110,6 +116,8 @@ Item {
                 readonly property var aimed: modelData.choices[open && index === pane.face.mapHot && pane.face.mapChoice >= 0 ? pane.face.mapChoice : 0]
                 readonly property var need: pane.lack(aimed)
                 // Three choices abreast when the longest fits a third, else two
+                // The Copy | Move switch's room, open Send to only
+                readonly property real verbsHeight: open && modelData.verbs ? pane.thin + Theme.spacingXS : 0
                 readonly property int abreast: modelData.choices.every(c => Theme.spacingS * 2 + Theme.fontSizeLarge + Theme.spacingXS + metrics.advanceWidth(pane.chipText(c)) + (pane.keyed ? Theme.fontSizeSmall * 2 + Theme.spacingXS : 0) <= (grid.width - grid.spacing * 2) / 3) ? 3 : 2
 
                 // The choice at x, y of the card, -1 on its line or between two
@@ -121,12 +129,18 @@ Item {
                     }
                     return -1;
                 }
+                // 0 on Copy, 1 on Move, -1 off the switch
+                function verbAt(x, y) {
+                    if (verbsHeight === 0 || y < verbs.y || y >= verbs.y + verbs.height || x < verbs.x || x >= verbs.x + verbs.width)
+                        return -1;
+                    return x < verbs.x + (verbs.width - verbs.spacing) * (pane.face.sendMove ? 0.44 : 0.56) + verbs.spacing / 2 ? 0 : 1;
+                }
                 function chipAt(i) {
                     return open ? chips.itemAt(i) : null;
                 }
 
                 width: column.width
-                height: lineHeight + (open ? grid.height + Theme.spacingS : 0)
+                height: lineHeight + (open ? verbsHeight + grid.height + Theme.spacingS : 0)
                 radius: lit && !open ? Math.min(lineHeight / 2, Theme.cornerRadiusFull) : Theme.cornerRadiusM
                 color: lit && !open ? Theme.primary : open ? Theme.withAlpha(Theme.primary, 0.14) : Theme.surfaceContainerHighest
                 clip: true
@@ -181,7 +195,10 @@ Item {
 
                         StyledText {
                             visible: card.lineHeight === pane.line
-                            text: card.need ? pane.installText(card.need) : pane.face.mapChoiceText(card.aimed)
+                            text: card.need ? pane.installText(card.need) : card.modelData.id === "send" ? pane.face.mapSaid({
+                                "family": pane.face.famOf(card.modelData, card.aimed),
+                                "choice": card.aimed
+                            }) : pane.face.mapChoiceText(card.aimed)
                             font.pixelSize: Theme.fontSizeSmall
                             color: card.lit && !card.open ? Theme.primaryText : Theme.surfaceVariantText
                             opacity: card.lit && !card.open ? 0.8 : 1
@@ -204,11 +221,93 @@ Item {
                     }
                 }
 
+                // Copy | Move: the side on is a full pill a little wider than the other, with a
+                // check; the inner corners of the side off stay square-ish, as M3E's connected
+                // buttons
+                Row {
+                    id: verbs
+
+                    objectName: "verbs"
+
+                    x: Theme.spacingS
+                    y: card.lineHeight
+                    width: grid.width
+                    height: pane.thin
+                    spacing: 2
+                    visible: card.verbsHeight > 0
+
+                    Repeater {
+                        model: [{
+                                "label": I18n.trFor("shelf", "Copy"),
+                                "icon": "content_copy"
+                            }, {
+                                "label": I18n.trFor("shelf", "Move"),
+                                "icon": "drive_file_move"
+                            }]
+
+                        Rectangle {
+                            id: side
+
+                            required property var modelData
+                            required property int index
+                            readonly property bool on: pane.face.sendMove === (index === 1)
+
+                            width: (verbs.width - verbs.spacing) * (on ? 0.56 : 0.44)
+                            height: verbs.height
+                            radius: height / 2
+                            color: on ? Theme.primary : Theme.surfaceContainerHighest
+
+                            // The inner side's own corners, over the round ones
+                            Rectangle {
+                                x: side.index === 0 ? parent.width - width : 0
+                                width: parent.height / 2
+                                height: parent.height
+                                visible: !side.on
+                                radius: Theme.cornerRadiusS
+                                color: parent.color
+                            }
+
+                            Behavior on width {
+                                Motion.Spatial {}
+                            }
+                            Behavior on color {
+                                Motion.Tint {}
+                            }
+
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: Theme.spacingXS
+
+                                DKeycap {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: pane.keyed && side.index === 1
+                                    text: "M"
+                                }
+
+                                DIcon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: side.on ? "check" : side.modelData.icon
+                                    size: Theme.fontSizeLarge
+                                    color: side.on ? Theme.primaryText : Theme.surfaceVariantText
+                                }
+
+                                StyledText {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: side.modelData.label
+                                    font.pixelSize: Theme.fontSizeMedium
+                                    font.weight: side.on ? Font.Medium : Font.Normal
+                                    color: side.on ? Theme.primaryText : Theme.surfaceText
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Grid {
                     id: grid
 
                     x: Theme.spacingS
-                    y: card.lineHeight
+                    y: card.lineHeight + card.verbsHeight
                     width: parent.width - Theme.spacingS * 2
                     columns: card.abreast
                     spacing: Theme.spacingXS

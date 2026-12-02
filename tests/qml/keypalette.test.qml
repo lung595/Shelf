@@ -119,6 +119,8 @@ Item {
         tally.check("Ctrl+M runs nothing on Copy to nor unscoped", [press(Qt.Key_M, ctrl), h.ran.length], [false, 2]);
         tally.check("unscoped, another folder stays mid-sentence", kp.label(kp.results.find(c => c.pick)), "Move to another folder…");
         kp.close();
+        kp.open("move");
+        tally.check("← with nothing typed goes back to the rows", [press(Qt.Key_Left), kp.shown], [true, false]);
 
         h.shelf = false;
         kp.open("");

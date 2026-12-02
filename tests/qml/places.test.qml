@@ -359,6 +359,9 @@ Item {
             fake.step();
             tally.check("confirmed: rclone purges it, and the folder is read again", [h.ran("rclone", "purge", "Proton:Documents/Vieux").length, h.titles().includes("Vieux")], [1, false]);
             face.closePlace();
+            face.sideButton(true);
+            tally.check("on the shelf, forward opens the place left again, its way down kept", [face.browsing, places.at, places.path, places.ahead, face.lastPlace], [true, "proton", [], ["Documents"], null]);
+            face.closePlace();
             // Off the made-up rows, a file of a place has the shelf's own preview (ui/FilePreview.qml)
             daemon.mock = false;
             face.openPlace(1);

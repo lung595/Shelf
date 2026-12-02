@@ -24,6 +24,9 @@ Item {
     readonly property real rootX: back.width + ahead.width + Theme.spacingXS
     // False while the hop draws it on its way
     property bool rootShown: true
+    // The back arrow, for a held drag resting on it (ShelfFace.springAim)
+    readonly property alias backButton: back
+    readonly property bool backSprung: face.springAt === -2
     // The crumbs drawn: `list`, changed row by row (sync). A property, not a child: a model in
     // the tree would stand among the face's items
     readonly property ListModel shown: ListModel {}
@@ -81,6 +84,43 @@ Item {
             iconColor: Theme.surfaceVariantText
             tooltipText: crumbs.source.path.length > 0 ? I18n.trFor("shelf", "Up one folder (Backspace)") : I18n.trFor("shelf", "Back to the shelf (Esc)")
             onClicked: crumbs.source.path.length > 0 ? crumbs.source.up() : crumbs.face.closePlace()
+
+            // A held drag rests on it: a tonal disc swells under the arrow, the arrow leans the
+            // way it goes, and a ring fills as the folder rows' does; full, it goes back
+            Rectangle {
+                z: -1
+                anchors.centerIn: parent
+                width: parent.width
+                height: width
+                radius: width / 2
+                color: Theme.withAlpha(Theme.primary, 0.16)
+                scale: crumbs.backSprung ? 1 : 0.4
+                opacity: crumbs.backSprung ? 1 : 0
+
+                Behavior on scale {
+                    Motion.Spatial {}
+                }
+
+                Behavior on opacity {
+                    Motion.Effect {}
+                }
+            }
+
+            DRingGauge {
+                anchors.fill: parent
+                visible: crumbs.backSprung
+                strokeWidth: 2
+                value: crumbs.face.springT
+                ringColor: Theme.primary
+            }
+
+            transform: Translate {
+                x: crumbs.backSprung ? -Theme.spacingXS : 0
+
+                Behavior on x {
+                    Motion.Spatial {}
+                }
+            }
         }
 
         DActionButton {

@@ -94,6 +94,10 @@ FocusScope {
     property int springAt: -1
     property real springT: 0
     property point sprungAt: Qt.point(-99, -99)
+    // Send to's Copy | Move switch: a place there moves the file when on. Memory only
+    property bool sendMove: false
+    // The place last left, { at, ahead }: the mouse's forward button opens it again
+    property var lastPlace: null
     // The title of the current row while its folder is read again: it stays the current one
     property string heldTitle: ""
     readonly property int rowHeight: Theme.listItemHeight
@@ -699,7 +703,7 @@ FocusScope {
         const i = places.tiles.findIndex(tile => tile.id === "proton");
         if (i < 0)
             return;
-        const at = dropPane.spot(dropMap.findIndex(f => f.id === "share"), mapChoice);
+        const at = dropPane.spot(dropMap.findIndex(f => f.id === "send"), mapChoice);
         const from = at.x >= 0 ? Qt.rect(at.x - width / 8, at.y - Theme.buttonHeightM / 2, width / 4, Theme.buttonHeightM) : Qt.rect(width - Theme.spacingM - width / 4, body.y, width / 4 - Theme.spacingM, Theme.buttonHeightM);
         tileFocus = -1;
         // As openPlace: no shelf tick stays under the place's rows (the drag keeps its own stack)
@@ -719,6 +723,11 @@ FocusScope {
         if (Math.abs(dragPos.x - sprungAt.x) + Math.abs(dragPos.y - sprungAt.y) < Theme.spacingM)
             return springTo(-1, null);
         sprungAt = Qt.point(-99, -99);
+        // The header's back arrow: held on, it goes up a folder (out of the place from its root)
+        const b = head.crumbs.backButton;
+        const bp = b.mapFromItem(root, dragPos.x, dragPos.y);
+        if (bp.x >= 0 && bp.x < b.width && bp.y >= 0 && bp.y < b.height)
+            return springTo(-2, places.path.length > 0 ? places.path.slice(0, -1) : null);
         const p = list.mapFromItem(root, dragPos.x, dragPos.y);
         const i = p.x >= 0 && p.x < list.width && p.y >= 0 && p.y < list.height ? list.indexAt(p.x, p.y + list.contentY) : -1;
         const row = i >= 0 ? items.get(i) : null;
@@ -729,8 +738,10 @@ FocusScope {
         springTo(into ? i : -1, into ? (row.dest !== "" ? row.dest.split("/") : places.path.concat([row.title])) : null);
     }
 
+    // i is the folder row aimed at, or -2 for the back arrow (to: the parent folder, or null
+    // out of the place)
     function springTo(i, to) {
-        const key = to ? to.join("/") : "";
+        const key = i === -2 ? "<" + places.at + "/" + places.path.join("/") : to ? to.join("/") : "";
         places.aim = to;
         if (key === springKey)
             return;
@@ -738,7 +749,7 @@ FocusScope {
         springAt = i;
         wind.stop();
         springT = 0;
-        if (to)
+        if (to || i === -2)
             wind.start();
     }
 
@@ -753,11 +764,15 @@ FocusScope {
         duration: 700
         onFinished: {
             const to = root.places.aim;
+            const back = root.springAt === -2;
             root.sprungAt = root.dragPos;
             root.springKey = "";
             root.springAt = -1;
             root.places.aim = null;
-            if (to)
+            // As a click on the arrow, so forward comes back down
+            if (back)
+                root.places.path.length > 0 ? root.places.up() : root.closePlace();
+            else if (to)
                 root.places.goto(to);
         }
     }
@@ -839,13 +854,18 @@ FocusScope {
                     "icon": a.icon,
                     "stack": a.id
                 })) : [];
+        // Each place once in Send to: the drive as the place that opens it, not also as its
+        // Shelf folder; an account as a place, its plain send not again among the shares
+        const drive = share.some(c => c.drive);
+        const to = shelf && onShelf && files && s.kind !== "folder" ? destinations().filter(p => !drive || p.key !== "cloud:" + places.remote) : null;
+        const plain = daemon.cloud.choices.filter(c => !c.share).map(c => c.label);
         return Palette.map({
             own,
             image,
             "more": s.kind !== "image",
             group,
-            share,
-            "places": shelf && onShelf && files && s.kind !== "folder" ? destinations() : null,
+            "share": to ? share.filter(c => c.act !== cloud || !plain.includes(c.choice)) : share,
+            "places": to,
             "most": dropPane.most
         });
     }
@@ -877,7 +897,13 @@ FocusScope {
     // The accounts are listed the first time a drag rests on Share: rclone may reach each
     // remote, so a drag only passing over it starts nothing
     function mapUnlisted() {
-        return dropMap[mapHot]?.id === "share" && !daemon.cloud.loaded && !daemon.cloud.loading;
+        return dropMap[mapHot]?.id === "send" && !daemon.cloud.loaded && !daemon.cloud.loading;
+    }
+
+    // What a choice of family fam does, in the palette's words: Send to's places and Other…
+    // copy, or move while its switch says Move; its devices and accounts share
+    function famOf(fam, c) {
+        return fam.id !== "send" ? fam.id : c?.place || c?.pick ? (sendMove ? "move" : "copyto") : "share";
     }
 
     // The choice a drop would take now: the one under the pointer, else the family's first
@@ -911,7 +937,7 @@ FocusScope {
         // The map may have changed under a pointer at rest (the accounts came): its first choice then
         const choice = fam ? fam.choices[mapHot >= 0 && mapChoice >= 0 ? mapChoice : 0] ?? fam.choices[0] : null;
         return choice ? {
-            "family": fam.id,
+            "family": famOf(fam, choice),
             "label": fam.label,
             choice,
             "ids": mapWho.ids
@@ -974,7 +1000,7 @@ FocusScope {
         const choice = mapOpen >= 0 ? fam?.choices[n] : fam?.choices.length === 1 ? fam.choices[0] : null;
         if (choice) {
             mapOpen = -1;
-            daemon.dropDo(items, mapWho.ids, fam.id, choice);
+            daemon.dropDo(items, mapWho.ids, famOf(fam, choice), choice);
         } else if (fam && mapOpen < 0)
             mapOpen = n;
     }
@@ -1058,6 +1084,18 @@ FocusScope {
             hop.go(from, crumbRect(), true, tile.icon, strip.name(tile), i, lit);
     }
 
+    function sideButton(ahead) {
+        if (browsing)
+            return ahead ? places.forward() : places.path.length > 0 ? places.up() : closePlace();
+        if (!ahead || lastPlace === null)
+            return;
+        const was = lastPlace;
+        lastPlace = null;
+        openPlace(places.tiles.findIndex(tile => tile.id === was.at));
+        if (browsing && was.ahead.length > 0)
+            places.ahead = was.ahead;
+    }
+
     // Esc or the header's arrow: the shelf is back, and the pill hops down to its tile
     function closePlace() {
         const i = places.tiles.findIndex(tile => tile.id === places.at);
@@ -1065,6 +1103,10 @@ FocusScope {
             return;
         const from = crumbRect();
         const tile = places.tiles[i];
+        lastPlace = {
+            "at": places.at,
+            "ahead": places.canForward ? places.ahead : places.path
+        };
         places.close();
         daemon.ticks = [];
         arrived(0);
@@ -1251,6 +1293,12 @@ FocusScope {
         if (mapByKey && mapOn && digit >= 0) {
             event.accepted = true;
             return mapPress(digit);
+        }
+        // Alt+M: Send to's Copy | Move switch
+        if (mapByKey && mapOn && k === Qt.Key_M && dropMap.some(f => f.verbs)) {
+            event.accepted = true;
+            sendMove = !sendMove;
+            return;
         }
         // A held key repeats: F1 and Space would open and close without end
         if (event.isAutoRepeat && (k === Qt.Key_F1 || (k === Qt.Key_Space && !ctrl && (previewing || search.text === "")))) {
@@ -1695,12 +1743,16 @@ FocusScope {
         face: root
     }
 
-    // The mouse's side buttons while a place is browsed: back goes up a folder (out of the
-    // place from its root), forward back down, as the header's arrows do
-    TapHandler {
+    // The mouse's side buttons: back goes up a folder (out of the place from its root),
+    // forward back down, as the header's arrows do; on the shelf, forward opens the place last
+    // left again. On press, not as a tap: a click that moves a little is still taken. Other
+    // buttons and the wheel go through to what is under it
+    MouseArea {
+        anchors.fill: parent
+        z: 1000
         acceptedButtons: Qt.BackButton | Qt.ForwardButton
-        enabled: root.browsing && root.renaming === null && !root.previewing && !menu.renderActive
-        onTapped: (point, button) => button === Qt.ForwardButton ? root.places.forward() : root.places.path.length > 0 ? root.places.up() : root.closePlace()
+        enabled: root.renaming === null && !root.previewing && !menu.renderActive && (root.browsing || root.lastPlace !== null && root.onShelf)
+        onPressed: mouse => root.sideButton(mouse.button === Qt.ForwardButton)
     }
 
     // The place's folders changed: the body follows (arrived)

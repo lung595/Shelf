@@ -146,9 +146,11 @@ function choices(actions, first) {
 // own, the kind's own actions (choices()); image, a file's other ones (Catalogue's, the row
 // menu's: named Image for a picture, More, when `more`, for any other kind); group,
 // what several rows make together ({ label, icon, stack }, core/Stack.js); share, where it goes
-// ({ label, icon, act, choice } or { label, icon, device }); places, "Move to" and "Copy to"'s
-// places, the first `most` of them shown, then "Other…" (the palette on that family). A family
-// with no choice is left out; Group comes in Image's place.
+// ({ label, icon, act, choice } or { label, icon, device }); places, the folders a file can be
+// copied or moved to, the first `most` of them shown. Every place, device and account is in one
+// family, Send to, each once: its places first, then where it is shared, then "Other…" (the
+// palette). `verbs` says it has places, so its Copy | Move switch shows (ShelfFace.famOf). A
+// family with no choice is left out; Group comes in Image's place.
 function map(s) {
     const out = [];
     const fam = (id, icon, label, list) => {
@@ -162,11 +164,9 @@ function map(s) {
         fam("group", "stacks", tr("Group"), s.group);
     else
         fam("image", s.more ? "more_horiz" : "image", s.more ? tr("More") : tr("Image"), s.image ?? []);
-    if (s.places) {
-        fam("move", "drive_file_move", tr("Move to"), places.concat([other]));
-        fam("copyto", "folder_copy", tr("Copy to"), places.concat([other]));
-    }
-    fam("share", "ios_share", tr("Share"), s.share ?? []);
+    fam("send", "send", tr("Send to"), s.places ? places.concat(s.share ?? [], [other]) : s.share ?? []);
+    if (s.places && out.length > 0 && out[out.length - 1].id === "send")
+        out[out.length - 1].verbs = true;
     return out;
 }
 

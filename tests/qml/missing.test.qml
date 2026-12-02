@@ -79,7 +79,7 @@ Item {
             daemon.dragging = true;
         }, () => {
             const all = cards();
-            tally.check("the lines whose first choice needs a missing tool name its package", all.map(t => t.need?.pkg ?? ""), ["ffmpeg-free", "perl-Image-ExifTool", "", "", ""]);
+            tally.check("the lines whose first choice needs a missing tool name its package", all.map(t => t.need?.pkg ?? ""), ["ffmpeg-free", "perl-Image-ExifTool", ""]);
             const line = walk(all[0], c => c.text !== undefined && c.font?.pixelSize === Theme.fontSizeSmall && c.text.length > 1, [])[0];
             tally.check("its line says what installs it", line.text, "Install ffmpeg-free");
             // No package manager found: the line says how to get it, nothing installs

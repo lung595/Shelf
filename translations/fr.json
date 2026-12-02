@@ -2446,5 +2446,8 @@
   },
   "In a place: cut the file, then move it into another folder": {
     "In a place: cut the file, then move it into another folder": "Dans un lieu : couper le fichier, puis le déplacer dans un autre dossier"
+  },
+  "Move": {
+    "Move": "Déplacer"
   }
 }

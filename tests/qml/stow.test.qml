@@ -68,9 +68,11 @@ Item {
         }, more));
         daemon.grabbed = null;
     }
-    // The middle of the drop pane's Share line, whose first choice is the drive
-    function cloudTile() {
-        return face.dropPane.spot(face.dropMap.findIndex(f => f.id === "share"), -1);
+    // The pointer on the drive's choice in the drop pane's Send to, opened
+    function aimDrive() {
+        const f = face.dropMap.findIndex(f => f.id === "send");
+        face.mapOpen = f;
+        face.mapAim(f, face.dropMap[f].choices.findIndex(c => c.drive));
     }
     // The middle of the list row of that name
     function overRow(name) {
@@ -108,13 +110,12 @@ Item {
             // The drop pane unfolds on the spatial curve: three steps for it to rest
         }, () => {}, () => {}, () => {
             const strip = named("place-proton").parent;
-            tally.check("one entry for the drive: Share wears its name and its quota, and no chip doubles it", [face.driveLine, strip.rail, strip.plan.shown[3], strip.plan.widths[3]], ["12 / 200 GB", true, false, 0]);
-            const tile = h.cloudTile();
-            face.dragAt(tile.x, tile.y);
-            tally.check("Share's first choice: a drop opens the drive", face.mapChoiceText(face.dropMap.find(f => f.id === "share").choices[0]), "Proton · 12 / 200 GB");
-            tally.check("on Share a drop opens the drive", [face.target().place, face.target().action.icon, face.target().choice], ["cloud", "cloud_upload", ""]);
+            tally.check("one entry for the drive: Send to wears its name and its quota, and no chip doubles it", [face.driveLine, strip.rail, strip.plan.shown[3], strip.plan.widths[3]], ["12 / 200 GB", true, false, 0]);
+            h.aimDrive();
+            tally.check("the drive is in Send to once, with its quota, not also as its Shelf folder", face.dropMap.find(f => f.id === "send").choices.filter(c => c.drive || c.place?.key === "cloud:" + places.remote).map(c => face.mapChoiceText(c)), ["Proton · 12 / 200 GB"]);
+            tally.check("on the drive a drop opens it", [face.target().place, face.target().action.icon, face.target().choice], ["cloud", "cloud_upload", ""]);
             h.drop();
-            tally.check("let go before Share opened: the drive opens all the same, the file waits", [face.browsing, places.at, places.path, places.carry.held, places.carry.files, daemon.dragging, h.sentUp()], [true, "proton", [], false, [{
+            tally.check("let go on the drive: it opens all the same, the file waits", [face.browsing, places.at, places.path, places.carry.held, places.carry.files, daemon.dragging, h.sentUp()], [true, "proton", [], false, [{
                         "path": "/d/Documents/devis-2026.pdf",
                         "name": "devis-2026.pdf"
                     }], false, []]);
@@ -154,8 +155,7 @@ Item {
             // Typed words search the recent folders and those already read
             h.lift();
         }, () => {
-            const tile = h.cloudTile();
-            face.dragAt(tile.x, tile.y);
+            h.aimDrive();
             h.drop();
             face.search.text = "doc fact";
             tally.check("typed words find folders by their path, the recent ones first", [h.titles(), places.rows.get(0).dest, places.rows.get(1).dest, face.found], [["Factures", "2025"], "Documents/Factures", "Documents/Factures/2025", 2]);
@@ -187,6 +187,28 @@ Item {
             fake.step();
             tally.check("and has its check", places.rows.get(0).done, "Sent to Proton");
             face.closePlace();
+        }, () => {
+            // The header's back arrow, held on by the drag: up a folder, then out of the place
+            h.lift();
+            face.spring();
+            places.goto(["Documents"]);
+            const b = named("placeBack");
+            const p = b.mapToItem(face, b.width / 2, b.height / 2);
+            face.dragAt(p.x, p.y);
+            tally.check("resting on the back arrow aims at the parent folder", [face.springAt, places.aim], [-2, []]);
+        }, () => {}, () => {}, () => {
+            tally.check("after 700 ms it goes up, forward kept", [places.path, places.canForward, face.springAt, daemon.dragging], [[], true, -1, true]);
+            const b = named("placeBack");
+            const p = b.mapToItem(face, b.width / 2 + 2, b.height / 2);
+            face.dragAt(face.dragPos.x, face.dragPos.y);
+            tally.check("a pointer at rest does not go up again", face.springAt, -1);
+            face.dragAt(p.x, p.y - Theme.spacingM);
+            face.dragAt(p.x, p.y);
+            tally.check("moved, at the root it aims out of the place", [face.springAt, places.aim], [-2, null]);
+        }, () => {}, () => {}, () => {
+            tally.check("after 700 ms the shelf is back, the drag still held", [face.browsing, daemon.dragging], [false, true]);
+            daemon.dragging = false;
+            daemon.grabbed = null;
         }, () => {
             // A held drag that leaves the panel lets the file go
             h.lift();
@@ -230,10 +252,9 @@ Item {
             daemon.dragKind = "iso";
             daemon.dragging = true;
         }, () => {}, () => {}, () => {
-            const tile = h.cloudTile();
-            face.dragAt(tile.x, tile.y);
+            h.aimDrive();
             h.drop();
-            tally.check("nothing to put in a folder: no drive opens, Share's own action runs", [face.browsing, places.carry, daemon.shelfItems.get(2).op !== ""], [false, null, true]);
+            tally.check("nothing to put in a folder: no drive opens, the cloud action runs", [face.browsing, places.carry, daemon.shelfItems.get(2).op !== ""], [false, null, true]);
         }]
 
     Timer {
