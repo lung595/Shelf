@@ -108,7 +108,7 @@ Item {
             places.noticed(idle);
             tally.check("an unknown drive is announced, never mounted", [heard, fake.calls.slice(from).filter(a => a[0] === "udisksctl").length], [["<b>NEW</b>"], 0]);
             const note = fake.calls.slice(from).find(a => a[0] === "notify-send") ?? [];
-            tally.check("its notification: Mount read-only, Trust, Ignore; label and make escaped", [note.filter((a, i) => note[i - 1] === "-A"), note.slice(-2)[0], note.slice(-1)[0].split(" · ")[0]], [["mount=Mount read-only", "trust=Trust this drive", "ignore=Ignore"], "&lt;b&gt;NEW&lt;/b&gt;", "SanDisk &amp; Co"]);
+            tally.check("with no Island, its notification: Mount read-only, Trust and mount, Ignore; label and make escaped", [note.filter((a, i) => note[i - 1] === "-A"), note.slice(-2)[0], note.slice(-1)[0].split(" · ")[0]], [["mount=Mount read-only", "trust=Trust and mount", "ignore=Ignore"], "&lt;b&gt;NEW&lt;/b&gt;", "SanDisk &amp; Co"]);
             places.noticed(null);
             daemon.session = {
                 "locked": true

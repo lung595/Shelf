@@ -1176,7 +1176,7 @@ Item {
     }
 
     // Nothing is mounted without a click, except a drive trusted on the Places page when
-    // "Mount trusted drives" is on; the daemon's notification offers the click
+    // "Mount trusted drives" is on; the daemon's card in the Island offers the click
     function noticed(drive) {
         const disk = drive?.disk ?? "";
         const first = usbSeen === undefined;
@@ -1195,7 +1195,7 @@ Item {
     }
 
     // The drive's file system mounted (read-only unless trusted), then lsblk read again for
-    // where; done(mounted). With which, only that drive: a click on an old notification mounts
+    // where; done(mounted). With which, only that drive: a click on an old card or notification mounts
     // nothing once another stick took its place.
     function mountUsb(done, which) {
         const drive = usb;
