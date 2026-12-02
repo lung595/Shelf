@@ -3,10 +3,10 @@ import qs.Common
 import "ui"
 import "scripts/preview"
 
-// Ticks belong to the shelf's rows: a place's rows never take one (ui/Row.qml hides it), so
-// Ctrl+A and Shift+↑↓ tick nothing in an opened place, and opening or closing a place lets the
-// ticks go. Before, invisible ticks stayed and the first Esc back on the shelf only cleared
-// them. Run with tests/qml/run.sh.
+// A place's rows tick on their own (PlaceStore.ticks, by file), never into the shelf's ticks:
+// Ctrl+A, Shift+↑↓ and Ctrl+Space tick there, Del moves the ticked files to the Trash after one
+// question, Shift+Del deletes them for good after a danger one, Esc lets the ticks go before it
+// closes the place, and opening or closing a place lets the shelf's ticks go. Run with tests/qml/run.sh.
 Item {
     id: h
     width: 650
@@ -53,13 +53,49 @@ Item {
         }, () => {
             fake.step();
             tally.check("a place is open with rows", [face.browsing, daemon.places.rows.count > 1], [true, true]);
+            const places = daemon.places;
+            const at = name => Array.from({
+                    "length": places.rows.count
+                }, (_, i) => places.rows.get(i).name).indexOf(name);
             h.press(Qt.Key_A, Qt.ControlModifier);
-            tally.check("Ctrl+A in a place ticks nothing", daemon.ticks.length, 0);
-            h.press(Qt.Key_Down, Qt.ShiftModifier);
-            tally.check("Shift+Down in a place ticks nothing", daemon.ticks.length, 0);
-            daemon.ticks = ["stray"];
+            tally.check("Ctrl+A in a place ticks every row shown, by its file; the shelf keeps none", [places.ticks.length, places.chosen(-1).length, daemon.ticks.length], [places.rows.count, places.rows.count, 0]);
+            const asks = daemon.confirm;
+            h.press(Qt.Key_Delete);
+            tally.check("Del on them all: one question, the partial download and the unreadable folder left out and said", [asks.confirmTitle, asks.confirmMessage.includes("2 other items"), asks.danger], ["Move 6 items to the Trash?", true, false]);
+            asks._activate(0);
             h.press(Qt.Key_Escape);
-            tally.check("Esc closes the place and lets any tick go", [face.browsing, daemon.ticks.length], [false, 0]);
+            tally.check("Esc lets the place's ticks go, the place stays open", [places.ticks.length, face.browsing], [0, true]);
+            face.select(at("facture-0412.pdf"));
+            h.press(Qt.Key_Down, Qt.ShiftModifier);
+            tally.check("Shift+Down ticks the row and the next one", places.ticks.length, 2);
+            h.press(Qt.Key_Escape);
+            face.select(at("facture-0412.pdf"));
+            h.press(Qt.Key_Space, Qt.ControlModifier);
+            face.select(at("billets-train.pdf"));
+            h.press(Qt.Key_Space, Qt.ControlModifier);
+            tally.check("Ctrl+Space ticks a place's row", places.ticks, ["/d/Downloads/facture-0412.pdf", "/d/Downloads/billets-train.pdf"]);
+            let from = fake.calls.length;
+            h.press(Qt.Key_Delete);
+            tally.check("Del with two ticked asks once to move them to the Trash", [asks.shouldBeVisible, asks.confirmTitle, asks.danger, fake.calls.length - from], [true, "Move 2 items to the Trash?", false, 0]);
+            asks._activate(1);
+            const after = fake.calls.slice(from).map(a => a.join(" "));
+            tally.check("confirmed: both go to the Trash, then the folder is read once", [after.filter(a => a.startsWith("gio trash")), after.filter(a => a.startsWith("find -H /d/Downloads")).length, places.ticks.length], [["gio trash -- /d/Downloads/facture-0412.pdf", "gio trash -- /d/Downloads/billets-train.pdf"], 1, 0]);
+            face.select(at("sources.zip"));
+            h.press(Qt.Key_Space, Qt.ControlModifier);
+            face.select(at("demo.mp4"));
+            h.press(Qt.Key_Space, Qt.ControlModifier);
+            from = fake.calls.length;
+            h.press(Qt.Key_Delete, Qt.ShiftModifier);
+            tally.check("Shift+Del asks in the danger style, nothing deleted yet", [asks.confirmTitle, asks.danger, fake.calls.length - from], ["Delete 2 items for good?", true, 0]);
+            asks._activate(1);
+            tally.check("confirmed: rm, never past the file system", fake.calls.slice(from).filter(a => a[0] === "rm").map(a => a.join(" ")), ["rm -rf --one-file-system -- /d/Downloads/sources.zip", "rm -rf --one-file-system -- /d/Downloads/demo.mp4"]);
+            h.press(Qt.Key_A, Qt.ControlModifier);
+            places.ticks = places.ticks.concat(["stray"]);
+            h.press(Qt.Key_Escape);
+            tally.check("Esc first lets the place's ticks go", [face.browsing, places.ticks.length], [true, 0]);
+            h.press(Qt.Key_Space, Qt.ControlModifier);
+            h.press(Qt.Key_Backspace);
+            tally.check("leaving the place lets its ticks go", [face.browsing, places.ticks.length, daemon.ticks.length], [false, 0, 0]);
             h.press(Qt.Key_Escape);
             tally.check("the next Esc closes the Island", h.closed, true);
         }, () => {

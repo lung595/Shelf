@@ -25,7 +25,8 @@ import "../core/Store.js" as Store
 // dropped again says "Already on the shelf" for a moment.
 // The rows of a place being browsed (ui/Places.qml) are drawn here too: a folder shows a chevron
 // and opens on a double click, a file not ready to leave (still downloading, on the drive only)
-// is not dragged, and none is ticked, renamed or given the row menu.
+// is not dragged, and none is swept over, renamed or given the row menu; ticks there are the
+// place's own (PlaceStore.ticks), by file.
 Item {
     id: line
 
@@ -60,7 +61,7 @@ Item {
     // F2 was pressed on this row: its title is a field
     readonly property bool editing: line.face.renaming !== null && line.face.renaming === model.id
     // In the selection stack (core/Stack.js)
-    readonly property bool ticked: line.face.daemon.ticks.includes(model.id)
+    readonly property bool ticked: line.face.ticks.includes(line.face.tickOf(model))
     // Hours before this shelf row leaves, in its last 2 h; 0 otherwise (core/Store.js)
     // shortcut: read on each build, so it refreshes only when the face opens or the row repaints;
     // give the row a minute Timer if the hour must turn while the panel stays open
@@ -410,8 +411,8 @@ Item {
         onClicked: mouse => {
             if (dragged)
                 return;
-            if (mouse.modifiers & Qt.ControlModifier && !line.placed)
-                line.face.daemon.tick(model.id);
+            if (mouse.modifiers & Qt.ControlModifier)
+                line.face.tick(model);
             // A folder of a place opens at one click, as in a file manager
             else if (line.placed && model.folder && !line.editing) {
                 if (Date.now() - line.face.enteredAt > Qt.styleHints.mouseDoubleClickInterval)
@@ -442,7 +443,9 @@ Item {
             if (line.placed && model.cloud === "online")
                 return line.face.daemon.places.fetch(line.at);
             // A ticked row carries every ticked row, as the bar's "Drag all" does
-            if (line.ticked && line.face.daemon.picked.length > 1)
+            // shortcut: a place's ticked rows leave one by one (grabStack carries the shelf's); give
+            // places a stack mime if several files must leave a place together
+            if (!line.placed && line.ticked && line.face.daemon.picked.length > 1)
                 return line.face.daemon.grabStack(line.shot?.url ?? "");
             // shortcut: a made-up row has no file, so it leaves as its name; real rows carry their file.
             // grab() swaps in a history text's whole text, a copied picture's bytes, a dropped text's words
@@ -592,7 +595,7 @@ Item {
     Item {
         id: pick
 
-        readonly property bool wanted: !line.placed && (line.ticked || hover.hovered || line.face.daemon.ticks.length > 0)
+        readonly property bool wanted: line.ticked || hover.hovered || line.face.ticks.length > 0
 
         x: lead.x + lead.width - width / 2 - Theme.spacingXS / 2
         y: lead.y + lead.height - height / 2 - Theme.spacingXS / 2
@@ -633,7 +636,7 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: line.face.daemon.tick(model.id)
+            onClicked: line.face.tick(model)
         }
     }
 

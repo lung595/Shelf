@@ -2542,5 +2542,26 @@
   },
   "Previous match": {
     "Previous match": "Résultat précédent"
+  },
+  "Delete %1 items from %2?": {
+    "Delete %1 items from %2?": "Supprimer %1 éléments de %2 ?"
+  },
+  "Delete “%1” for good?": {
+    "Delete “%1” for good?": "Supprimer « %1 » pour de bon ?"
+  },
+  "Delete %1 items for good?": {
+    "Delete %1 items for good?": "Supprimer %1 éléments pour de bon ?"
+  },
+  "They are deleted from the drive, folders with everything in them.": {
+    "They are deleted from the drive, folders with everything in them.": "Ils sont supprimés du drive, les dossiers avec tout leur contenu."
+  },
+  "They are erased from the disk, not moved to the Trash. This cannot be undone.": {
+    "They are erased from the disk, not moved to the Trash. This cannot be undone.": "Ils sont effacés du disque, sans passer par la corbeille. C'est irréversible."
+  },
+  "You can restore them from the Trash.": {
+    "You can restore them from the Trash.": "Vous pouvez les récupérer dans la corbeille."
+  },
+  "%1 other items cannot be deleted from here and stay.": {
+    "%1 other items cannot be deleted from here and stay.": "%1 autres éléments ne peuvent pas être supprimés d'ici et restent."
   }
 }

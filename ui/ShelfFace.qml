@@ -49,6 +49,8 @@ FocusScope {
     // The places source, and whether one of its places is open here in the shelf's stead
     readonly property var places: daemon.places
     readonly property bool browsing: onShelf && places.at !== ""
+    // The ticks of the rows shown: a place's, by their file (places.mark), or the shelf's
+    readonly property var ticks: browsing ? places.ticks : daemon.ticks
     // The tile of the row of places the keys are on (↑ from the first row); -1 when the list has them
     property int tileFocus: -1
     readonly property var items: browsing ? places.rows : onShelf ? daemon.shelfItems : daemon.clipItems
@@ -1296,7 +1298,7 @@ FocusScope {
         else if (k === Qt.Key_Right && alt)
             places.forward();
         else if (k === Qt.Key_Delete && quiet)
-            found > 0 && places.remove(list.currentIndex);
+            found > 0 && places.remove(places.chosen(list.currentIndex), shift);
         else if (k === Qt.Key_F2) {
             if (found > 0 && places.changeable(it)) {
                 previewing = false;
@@ -1313,14 +1315,16 @@ FocusScope {
         else if (k === Qt.Key_H && ctrl)
             places.toggleHidden();
         else if (k === Qt.Key_C && ctrl && quiet)
-            found > 0 && places.copy(list.currentIndex);
+            found > 0 && places.copyAll(places.chosen(list.currentIndex));
         else if (k === Qt.Key_S && ctrl)
             found > 0 && places.keep(list.currentIndex);
+        else if (k === Qt.Key_Escape && !previewing && !searching && places.ticks.length > 0)
+            places.ticks = [];
         else if (k === Qt.Key_Escape && !previewing && !searching)
             closePlace();
         else
-            // The shelf's own keys have no row to act on here: the menu, Ctrl+V, Ctrl+Z, a tick
-            return k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier) !== 0 || ctrl && (k === Qt.Key_V && quiet || k === Qt.Key_Z || k === Qt.Key_Space);
+            // The shelf's own keys have no row to act on here: the menu, Ctrl+V, Ctrl+Z
+            return k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier) !== 0 || ctrl && (k === Qt.Key_V && quiet || k === Qt.Key_Z);
         return true;
     }
 
@@ -1414,8 +1418,8 @@ FocusScope {
             if (!(ctrl && k === Qt.Key_A))
                 root.textAll = false;
         }
-        // A place's rows take no tick (ui/Row.qml hides it): there Shift+↑↓ only moves and Ctrl+A does nothing
-        if ((k === Qt.Key_Down || k === Qt.Key_Up) && shift && root.it && !root.browsing)
+        // A place's rows tick too (places.ticks): Shift+↑↓, Ctrl+A and Ctrl+Space work there as on the shelf
+        if ((k === Qt.Key_Down || k === Qt.Key_Up) && shift && root.it)
             root.extend(k === Qt.Key_Down ? 1 : -1);
         else if (k === Qt.Key_Down || k === Qt.Key_Up)
             list.currentIndex = Stack.step(kept, list.currentIndex, k === Qt.Key_Down ? 1 : -1);
@@ -1427,8 +1431,8 @@ FocusScope {
             // The field's own Ctrl+A first: it selects the words typed
             root.textAll = true;
             event.accepted = false;
-        } else if (k === Qt.Key_A && ctrl && !root.browsing)
-            root.daemon.ticks = Stack.tickAll(root.daemon.ticks, kept.map(i => root.items.get(i).id));
+        } else if (k === Qt.Key_A && ctrl)
+            root.setTicks(Stack.tickAll(root.ticks, kept.map(i => root.tickOf(root.items.get(i)))));
         else if ((k === Qt.Key_F && ctrl || k === Qt.Key_Slash && !ctrl) && !root.searching)
             root.wantSearch = true;
         // An AZERTY keyboard's 1 and 2 keys give & and é without Shift
@@ -1510,7 +1514,7 @@ FocusScope {
         else if (k === Qt.Key_Escape)
             root.host ? root.host.close() : root.controller?.requestCollapse();
         else if (k === Qt.Key_Space && ctrl && root.it)
-            root.daemon.tick(root.it.id);
+            root.tick(root.it);
         else if (k === Qt.Key_Space && (root.previewing || search.text === "")) {
             root.previewing = !root.previewing && list.count > 0;
             if (root.previewing)
@@ -1525,14 +1529,30 @@ FocusScope {
     function extend(way) {
         const ids = Array.from({
             "length": list.count
-        }, (_, i) => kept.includes(i) ? items.get(i).id : null);
+        }, (_, i) => kept.includes(i) ? tickOf(items.get(i)) : null);
         if (extending === null || ids.indexOf(extending.id) < 0)
             extending = {
-                "id": it.id,
-                "before": daemon.ticks
+                "id": tickOf(it),
+                "before": ticks
             };
         list.currentIndex = Stack.step(kept, list.currentIndex, way);
-        daemon.ticks = Stack.sweep(extending.before, ids, ids.indexOf(extending.id), list.currentIndex);
+        setTicks(Stack.sweep(extending.before, ids, ids.indexOf(extending.id), list.currentIndex));
+    }
+
+    // A row's tick: its id on the shelf, its file in a place (a place's ids change on each read)
+    function tickOf(r) {
+        return browsing ? places.mark(r) : r.id;
+    }
+
+    function setTicks(t) {
+        if (browsing)
+            places.ticks = t;
+        else
+            daemon.ticks = t;
+    }
+
+    function tick(r) {
+        setTicks(Stack.toggle(ticks, tickOf(r)));
     }
 
     // A key went down or up: the modifiers held alone (Help.hold). A plain key that comes with no
