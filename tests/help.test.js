@@ -31,6 +31,7 @@ eq("a folder: open, back, Tab, F1", keys(browse({ folder: true })), ["↵", "Alt
 eq("a row that cannot be opened offers no Enter", keys(browse({ stuck: true })), ["Alt+←", "Tab", "F1"]);
 eq("a filter typed: Backspace is the field's, Esc clears", browse({ typing: true })[3], ["Esc", "clear"]);
 eq("offline says so first", browse({ offline: true }), [["", "Offline · downloaded files only"], ["Alt+←", "back"], ["F5", "retry"]]);
+eq("a drive being formatted: back and help, no F5", keys(at({ empty: true, browse: { folder: false, formatting: true } })), ["Alt+←", "F1"]);
 eq("an empty folder: back, read again", keys(at({ empty: true, browse: { folder: false } })), ["Alt+←", "F5", "F1"]);
 eq("Send back waits for its yes: the question, Enter, Esc", browse({ asking: true }), [["", "Replace the online version?"], ["↵", "replace"], ["Esc", "cancel"]]);
 eq("the wide preview keeps its own hints in a place", keys(at({ previewing: true, browse: { folder: false } })), ["Space", "↑↓", "↵", "F1"]);
