@@ -28,8 +28,9 @@ for tool in qml6 qml-qt6 qml /usr/lib64/qt6/bin/qml; do
         [ "$status" -eq 0 ] || exit "$status"
         # Any engine line fails the test too: print() lines start with "qml:", everything
         # else is the engine speaking. Let through only a picture of a made-up file: the tests'
-        # pretend disk under /d/, and the PDF page peek.test.qml's fake pdftoppm never drew.
-        if grep -v '^qml: ' "$out" | grep -vE 'QML Image: Cannot open: file://(/d/|.*/dms-shelf/preview/.*\.png$)' | grep -q .; then
+        # pretend disk under /d/, and the PDF page peek.test.qml's fake pdftoppm never drew
+        # (Qt names the Image QQuickImage once QtQuick.Controls is loaded, as ui/Editor.qml does).
+        if grep -v '^qml: ' "$out" | grep -vE 'QML (QQuick)?Image: Cannot open: file://(/d/|.*/dms-shelf/preview/.*\.png$)' | grep -q .; then
             echo "FAIL ${test##*/}: QML warnings (listed in the output above)" >&2
             exit 1
         fi

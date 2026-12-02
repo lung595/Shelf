@@ -347,7 +347,7 @@ Item {
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
         anchors.topMargin: 0
-        visible: !code.visible && !source.shows && !peek.shows && !pane.gone && !usb.visible
+        visible: !code.visible && !source.shows && !peek.shows && !pane.gone && !usb.visible && !editor.shows
         opacity: pane.fresh
         small: pane.face.fxGlide && pane.face.remote && pane.face.kind === "image" && pane.face.daemon.feed.smalls >= 0 ? String(pane.face.daemon.feed.thumb(pane.face.it.id)) : ""
         hold: pane.face.fxGlide
@@ -417,7 +417,7 @@ Item {
         id: source
 
         anchors.fill: hero
-        visible: shows && !code.visible && !usb.visible
+        visible: shows && !code.visible && !usb.visible && !editor.shows
         opacity: pane.fresh
         face: pane.face
         current: pane.current
@@ -432,10 +432,25 @@ Item {
         id: peek
 
         anchors.fill: hero
-        visible: !code.visible && !usb.visible
+        visible: !code.visible && !usb.visible && !editor.shows
         opacity: pane.fresh
         face: pane.face
         current: pane.current
+
+        transform: Translate {
+            y: pane.way * pane.off * pane.slide
+        }
+    }
+
+    // A text file, a dropped or a copied text, edited in the preview's place (ui/Editor.qml)
+    Editor {
+        id: editor
+
+        anchors.fill: hero
+        visible: shows && !code.visible && !usb.visible && !pane.gone
+        opacity: pane.fresh
+        face: pane.face
+        peek: peek
 
         transform: Translate {
             y: pane.way * pane.off * pane.slide

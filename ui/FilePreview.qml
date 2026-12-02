@@ -132,6 +132,7 @@ Item {
                             "name": name,
                             "key": key,
                             "text": kind === "code" ? read.text : Peek.tame(read.text),
+                            "size": st.size,
                             "cut": read.cut || over
                         });
                     }

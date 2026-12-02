@@ -2524,5 +2524,23 @@
   },
   "Mounted read-write. A drive can fake another's serial and ID: a convenience, not a proof": {
     "Mounted read-write. A drive can fake another's serial and ID: a convenience, not a proof": "Montées en lecture-écriture. Une clé peut imiter le numéro de série et l'identifiant d'une autre : un confort, pas une preuve"
+  },
+  "Could not save the entry": {
+    "Could not save the entry": "Impossible d'enregistrer l'entrée"
+  },
+  "Could not save the file": {
+    "Could not save the file": "Impossible d'enregistrer le fichier"
+  },
+  "Find": {
+    "Find": "Rechercher"
+  },
+  "Next match": {
+    "Next match": "Résultat suivant"
+  },
+  "No matches": {
+    "No matches": "Aucun résultat"
+  },
+  "Previous match": {
+    "Previous match": "Résultat précédent"
   }
 }
