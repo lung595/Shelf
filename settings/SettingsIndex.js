@@ -17,7 +17,7 @@ function _entry(id, category, label, help, keywords) {
 var CATEGORIES = [
     { "id": "general", "icon": "inventory_2", "name": "General", "help": "Keys, how long items stay, what a click does" },
     { "id": "secrets", "icon": "key", "name": "Secrets", "help": "What counts as a secret, how long it stays" },
-    { "id": "actions", "icon": "bolt", "name": "Actions", "help": "What a quick drop on a tile does" },
+    { "id": "actions", "icon": "bolt", "name": "Actions", "help": "What a quick drop on the drop pane does" },
     { "id": "cloud", "icon": "cloud", "name": "Cloud", "help": "Sending files with rclone" },
     { "id": "tools", "icon": "build", "name": "Tools", "help": "The programs behind the actions" },
     { "id": "advanced", "icon": "tune", "name": "Advanced", "help": "Where Shelf opens, a fresh start" }
@@ -57,11 +57,11 @@ var ENTRIES = [
     _entry("liveText", "actions", "Live Text", "Reads the picture you select so its text can be selected; off, only the Text action reads", ["ocr", "tesseract", "picture", "select", "automatic", "text", "cpu", "image"]),
 
     // --- cloud ---------------------------------------------------------------------
-    _entry("cloudShare", "cloud", "Share by default", "A quick drop on Cloud also copies a public link, where the remote can make one", ["link", "public", "share", "send", "upload", "rclone"]),
+    _entry("cloudShare", "cloud", "Share by default", "A quick drop on Share also copies a public link, where the account can make one (not Proton Drive)", ["link", "public", "share", "send", "upload", "rclone"]),
     _entry("remotes", "cloud", "Accounts", "Shelf uses your rclone remotes; add one with rclone config in a terminal", ["rclone", "remote", "account", "drive", "dropbox", "onedrive", "proton", "nextcloud", "setup"]),
 
     // --- tools ---------------------------------------------------------------------
-    _entry("tools", "tools", "Programs", "A missing one greys its action's tile, which offers to install it", ["install", "missing", "package", "dnf", "apt", "pacman", "zypper", "ffmpeg", "7z", "tesseract", "ghostscript", "poppler", "qpdf", "exiftool", "libreoffice", "pandoc", "rclone"]),
+    _entry("tools", "tools", "Programs", "A missing one greys its action in the drop pane and the menus, which offer to install it", ["install", "missing", "package", "dnf", "apt", "pacman", "zypper", "ffmpeg", "7z", "tesseract", "ghostscript", "poppler", "qpdf", "exiftool", "libreoffice", "pandoc", "rclone"]),
 
     // --- advanced ------------------------------------------------------------------
     _entry("host", "advanced", "Open Shelf in", "The Island when it can host Shelf, otherwise a window under the bar", ["island", "window", "fallback", "popup", "panel", "where"]),
@@ -76,7 +76,7 @@ var TOOL_USES = {
     "tesseract": "Text in pictures, with the language packs set in Actions",
     "ghostscript": "Shrinking a PDF",
     "poppler-utils": "PDF pages, text and previews",
-    "qpdf": "Merging PDFs",
+    "qpdf": "Merging PDFs, extracting pages",
     "perl-Image-ExifTool": "Cleaning metadata",
     "libreoffice-writer": "Documents to PDF",
     "pandoc-cli": "Document formats and previews",

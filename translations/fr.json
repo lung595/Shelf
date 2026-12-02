@@ -827,14 +827,14 @@
   "A 2FA code leaves Shelf after this long": {
     "A 2FA code leaves Shelf after this long": "Un code 2FA quitte Shelf après ce délai"
   },
-  "A missing one greys its action's tile, which offers to install it": {
-    "A missing one greys its action's tile, which offers to install it": "S'il manque, la tuile de son action est grisée et propose de l'installer"
+  "A missing one greys its action in the drop pane and the menus, which offer to install it": {
+    "A missing one greys its action in the drop pane and the menus, which offer to install it": "S'il manque, son action est grisée dans le volet de dépôt et les menus, qui proposent de l'installer"
   },
   "A new secret is removed from DMS's saved history and kept in memory only": {
     "A new secret is removed from DMS's saved history and kept in memory only": "Un nouveau secret est retiré de l'historique enregistré de DMS et gardé en mémoire seulement"
   },
-  "A quick drop on Cloud also copies a public link, where the remote can make one": {
-    "A quick drop on Cloud also copies a public link, where the remote can make one": "Un dépôt rapide sur Cloud copie aussi un lien public, si le remote sait en créer"
+  "A quick drop on Share also copies a public link, where the account can make one (not Proton Drive)": {
+    "A quick drop on Share also copies a public link, where the account can make one (not Proton Drive)": "Un dépôt rapide sur Partager copie aussi un lien public, si le compte sait en créer (pas Proton Drive)"
   },
   "API keys and tokens": {
     "API keys and tokens": "Clés d'API et jetons"
@@ -932,8 +932,8 @@
   "Keys, cards and the rest leave Shelf after this long": {
     "Keys, cards and the rest leave Shelf after this long": "Clés, cartes et le reste quittent Shelf après ce délai"
   },
-  "Merging PDFs": {
-    "Merging PDFs": "Fusion de PDF"
+  "Merging PDFs, extracting pages": {
+    "Merging PDFs, extracting pages": "Fusion de PDF, extraction de pages"
   },
   "Mounting a disk image": {
     "Mounting a disk image": "Montage d'une image disque"
@@ -1067,8 +1067,8 @@
   "What a quick drop on Convert makes of a sound file": {
     "What a quick drop on Convert makes of a sound file": "Ce qu'un dépôt rapide sur Convertir fait d'un fichier son"
   },
-  "What a quick drop on a tile does": {
-    "What a quick drop on a tile does": "Ce que fait un dépôt rapide sur une tuile"
+  "What a quick drop on the drop pane does": {
+    "What a quick drop on the drop pane does": "Ce que fait un dépôt rapide sur le volet de dépôt"
   },
   "What counts as a secret, how long it stays": {
     "What counts as a secret, how long it stays": "Ce qui compte comme secret, combien de temps il reste"
@@ -1349,17 +1349,29 @@
   "Switch tabs": {
     "Switch tabs": "Changer d'onglet"
   },
-  "Pin or unpin the row": {
-    "Pin or unpin the row": "Épingler ou désépingler la ligne"
+  "Pin or unpin the row · In a place: keep the file on the shelf": {
+    "Pin or unpin the row · In a place: keep the file on the shelf": "Épingler ou désépingler la ligne · Dans un lieu : garder le fichier sur le shelf"
   },
-  "Close the menu, the picture's selection, the QR code, the preview, the search, the ticks, then the panel": {
-    "Close the menu, the picture's selection, the QR code, the preview, the search, the ticks, then the panel": "Fermer le menu, la sélection sur l'image, le code QR, l'aperçu, la recherche, les coches, puis le panneau"
+  "Close the menu, the palette, the picture's selection, the QR code, the preview, the comparison, the search, the ticks, then the panel": {
+    "Close the menu, the palette, the picture's selection, the QR code, the preview, the comparison, the search, the ticks, then the panel": "Fermer le menu, la palette, la sélection sur l'image, le code QR, l'aperçu, la comparaison, la recherche, les coches, puis le panneau"
   },
   "Show or hide these keys": {
     "Show or hide these keys": "Afficher ou masquer ces touches"
   },
-  "Open the Shelf or Clipboard tab, once bound in niri": {
-    "Open the Shelf or Clipboard tab, once bound in niri": "Ouvrir l'onglet Shelf ou Clipboard, une fois liés dans niri"
+  "Open the Shelf or Clipboard tab, once bound (Settings, General)": {
+    "Open the Shelf or Clipboard tab, once bound (Settings, General)": "Ouvrir l'onglet Shelf ou Clipboard, une fois liés (Paramètres, Général)"
+  },
+  "On the row of places (↑ from the first row): the next place; ↵ opens it, ↓ or Esc leaves it": {
+    "On the row of places (↑ from the first row): the next place; ↵ opens it, ↓ or Esc leaves it": "Sur la rangée des lieux (↑ depuis la première ligne) : le lieu suivant ; ↵ l'ouvre, ↓ ou Échap la quitte"
+  },
+  "In a place: up one folder; from its root, back to the shelf": {
+    "In a place: up one folder; from its root, back to the shelf": "Dans un lieu : remonter d'un dossier ; depuis sa racine, retour au shelf"
+  },
+  "In a place: read the folder again · On the shelf: read the places again": {
+    "In a place: read the folder again · On the shelf: read the places again": "Dans un lieu : relire le dossier · Sur le shelf : relire les lieux"
+  },
+  "In a place: show or hide hidden files": {
+    "In a place: show or hide hidden files": "Dans un lieu : afficher ou masquer les fichiers cachés"
   },
   "Nothing for “%1”": {
     "Nothing for “%1”": "Rien pour « %1 »"
@@ -2174,11 +2186,11 @@
   "Shelf: duplicate the file beside it, as “name (copy)”": {
     "Shelf: duplicate the file beside it, as “name (copy)”": "Shelf : dupliquer le fichier à côté, en « nom (copy) »"
   },
-  "Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation": {
-    "Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation": "Shelf : mettre le fichier lui-même, ou les fichiers cochés, à la corbeille, après une confirmation"
+  "Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation · Clipboard: as Del": {
+    "Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation · Clipboard: as Del": "Shelf : mettre le fichier lui-même, ou les fichiers cochés, à la corbeille, après une confirmation · Presse-papiers : comme Suppr"
   },
-  "Shelf: show the file in its folder · Clipboard: a copied path's folder": {
-    "Shelf: show the file in its folder · Clipboard: a copied path's folder": "Shelf : montrer le fichier dans son dossier · Presse-papiers : le dossier d'un chemin copié"
+  "Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown": {
+    "Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown": "Shelf : montrer le fichier dans son dossier · Presse-papiers : le dossier d'un chemin copié · Un fichier qui attend un dossier du drive : le ranger dans le dossier affiché"
   },
   "Shift+↑": {
     "Shift+↑": "Maj+↑"
@@ -2195,8 +2207,8 @@
   "They leave the shelf too. You can restore them from the Trash.": {
     "They leave the shelf too. You can restore them from the Trash.": "Ils quittent aussi l'étagère. Vous pouvez les restaurer depuis la corbeille."
   },
-  "Tick every row shown, again to untick them · A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it": {
-    "Tick every row shown, again to untick them · A picture's text, search empty: select it all. Drag, double, triple or Shift+click select part of it": "Cocher toutes les lignes affichées, à nouveau pour les décocher · Le texte d'une image, recherche vide : tout sélectionner. Glisser, double, triple ou Maj+clic en sélectionne une partie"
+  "Tick every row shown, again to untick them · A picture's text, search empty: select it all. Click a block, again for all; drag or Shift+click for part of it": {
+    "Tick every row shown, again to untick them · A picture's text, search empty: select it all. Click a block, again for all; drag or Shift+click for part of it": "Cocher toutes les lignes affichées, à nouveau pour les décocher · Le texte d'une image, recherche vide : tout sélectionner. Clic sur un bloc, encore pour tout ; glisser ou Maj+clic pour une partie"
   },
   "Tick on from the current row": {
     "Tick on from the current row": "Cocher à partir de la ligne courante"

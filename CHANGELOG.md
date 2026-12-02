@@ -16,12 +16,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Move to.** A file goes to a folder, the USB drive or an account at once, its row outlined in dashes on the way; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s moves it back, or deletes the account's copy and takes the file out of the Trash.
 - **Passwords are caught.** A copied word that looks generated (`hT7pVxa3QmK9dE`, `x7#Kq!2mPz9L`) is held and masked like a key, without a password manager's hint; names, file names, versions, hashes and code are left alone. A *Passwords* switch in Settings, Secrets turns it off. See [Secrets](docs/GUIDE.md#secrets).
 - **Print** a picture, a PDF or a document (`lp`, package `cups-client`), and **extract pages** of a PDF (first, last, odd, even), from the row menu or the palette.
+- **A file manager's keys.** <kbd>Ctrl</kbd>+<kbd>A</kbd> ticks every row shown (again unticks them), <kbd>Shift</kbd>+<kbd>↑</kbd> <kbd>↓</kbd> tick on from the current row, <kbd>Home</kbd> <kbd>End</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd> move, <kbd>Backspace</kbd> with the search closed removes as <kbd>Delete</kbd> does, <kbd>Ctrl</kbd>+<kbd>F</kbd> searches, <kbd>Ctrl</kbd>+<kbd>1</kbd> <kbd>Ctrl</kbd>+<kbd>2</kbd> pick the tab, <kbd>Ctrl</kbd>+<kbd>O</kbd> adds files, <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicates a file of yours beside it (*name (copy).ext*), <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> copies its path, and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> on a copied path shows its folder.
+- **Move to Trash and Delete permanently**, from the row menu of a file or folder of yours, each after a confirmation that names it; <kbd>Shift</kbd> held in the menu turns the first into the second. <kbd>Shift</kbd>+<kbd>Delete</kbd> moves the file, or the ticked files, to the Trash; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s takes them out again.
+- **A file is never added twice.** Dropped or picked again, its row is not doubled: the list goes to it and marks it for a moment.
+- **A modifier held alone says what its keys do.** Hold <kbd>Shift</kbd>, <kbd>Ctrl</kbd> or <kbd>Ctrl</kbd>+<kbd>Alt</kbd> and the foot shows what the next key would do on the current row.
+- <kbd>/</kbd> opens the search, its key shown beside the icon.
+- **A file dropped straight on *Share* only passes through the shelf**: its row shows the send, then leaves; a failed send stays for *Retry*.
 
 ### Changed
 
 - The drop pane replaces the row of action tiles, and its *Move to* moves the file itself (<kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings it back). The fill that showed an action's progress on its tile is gone: the row and the pane's card still show it.
 - The foot's hint line says *Ctrl+K actions* in place of *Space expand*; <kbd>Space</kbd> stays on the F1 sheet and in the palette.
 - <kbd>Ctrl</kbd>+<kbd>C</kbd> on a shelf row says *Copied* on the row, with a sheen, in place of a notification while the panel is open.
+- *Install* uses the package manager it finds (`dnf`, `apt-get`, `pacman` or `zypper`) and that manager's package names; where it knows none, Settings, Tools says *Install X with your package manager*.
+- **A name already taken in the cloud.** The same file already in `Shelf/` counts as sent; another file of that name is replaced (Proton Drive and Google Drive keep the old one as a revision), where the send used to stop.
 - With a Proton Drive remote in rclone, the Shelf tab asks the drive for its quota when it opens (at most every ten minutes) and reads its root when a drag of a file starts over the panel. See [Privacy](README.md#privacy).
 
 ### Fixed
@@ -29,6 +37,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - <kbd>Ctrl</kbd>+<kbd>Z</kbd> after *Move to the Trash* brings the file back even when the desktop's Trash listing (gvfs) has not caught up: the home Trash is read from its own files first.
 - A click beside a picture's selected text lets the selection go: on the picture zoomed in, on the space around it, or anywhere on the pane.
 - A long selection of a picture's text stays on its one line under the picture, cut in the middle, instead of spilling over the size above it.
+- <kbd>Ctrl</kbd>+<kbd>V</kbd> of a file copied in a file manager puts the file on the shelf, not its address as text.
+- <kbd>Ctrl</kbd>+<kbd>V</kbd> no longer shelves a clipboard history entry you just deleted.
+- <kbd>Ctrl</kbd>+<kbd>A</kbd> and <kbd>Shift</kbd>+<kbd>↑</kbd> <kbd>↓</kbd> no longer tick hidden rows in an open place.
+- The pane's pill takes its warning, error or success colour.
+- With animations off, no ghost rows are left behind.
+- Long figures in the pane are cut short with an ellipsis instead of spilling.
+- A folder's preview always shows its *N more* line.
+- The F1 sheet: the keys of a place and of the row of places, *Esc* closing the palette and a comparison, and the picture's text selected by click (no double or triple click); the settings speak of the drop pane, not tiles.
 
 ## 1.2.0 - 2026-12-01
 

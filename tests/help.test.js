@@ -72,6 +72,8 @@ const listed = new Set(Help.sheet(tr).flatMap(e => e[0]).map(k => k.split("+").m
 eq("the guide's table has keys to check", wanted.size > 15, true);
 eq("the F1 sheet lists every key of the guide", [...wanted].filter(k => !listed.has(k)), []);
 eq("and only keys of the guide", [...listed].filter(k => !wanted.has(k)), []);
+eq("the sheet has the keys of a place and of the row of places", ["←", "Alt+←", "F5", "Ctrl+H"].every(k => listed.has(k)), true);
+eq("no double or triple click left on the sheet (gone in 1.1.0), and no niri-only binding", Help.sheet(tr).some(e => /double|triple|in niri/.test(e[1])), false);
 eq("every entry says what its key does", Help.sheet(tr).every(e => e[0].length > 0 && e[1] !== ""), true);
 
 done();
