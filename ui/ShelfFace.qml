@@ -256,15 +256,14 @@ FocusScope {
     // dark surface, its glyph on a light one), else its own (the copied colour, a dropped
     // picture's dominant colour) brought to one lightness so text and icons read on the surface.
     // Kinds with neither take the theme's. A hue a kind with a slot kept from before is not read.
+    // The swatches draw a copied colour as it is, from the row's tint, not from here.
     function accentOf(entry) {
         if (!entry)
             return Theme.primary;
-        if (entry.tint)
-            return entry.tint;
         const slot = Theme.accents?.[Actions.hue[entry.kind] ?? ""];
         if (slot)
             return Theme.isLightMode ? slot.onContainer : slot.container;
-        const raw = entry.hue || "";
+        const raw = entry.tint || entry.hue || "";
         const own = raw === "" ? null : Qt.tint(raw, "transparent");
         if (!own || own.hslSaturation < 0.08)
             return entry.kind === "secret" || entry.kind === "otp" ? Theme.tertiary : onShelf ? Theme.primary : Theme.secondary;

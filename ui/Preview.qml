@@ -340,7 +340,8 @@ Item {
 
                 anchors.fill: parent
                 radius: Theme.cornerRadiusL
-                color: view.accent
+                // The copied colour as it is: the face's accent is brought to a readable lightness
+                color: view.it?.tint || view.accent
 
                 StyledText {
                     anchors.centerIn: parent
