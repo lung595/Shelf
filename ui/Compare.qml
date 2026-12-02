@@ -135,7 +135,8 @@ Item {
         target: list
     }
 
-    ListView {
+    DListView {
+        fadeEdges: false
         id: list
         // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
         layer.enabled: listEdges.needed

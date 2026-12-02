@@ -416,7 +416,8 @@ Item {
         color: Theme.surface
         clip: true
 
-        Flickable {
+        DFlickable {
+            fadeEdges: false
             id: flick
 
             anchors.fill: parent

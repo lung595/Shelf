@@ -16,3 +16,4 @@ DTooltipHost 1.0 DTooltipHost.qml
 DBadge 1.0 DBadge.qml
 DToggle 1.0 DToggle.qml
 DIconButton 1.0 DIconButton.qml
+DFlickable 1.0 DFlickable.qml

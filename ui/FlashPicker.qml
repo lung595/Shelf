@@ -81,7 +81,8 @@ Rectangle {
         target: scroller
     }
 
-    Flickable {
+    DFlickable {
+        fadeEdges: false
         id: scroller
 
         anchors.top: head.bottom

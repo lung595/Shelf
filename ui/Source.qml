@@ -261,7 +261,8 @@ Item {
             target: card
         }
 
-        Flickable {
+        DFlickable {
+            fadeEdges: false
             id: card
             // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
             layer.enabled: cardEdges.needed

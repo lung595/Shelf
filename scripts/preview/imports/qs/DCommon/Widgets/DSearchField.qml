@@ -10,6 +10,15 @@ FocusScope {
     property real fieldHeight: 48
     property var keyForwardTargets: []
     property Component trailingContent: null
+    property alias maximumLength: input.maximumLength
+    property bool showClearButton: true
+
+    signal textEdited
+    signal accepted
+
+    function selectAll() {
+        input.selectAll();
+    }
 
     height: fieldHeight
 
@@ -44,6 +53,8 @@ FocusScope {
         color: Theme.surfaceText
         font.pixelSize: Theme.fontSizeMedium
         Keys.forwardTo: field.keyForwardTargets
+        onTextChanged: field.textEdited()
+        onAccepted: field.accepted()
         StyledText {
             anchors.fill: parent
             visible: input.text === ""

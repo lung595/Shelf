@@ -210,7 +210,8 @@ Item {
             target: sheet
         }
 
-        Flickable {
+        DFlickable {
+            fadeEdges: false
             id: sheet
             // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
             layer.enabled: sheetEdges.needed
