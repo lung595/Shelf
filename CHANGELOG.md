@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A file is never added twice.** Dropped or picked again, its row is not doubled: the list goes to it and marks it for a moment.
 - **A modifier held alone says what its keys do.** Hold <kbd>Shift</kbd>, <kbd>Ctrl</kbd> or <kbd>Ctrl</kbd>+<kbd>Alt</kbd> and the foot shows what the next key would do on the current row.
 - <kbd>/</kbd> opens the search, its key shown beside the icon.
+- **Search the clipboard by type.** A search that starts with `is:image`, `is:text`, `is:long`, `is:link`, `is:color`, `is:code`, `is:json`, `is:path`, `is:email` or `is:command` shows that type only, its pill in the field. A *Type filters in search* switch in Settings, General (on). See [The Clipboard tab](docs/GUIDE.md#the-clipboard-tab).
 - **A file dropped straight on *Share* only passes through the shelf**: its row shows the send, then leaves; a failed send stays for *Retry*.
 
 - <kbd>Ctrl</kbd>+<kbd>C</kbd> on a Clipboard row puts that entry back on the clipboard.

@@ -23,6 +23,17 @@ const e = (id, pinned) => ({ id, pinned });
 eq("pinned first, each group in the backend's order, once per id",
    Feed.order([e(1), e(2, true), e(3), e(4, true), e(3), e(2, true)]).map(x => x.id), [2, 4, 1, 3]);
 
+// --- is:<type> -----------------------------------------------------------------------------
+const f = Feed.filter;
+eq("a plain search is left whole", [f("note 1"), f("  this is:link  ")], [{ type: "", kind: "", words: "note 1", label: "" }, { type: "", kind: "", words: "this is:link", label: "" }]);
+eq("the backend's types", [f("is:image"), f("IS:Long  foo bar"), f("is:texte x")],
+   [{ type: "image", kind: "", words: "", label: "Image" }, { type: "long_text", kind: "", words: "foo bar", label: "Long text" }, { type: "text", kind: "", words: "x", label: "Text" }]);
+eq("Shelf's kinds, French names too", [f("is:link github").kind, f("is:lien").kind, f("is:couleur").kind, f("is:code").kind, f("is:chemin").label], ["link", "link", "color", "code", "Path"]);
+eq("an unknown name, a glued word or the switch off: no filter", [f("is:nope x").words, f("is:linkx").kind, f("is:constructor").label, f("is:link x", false).words], ["is:nope x", "", "", "is:link x"]);
+const said = preview => ({ id: 9, preview });
+eq("a kind keeps its rows only; no kind keeps all", [Feed.passes(said("https://a.org"), f("is:link")), Feed.passes(said("hello"), f("is:link")), Feed.passes(said("hello"), f("hello")), Feed.passes(said("#fff"), f("is:color"))], [true, false, true, true]);
+eq("is:code: a text shown as code, not a plain sentence", [Feed.passes(said("def f():\n    pass"), f("is:code")), Feed.passes(said("hello there"), f("is:code"))], [true, false]);
+
 // --- names of pinned entries ------------------------------------------------------------
 eq("a pinned entry can be named; one not pinned, a held secret, a masked one cannot",
    [{ id: 1, kind: "text", pinned: true }, { id: 1, kind: "text", pinned: false }, { id: -1, kind: "text", pinned: true }, { id: 1, kind: "secret", pinned: true }, { id: 1, kind: "otp", pinned: true }].map(Feed.nameable),

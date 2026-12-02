@@ -245,6 +245,7 @@ Item {
         // The queue hears new copies with the face closed too
         active: (root.face !== null || root.queue.on) && !root.mock
         hides: entry => secrets.claims(entry) || root.holds(entry)
+        typeFilters: root.settings.typeFilters
         onFailed: reason => ToastService.showError(reason)
         // Ids and typed names only, never an entry's content
         onRenamed: {

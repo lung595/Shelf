@@ -290,6 +290,9 @@
   "Link": {
     "Link": "Lien"
   },
+  "Long text": {
+    "Long text": "Texte long"
+  },
   "Listed %1 items": {
     "Listed %1 items": "%1 éléments listés"
   },
@@ -877,6 +880,12 @@
   },
   "Click on a clipboard row": {
     "Click on a clipboard row": "Clic sur une ligne du presse-papiers"
+  },
+  "Type filters in search (is:…)": {
+    "Type filters in search (is:…)": "Filtres de type dans la recherche (is:…)"
+  },
+  "Start a search with is:image, is:link, is:color, is:code… to see that type only": {
+    "Start a search with is:image, is:link, is:color, is:code… to see that type only": "Commence une recherche par is:image, is:lien, is:couleur, is:code… pour ne voir que ce type"
   },
   "Convert audio to": {
     "Convert audio to": "Convertir le son en"

@@ -99,6 +99,8 @@ Item {
             clip: true
             focus: true
             keyForwardTargets: [head.forward]
+            // A leading is:<type> on the clipboard tab: the type it narrows to, as a pill
+            trailingContent: head.face.remote && head.face.daemon.feed.filter.label !== "" ? filterPill : null
             placeholderText: head.face.placing ? I18n.trFor("shelf", "Search a folder of the drive") : head.browsing ? I18n.trFor("shelf", "Filter this folder") : head.face.onShelf ? I18n.trFor("shelf", "Search the shelf") : I18n.trFor("shelf", "Search the clipboard")
 
             // Opens with the expressive spring; closes on a calm curve, no overshoot, the words
@@ -116,6 +118,16 @@ Item {
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: head.face.searching ? Theme.expressiveCurves.expressiveEffects : Theme.expressiveCurves.standard
                 }
+            }
+        }
+
+        Component {
+            id: filterPill
+
+            DBadge {
+                objectName: "filterPill"
+                readonly property var filter: head.face.daemon.feed.filter
+                text: filter.type === "long_text" ? I18n.trFor("shelf", "Long text") : I18n.trFor("shelf", filter.label)
             }
         }
 

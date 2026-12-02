@@ -149,6 +149,8 @@ binds {
 
 A setting swaps click and <kbd>Shift</kbd>+click on the Clipboard tab, for those who would rather copy first.
 
+On the Clipboard tab, a search that starts with `is:image`, `is:text`, `is:long`, `is:link`, `is:color`, `is:code`, `is:json`, `is:path`, `is:email` or `is:command` shows that type only, its pill in the field (`is:link github`). *Type filters in search*, in Settings, General, turns it off.
+
 Hold <kbd>Shift</kbd>, <kbd>Ctrl</kbd> or <kbd>Ctrl</kbd>+<kbd>Alt</kbd> alone for a moment and the line of key hints at the foot says what the next key would do for the current row (<kbd>Shift</kbd> on a file of yours: *Del · to the Trash*, its row tinted).
 
 | In the panel | Action |

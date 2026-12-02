@@ -15,6 +15,7 @@ var SETTINGS = {
     "emptyAfterDrop": { "def": false },
     "keepAcrossReboots": { "def": false },
     "clipboardClick": { "def": "paste", "choices": ["paste", "copy"] },
+    "typeFilters": { "def": true },  // a leading is:image, is:link... narrows the clipboard search
     "favourites": { "def": [] },  // up to five folders "Copy to" offers, absolute paths
     // Secrets: one switch per detector (see DETECTORS), the delays in seconds, and "never on disk"
     "detectTokens": { "def": true },

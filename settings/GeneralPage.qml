@@ -80,6 +80,14 @@ CategoryPage {
         ]
     }
 
+    ToggleSetting {
+        settingKey: "typeFilters"
+        visible: page.shown("typeFilters")
+        label: page.label("typeFilters")
+        description: page.help("typeFilters")
+        defaultValue: Keys.DEFAULTS.typeFilters
+    }
+
     FolderList {
         settingKey: "favourites"
         visible: page.shown("favourites")
