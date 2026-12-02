@@ -3,6 +3,7 @@ import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
 import qs.Widgets
+import "../core/Format.js" as Format
 import "../core/Places.js" as Rules
 
 // The places of the Shelf tab, always there under the header: Recents, Downloads, Screenshots,
@@ -14,12 +15,15 @@ import "../core/Places.js" as Rules
 // a right click on the drive's tile, or the Menu key on it, opens its menu: Open, Format…, Eject.
 // While something is dragged, the drop pane (ui/DropPane.qml) takes the pane's place and the
 // places a drop can go to become slim chips; the drive's is the drop pane's Share itself.
+// While the drive is formatted its tile shows the step on a wave bar: it neither opens nor
+// ejects then, a click shows the format's sheet again.
 Item {
     id: strip
 
     required property var face
     readonly property var source: strip.face.daemon.places
     readonly property var all: source.tiles
+    readonly property var formatter: strip.face.daemon.formatter
     // A file is dragged: only the places it can be dropped on, as chips (a text has no file
     // to copy or send: no chip for it). The drive is not among them: the Cloud tile is its entry.
     readonly property bool rail: strip.face.dropHot && Rules.carries(strip.face.daemon.dragKind)
@@ -81,6 +85,10 @@ Item {
     function menuAt(i, x, y, keyboard) {
         if (all[i]?.id !== "usb")
             return false;
+        if (strip.formatter.working) {
+            strip.face.daemon.formatAsk();
+            return true;
+        }
         const where = strip.face.surface();
         const at = mapToItem(strip.face, keyboard ? lefts[i] : x, keyboard ? height : y);
         menu.transientSurfaceTracker = where?.tracker ?? null;
@@ -179,6 +187,8 @@ Item {
             readonly property bool named: strip.plan.shown[index] ?? false
             readonly property color tone: modelData.tone === "error" ? Theme.error : modelData.tone === "off" ? Theme.onSurface_38 : Theme.primary
             readonly property color ink: lit ? Theme.primaryText : Theme.surfaceText
+            // The drive being formatted: its step on a wave bar, under its name
+            readonly property bool formatting: modelData.id === "usb" && strip.formatter.working
 
             objectName: "place-" + modelData.id
             x: strip.lefts[index] ?? 0
@@ -314,10 +324,22 @@ Item {
                     color: tile.ink
                 }
 
+                // The tile has its width from the row: the bar gets the text's, as DMS's needs one
+                WaveBar {
+                    objectName: "tileFormatBar"
+                    width: parent.width
+                    height: Theme.spacingS
+                    visible: tile.formatting && !tile.chip
+                    progress: strip.formatter.progress
+                    tone: tile.lit ? Theme.primaryText : Theme.primary
+                    ground: tile.lit ? Theme.primary : Theme.surfaceContainerHigh
+                }
+
                 StyledText {
+                    objectName: "tileDetail"
                     width: parent.width
                     visible: !tile.chip && text !== ""
-                    text: strip.detail(tile.modelData)
+                    text: tile.formatting ? Format.said(I18n.trFor("shelf", Format.steps[strip.formatter.step] ?? Format.steps.format), strip.formatter.progress) : strip.detail(tile.modelData)
                     wrapMode: Text.NoWrap
                     // A file's name keeps both ends
                     elide: tile.modelData.detail?.[0] === "%1" ? Text.ElideMiddle : Text.ElideRight
@@ -334,7 +356,7 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.spacingXS
                 anchors.verticalCenter: parent.verticalCenter
-                visible: tile.modelData.eject && tile.named && !tile.chip
+                visible: tile.modelData.eject && tile.named && !tile.chip && !tile.formatting
                 buttonSize: Theme.buttonHeightS - Theme.spacingS
                 iconSize: Theme.iconSize - 4
                 iconName: "eject"

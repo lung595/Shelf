@@ -394,7 +394,8 @@ Item {
         DActionButton {
             objectName: "placeRefresh"
             anchors.verticalCenter: parent.verticalCenter
-            visible: head.browsing
+            // A drive being formatted has no folder to read, nor one to eject (run/Format.qml)
+            visible: head.browsing && !head.face.formatting
             buttonSize: Theme.buttonHeightS
             iconSize: Theme.iconSize
             iconName: "refresh"
@@ -406,8 +407,9 @@ Item {
         DActionButton {
             id: eject
 
+            objectName: "placeEject"
             anchors.verticalCenter: parent.verticalCenter
-            visible: head.browsing && head.face.daemon.places.at === "usb"
+            visible: head.browsing && head.face.daemon.places.at === "usb" && !head.face.formatting
             buttonSize: Theme.buttonHeightS
             iconSize: Theme.iconSize
             iconName: "eject"

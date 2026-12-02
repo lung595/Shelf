@@ -129,7 +129,7 @@ Item {
             source.sendBack(pane.current);
     }
 
-    visible: pane.face.browsing && it !== null
+    visible: pane.face.browsing && it !== null && !pane.face.formatting
     clip: true
 
     Component {

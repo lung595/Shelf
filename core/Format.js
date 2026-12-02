@@ -214,6 +214,12 @@ const steps = {
     "unlock": tr("Unlocking…"),
     "mount": tr("Mounting…")
 };
+// A running format in one line, outside its sheet (the drive's tile, the drive's own view): the
+// step's words as translated, then the share done in place of their ellipsis ("Erasing 42 %"),
+// or the words alone while the job tells none
+function said(words, progress) {
+    return progress >= 0 ? words.replace(/…$/, "") + " " + Math.round(Math.min(1, progress) * 100) + " %" : words;
+}
 // From these on the drive's old contents are going or gone
 const destructive = ["erase", "table", "format", "unlock", "mount"];
 

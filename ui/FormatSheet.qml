@@ -387,6 +387,7 @@ DModal {
                             visible: sheet.run.working
                             width: parent.width
                             progress: sheet.run.progress
+                            ground: sheet.backgroundColor
                         }
 
                         StyledText {
