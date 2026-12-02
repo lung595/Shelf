@@ -3,6 +3,7 @@
 .import "Detect.js" as Detect
 .import "Parse.js" as Parse
 .import "Actions.js" as Actions
+.import "Code.js" as Code
 
 // The clipboard feed's logic, kept out of store/ClipFeed.qml so gjs tests cover it: an entry of
 // clipboard.search turned into a row, the order of the rows, the base64 of getEntry decoded, the
@@ -44,6 +45,41 @@ function order(entries) {
     const seen = new Set();
     const unique = entries.filter(e => !seen.has(e.id) && seen.add(e.id));
     return unique.filter(e => e.pinned).concat(unique.filter(e => !e.pinned));
+}
+
+// --- is:<type>, a leading token of the clipboard search -------------------------------------
+
+// The types DMS's clipboard.search filters itself (its "type"), so paging stays right
+const TYPES = { image: "image", text: "text", texte: "text", long: "long_text" };
+// Shelf's own kinds, filtered on the loaded entries (row.kind, Code.detect for code)
+const KINDS = { link: "link", lien: "link", color: "color", colour: "color", couleur: "color", code: "code", json: "json",
+                path: "path", chemin: "path", email: "email", command: "command", commande: "command" };
+const LABELS = { image: "Image", text: "Text", long_text: "Long text", link: "Link", color: "Color", code: "Code", json: "JSON",
+                 path: "Path", email: "Email", command: "Command" };
+
+// The search split into { type, kind, words, label }: a leading is:<name> Shelf knows becomes the
+// backend's type or a kind, the rest are the words searched. Anything else (no token, an unknown
+// name, `on` false) leaves the query whole, so a plain word never changes what it finds.
+function filter(query, on) {
+    const q = String(query ?? "").trim();
+    const m = on === false ? null : /^is:(\S+)(?:\s+|$)/i.exec(q);
+    const name = m ? m[1].toLowerCase() : "";
+    const type = Object.prototype.hasOwnProperty.call(TYPES, name) ? TYPES[name] : "";
+    const kind = Object.prototype.hasOwnProperty.call(KINDS, name) ? KINDS[name] : "";
+    if (type === "" && kind === "")
+        return { type: "", kind: "", words: q, label: "" };
+    return { type, kind, words: q.slice(m[0].length).trim(), label: LABELS[type || kind] };
+}
+
+// Whether an entry of clipboard.search shows under a filter's kind (none: every entry). Code is
+// a text the pane shows as code, as ui/Row.qml tells it, never a secret.
+function passes(entry, f) {
+    if (!f || f.kind === "")
+        return true;
+    const kind = fields(entry).kind;
+    if (f.kind === "code")
+        return kind === "text" && Detect.secret(entry.preview || "") === null && Code.detect(entry.preview || "") !== null;
+    return kind === f.kind;
 }
 
 // getEntry's data as text: base64 of UTF-8 bytes (decoded by hand: Qt.atob(string) is

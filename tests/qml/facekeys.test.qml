@@ -141,8 +141,23 @@ Item {
         }, () => {
             dms.log = [];
             tally.check("words in the search: Ctrl+C is the field's", [h.ctrl(Qt.Key_C), h.sent("clipboard.copyEntry")], [false, []]);
+            tally.check("plain words: no type pill", h.find(face, "filterPill"), null);
+            face.search.text = "is:link made";
+        }, () => {
+            tally.check("a leading is:link shows its pill in the search field", h.find(face, "filterPill")?.text, "Link");
             face.search.text = "";
         }]
+    // The first item under `item` named `name`, else null
+    function find(item, name) {
+        for (const child of item.children) {
+            if (child.objectName === name)
+                return child;
+            const deeper = find(child, name);
+            if (deeper)
+                return deeper;
+        }
+        return null;
+    }
     Timer {
         property int step: 0
 

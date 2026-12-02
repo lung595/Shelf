@@ -9,6 +9,7 @@ FocusScope {
     property string placeholderText: ""
     property real fieldHeight: 48
     property var keyForwardTargets: []
+    property Component trailingContent: null
 
     height: fieldHeight
 
@@ -26,10 +27,17 @@ FocusScope {
         size: Theme.iconSize
         color: Theme.surfaceVariantText
     }
+    Loader {
+        id: trailing
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.spacingS
+        anchors.verticalCenter: parent.verticalCenter
+        sourceComponent: field.trailingContent
+    }
     TextInput {
         id: input
         anchors.left: glass.right
-        anchors.right: parent.right
+        anchors.right: trailing.left
         anchors.margins: Theme.spacingS
         anchors.verticalCenter: parent.verticalCenter
         focus: true

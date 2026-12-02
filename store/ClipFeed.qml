@@ -16,6 +16,9 @@ QtObject {
     // True while the face is open: no request is sent otherwise
     property bool active: false
     property string query: ""
+    // A leading is:<type> narrows the search (Feed.filter); off, the query is searched whole
+    property bool typeFilters: true
+    readonly property var filter: Feed.filter(query, typeFilters)
     // Rows the daemon keeps above the history (held secrets, negative ids): sync() leaves them alone
     property int top: 0
     // Entries left out of the rows (a new secret on its way out of the history); paging still counts them
@@ -41,12 +44,21 @@ QtObject {
     // The query the loaded entries answer: until a new search comes back, they answer an older one
     property string _found: ""
     property int _seq: 0
+    // Rows a filter on a kind keeps paging for (the backend cannot filter Shelf's kinds)
+    property int _want: pageSize
     property var _revision: undefined
     property var _thumbs: Feed.queue()
     property var _text: ({
             "id": -1,
             "value": ""
         })
+
+    // clipboard.search's params, with the backend's type while a filter asks for one
+    function search(params) {
+        if (filter.type !== "")
+            params.type = filter.type;
+        return params;
+    }
 
     function send(method, params, callback) {
         if (service)
@@ -59,12 +71,13 @@ QtObject {
             return;
         const seq = ++_seq;
         loading = true;
+        _want = pageSize;
         const q = query.trim();
-        const go = () => send("clipboard.search", {
-            "query": q,
+        const go = () => send("clipboard.search", search({
+            "query": filter.words,
             "limit": Math.max(pageSize, Math.ceil(_entries.length / pageSize) * pageSize),
             "offset": 0
-        }, r => {
+        }), r => {
             if (seq !== _seq)
                 return;
             take(r, []);
@@ -87,8 +100,8 @@ QtObject {
                 return;
             const pinned = r.error ? [] : (r.result?.entries || []).filter(e => e.pinned === true);
             keep(Feed.pruned(names, pinned, pinned.length > 0));
-            const ids = Feed.byName(names, query);
-            _named = pinned.filter(e => ids.includes(e.id));
+            const ids = Feed.byName(names, filter.words);
+            _named = pinned.filter(e => ids.includes(e.id) && (filter.type === "" || (filter.type === "image") === (e.isImage === true)));
             go();
         });
     }
@@ -100,16 +113,22 @@ QtObject {
         renamed();
     }
 
+    // The list's scroll asks for a page more of rows
     function loadMore() {
+        _want = rows.count - top + pageSize;
+        more();
+    }
+
+    function more() {
         if (!active || !service || loading || !hasMore)
             return;
         const seq = _seq;
         loading = true;
-        send("clipboard.search", {
-            "query": query.trim(),
+        send("clipboard.search", search({
+            "query": filter.words,
             "limit": pageSize,
             "offset": _entries.length
-        }, r => {
+        }), r => {
             if (seq === _seq)
                 take(r, _entries);
         });
@@ -126,11 +145,14 @@ QtObject {
         // An entry seen unpinned loses its name
         keep(Feed.pruned(names, _entries, false));
         refilter();
+        // A kind filter: pages on until a page's worth of rows shows or the history ends
+        if (filter.kind !== "" && hasMore && rows.count - top < _want)
+            more();
     }
 
     // The loaded entries again, once hides() changed its mind (a removal held for undo)
     function refilter() {
-        sync(Feed.order(_named.concat(_entries)).filter(e => !hides(e)));
+        sync(Feed.order(_named.concat(_entries)).filter(e => !hides(e) && Feed.passes(e, filter)));
     }
 
     function labelOf(entry) {
@@ -344,7 +366,7 @@ QtObject {
     // entries then answer an older query (or none, the whole history).
     // shortcut: loaded pages only (100 a page); page the rest in if long searches need it
     function matching() {
-        return query.trim() === "" || query.trim() !== _found ? [] : _entries.filter(e => e.pinned !== true && !hides(e)).map(e => e.id);
+        return query.trim() === "" || query.trim() !== _found ? [] : _entries.filter(e => e.pinned !== true && !hides(e) && Feed.passes(e, filter)).map(e => e.id);
     }
 
     function pin(id) {
@@ -376,6 +398,7 @@ QtObject {
     }
     onServiceChanged: refetch()
     onQueryChanged: debounce.restart()
+    onTypeFiltersChanged: debounce.restart()
 
     readonly property Timer debounce: Timer {
         interval: 150
