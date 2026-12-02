@@ -89,6 +89,12 @@ Item {
             };
             tally.check("the Island is taken", daemon.taken.length, 1);
             tally.check("closed: nothing takes the side buttons", h.seen(), [false, false, false]);
+            // Before any window: the binding must have seen the Island join taken
+            ctl.expanded = true;
+            ctl.activeActivity = "clipboard";
+            tally.check("first open on the Island, no window before: takes them", h.seen(), [true, true, false]);
+            ctl.expanded = false;
+            tally.check("first close: gives them back", h.seen(), [false, false, false]);
             daemon.shelfWindow.openOn(null);
         }, () => {
             tally.check("its own window open: takes them", h.seen(), [true, true, true]);

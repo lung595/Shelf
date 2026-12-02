@@ -2937,7 +2937,8 @@ Item {
             const handed = Array.from(host.surface.inputMaskItem.children).find(c => c.shelfOriginal !== undefined)?.shelfOriginal;
             const current = content.clipboardExpandedComponent;
             const original = handed ?? (ours(current) ? null : current);
-            taken.push({
+            // A new array, not push(): takesSideButtons is bound to taken and only sees a reassignment
+            taken = taken.concat([{
                 "host": host,
                 "content": content,
                 "original": original,
@@ -2946,7 +2947,7 @@ Item {
                     "controller": host.islandController,
                     "shelfOriginal": original
                 })
-            });
+            }]);
             content.clipboardExpandedComponent = faceComponent;
             host.islandController.sessionStarted.connect(root.arrive);
             // Mod+V asks the Island through DMS's own path, not through ask(): the watchdog
