@@ -50,6 +50,8 @@ QtObject {
     property int _seq: 0
     // Cache files being written: the orphan sweep must not take them
     property var _pending: []
+    // Paths addFile is still checking (stat): path -> the id their row will have
+    property var _probing: ({})
 
     property Timer reaper: Timer {
         onTriggered: store.expire()
@@ -60,6 +62,7 @@ QtObject {
     onLifetimeChanged: aim()
 
     // A dropped file or folder (file:// URL or path). Returns the id the row will have, or "".
+    // A path already on the shelf, or still being checked, gives the id of that row: never a second one.
     // after: the id of the row it goes right under (Ctrl+D's copy), else it goes on top
     // own: the shelf takes a copy of its own whatever the file (a download of the places, which
     // the shelf must not delete with its row)
@@ -67,8 +70,15 @@ QtObject {
         const src = Store.pathOf(url);
         if (!src)
             return "";
+        const known = idOfPath(src) || _probing[src];
+        if (known)
+            return known;
         const id = newId();
+        _probing = Object.assign({}, _probing, { [src]: id });
         probe(src, (size, dir) => {
+            const rest = Object.assign({}, _probing);
+            delete rest[src];
+            _probing = rest;
             const name = src.slice(src.lastIndexOf("/") + 1) || src;
             const kind = dir ? "folder" : Actions.kindOf(name);
             if (size < 0)

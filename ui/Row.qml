@@ -4,6 +4,8 @@ import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
 import "../core/Actions.js" as Actions
+import "../core/Code.js" as Code
+import "../core/Detect.js" as Detect
 import "../core/Files.js" as Files
 import "../core/Stack.js" as Stack
 import "../core/Store.js" as Store
@@ -39,6 +41,12 @@ Item {
     // (and while a file waits for its folder, the places did the search: every row they give shows)
     readonly property bool shown: line.face.placing || Stack.shows(model.title ?? "", line.face.search.text, line.face.remote)
     readonly property bool secret: model.kind === "secret" || model.kind === "otp"
+    // A copied text the pane shows as code (Code.detect, never on a secret: Source.qml's guard):
+    // the code glyph, a monospace title and Code in the status line.
+    // shortcut: a binding, so worked out once per row built, again when a scroll builds it anew;
+    // a cache by id across rows needs a home outside the delegate, give it one if long lists stutter
+    readonly property bool code: !line.face.onShelf && !line.face.browsing && model.kind === "text" && line.label === ""
+                                 && Detect.secret(model.title ?? "") === null && Code.detect(model.title ?? "") !== null
     readonly property bool busy: model.op !== ""
     // Its file went missing (store.refresh): greyed as DMS greys a disabled control, only Remove left
     readonly property bool gone: model.missing === true
@@ -99,7 +107,7 @@ Item {
     function status() {
         const when = model.pinned ? [I18n.trFor("shelf", "Pinned"), 0] : Actions.ago(model.time, Date.now());
         const said = when[0] === "" ? "" : when[1] > 0 ? I18n.trFor("shelf", when[0]).arg(when[1]) : I18n.trFor("shelf", when[0]);
-        return [I18n.trFor("shelf", Actions.named[model.kind] ?? "Text"), model.sub, said].filter(s => s !== "").join(" · ");
+        return [line.code ? I18n.trFor("shelf", "Code") : I18n.trFor("shelf", Actions.named[model.kind] ?? "Text"), model.sub, said].filter(s => s !== "").join(" · ");
     }
 
     width: ListView.view.width
@@ -309,7 +317,40 @@ Item {
         onHoveredChanged: {
             if (hovered)
                 line.face.rest(line.at);
+            line.hint(hovered);
         }
+    }
+
+    // A title cut short: its whole text in DMS's tooltip while the pointer rests on the row
+    function hint(on) {
+        if (on && title.truncated && !line.editing) {
+            tip.active = true;
+            tip.item.schedule();
+        } else {
+            tip.item?.dismiss();
+        }
+    }
+
+    Loader {
+        id: tip
+
+        active: false
+        sourceComponent: DTooltipHost {
+            readonly property bool idle: !shown && !presenting
+
+            text: title.text
+            multiline: true
+            target: title
+            // Gone once its own close has ended, as DMS's StateLayer lets its tooltip go
+            onIdleChanged: idle ? letGo.restart() : letGo.stop()
+        }
+    }
+
+    Timer {
+        id: letGo
+
+        interval: Theme.shorterDuration
+        onTriggered: tip.active = false
     }
 
     // A click pastes (clipboard) or selects (shelf); a double-click opens a shelf row's file;
@@ -419,6 +460,7 @@ Item {
     }
 
     onEditingChanged: {
+        tip.item?.dismiss();
         if (!editing)
             return;
         // A file's name, its extension left out of the selection; a clipboard entry's name, whole
@@ -521,7 +563,7 @@ Item {
                 anchors.centerIn: parent
                 visible: model.tint === "" && ((model.src === "" && line.small === "") || line.gone || line.transit)
                 // Passing through: on its way up, then up there
-                name: line.carried && !line.carried.cloud ? (line.sent ? "check" : line.carried.icon) : line.sent ? "cloud_done" : line.transit || line.passing ? "cloud_upload" : line.sprung ? "folder_open" : model.recent === true ? "history" : Actions.glyph[model.kind] ?? "draft"
+                name: line.carried && !line.carried.cloud ? (line.sent ? "check" : line.carried.icon) : line.sent ? "cloud_done" : line.transit || line.passing ? "cloud_upload" : line.sprung ? "folder_open" : model.recent === true ? "history" : line.code ? "code" : Actions.glyph[model.kind] ?? "draft"
                 size: Theme.iconSize - 4
                 filled: line.sent || model.folder === true
                 color: line.sent ? Theme.surface : line.accent
@@ -680,9 +722,12 @@ Item {
         spacing: 2
 
         StyledText {
+            id: title
+
             width: parent.width
-            text: line.secret && !model.revealed ? Actions.mask(model.plain, model.kind) : line.secret ? model.plain : line.label !== "" ? line.label : model.title
-            isMonospace: line.label === "" && Actions.mono.includes(model.kind)
+            // A line break or a tab in a file's name shows as ⏎ or a space: its whole name stays on the line
+            text: line.secret && !model.revealed ? Actions.mask(model.plain, model.kind) : line.secret ? model.plain : line.label !== "" ? line.label : Actions.files.includes(model.kind) ? String(model.title ?? "").replace(/\r\n?|\n/g, "⏎").replace(/\t/g, " ") : model.title
+            isMonospace: line.label === "" && (Actions.mono.includes(model.kind) || line.code)
             wrapMode: Text.NoWrap
             // A copied snippet's preview holds line breaks: only its first line, or it spills over the rows below
             maximumLineCount: 1

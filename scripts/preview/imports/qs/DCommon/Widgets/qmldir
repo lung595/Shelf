@@ -12,3 +12,4 @@ DRingGauge 1.0 DRingGauge.qml
 DMaterialShape 1.0 DMaterialShape.qml
 M3WaveProgress 1.0 M3WaveProgress.qml
 DButton 1.0 DButton.qml
+DTooltipHost 1.0 DTooltipHost.qml
