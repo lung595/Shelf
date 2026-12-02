@@ -155,6 +155,7 @@ Item {
             feed.query = "note 1";
             feed.query = "note 12";
             tally.check("typing sends nothing at once", fake.sent(), []);
+            tally.check("Clear N matching: nothing while the search is not back, the loaded rows answer no query", feed.matching(), []);
         }, () => {
             tally.check("150 ms later: one search for the last query", fake.sent(), [search("note 12", 200, 0)]);
             fake.answer("clipboard.search");
