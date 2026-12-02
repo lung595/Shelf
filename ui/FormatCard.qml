@@ -6,7 +6,8 @@ import "../core/Format.js" as Format
 // The drive's own view while it is formatted (the face reopened inside it, the sheet closed): its
 // files are going, so a card at the top takes the list's place, with the step on a wave bar and
 // the sheet's Cancel (run/Format.qml cancel: a zero-fill stops, a file system being made runs to
-// its end).
+// its end). Cancelled or failed, it stays with the sheet's sentence of what that left, and the
+// two ways on: Format… again, or back to the shelf.
 Rectangle {
     id: card
 
@@ -36,37 +37,39 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "usb"
                 size: Theme.iconSize
-                color: Theme.primary
+                color: card.run.working ? Theme.primary : Theme.error
             }
 
             StyledText {
                 objectName: "placeFormatStep"
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - Theme.iconSize - parent.spacing
-                elide: Text.ElideRight
-                text: Format.said(I18n.trFor("shelf", Format.steps[card.run.step] ?? Format.steps.format), card.run.progress)
+                wrapMode: Text.Wrap
+                text: card.run.working ? Format.said(I18n.trFor("shelf", Format.steps[card.run.step] ?? Format.steps.format), card.run.progress) : card.run.error
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Font.Medium
-                color: Theme.surfaceText
+                color: card.run.working ? Theme.surfaceText : Theme.error
             }
         }
 
         // The card's width, its track too
         WaveBar {
             objectName: "placeFormatBar"
+            visible: card.run.working
             width: parent.width
             progress: card.run.progress
         }
 
         Item {
             width: parent.width
-            height: Math.max(hint.implicitHeight, cancel.height)
+            height: Math.max(hint.visible ? hint.implicitHeight : 0, buttons.height)
 
             StyledText {
                 id: hint
 
+                visible: card.run.working
                 anchors.left: parent.left
-                anchors.right: cancel.left
+                anchors.right: buttons.left
                 anchors.rightMargin: Theme.spacingS
                 anchors.verticalCenter: parent.verticalCenter
                 wrapMode: Text.Wrap
@@ -75,15 +78,37 @@ Rectangle {
                 color: Theme.surfaceVariantText
             }
 
-            DButton {
-                id: cancel
+            Row {
+                id: buttons
 
-                objectName: "placeFormatCancel"
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                variant: "text"
-                text: I18n.trFor("shelf", "Cancel")
-                onClicked: card.run.cancel()
+                spacing: Theme.spacingS
+
+                DButton {
+                    objectName: "placeFormatCancel"
+                    visible: card.run.working
+                    variant: "text"
+                    text: I18n.trFor("shelf", "Cancel")
+                    onClicked: card.run.cancel()
+                }
+
+                DButton {
+                    objectName: "placeFormatBack"
+                    visible: !card.run.working
+                    variant: "text"
+                    text: I18n.trFor("shelf", "Back")
+                    onClicked: card.face.closePlace()
+                }
+
+                // The sheet again, on what is left of the drive (daemon.formatAsk)
+                DButton {
+                    objectName: "placeFormatAgain"
+                    visible: !card.run.working
+                    variant: "filled"
+                    text: I18n.trFor("shelf", "Format…")
+                    onClicked: card.face.daemon.formatAsk()
+                }
             }
         }
     }

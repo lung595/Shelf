@@ -49,8 +49,11 @@ FocusScope {
     // The places source, and whether one of its places is open here in the shelf's stead
     readonly property var places: daemon.places
     readonly property bool browsing: onShelf && places.at !== ""
-    // Inside the drive while it is formatted: its files are going, a card says how far it is
-    readonly property bool formatting: browsing && places.at === "usb" && daemon.formatter.working
+    // Inside the drive while it is formatted: its files are going, a card says how far it is. A
+    // format cancelled or failed there keeps the card, with what that left and the way on, until
+    // the drive is left: its folder is empty or gone, and saying so would hide why
+    readonly property bool formatting: browsing && places.at === "usb" && (daemon.formatter.working || formatFailed)
+    property bool formatFailed: false
     // The ticks of the rows shown: a place's, by their file (places.mark), or the shelf's
     readonly property var ticks: browsing ? places.ticks : daemon.ticks
     // The tile of the row of places the keys are on (↑ from the first row); -1 when the list has them
@@ -1658,6 +1661,23 @@ FocusScope {
 
         Keys.onPressed: event => root.key(event)
         Keys.onReleased: event => root.keyUp(event)
+    }
+
+    // The format's words come after its end (run/Format.qml exit); a new start empties them
+    Connections {
+        target: root.daemon.formatter
+
+        function onErrorChanged() {
+            root.formatFailed = root.daemon.formatter.error !== "" && root.browsing && root.places.at === "usb";
+        }
+    }
+
+    Connections {
+        target: root.places
+
+        function onAtChanged() {
+            root.formatFailed = false;
+        }
     }
 
     Connections {

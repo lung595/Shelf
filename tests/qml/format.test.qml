@@ -329,8 +329,11 @@ Item {
             daemon.places.open("usb");
             h.walk(face, c => c.objectName === "placeFormatCancel", [])[0].clicked();
         }, () => {
-            tally.check("Cancel stops the script and says what that left; the card goes", [h.killed, daemon.formatter.working, h.one("formatError").text, face.formatting], [1, false, "Cancelled. The drive must be formatted again before it can be used.", false]);
-            daemon.places.close();
+            tally.check("Cancel stops the script and says what that left", [h.killed, daemon.formatter.working, h.one("formatError").text], [1, false, "Cancelled. The drive must be formatted again before it can be used."]);
+            const card = name => h.walk(face, c => c.objectName === name && c.visible, [])[0] ?? null;
+            tally.check("inside the drive the card stays: the same sentence, Back and Format…, no bar, no Cancel, no empty folder", [face.formatting, card("placeFormatStep")?.text, card("placeFormatBack")?.text, card("placeFormatAgain")?.text, card("placeFormatBar"), card("placeFormatCancel"), h.walk(face, c => c.visible && c.mode === "folder", []).length], [true, "Cancelled. The drive must be formatted again before it can be used.", "Back", "Format…", null, null, 0]);
+            card("placeFormatBack").clicked();
+            tally.check("Back leaves the drive, and the card with it", [daemon.places.at, face.formatting, face.formatFailed], ["", false, false]);
             // The table is new and empty: the tile's partition is gone
             h.one("formatGo").clicked();
             daemon.confirm._activate(1);
