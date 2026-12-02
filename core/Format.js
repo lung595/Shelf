@@ -55,10 +55,9 @@ function available(has) {
     return formats.map(f => Object.assign({}, f, { "missing": !has(f.tool) }));
 }
 
-// The format selected when the sheet opens: exFAT whenever its mkfs is there, whatever the drive
-// holds now and wherever exFAT sits in the list; else the first one installed, "" for none
+// The format selected when the sheet opens: exFAT, else the first one installed, "" for none
 function preferred(list) {
-    return (list.find(f => f.type === "exfat" && !f.missing) ?? list.find(f => !f.missing) ?? { "type": "" }).type;
+    return (list.find(f => !f.missing) ?? { "type": "" }).type;
 }
 
 // s cut to max characters (UTF-16 units, as FAT, exFAT and NTFS count) or UTF-8 bytes, never
