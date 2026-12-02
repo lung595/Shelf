@@ -151,6 +151,9 @@ Item {
                 }]);
         }, () => {
             tally.check("the same file already there counts as sent", [places.rows.get(0).done, places.rows.get(0).ok], ["Already on Proton", true]);
+            // The folder is read again 1.5 s later, while still shown: left before, it would be
+            // forgotten, and the search below would no longer find its 2025
+        }, () => {}, () => {}, () => {
             face.closePlace();
             // Typed words search the recent folders and those already read
             h.lift();
@@ -257,11 +260,14 @@ Item {
             tally.check("nothing to put in a folder: no drive opens, the cloud action runs", [face.browsing, places.carry, daemon.shelfItems.get(2).op !== ""], [false, null, true]);
         }]
 
+    // Each step 700 ms after the last one ended, not on a fixed beat: a repeating Timer fires
+    // late ticks back to back after a slow step, and the waits counted in steps (the 1.5 s
+    // read again) would then come short
     Timer {
         property int step: 0
         interval: 700
         running: true
         repeat: true
-        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+        onTriggered: step < h.steps.length ? (h.steps[step++](), restart()) : (stop(), tally.finish())
     }
 }

@@ -2500,7 +2500,8 @@ FocusScope {
                     "offline": root.places.offline,
                     "stuck": root.it !== null && (root.it.lock === true && !root.it.folder && root.it.cloud !== "online" || root.it.denied === true),
                     "asking": root.places.ask !== null,
-                    "typing": root.search.text !== ""
+                    "typing": root.search.text !== "",
+                    "formatting": root.formatting
                 } : null,
                 "cut": root.cuts.length
             }, s => I18n.trFor("shelf", s))

@@ -68,9 +68,7 @@ Rectangle {
                 id: hint
 
                 visible: card.run.working
-                anchors.left: parent.left
-                anchors.right: buttons.left
-                anchors.rightMargin: Theme.spacingS
+                width: parent.width - buttons.width - Theme.spacingS
                 anchors.verticalCenter: parent.verticalCenter
                 wrapMode: Text.Wrap
                 text: I18n.trFor("shelf", "Leave the drive plugged in until it is done.")

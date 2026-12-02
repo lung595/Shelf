@@ -32,6 +32,9 @@ function hints(s, tr) {
         if (s.browse.asking)
             return [["", tr("Replace the online version?")], ["↵", tr("replace")], [tr("Esc"), tr("cancel")]];
         const back = s.browse.typing ? [tr("Esc"), tr("clear")] : ["Alt+←", tr("back")];
+        // The drive is formatted (ui/FormatCard.qml): F5 reads nothing then
+        if (s.browse.formatting)
+            return [back, help];
         if (s.browse.offline)
             return [["", tr("Offline · downloaded files only")], back, ["F5", tr("retry")]];
         if (s.empty)
