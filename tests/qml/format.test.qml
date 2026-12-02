@@ -282,6 +282,7 @@ Item {
             daemon.places.open("usb");
             const card = name => h.walk(face, c => c.objectName === name && c.visible, [])[0] ?? null;
             tally.check("inside the drive: the card's step, its bar as wide as the card, its Cancel; no file, no empty folder", [face.formatting, card("placeFormatStep")?.text, card("placeFormatBar")?.value, card("placeFormatBar")?.width === card("placeFormatBar")?.parent.width && card("placeFormatBar")?.width > 300, card("placeFormatCancel")?.text, h.walk(face, c => c.visible && c.mode === "folder", []).length], [true, "Erasing 42 %", 0.4231, true, "Cancel", 0]);
+            tally.check("the header shows neither Eject nor refresh meanwhile", [h.walk(face, c => c.objectName === "placeEject", [])[0]?.visible, h.walk(face, c => c.objectName === "placeRefresh", [])[0]?.visible], [false, false]);
             tally.check("the card spans the body, from its left edge, as the list does", [card("placeFormatCard")?.x, card("placeFormatCard")?.width === card("placeFormatCard")?.parent.width], [0, true]);
             daemon.places.close();
             h.held.stdout("step format");
@@ -294,6 +295,7 @@ Item {
             tally.check("done: the sheet closes, the toast says as what", [h.sheet.shouldBeVisible, daemon.formatter.working, ToastService.said.slice(-1)[0].trim()], [false, false, "Formatted as exFAT"]);
             tally.check("and the new volume opens in the places", [daemon.places.at, daemon.places.usb.name, daemon.places.usb.mount], ["usb", "Vacances d'été", "/run/media/u/Vacances d'été"]);
             tally.check("the palette offers Format inside the drive", face.commands().some(c => c.what === "format"), true);
+            tally.check("the header's Eject and refresh are back", [h.walk(face, c => c.objectName === "placeEject", [])[0]?.visible, h.walk(face, c => c.objectName === "placeRefresh", [])[0]?.visible], [true, true]);
             face.closePlace();
             // --- the Island's card ------------------------------------------------------------------
             const drive = daemon.places.usb;

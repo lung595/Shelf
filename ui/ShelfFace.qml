@@ -1276,7 +1276,7 @@ FocusScope {
             found > 0 && places.cutRow(list.currentIndex);
         else if (k === Qt.Key_V && ctrl && quiet && places.cut)
             places.pasteCut();
-        else if (k === Qt.Key_F5)
+        else if (k === Qt.Key_F5 && !formatting)
             places.refresh();
         else if (k === Qt.Key_H && ctrl)
             places.toggleHidden();
