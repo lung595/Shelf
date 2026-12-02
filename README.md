@@ -12,7 +12,7 @@ Copy a token and it comes back masked, then goes away by itself.
 </div>
 
 > [!NOTE]
-> **Version 1.4.0.** Everything below is in this release. Not yet run with real hardware or tools: *Flash to USB* (tested with made-up drives only), the text of a PDF page (without `pdftotext`), *Ready to share* (without `exiftool` and a real `rclone` remote).
+> **Version 1.5.0.** Everything below is in this release. Not yet run with real hardware or tools: *Flash to USB* (tested with made-up drives only), the text of a PDF page (without `pdftotext`), *Ready to share* (without `exiftool` and a real `rclone` remote).
 
 ## What it looks like
 

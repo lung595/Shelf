@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+## 1.5.0 - 2026-12-03
+
+A USB drive is handled from the Island, and can be formatted from Shelf.
+
 ### Added
 
 - **Places settings.** A new *Places* page in the settings. It shows or hides each tile, moves tiles up or down the row, and turns the line under tile names off. It also sets what a USB drive does when plugged, and lists the drives you trust.
