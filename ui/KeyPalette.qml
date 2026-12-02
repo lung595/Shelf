@@ -25,7 +25,9 @@ Item {
     readonly property alias field: field
     // What the commands act on: the ticked rows, else the current one
     readonly property var about: kp.face.acting()
-    readonly property var results: kp.shown ? Palette.find(kp.face.commands(), scope, field.text, said) : []
+    // The clipboard entries a typed search found, which "Clear N matching" takes (ClipFeed.matching)
+    readonly property var matches: kp.shown && !kp.face.onShelf ? kp.face.daemon.feed?.matching?.() ?? [] : []
+    readonly property var results: kp.shown ? Palette.find(Palette.withMatching(kp.face.commands(), matches.length), scope, field.text, said) : []
     readonly property real rowHeight: Theme.buttonHeightS
 
     // A command as its row says it, in the user's language
@@ -35,9 +37,12 @@ Item {
         if (c.choice)
             return I18n.trFor("shelf", c.label) + " › " + I18n.trFor("shelf", c.choice);
         const s = I18n.trFor("shelf", c.label);
-        // On one family, the chip in the field says "Move to" already: the place alone
-        if (c.arg !== undefined && kp.scope !== "")
-            return c.place ? c.arg : I18n.trFor("shelf", c.arg);
+        // On one family, the chip in the field says "Move to" already: the place alone, and the
+        // picked folder's mid-sentence words starting with a capital as a line of their own
+        if (c.arg !== undefined && kp.scope !== "") {
+            const arg = c.place ? c.arg : I18n.trFor("shelf", c.arg);
+            return c.place ? arg : arg.charAt(0).toUpperCase() + arg.slice(1);
+        }
         return c.arg !== undefined ? s.arg(c.place || c.id === "do" || c.entry ? c.arg : I18n.trFor("shelf", c.arg)) : s;
     }
 
@@ -70,20 +75,37 @@ Item {
         kp.face.focusFace();
     }
 
+    // Runs a command; the palette closes first
+    function run(c) {
+        const ids = kp.matches;
+        close();
+        if (c.what !== "clearMatching")
+            return kp.face.command(c);
+        // Held as one removal, as the full clear is: Ctrl+Z brings them back for 5 s
+        const d = kp.face.daemon;
+        d.commit();
+        d.hold("clipboard", ids.map(id => ({
+                    "model": d.feed.rows,
+                    "row": {
+                        id
+                    }
+                })));
+    }
+
     // The face hands every key here while the palette shows
     function key(event) {
         const k = event.key;
+        // Ctrl+M again on "Move to" (Ctrl+Shift+M on "Copy to") runs the selected place, as Enter
+        const again = k === Qt.Key_M && (event.modifiers & Qt.ControlModifier) && scope === ((event.modifiers & Qt.ShiftModifier) ? "copyto" : "move");
         if (k === Qt.Key_Escape || k === Qt.Key_K && (event.modifiers & Qt.ControlModifier))
             close();
         else if (k === Qt.Key_Down || k === Qt.Key_Up)
             at = Math.max(0, Math.min(results.length - 1, at + (k === Qt.Key_Down ? 1 : -1)));
         else if (k === Qt.Key_Backspace && field.text === "" && scope !== "")
             scope = "";
-        else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && results[at]) {
-            const picked = results[at];
-            close();
-            kp.face.command(picked);
-        } else
+        else if ((k === Qt.Key_Return || k === Qt.Key_Enter || again) && results[at])
+            run(results[at]);
+        else
             return false;
         return true;
     }

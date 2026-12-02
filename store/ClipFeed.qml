@@ -38,6 +38,8 @@ QtObject {
     property var _entries: []
     // The pinned entries a search found by their name: the backend looks through contents only
     property var _named: []
+    // The query the loaded entries answer: until a new search comes back, they answer an older one
+    property string _found: ""
     property int _seq: 0
     property var _revision: undefined
     property var _thumbs: Feed.queue()
@@ -57,13 +59,17 @@ QtObject {
             return;
         const seq = ++_seq;
         loading = true;
+        const q = query.trim();
         const go = () => send("clipboard.search", {
-            "query": query.trim(),
+            "query": q,
             "limit": Math.max(pageSize, Math.ceil(_entries.length / pageSize) * pageSize),
             "offset": 0
         }, r => {
-            if (seq === _seq)
-                take(r, []);
+            if (seq !== _seq)
+                return;
+            take(r, []);
+            if (!r.error)
+                _found = q;
         });
         _named = [];
         if (Object.keys(names).length === 0)
@@ -329,6 +335,16 @@ QtObject {
                 return send("clipboard.clearHistory", null, r => r.error ? failed(I18n.trFor("shelf", "Could not clear the history")) : refetch());
             _entries.filter(e => !e.pinned && e.id <= floor).forEach(e => remove(e.id));
         });
+    }
+
+    // What the palette's "Clear N matching" takes while a search is typed: the ids of the loaded
+    // unpinned entries it found, none already held. The daemon holds them for undo and deletes
+    // them entry by entry at commit; DMS's deleteMatching would take the unloaded ones too, but
+    // cannot wait for that undo. Nothing while the search typed is not back yet: the loaded
+    // entries then answer an older query (or none, the whole history).
+    // shortcut: loaded pages only (100 a page); page the rest in if long searches need it
+    function matching() {
+        return query.trim() === "" || query.trim() !== _found ? [] : _entries.filter(e => e.pinned !== true && !hides(e)).map(e => e.id);
     }
 
     function pin(id) {

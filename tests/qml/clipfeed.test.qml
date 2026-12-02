@@ -155,10 +155,16 @@ Item {
             feed.query = "note 1";
             feed.query = "note 12";
             tally.check("typing sends nothing at once", fake.sent(), []);
+            tally.check("Clear N matching: nothing while the search is not back, the loaded rows answer no query", feed.matching(), []);
         }, () => {
             tally.check("150 ms later: one search for the last query", fake.sent(), [search("note 12", 200, 0)]);
             fake.answer("clipboard.search");
             tally.check("the rows follow the search", ids(0, 20), [12, 121, 122, 123, 124, 125, 126, 127, 128, 129]);
+            feed.hides = e => e.id === 121;
+            tally.check("Clear N matching takes the loaded entries found, not one held", feed.matching(), [12, 122, 123, 124, 125, 126, 127, 128, 129]);
+            feed.hides = e => false;
+            feed.query = "";
+            tally.check("no search typed: nothing matches", feed.matching(), []);
             feed.query = "";
         }, () => {
             fake.sent();
