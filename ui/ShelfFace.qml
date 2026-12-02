@@ -1301,6 +1301,9 @@ FocusScope {
             root.daemon.copyAll(root.items, ticked);
         else if (k === Qt.Key_C && ctrl && root.onShelf && search.text === "" && list.count > 0)
             root.daemon.copy(root.items, list.currentIndex);
+        // The clipboard: the entry goes back on the clipboard, the face stays open
+        else if (k === Qt.Key_C && ctrl && !root.onShelf && !typed && root.found > 0)
+            root.daemon.paste(root.items, list.currentIndex, true, true);
         else if (k === Qt.Key_V && ctrl && root.onShelf && search.text === "")
             root.daemon.shelveNewest();
         else if (k === Qt.Key_Delete && shift && root.onShelf && !typed && ticked.length > 0)
@@ -1312,7 +1315,13 @@ FocusScope {
             root.daemon.removeAll(root.items, ticked);
         else if ((k === Qt.Key_Delete || k === Qt.Key_Backspace && !shift && !event.isAutoRepeat && !root.searching) && search.text === "" && list.count > 0)
             root.daemon.remove(root.items, list.currentIndex);
-        else if (k === Qt.Key_S && ctrl && root.found > 0)
+        // Ctrl+S on ticked rows pins them all, or unpins them all when every one is pinned already
+        else if (k === Qt.Key_S && ctrl && !typed && ticked.length > 0) {
+            const pin = root.daemon.picked.some(r => !r.pinned);
+            for (const r of root.daemon.picked)
+                if (r.pinned !== pin)
+                    root.daemon.togglePin(root.items, root.daemon.indexOf(root.items, r.id));
+        } else if (k === Qt.Key_S && ctrl && root.found > 0)
             root.daemon.togglePin(root.items, list.currentIndex);
         else if (k === Qt.Key_Tab || k === Qt.Key_Backtab)
             root.daemon.tab = root.onShelf ? "clipboard" : "shelf";
