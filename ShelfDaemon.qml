@@ -3067,15 +3067,15 @@ Item {
         } catch (e) {}
     }
 
-    // Where no Island can show the card: a notification (notify-send waits for the button and
-    // prints its id). The drive's make and size show under its label, so a label copied from
+    // Where no Island can show the card: a notification (dms notify waits for the button and
+    // prints its name). The drive's make and size show under its label, so a label copied from
     // another stick shows; once mounted the body says so too, or DMS drops it as a repeat of
     // the first (same app, title and body within 5 s).
     function notifyUsb(drive) {
         const state = usbState(drive);
         const body = Drive.markup(drive.make + " · " + Parse.size(drive.size)) + (state.kind === "mounted" || state.kind === "unsupported" ? "\n" + Drive.markup(state.words) : "");
         const actions = state.kind === "unsupported" ? [] : usbChoices(drive).reduce((all, c) => all.concat(["-A", c.id + "=" + c.words]), []);
-        places.run(["notify-send", "-a", "Shelf", "-i", "drive-removable-media"].concat(actions, ["--", Drive.markup(drive.name), body]), (code, out) => {
+        places.run(["dms", "notify", "-a", "Shelf", "-i", "drive-removable-media"].concat(actions, ["--", Drive.markup(drive.name), body]), (code, out) => {
             if (out.trim() !== "")
                 usbAct(out.trim(), drive);
         });

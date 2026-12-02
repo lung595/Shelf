@@ -54,7 +54,7 @@ DSearchField {
         Rectangle {
             width: hintText.implicitWidth + 16
             height: 24
-            radius: 12
+            radius: Theme.cornerRadiusFull
             color: Theme.withAlpha(Theme.surfaceText, 0.07)
             StyledText {
                 id: hintText
