@@ -664,7 +664,7 @@ Item {
         const name = r.name;
         daemon.confirm.showWithOptions({
             "title": (cloud ? I18n.trFor("shelf", "Delete “%1” from %2?").arg(name).arg(names.proton) : I18n.trFor("shelf", "Move “%1” to the Trash?").arg(name)),
-            "message": cloud ? (r.folder ? I18n.trFor("shelf", "The folder and everything in it leave the drive. Proton Drive keeps deleted items in its trash, on drive.proton.me.") : I18n.trFor("shelf", "The file leaves the drive. Proton Drive keeps deleted items in its trash, on drive.proton.me.")) : I18n.trFor("shelf", "You can restore it from the Trash."),
+            "message": cloud ? (r.folder ? I18n.trFor("shelf", "The folder and everything in it are deleted from the drive.") : I18n.trFor("shelf", "The file is deleted from the drive.")) : I18n.trFor("shelf", "You can restore it from the Trash."),
             "confirmText": cloud ? I18n.trFor("shelf", "Delete") : I18n.trFor("shelf", "Move to the Trash"),
             "cancelText": I18n.trFor("shelf", "Cancel"),
             "danger": cloud,

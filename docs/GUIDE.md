@@ -409,6 +409,11 @@ A click opens the place in the panel: its folder in the list, a breadcrumb in th
 | --- | --- |
 | <kbd>Enter</kbd> | Opens the folder, or the file in its app (a file of the drive comes down first) |
 | <kbd>Backspace</kbd>, <kbd>Alt</kbd>+<kbd>←</kbd> | Up one folder; from the place's root, back to the shelf |
+| <kbd>Alt</kbd>+<kbd>→</kbd> | Forward again, down the folders just left |
+| <kbd>Del</kbd> | Deletes the file or folder after one confirmation: from the drive on Proton, to the Trash elsewhere |
+| <kbd>F2</kbd> | Renames the file or folder |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> | Makes a new folder, its name ready to type |
+| <kbd>Ctrl</kbd>+<kbd>X</kbd>, then <kbd>Ctrl</kbd>+<kbd>V</kbd> | Cuts the file, then moves it into the folder shown |
 | <kbd>Esc</kbd> | Back to the shelf |
 | <kbd>Space</kbd> | The preview; a file of the drive comes down for it up to 5 MiB, a larger one says *Too large for a preview* |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Keeps the file on the shelf |
@@ -416,6 +421,8 @@ A click opens the place in the panel: its folder in the list, a breadcrumb in th
 | <kbd>Ctrl</kbd>+<kbd>H</kbd> | Shows hidden files |
 | <kbd>F5</kbd> | Reads the folder again |
 | typing | Filters the folder shown |
+
+A single click opens a folder. The header shows where you are: each folder of the path is a button, the arrows beside it go back and forward, and the mouse's side buttons do the same.
 
 - **Proton Drive.** A folder's first listing takes a few seconds (*Reading Proton…*); a folder read before shows at once and is read again behind. Nothing tells Shelf when the drive changes: it is read when you open a folder and on <kbd>F5</kbd>. Its file names stay in memory, never on disk. A file you open, keep, copy or drag comes down to `~/.cache/dms-shelf/drive/`; it then wears a small check, and opens at once. If you change that copy, its row says *Changed here* and the pane offers **Send back to Proton**, which replaces the online file only after you confirm. There is no public link on Proton Drive: the globe opens drive.proton.me. Offline, the last list stays, greyed but for what was downloaded. A session that ended turns the tile into *Reconnect*, which opens a terminal on `rclone config reconnect`.
 - **Dropping on a place.** While you drag a file, Downloads, the USB drive and the phone are chips over the drop pane: a drop copies the file there (never over another: it takes the next free name) or sends it to the phone. A drop on the folder you are browsing goes into that folder, or into the folder's row you let go on.
@@ -478,6 +485,9 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Esc</kbd> | Close the row menu, then the palette, then the key sheet, then let the text selected on a picture go, then the QR code, then the preview, then the comparison, then the search, then untick the rows, then close the Island |
 | <kbd>←</kbd> <kbd>→</kbd> | On the row of [places](#places), which <kbd>↑</kbd> from the first row reaches: the next place; <kbd>Enter</kbd> opens it, <kbd>↓</kbd> or <kbd>Esc</kbd> gives the rows the keys back |
 | <kbd>Backspace</kbd>, <kbd>Alt</kbd>+<kbd>←</kbd> | In a place: up one folder; from the place's root, back to the shelf |
+| <kbd>Alt</kbd>+<kbd>→</kbd> | In a place: forward again, down the folders just left; the mouse's side buttons go back and forward too |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> | In a place: make a new folder |
+| <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd> | In a place: cut the file, then move it into another folder |
 | <kbd>F5</kbd> | In a place: read the folder again. On the shelf: read the places again |
 | <kbd>Ctrl</kbd>+<kbd>H</kbd> | In a place: show or hide hidden files |
 | <kbd>F1</kbd> | Show or hide every key of the panel; <kbd>Esc</kbd> hides it too |
