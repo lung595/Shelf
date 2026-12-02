@@ -249,11 +249,13 @@ QtObject {
             // the confirmation is) names the drive; its yes starts the made-up steps, which
             // show on the sheet, then, the sheet closed, on the card inside the drive and on
             // its tile in the row of places. Nothing runs: the steps are set as the daemon's
-            // "formatting" IPC sets them
+            // "formatting" IPC sets them. Only the zero fill has a share, as UDisks gives;
+            // the file system and the mount wave the whole bar (progress -1)
             "format": (() => {
-                    const step = (name, from, to) => t => {
+                    const erase = (from, to) => t => daemon.formatter.progress = from + (to - from) * t;
+                    const step = name => () => {
                         daemon.formatter.step = name;
-                        daemon.formatter.progress = from + (to - from) * t;
+                        daemon.formatter.progress = -1;
                     };
                     return [[0, () => win.plugged()], [400, () => win.browse("usb")], [1300, () => {
                                 daemon.formatSheet.parent = sheet;
@@ -261,9 +263,10 @@ QtObject {
                                 daemon.formatSheet.open();
                             }], [3600, () => {
                                 daemon.formatter.working = true;
-                                daemon.formatter.step = "unmount";
-                                daemon.formatter.progress = -1;
-                            }], [4200, 5600, step("erase", 0, 0.3)], [5600, () => daemon.formatSheet.close()], [5700, 7800, step("format", 0.3, 0.7)], [7800, () => press(Qt.Key_Escape)], [8200, 10400, step("format", 0.7, 0.95)], [10400, () => daemon.formatter.step = "mount"], [11200]];
+                                step("unmount")();
+                                // Unmounted, the drive lists nothing any more
+                                daemon.places.rows.clear();
+                            }], [4200, step("erase")], [4200, 5600, erase(0, 0.25)], [5600, () => daemon.formatSheet.close()], [5700, 7800, erase(0.25, 0.6)], [7800, () => press(Qt.Key_Escape)], [8200, 9800, erase(0.6, 1)], [9800, step("format")], [10800, step("mount")], [12000]];
                 })(),
             // Three made-up actions started from the keys: each row's wavy ring, then its check
             "running": [[0, () => face.select(1)], [500, () => [1, 2, 4].forEach(i => daemon.run(daemon.shelfItems, i, Actions.quick[daemon.shelfItems.get(i).kind][i === 4 ? 2 : 0], ""))], [1200, () => face.select(2)], [6000]],
