@@ -1240,12 +1240,14 @@ FocusScope {
         }
         if (enter)
             found > 0 && openRow(list.currentIndex);
-        else if (k === Qt.Key_Backspace && quiet || k === Qt.Key_Left && alt)
+        else if (k === Qt.Key_Left && alt)
             places.path.length > 0 ? places.up() : closePlace();
         else if (k === Qt.Key_Right && alt)
             places.forward();
-        else if (k === Qt.Key_Delete && quiet)
-            found > 0 && places.remove(places.chosen(list.currentIndex), shift);
+        // A place's rows are the disk's own files, not the shelf's: Del or ⌫ alone takes nothing
+        // away and says how; with Shift they go to the Trash, after one confirmation
+        else if ((k === Qt.Key_Delete || k === Qt.Key_Backspace) && quiet && !event.isAutoRepeat)
+            found > 0 && (shift ? places.remove(places.chosen(list.currentIndex), false) : places.said(I18n.trFor("shelf", "These are the folder's own files: Shift+Del moves them to the Trash")));
         else if (k === Qt.Key_F2) {
             if (found > 0 && places.changeable(it)) {
                 previewing = false;

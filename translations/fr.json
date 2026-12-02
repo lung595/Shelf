@@ -2438,9 +2438,6 @@
   "In a place: forward again, down the folders just left (or the mouse's side buttons)": {
     "In a place: forward again, down the folders just left (or the mouse's side buttons)": "Dans un lieu : suivant, redescendre dans les dossiers quittés (ou les boutons latéraux de la souris)"
   },
-  "In a place: delete the file or folder after one confirmation, or rename it": {
-    "In a place: delete the file or folder after one confirmation, or rename it": "Dans un lieu : supprimer le fichier ou dossier après une confirmation, ou le renommer"
-  },
   "In a place: make a new folder": {
     "In a place: make a new folder": "Dans un lieu : créer un dossier"
   },
@@ -2575,5 +2572,11 @@
   },
   "%1 other items cannot be deleted from here and stay.": {
     "%1 other items cannot be deleted from here and stay.": "%1 autres éléments ne peuvent pas être supprimés d'ici et restent."
+  },
+  "In a place: move the file or folder, or the ticked ones, to the Trash after one confirmation (Del alone keeps them), or rename it": {
+    "In a place: move the file or folder, or the ticked ones, to the Trash after one confirmation (Del alone keeps them), or rename it": "Dans un lieu : met le fichier ou le dossier, ou ceux cochés, à la corbeille après une confirmation (Suppr seul les garde), ou le renomme"
+  },
+  "These are the folder's own files: Shift+Del moves them to the Trash": {
+    "These are the folder's own files: Shift+Del moves them to the Trash": "Ce sont les vrais fichiers du dossier : Maj+Suppr les met à la corbeille"
   }
 }

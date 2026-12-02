@@ -133,7 +133,7 @@ Item {
             tally.check("a drop here goes into the folder shown", face.target(), {
                 "place": "proton"
             });
-            h.press(Qt.Key_Backspace);
+            h.press(Qt.Key_Left, Qt.AltModifier);
             tally.check("Backspace goes up, onto the folder just left", [places.path, face.it.title], [["Documents"], "Factures"]);
             h.press(Qt.Key_Return);
             h.press(Qt.Key_Left, Qt.AltModifier);
@@ -208,8 +208,8 @@ Item {
             face.select(h.at("Nouveau dossier"));
             h.press(Qt.Key_Return);
             tally.check("an empty folder says so", [places.path, face.found, places.fault], [["Nouveau dossier"], 0, false]);
-            h.press(Qt.Key_Backspace);
-            h.press(Qt.Key_Backspace);
+            h.press(Qt.Key_Left, Qt.AltModifier);
+            h.press(Qt.Key_Left, Qt.AltModifier);
             tally.check("Backspace from a place's root gives the shelf back", [face.browsing, places.at], [false, ""]);
             // Recents: Downloads, Screenshots and the files used lately, the newest first
             face.openPlace(0);
@@ -298,7 +298,7 @@ Item {
             tally.check("then its rows come, as a model of their own", [places.loading, places.rows.count, places.rows !== h.before, face.items === places.rows, face.it.title], [false, 8, true, true, "Documents"]);
             h.press(Qt.Key_Return);
             fake.step();
-            h.press(Qt.Key_Backspace);
+            h.press(Qt.Key_Left, Qt.AltModifier);
             tally.check("a folder listed before shows at once, read again behind", [places.loading, places.refreshing, places.rows.count, face.it.title], [false, true, 8, "Documents"]);
             fake.step();
             tally.check("and the reading ends, the list as it was", [places.refreshing, places.rows.count], [false, 8]);
@@ -340,7 +340,7 @@ Item {
             h.press(Qt.Key_Right, Qt.AltModifier);
             fake.step();
             tally.check("Alt+→ goes back down the folder left", [places.path, places.canForward], [["Documents", "Factures"], false]);
-            h.press(Qt.Key_Backspace);
+            h.press(Qt.Key_Left, Qt.AltModifier);
             fake.step();
             face.select(h.at("Contrats"));
             h.press(Qt.Key_Return);
@@ -353,7 +353,7 @@ Item {
             face.sideButton(true);
             fake.step();
             tally.check("the forward button goes down again", places.path, ["Documents", "Contrats"]);
-            h.press(Qt.Key_Backspace);
+            h.press(Qt.Key_Left, Qt.AltModifier);
             fake.step();
             h.press(Qt.Key_N, Qt.ControlModifier | Qt.ShiftModifier);
             fake.step();
@@ -375,12 +375,12 @@ Item {
             h.press(Qt.Key_V, Qt.ControlModifier);
             fake.step();
             tally.check("Ctrl+X, then Ctrl+V in another folder moves it there", [h.ran("rclone", "moveto", "Proton:Documents/CV-2026.pdf", "Proton:Documents/Vieux/CV-2026.pdf").length, h.titles(), places.cut], [1, ["CV-2026.pdf"], null]);
-            h.press(Qt.Key_Backspace);
+            h.press(Qt.Key_Left, Qt.AltModifier);
             fake.step();
             face.select(h.at("Vieux"));
             const asks = daemon.confirm;
-            h.press(Qt.Key_Delete);
-            tally.check("Del on a folder of the drive asks first, in the danger style", [asks.shouldBeVisible, asks.confirmTitle, asks.danger, h.ran("purge").length], [true, "Delete “Vieux” from Proton?", true, 0]);
+            h.press(Qt.Key_Delete, Qt.ShiftModifier);
+            tally.check("Shift+Del on a folder of the drive asks first, in the danger style", [asks.shouldBeVisible, asks.confirmTitle, asks.danger, h.ran("purge").length], [true, "Delete “Vieux” from Proton?", true, 0]);
             asks._activate(1);
             fake.step();
             fake.step();
@@ -395,8 +395,8 @@ Item {
             face.select(h.at("billets-train.pdf"));
         }, () => {
             tally.check("a file of this computer is previewed as on the shelf: its date and size are asked first", fake.calls.filter(argv => argv[0] === "stat" && argv.includes("/d/Downloads/billets-train.pdf")).map(argv => argv.join(" ")), ["stat -L -c %Y %s -- /d/Downloads/billets-train.pdf"]);
-            h.press(Qt.Key_Delete);
-            tally.check("Del on a file of this computer asks to move it to the Trash", [daemon.confirm.confirmTitle, daemon.confirm.danger], ["Move “billets-train.pdf” to the Trash?", false]);
+            h.press(Qt.Key_Delete, Qt.ShiftModifier);
+            tally.check("Shift+Del on a file of this computer asks to move it to the Trash", [daemon.confirm.confirmTitle, daemon.confirm.danger], ["Move “billets-train.pdf” to the Trash?", false]);
             daemon.confirm._activate(1);
             tally.check("confirmed: gio trash", h.ran("gio", "trash", "/d/Downloads/billets-train.pdf").length, 1);
             face.closePlace();

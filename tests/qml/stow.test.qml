@@ -128,8 +128,8 @@ Item {
             h.press(Qt.Key_Up);
             h.press(Qt.Key_Return);
             tally.check("Enter on a recent folder opens it", [places.path, places.carry !== null, h.titles()[0]], [["Documents", "Factures"], true, "2025"]);
-            h.press(Qt.Key_Backspace);
-            tally.check("Backspace goes up, the file still waiting", [places.path, places.carry !== null, face.it.title], [["Documents"], true, "Factures"]);
+            h.press(Qt.Key_Left, Qt.AltModifier);
+            tally.check("Alt+← goes up, the file still waiting", [places.path, places.carry !== null, face.it.title], [["Documents"], true, "Factures"]);
             h.press(Qt.Key_Right);
             tally.check("→ opens a folder as Enter does", places.path, ["Documents", "Factures"]);
             h.press(Qt.Key_Return, Qt.ControlModifier);

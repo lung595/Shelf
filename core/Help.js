@@ -25,13 +25,13 @@ function hints(s, tr) {
     // The row of places has the keys (↑ from the first row of the shelf)
     if (s.tiles)
         return [["←→", tr("place")], ["↵", tr("open")], ["↓", tr("shelf")], help];
-    // A place is browsed (s.browse: { folder, offline, stuck, asking, typing }): ⌫ goes up a
+    // A place is browsed (s.browse: { folder, offline, stuck, asking, typing }): Alt+← goes up a
     // folder, then back to the shelf; while a filter is typed it is the field's, so Esc is shown.
     // stuck: a row that cannot be opened now. asking: "Send back" waits for its yes.
     if (s.browse && !s.previewing) {
         if (s.browse.asking)
             return [["", tr("Replace the online version?")], ["↵", tr("replace")], [tr("Esc"), tr("cancel")]];
-        const back = s.browse.typing ? [tr("Esc"), tr("clear")] : ["⌫", tr("back")];
+        const back = s.browse.typing ? [tr("Esc"), tr("clear")] : ["Alt+←", tr("back")];
         if (s.browse.offline)
             return [["", tr("Offline · downloaded files only")], back, ["F5", tr("retry")]];
         if (s.empty)
@@ -137,9 +137,9 @@ function sheet(tr) {
         [["Ctrl+S"], tr("Pin or unpin the row, or the ticked rows · In a place: keep the file on the shelf")],
         [[tr("Esc")], tr("Close the menu, the palette, the picture's selection, the QR code, the preview, the comparison, the search, the ticks, then the panel")],
         [["←", "→"], tr("On the row of places (↑ from the first row): the next place; ↵ opens it, ↓ or Esc leaves it")],
-        [["⌫", "Alt+←"], tr("In a place: up one folder; from its root, back to the shelf")],
+        [["Alt+←"], tr("In a place: up one folder; from its root, back to the shelf")],
         [["Alt+→"], tr("In a place: forward again, down the folders just left (or the mouse's side buttons)")],
-        [[tr("Del"), "F2"], tr("In a place: delete the file or folder after one confirmation, or rename it")],
+        [[tr("Shift+Del"), "F2"], tr("In a place: move the file or folder, or the ticked ones, to the Trash after one confirmation (Del alone keeps them), or rename it")],
         [["Ctrl+Shift+N"], tr("In a place: make a new folder")],
         [["Ctrl+X", "Ctrl+V"], tr("In a place: cut the file, then move it into another folder")],
         [["F5"], tr("In a place: read the folder again · On the shelf: read the places again")],
