@@ -2270,6 +2270,9 @@
   "Clear the history": {
     "Clear the history": "Vider l'historique"
   },
+  "Clear %1 matching": {
+    "Clear %1 matching": "Effacer les %1 résultats"
+  },
   "Clear the shelf": {
     "Clear the shelf": "Vider l'étagère"
   },

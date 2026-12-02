@@ -28,6 +28,10 @@ eq("the Trash stays marked as a danger", Palette.fromMenu(menu).pop().danger, tr
 eq("a clipboard text: no move or copy to; private mode and the queue", Palette.commands(at({ shelf: false, file: false, kind: "text", places: [], menu: [] })).filter(c => c.id !== "key" && c.id !== "copy").map(c => c.what), ["private", "queue", "clear", "settings"]);
 eq("no row: only the panel's own", Palette.commands(at({ kind: "", file: false, places: [], menu: [] })).map(c => c.id), ["do", "do"]);
 eq("a sent file copies its link again; ticked rows do not", [Palette.commands(at({ link: "proton" })).some(c => c.id === "link"), Palette.commands(at({ link: "proton", many: true })).some(c => c.id === "link")], [true, false]);
+eq("unscoped: the file's own actions come before Move to and Copy to", Palette.commands(image).map(c => c.id).slice(0, 6), ["menu", "menu", "menu", "menu", "move", "move"]);
+const clip = Palette.commands(at({ shelf: false, file: false, kind: "text", places: [], menu: [] }));
+eq("a clipboard search offers Clear N matching just before the full clear; none for no match", [Palette.withMatching(clip, 3).filter(c => c.id === "do").map(c => [c.what, c.arg]), Palette.withMatching(clip, 0)],
+   [[["private", undefined], ["queue", undefined], ["clearMatching", "3"], ["clear", undefined], ["settings", undefined]], clip]);
 eq("a plugged drive can be ejected", Palette.commands(at({ usb: "KEY" })).find(c => c.what === "eject").arg, "KEY");
 eq("ticked rows: one Remove for all, no Rename", [labels(at({ many: true }), "", "").includes("Remove these items"), labels(at({ many: true }), "", "").includes("Rename")], [true, false]);
 // The drop pane (Palette.choices, Palette.map)

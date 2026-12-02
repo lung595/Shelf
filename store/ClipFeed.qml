@@ -331,6 +331,15 @@ QtObject {
         });
     }
 
+    // What the palette's "Clear N matching" takes while a search is typed: the ids of the loaded
+    // unpinned entries it found, none already held. The daemon holds them for undo and deletes
+    // them entry by entry at commit; DMS's deleteMatching would take the unloaded ones too, but
+    // cannot wait for that undo.
+    // shortcut: loaded pages only (100 a page); page the rest in if long searches need it
+    function matching() {
+        return query.trim() === "" ? [] : _entries.filter(e => e.pinned !== true && !hides(e)).map(e => e.id);
+    }
+
     function pin(id) {
         send("clipboard.pinEntry", {
             "id": id

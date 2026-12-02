@@ -80,15 +80,16 @@ function fromMenu(tree) {
 function commands(s) {
     const out = [];
     const many = s.many === true;
+    if (s.shelf && (s.link ?? "") !== "" && !many)
+        out.push(command("link", tr("Share"), "link", tr("Copy the link again"), { "text": s.link }));
+    out.push(...fromMenu(s.menu ?? []));
+    // The places after the kind's own actions: Ctrl+M and Ctrl+Shift+M list them alone
     if (s.shelf && s.file) {
         s.places.forEach((p, i) => out.push(command("move", tr("Move to"), p.icon, tr("Move to %1"), { "arg": p.name, "place": p, "keys": i === 0 ? "Ctrl+M" : "" })));
         out.push(command("move", tr("Move to"), "folder_open", tr("Move to %1"), { "arg": tr("another folder…"), "pick": true }));
         s.places.forEach((p, i) => out.push(command("copyto", tr("Copy to"), p.icon, tr("Copy to %1"), { "arg": p.name, "place": p, "keys": i === 0 ? tr("Ctrl+Shift+M") : "" })));
         out.push(command("copyto", tr("Copy to"), "folder_open", tr("Copy to %1"), { "arg": tr("another folder…"), "pick": true }));
     }
-    if (s.shelf && (s.link ?? "") !== "" && !many)
-        out.push(command("link", tr("Share"), "link", tr("Copy the link again"), { "text": s.link }));
-    out.push(...fromMenu(s.menu ?? []));
     // What the keys already do: the palette lists them with their key, so it teaches them
     if (s.kind !== "") {
         out.push(command("copy", tr("Clipboard"), "content_copy", tr("Copy"), { "keys": "Ctrl+C" }));
@@ -115,6 +116,15 @@ function commands(s) {
     out.push(command("do", tr("Panel"), "clear_all", s.shelf ? tr("Clear the shelf") : tr("Clear the history"), { "what": "clear", "danger": true }));
     out.push(command("do", tr("Panel"), "settings", tr("Settings"), { "what": "settings" }));
     return out;
+}
+
+// The clipboard's "Clear N matching" before its full clear, while a search finds n unpinned entries
+function withMatching(list, n) {
+    if (n <= 0)
+        return list;
+    const at = list.findIndex(c => c.what === "clear");
+    const line = command("do", tr("Panel"), "filter_alt_off", tr("Clear %1 matching"), { "arg": String(n), "what": "clearMatching", "danger": true });
+    return list.slice(0, at).concat([line], list.slice(at));
 }
 
 // The actions of a kind as drop pane choices, one per action and choice ("Convert › PNG"):
