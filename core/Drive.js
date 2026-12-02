@@ -352,7 +352,9 @@ function usb(stdout) {
                 return drive(disk, node, mount);
             // A disk with partitions mounts by them, even when it carries a file system itself
             // (a live ISO's iso9660): udisks refuses the disk
-            if (!idle && !(node.children?.length > 0) && !unmountable.includes(String(node.fstype ?? "")))
+            // An allowed file system wins over one Shelf will not mount, which only shows as unsupported
+            if (!(node.children?.length > 0) && !unmountable.includes(String(node.fstype ?? ""))
+                && (!idle || !allowed(idle) && filesystems.includes(String(node.fstype ?? ""))))
                 idle = drive(disk, node, "");
         }
     }

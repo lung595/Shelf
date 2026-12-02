@@ -84,4 +84,9 @@ eq("eject unmounts, then powers the drive off", Drive.eject({ "dev": "/dev/sda1"
 eq("the phones are listed with a deadline", Drive.phones(), ["timeout", "5", "kdeconnect-cli", "-a", "--id-name-only"]);
 eq("a preview comes down only under 5 MB", [Drive.previewMax, Drive.quotaAge], [5242880, 600000]);
 
+const twoParts = { "blockdevices": [{ "name": "sdb", "path": "/dev/sdb", "size": 8e9, "tran": "usb", "rm": true, "type": "disk", "mountpoints": [], "children": [
+    { "name": "sdb1", "path": "/dev/sdb1", "size": 1e8, "label": "EFI", "fstype": "hfsplus", "type": "part", "mountpoints": [] },
+    { "name": "sdb2", "path": "/dev/sdb2", "size": 7.9e9, "label": "DATA", "fstype": "exfat", "type": "part", "mountpoints": [] }] }] };
+eq("an allowed partition wins over an unsupported one before it", Drive.usb(JSON.stringify(twoParts))?.dev, "/dev/sdb2");
+
 done();
