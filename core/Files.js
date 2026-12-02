@@ -205,15 +205,36 @@ function count(stdout, archive) {
     return n;
 }
 
-// { total, entries }: by name, case aside, hidden ones last, at most `cap`. total defaults to
-// the entries given. Each name's keys are worked out once, not on every comparison.
+// { total, entries }: by name as a person sorts them, hidden ones last, at most `cap`. total
+// defaults to the entries given. Each name's keys are worked out once, not on every comparison.
 function listing(entries, total) {
-    const keyed = entries.map(e => ({ "e": e, "hidden": /(^|\/)\./.test(e.name), "low": e.name.toLowerCase() }));
+    // A name cut into runs of digits, leading zeros aside, and of the rest, lowercased:
+    // "F010.png" -> ["f", "10", ".png"]
+    const keyed = entries.map(e => ({ "e": e, "hidden": /(^|\/)\./.test(e.name),
+                                      "runs": (e.name.toLowerCase().match(/\d+|\D+/g) || []).map(r => r.replace(/^0+(?=\d)/, "")) }));
     keyed.sort((a, b) => {
         if (a.hidden !== b.hidden)
             return a.hidden ? 1 : -1;
-        const x = a.low, y = b.low;
-        return x < y ? -1 : x > y ? 1 : a.e.name < b.e.name ? -1 : a.e.name > b.e.name ? 1 : 0;
+        return natural(a.runs, b.runs) || (a.e.name < b.e.name ? -1 : a.e.name > b.e.name ? 1 : 0);
     });
     return { "total": total ?? entries.length, "entries": keyed.slice(0, cap).map(k => k.e) };
+}
+
+function digit(run) {
+    const c = run.charCodeAt(0);
+    return c >= 48 && c <= 57;
+}
+
+// Digit runs by value ("f2" before "f10"), the rest by the locale ("été" next to "eta").
+// By hand: the shell's JS engine has no Intl and its localeCompare drops { numeric: true }.
+function natural(x, y) {
+    for (let i = 0; i < x.length && i < y.length; i++) {
+        const p = x[i], q = y[i];
+        if (p === q)
+            continue;
+        const d = digit(p) && digit(q) ? p.length - q.length || (p < q ? -1 : 1) : p.localeCompare(q);
+        if (d)
+            return d;
+    }
+    return x.length - y.length;
 }

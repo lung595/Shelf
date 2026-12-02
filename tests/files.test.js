@@ -50,6 +50,11 @@ eq("7z -slt blocks become entries", Files.archiveEntries(listed), [
 const names = l => l.entries.map(e => e.name);
 eq("by name, case aside; hidden ones last", names(Files.listing(Files.folderEntries(found))), ["-dash", "a\ttab", "broken", "new\nline", "sub", "ünï.txt", ".hidden"]);
 eq("a hidden folder inside an archive goes last too", names(Files.listing(Files.archiveEntries(listed))), ["d", "d/-dash", "d/ünï.txt", "d/.git/config"]);
+const plain = ns => ns.map(n => ({ name: n, size: 0, folder: false }));
+eq("numbers by value, accents next to their letter, case aside", names(Files.listing(plain(["f10", "Zeta", "été", "f2", "F1", "eta", "f02", "x9y10", "x9y2"]))),
+   ["eta", "été", "F1", "f02", "f2", "f10", "x9y2", "x9y10", "Zeta"]);
+eq("a number longer than a JS number still sorts by value", names(Files.listing(plain(["n99999999999999999999", "n100000000000000000000", "n3"]))),
+   ["n3", "n99999999999999999999", "n100000000000000000000"]);
 const many = Array.from({ length: 1204 }, (_, i) => ({ name: "f" + String(i).padStart(4, "0"), size: i, folder: false }));
 const capped = Files.listing(many);
 eq("capped at 500, the total still told", [capped.entries.length, capped.total, capped.entries[499].name], [500, 1204, "f0499"]);
