@@ -116,6 +116,9 @@ Item {
     property var usbLent: null
     // That Island's sheet is open on the card
     property bool usbShown: false
+    // The Islands whose clipboard pill shows the format running (ui/FormatPill.qml),
+    // [{ t (its entry of taken), original }]: empty when none is lent
+    property var pillLent: []
     // How long the card rests with the pointer away: longer while it still asks
     readonly property int usbRest: usbCard && usbCard.mount !== "" ? 8000 : 20000
     // The shelf's own window, where no Island hosts the face
@@ -2949,11 +2952,15 @@ Item {
         }
         incompatible = misses;
         hosted = taken.length;
+        // An Island that came while a format runs shows it too
+        if (formatter.working)
+            formatPill();
     }
 
     function giveBack() {
         hideUsb();
         giveUsb();
+        givePill();
         for (const t of taken) {
             try {
                 t.controller.sessionStarted.disconnect(root.arrive);
@@ -3141,6 +3148,69 @@ Item {
         usbBack.restart();
     }
 
+    // A format runs (run/Format.qml): every closed Island that hosts the shelf folds to a pill
+    // with its step and its wave, in the clipboard's compact slot, the shelf's own (a click on it
+    // opens the shelf). Something else that takes the Island (the launcher, a notification) has
+    // it, and the pill comes back once it folds home. Done or failed: the pill folds home, and
+    // DMS's own pill is given back once it has. In dot mode the Island draws its dot instead of
+    // any pill: left alone.
+    function formatPill() {
+        if (!formatter.working) {
+            pillLent.forEach(l => {
+                try {
+                    const c = l.t.controller;
+                    // A click on the pill still building the shelf: a fold would drop that open
+                    if (!c.expanded && c.activeActivity === "clipboard" && !c.destinationState?.clipboard?.pending)
+                        c.requestCollapse();
+                } catch (e) {} // the Island left first (screen unplugged)
+            });
+            if (pillLent.length > 0)
+                pillBack.restart();
+            return;
+        }
+        pillBack.stop();
+        for (const t of taken) {
+            try {
+                const c = t.controller;
+                // Not in fits(): only the pill leans on these, and an Island without them keeps its own face
+                if (t.content.clipboardCompactComponent === undefined || typeof c.setDestinationContentLength !== "function" || c.dotMode === true)
+                    continue;
+                if (!pillLent.some(l => l.t === t)) {
+                    pillLent = pillLent.concat([{
+                            "t": t,
+                            "original": t.content.clipboardCompactComponent
+                        }]);
+                    t.content.clipboardCompactComponent = pillFace;
+                }
+                if (!c.expanded && (c.activeActivity === "home" || c.activeActivity === "media"))
+                    c.requestActivity("clipboard", false, false);
+            } catch (e) {} // an internal went missing (a DMS update): that Island shows what it had
+        }
+    }
+
+    // The compact clipboard slots get DMS's own pill back, unless something else took one since
+    function givePill() {
+        pillBack.stop();
+        pillLent.forEach(l => {
+            try {
+                if (l.t.content.clipboardCompactComponent === pillFace)
+                    l.t.content.clipboardCompactComponent = l.original;
+            } catch (e) {}
+        });
+        pillLent = [];
+    }
+
+    // The Island under a pill: its controller, found up the pill's parents (the Island loads the
+    // pill inside the content the slot belongs to)
+    function pillController(item) {
+        for (let p = item; p; p = p.parent) {
+            const l = pillLent.find(l => l.t.content === p);
+            if (l)
+                return l.t.controller;
+        }
+        return null;
+    }
+
     // The power menu slot gets DMS's own face back, unless something else took it since
     function giveUsb() {
         usbBack.stop();
@@ -3315,6 +3385,44 @@ Item {
         }
     }
 
+    Component {
+        id: pillFace
+
+        FormatPill {
+            daemon: root
+            controller: root.pillController(parent)
+        }
+    }
+
+    Connections {
+        target: formatter
+
+        function onWorkingChanged() {
+            root.formatPill();
+        }
+    }
+
+    // An Island that folds home while a format runs gets the pill back
+    Instantiator {
+        model: root.pillLent
+
+        delegate: Connections {
+            required property var modelData
+
+            target: modelData.t.controller
+            ignoreUnknownSignals: true
+
+            function onExpandedChanged() {
+                if (root.formatter.working)
+                    root.formatPill();
+            }
+            function onActiveActivityChanged() {
+                if (root.formatter.working)
+                    root.formatPill();
+            }
+        }
+    }
+
     // What the Island lending its slot does with it: the card's sheet opened, or it closed or
     // went to something else (a click outside, Escape, the launcher) and the card goes. The
     // power menu asked for while the slot is still ours, the card gone: it gets its face at once.
@@ -3370,6 +3478,14 @@ Item {
             if (drive)
                 root.notifyUsb(drive);
         }
+    }
+
+    // The pill has folded home by then
+    Timer {
+        id: pillBack
+
+        interval: 700
+        onTriggered: root.givePill()
     }
 
     // The sheet has folded by then
@@ -3791,6 +3907,20 @@ Item {
         function usb(): string {
             places.usbSeen = "";
             places.glance(true);
+            return "SHELF_OK";
+        }
+
+        // Mockup only: the Island's format pill as a format would show it, nothing run and no drive
+        // touched: a step of core/Format.js (unmount, erase, table, format, unlock, mount) and its
+        // share 0 to 100, "" for none; the step "off" ends it
+        function formatting(step: string, share: string): string {
+            if (!root.mock)
+                return "SHELF_MOCK_ONLY";
+            if (root.formatter.handle)
+                return "SHELF_BUSY";
+            root.formatter.step = step === "off" ? "" : step;
+            root.formatter.progress = share === "" ? -1 : parseFloat(share) / 100;
+            root.formatter.working = step !== "off";
             return "SHELF_OK";
         }
 
