@@ -146,6 +146,12 @@ Item {
         }, () => {
             const folders = widget("favourites");
             tally.check("five at most: then Add is greyed", [Keys.read(load).favourites.length, buttons(folders)[0].enabled], [5, false]);
+            const apps = widget("ignoreApps");
+            apps.field.text = " org.keepassxc.KeePassXC ";
+            buttons(apps)[0].clicked();
+            apps.field.text = "x; rm -rf ~";
+            apps.field.accepted();
+            tally.check("Ignore copies from: an app id typed is saved trimmed, anything else dropped, the field emptied", [Keys.read(load).ignoreApps, apps.field.text, buttons(apps).map(b => b.text)], [["org.keepassxc.KeePassXC"], "", ["Add", "Remove"]]);
             pages[5].resetRequested();
         }, () => {
             tally.check("the reset puts every setting back", Keys.read(load), Keys.DEFAULTS);

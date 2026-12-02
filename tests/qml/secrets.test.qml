@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Wayland
 import qs.Services
 import "store"
 import "core/Actions.js" as Actions
@@ -248,6 +249,29 @@ Item {
             live.refuse = false;
             live.copied(19, "made up words", { preview: "made up words" });
             tally.check("a plain text read changes nothing", h.released, 1);
+        }, () => {
+            // Ignore copies from: judged on the focused window's app id when DMS announces the copy
+            const before = live.deleted().length;
+            const gone = () => live.deleted().slice(before);
+            ToplevelManager.activeToplevel = { appId: "org.keepassxc.KeePassXC" };
+            live.copied(20, "made up words");
+            tally.check("an empty list ignores no app", gone(), []);
+            followed.ignoreApps = ["org.keepassxc.keepassxc"];
+            tally.check("an ignored app's new copy is left out of the feed before it is read", followed.claims({ id: 21, pinned: false, isImage: false, size: 5, preview: "words" }), true);
+            live.copied(21, "made up words");
+            live.copied(22, "made-up picture", { isImage: true });
+            live.copied(23, "made up pin", { pinned: true });
+            tally.check("its copies leave, case aside, a picture too, unread and unheld; a pinned one stays", [gone(), followed.items.count, live.calls.some(c => c.method === "clipboard.getEntry" && c.params.id >= 21), h.released], [[21, 22], 0, false, 1]);
+            ToplevelManager.activeToplevel = { appId: "kitty" };
+            live.copied(24, "made up words");
+            tally.check("another app's copy stays, and is shown", [gone(), followed.claims({ id: 25, pinned: false, isImage: false, size: 5, preview: "words" })], [[21, 22], false]);
+            ToplevelManager.activeToplevel = { appId: "org.keepassxc.KeePassXC" };
+            followed.notSensitive(followed.hold(h.token));
+            live.copied(25, h.token, { preview: h.token });
+            tally.check("a text put back by Not sensitive stays, even with an ignored app focused", gone(), [21, 22]);
+            ToplevelManager.activeToplevel = null;
+            followed.ignoreApps = [];
+            followed.clear();
         }]
 
     Timer {

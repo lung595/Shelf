@@ -839,6 +839,9 @@
   "A new secret is removed from DMS's saved history and kept in memory only": {
     "A new secret is removed from DMS's saved history and kept in memory only": "Un nouveau secret est retiré de l'historique enregistré de DMS et gardé en mémoire seulement"
   },
+  "Copies made while one of these apps has the focus leave the history and are not kept": {
+    "Copies made while one of these apps has the focus leave the history and are not kept": "Les copies faites pendant qu'une de ces applications a le focus quittent l'historique et ne sont pas gardées"
+  },
   "A quick drop on Share also copies a public link, where the account can make one (not Proton Drive)": {
     "A quick drop on Share also copies a public link, where the account can make one (not Proton Drive)": "Un dépôt rapide sur Partager copie aussi un lien public, si le compte sait en créer (pas Proton Drive)"
   },
@@ -952,6 +955,9 @@
   },
   "Never on disk": {
     "Never on disk": "Jamais sur le disque"
+  },
+  "Ignore copies from": {
+    "Ignore copies from": "Ignorer les copies de"
   },
   "Next to the original": {
     "Next to the original": "À côté de l'original"
@@ -1471,6 +1477,9 @@
   },
   "Add a folder": {
     "Add a folder": "Ajouter un dossier"
+  },
+  "Add": {
+    "Add": "Ajouter"
   },
   "Add a favourite folder": {
     "Add a favourite folder": "Ajouter un dossier favori"

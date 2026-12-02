@@ -7,7 +7,8 @@
 //
 // DMS's selection widget saves its value as a string ("24"); read() gives it back in the type of
 // the default, and anything else (a hand-edited file, an old value) falls back to the default.
-// A list (the favourite folders) keeps its absolute paths, each once, five at most.
+// A list keeps each item once: the favourite folders their absolute paths, five at most; the
+// ignored apps their app ids (letters, digits, dot, dash, underscore), twenty at most.
 
 var SETTINGS = {
     // General
@@ -29,6 +30,7 @@ var SETTINGS = {
     "otpSeconds": { "def": 60, "choices": [30, 60, 120, 300] },
     "otherSeconds": { "def": 300, "choices": [60, 300, 900, 1800] },
     "neverOnDisk": { "def": true },
+    "ignoreApps": { "def": [], "max": 20 },  // app ids whose copies leave the history, never held
     "privateMinutes": { "def": 10, "choices": [5, 10, 30, 60] },  // how long private mode lasts
     // Actions: the first choice of a quick drop (Catalogue choice ids), quality, where results go
     "imageFormat": { "def": "webp", "choices": ["webp", "png", "jpg", "avif"] },
@@ -67,7 +69,7 @@ function value(key, raw) {
         return undefined;
     let v = raw;
     if (Array.isArray(s.def))
-        return Array.isArray(raw) ? raw.filter((p, i) => typeof p === "string" && p.startsWith("/") && raw.indexOf(p) === i).slice(0, 5) : s.def.slice();
+        return Array.isArray(raw) ? raw.filter((p, i) => typeof p === "string" && (key === "ignoreApps" ? /^[\w.-]+$/.test(p) : p.startsWith("/")) && raw.indexOf(p) === i).slice(0, s.max || 5) : s.def.slice();
     if (typeof s.def === "boolean")
         v = raw === true || raw === "true" ? true : raw === false || raw === "false" ? false : null;
     else if (typeof s.def === "number")
