@@ -104,7 +104,7 @@ Item {
             tally.check("pages on until the history ends, links only", [fake.sent(), feed.rows.count, kinds(), feed.hasMore], [[search("", 100, 200)], 4, ["link"], false]);
             feed.typeFilters = false;
         }, () => {
-            tally.check("switch off: the query is searched whole", fake.sent(), [search("is:link", 300, 0)]);
+            tally.check("switch off: the query is searched whole", fake.sent(), [search("is:link", 100, 0)]);
             fake.reply();
             tally.check("nothing holds is:link", feed.rows.count, 0);
             feed.typeFilters = true;
@@ -115,7 +115,7 @@ Item {
             fake.sent();
             feed.query = "is:nope note 1";
         }, () => {
-            tally.check("an unknown name: the query whole, no pill", [fake.sent(), feed.filter.label], [[search("is:nope note 1", 300, 0)], ""]);
+            tally.check("an unknown name: the query whole, no pill", [fake.sent(), feed.filter.label], [[search("is:nope note 1", 100, 0)], ""]);
             fake.reply();
             feed.query = "note 1";
         }, () => {

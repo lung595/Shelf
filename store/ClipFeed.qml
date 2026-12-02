@@ -75,7 +75,8 @@ QtObject {
         const q = query.trim();
         const go = () => send("clipboard.search", search({
             "query": filter.words,
-            "limit": Math.max(pageSize, Math.ceil(_entries.length / pageSize) * pageSize),
+            // A new search asks for the rows shown, not the entries read: a kind filter may have read the whole history
+            "limit": Math.max(pageSize, Math.ceil((q === _found ? _entries.length : rows.count - top) / pageSize) * pageSize),
             "offset": 0
         }), r => {
             if (seq !== _seq)
@@ -398,7 +399,11 @@ QtObject {
     }
     onServiceChanged: refetch()
     onQueryChanged: debounce.restart()
-    onTypeFiltersChanged: debounce.restart()
+    // The loaded entries answer the other filter until the search comes back
+    onTypeFiltersChanged: {
+        _found = "";
+        debounce.restart();
+    }
 
     readonly property Timer debounce: Timer {
         interval: 150
