@@ -211,8 +211,8 @@ QtObject {
             answer(0, a.slice(4).join("\n"));
         else if (a[0] === "rclone")
             return rclone(a, on, answer) ?? handle;
-        // A place's own folder changed: a new folder, a move, the Trash
-        else if (a[0] === "mkdir" || a[0] === "mv" || a[0] === "gio")
+        // A place's own folder changed: a new folder, a move, the Trash, a delete for good
+        else if (a[0] === "mkdir" || a[0] === "mv" || a[0] === "gio" || a[0] === "rm")
             answer(0, "");
         else
             answer(127, "");

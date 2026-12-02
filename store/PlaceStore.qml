@@ -664,25 +664,66 @@ Item {
         };
     }
 
-    // Del, the pane's bin: after DMS's confirmation, a file of this computer goes to the Trash,
-    // one of the drive is deleted there (a folder with all it holds)
-    function remove(index) {
-        const r = rows.get(index);
-        if (!changeable(r))
-            return;
+    // Ticked rows (Ctrl+click, the check, Ctrl+Space, Shift+↑↓, Ctrl+A), by their file: a row's
+    // id changes on each read of its folder. Another folder, or none, lets them go.
+    property var ticks: []
+    onKeyChanged: ticks = []
+
+    function mark(r) {
+        return r.path !== "" ? r.path : r.name;
+    }
+
+    // The ticked rows' indexes, or the current one's when none of them is shown
+    function chosen(current) {
+        const out = [];
+        for (let i = 0; i < rows.count; i++)
+            if (ticks.includes(mark(rows.get(i))))
+                out.push(i);
+        return out.length > 0 ? out : current >= 0 && current < rows.count ? [current] : [];
+    }
+
+    // Del on the ticked rows or the current one, after one DMS confirmation: files of this
+    // computer go to the Trash (forever, Shift+Del: deleted for good, danger style), the drive's
+    // are deleted there (a folder with all it holds). Rows that may not change stay and are said;
+    // the folder is read again once, after the last one.
+    function remove(indexes, forever) {
         const cloud = at === "proton";
-        const argv = cloud ? Drive.remove(remote, here(r.name), r.folder) : FileRules.discard(r.path, daemon.store.home, cache, false);
-        if (!argv)
-            return failed(I18n.trFor("shelf", "Only your own files can be deleted from here"));
-        const name = r.name;
+        const gone = cloud || forever === true;
+        const all = [].concat(indexes).map(i => rows.get(i)).filter(r => !!r);
+        const jobs = all.filter(r => changeable(r)).map(r => ({
+                    "name": r.name,
+                    "folder": r.folder,
+                    "argv": cloud ? Drive.remove(remote, here(r.name), r.folder) : FileRules.discard(r.path, daemon.store.home, cache, forever === true)
+                })).filter(j => !!j.argv);
+        if (jobs.length === 0)
+            return all.some(r => changeable(r)) && failed(I18n.trFor("shelf", "Only your own files can be deleted from here"));
+        const one = jobs.length === 1 ? jobs[0] : null;
+        const n = jobs.length;
+        const title = cloud ? (one ? I18n.trFor("shelf", "Delete “%1” from %2?").arg(one.name).arg(names.proton) : I18n.trFor("shelf", "Delete %1 items from %2?").arg(n).arg(names.proton)) : forever === true ? (one ? I18n.trFor("shelf", "Delete “%1” for good?").arg(one.name) : I18n.trFor("shelf", "Delete %1 items for good?").arg(n)) : one ? I18n.trFor("shelf", "Move “%1” to the Trash?").arg(one.name) : I18n.trFor("shelf", "Move %1 items to the Trash?").arg(n);
+        const message = cloud ? (one ? (one.folder ? I18n.trFor("shelf", "The folder and everything in it are deleted from the drive.") : I18n.trFor("shelf", "The file is deleted from the drive.")) : I18n.trFor("shelf", "They are deleted from the drive, folders with everything in them.")) : forever === true ? (one ? (one.folder ? I18n.trFor("shelf", "The folder and everything in it are erased from the disk, not moved to the Trash. This cannot be undone.") : I18n.trFor("shelf", "The file is erased from the disk, not moved to the Trash. This cannot be undone.")) : I18n.trFor("shelf", "They are erased from the disk, not moved to the Trash. This cannot be undone.")) : one ? I18n.trFor("shelf", "You can restore it from the Trash.") : I18n.trFor("shelf", "You can restore them from the Trash.");
+        const left = all.length - n;
         daemon.confirm.showWithOptions({
-            "title": (cloud ? I18n.trFor("shelf", "Delete “%1” from %2?").arg(name).arg(names.proton) : I18n.trFor("shelf", "Move “%1” to the Trash?").arg(name)),
-            "message": cloud ? (r.folder ? I18n.trFor("shelf", "The folder and everything in it are deleted from the drive.") : I18n.trFor("shelf", "The file is deleted from the drive.")) : I18n.trFor("shelf", "You can restore it from the Trash."),
-            "confirmText": cloud ? I18n.trFor("shelf", "Delete") : I18n.trFor("shelf", "Move to the Trash"),
+            "title": title,
+            "message": message + (left > 0 ? " " + I18n.trFor("shelf", "%1 other items cannot be deleted from here and stay.").arg(left) : ""),
+            "confirmText": gone ? I18n.trFor("shelf", "Delete") : I18n.trFor("shelf", "Move to the Trash"),
             "cancelText": I18n.trFor("shelf", "Cancel"),
-            "danger": cloud,
-            "onConfirm": () => run(argv, after(I18n.trFor("shelf", "Could not delete %1").arg(name)))
+            "danger": gone,
+            "onConfirm": () => {
+                ticks = [];
+                drop(jobs, []);
+            }
         });
+    }
+
+    // One after the other, then one read of the folder; the names that failed are said together
+    function drop(jobs, missed) {
+        if (jobs.length > 0)
+            return run(jobs[0].argv, code => drop(jobs.slice(1), code === 0 ? missed : missed.concat([jobs[0].name])));
+        if (missed.length > 0)
+            failed(I18n.trFor("shelf", "Could not delete %1").arg(missed.join(", ")));
+        // A folder deleted may be on the way forward
+        ahead = [];
+        load();
     }
 
     // F2's field, once Enter gave the name: the row's file takes it, never over another one
@@ -865,6 +906,17 @@ Item {
             daemon.mock ? mark() : daemon.files.copyFile(file, mark);
         };
         r.cloud === "online" ? fetch(index, put) : put(r.path);
+    }
+
+    // Ctrl+C on the ticked rows: their files together, as the shelf's stack copies (a file on
+    // the drive only, a folder or a partial download is left out); one row copies as copy() does
+    function copyAll(indexes) {
+        if (indexes.length < 2)
+            return indexes.length > 0 && copy(indexes[0]);
+        const paths = indexes.map(i => rows.get(i)).filter(r => !r.folder && r.op === "" && !r.partial && !r.missing && r.path !== "" && r.cloud !== "online").map(r => r.path);
+        const done = () => said(I18n.trFor("shelf", "%1 files copied").arg(paths.length));
+        if (paths.length > 0)
+            daemon.mock ? done() : daemon.files.copyFiles(paths, done);
     }
 
     // "Send back to Proton" asks first: the online version is never replaced silently
