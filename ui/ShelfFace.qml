@@ -1073,9 +1073,15 @@ FocusScope {
     }
 
     // Enter or a double click on a place's row: a folder opens, a file too (a cloud one downloads first)
+    // When a click last opened a folder: the second click of a double click lands on a row of
+    // the folder just opened, and must not open that one too
+    property real enteredAt: 0
+
     function openRow(at) {
-        if (at >= 0 && at < list.count)
+        if (at >= 0 && at < list.count) {
+            enteredAt = Date.now();
             places.enter(at);
+        }
     }
 
     // A folder just made (Ctrl+Shift+N) is listed: it is the current row, its name in F2's field
@@ -1693,7 +1699,7 @@ FocusScope {
     // place from its root), forward back down, as the header's arrows do
     TapHandler {
         acceptedButtons: Qt.BackButton | Qt.ForwardButton
-        enabled: root.browsing && root.renaming === null
+        enabled: root.browsing && root.renaming === null && !root.previewing && !menu.renderActive
         onTapped: (point, button) => button === Qt.ForwardButton ? root.places.forward() : root.places.path.length > 0 ? root.places.up() : root.closePlace()
     }
 

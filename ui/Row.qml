@@ -413,8 +413,10 @@ Item {
             if (mouse.modifiers & Qt.ControlModifier && !line.placed)
                 line.face.daemon.tick(model.id);
             // A folder of a place opens at one click, as in a file manager
-            else if (line.placed && model.folder && !line.editing)
-                line.face.openRow(line.at);
+            else if (line.placed && model.folder && !line.editing) {
+                if (Date.now() - line.face.enteredAt > Qt.styleHints.mouseDoubleClickInterval)
+                    line.face.openRow(line.at);
+            }
             else if (line.face.onShelf)
                 line.face.select(line.at);
             else

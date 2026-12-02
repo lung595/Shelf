@@ -627,7 +627,8 @@ Item {
     // The places whose own files can be changed from here: Recents mixes folders, the phone
     // only shows. A row of the drive needs the drive to answer.
     readonly property bool changing: at !== "" && at !== "phone" && !offline
-    readonly property bool making: changing && at !== "recents"
+    // A USB drive no longer mounted has no folder: nothing may be made at the filesystem root
+    readonly property bool making: changing && at !== "recents" && (at === "proton" || dirOf(at, []) !== "")
 
     function changeable(r) {
         return !!r && changing && r.op === "" && !r.missing && !r.denied && !r.partial && r.dest === "" && (at === "proton" || r.path !== "");
@@ -645,8 +646,12 @@ Item {
     // The folder shown is read again once a change is done; a failure is said
     function after(what) {
         return code => {
-            if (code !== 0)
+            if (code !== 0) {
                 failed(what);
+                fresh = "";
+            }
+            // A folder renamed or deleted may be on the way forward
+            ahead = [];
             load();
         };
     }

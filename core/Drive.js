@@ -128,8 +128,9 @@ function remove(remote, path, folder) {
     return limited(120, ["rclone", folder ? "purge" : "deletefile", at(remote, path)].concat(patient));
 }
 
+// Never over a file already there: --ignore-existing leaves both as they were
 function move(remote, from, to) {
-    return limited(120, ["rclone", "moveto", at(remote, from), at(remote, to)].concat(patient));
+    return limited(120, ["rclone", "moveto", at(remote, from), at(remote, to), "--ignore-existing"].concat(patient));
 }
 
 function mkdir(remote, path) {
