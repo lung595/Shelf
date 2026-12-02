@@ -346,27 +346,13 @@ Item {
             h.press(Qt.Key_Return);
             fake.step();
             tally.check("entering another folder forgets the way forward", [places.path, places.canForward], [["Documents", "Contrats"], false]);
-            // Two fingers across the touchpad: a wheel of pixels, sideways, natural scrolling
-            const swipe = (dx, dy, n) => {
-                let taken = true;
-                for (let i = 0; i < n; i++)
-                    taken = face.swipeWheel({
-                        "pixelDelta": Qt.point(dx, dy),
-                        "angleDelta": Qt.point(dx * 8, dy * 8),
-                        "inverted": true
-                    }) && taken;
-                const t = face.swipeT;
-                face.swipeDone();
-                return [taken, t];
-            };
-            tally.check("a short slow swipe right does nothing", [swipe(2, 0, 3)[1] < 1, places.path], [true, ["Documents", "Contrats"]]);
-            tally.check("swiped right past the end: back up a folder, the bubble full", [swipe(20, 1, 12), face.swipeAhead, places.path], [[true, 1], false, ["Documents"]]);
-            tally.check("swiped left: forward again", [swipe(-20, 0, 12)[1], face.swipeAhead, places.path], [1, true, ["Documents", "Contrats"]]);
-            // The events come at once here, so as fast as the 8 ms floor makes them
-            tally.check("a short quick flick goes back as well", [swipe(10, 0, 3)[1] < 1, places.path], [true, ["Documents"]]);
-            tally.check("and forward again", [swipe(-20, 0, 12)[1], places.path], [1, ["Documents", "Contrats"]]);
-            tally.check("a scroll goes to the list, nothing moves", [swipe(1, 12, 6), places.path], [[false, 0], ["Documents", "Contrats"]]);
-            tally.check("left with no way forward: nothing", [swipe(-20, 0, 12), places.path], [[true, 0], ["Documents", "Contrats"]]);
+            // The mouse's side buttons (and swipeBack's swipe, which sends them): back up, forward down
+            face.sideButton(false);
+            fake.step();
+            tally.check("the back button goes up a folder", places.path, ["Documents"]);
+            face.sideButton(true);
+            fake.step();
+            tally.check("the forward button goes down again", places.path, ["Documents", "Contrats"]);
             h.press(Qt.Key_Backspace);
             fake.step();
             h.press(Qt.Key_N, Qt.ControlModifier | Qt.ShiftModifier);
