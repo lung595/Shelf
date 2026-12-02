@@ -249,9 +249,12 @@ Item {
             tally.check("the sheet shows it working, the choices gone", [daemon.formatter.working, h.one("formatStep").text, h.named("formatGo").length, h.named("formatName").length, h.one("formatCancel").text], [true, "Formatting…", 0, 0, "Cancel"]);
             h.held.stdout("step erase");
             h.held.stdout("progress 0.4231");
-            tally.check("the zero-fill: its step and its share done, on a bar", [h.one("formatStep").text, h.one("formatBar").value], ["Erasing…  42 %", 0.4231]);
+            tally.check("the zero-fill: its step and its share done, on a bar as wide as the sheet's content, its track showing", [h.one("formatStep").text, h.one("formatBar").value, h.one("formatBar").known, h.one("formatBar").width === h.one("formatBar").parent.width && h.one("formatBar").width > 300, h.one("formatBar").trackColor.a > 0.2], ["Erasing…  42 %", 0.4231, true, true, true]);
             h.held.stdout("step format");
-            tally.check("making the file system tells no share: no bar", [h.one("formatStep").text, h.named("formatBar").length], ["Formatting…", 0]);
+            tally.check("making the file system tells no share: the whole line waves, no playhead", [h.one("formatStep").text, h.one("formatBar").known, h.one("formatBar").value, h.one("formatBar").isPlaying, h.one("formatBar").playheadColor.a], ["Formatting…", false, 1, true, 0]);
+            SettingsData.reduceMotion = true;
+            tally.check("with DMS's animations off nothing waves: the bare track", [h.one("formatBar").isPlaying, h.one("formatBar").value], [false, 0]);
+            SettingsData.reduceMotion = false;
             // Closed meanwhile, opened again from the Island's card: still that format
             h.sheet.close();
             daemon.usbAct("format", daemon.places.usb);

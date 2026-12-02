@@ -8,6 +8,7 @@ Item {
     property bool isPlaying: false
     property color fillColor: Theme.primary
     property color playheadColor: Theme.primary
+    property color trackColor: Theme.withAlpha(Theme.surfaceText, 0.16)
     property real lineWidth: 2
 
     Rectangle {
@@ -15,7 +16,7 @@ Item {
         width: parent.width
         height: bar.lineWidth
         radius: height / 2
-        color: Theme.withAlpha(Theme.surfaceText, 0.16)
+        color: bar.trackColor
     }
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter

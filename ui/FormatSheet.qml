@@ -372,16 +372,6 @@ DModal {
                         Row {
                             spacing: Theme.spacingS
 
-                            DCircularWavyProgress {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: sheet.run.working && sheet.run.progress < 0
-                                strokeWidth: 2
-                                width: Theme.iconSize - 4
-                                height: width
-                                indeterminate: true
-                                color: Theme.primary
-                            }
-
                             StyledText {
                                 objectName: "formatStep"
                                 anchors.verticalCenter: parent.verticalCenter
@@ -391,14 +381,12 @@ DModal {
                             }
                         }
 
-                        M3WaveProgress {
+                        // The whole width of the sheet, its track too
+                        WaveBar {
                             objectName: "formatBar"
-                            visible: sheet.run.working && sheet.run.progress >= 0
+                            visible: sheet.run.working
                             width: parent.width
-                            height: Theme.spacingM
-                            lineWidth: 1.5
-                            value: Math.max(0, sheet.run.progress)
-                            isPlaying: visible
+                            progress: sheet.run.progress
                         }
 
                         StyledText {
