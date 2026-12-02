@@ -49,6 +49,8 @@ FocusScope {
     // The places source, and whether one of its places is open here in the shelf's stead
     readonly property var places: daemon.places
     readonly property bool browsing: onShelf && places.at !== ""
+    // Inside the drive while it is formatted: its files are going, a card says how far it is
+    readonly property bool formatting: browsing && places.at === "usb" && daemon.formatter.working
     // The ticks of the rows shown: a place's, by their file (places.mark), or the shelf's
     readonly property var ticks: browsing ? places.ticks : daemon.ticks
     // The tile of the row of places the keys are on (↑ from the first row); -1 when the list has them
@@ -475,8 +477,8 @@ FocusScope {
             }) : [],
             "link": one && onShelf ? it.cloud ?? "" : "",
             "usb": places.usb?.name ?? "",
-            // Nothing is mounted from a blank or locked drive: no Eject for it
-            "bare": places.usbBare !== "",
+            // Nothing is mounted from a blank or locked drive, nor from one being formatted: no Eject for it
+            "bare": places.usbBare !== "" || daemon.formatter.working,
             // Only inside the drive, or with the keys on its tile
             "format": places.usb?.tran === "usb" && (places.at === "usb" || places.tiles[tileFocus]?.id === "usb"),
             "priv": daemon.privateOn,
@@ -1094,8 +1096,8 @@ FocusScope {
         const tile = places.tiles[i];
         if (!tile)
             return;
-        // A drive with nothing to open: its menu, where "Format…" is
-        if (tile.does === "menu")
+        // A drive with nothing to open: its menu, where "Format…" is; one being formatted: its sheet
+        if (tile.does === "menu" || tile.id === "usb" && daemon.formatter.working)
             return strip.menuAt(i, strip.lefts[i], strip.height, tileFocus === i);
         tileFocus = -1;
         if (tile.does === "reconnect")
@@ -2195,6 +2197,7 @@ FocusScope {
             anchors.leftMargin: body.edge
             face: root
             current: list.currentIndex
+            visible: !root.formatting
             // The palette and the drop pane take the pane's place, on the row's own surface
             opacity: kbar.shown && kbar.inPane || root.mapOn ? 0 : 1
 
@@ -2223,7 +2226,16 @@ FocusScope {
         // No row: how to fill the shelf, the empty history, or a search that found nothing
         Empty {
             anchors.fill: parent
-            visible: root.found === 0 && !root.dropHot && !(root.remote && root.daemon.feed.loading) && !(root.browsing && root.places.loading)
+            visible: root.found === 0 && !root.dropHot && !(root.remote && root.daemon.feed.loading) && !(root.browsing && root.places.loading) && !root.formatting
+            face: root
+        }
+
+        // The drive being formatted, in the list's place
+        FormatCard {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: body.edge
             face: root
         }
 

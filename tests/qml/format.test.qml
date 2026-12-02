@@ -261,6 +261,29 @@ Item {
             h.sheet.close();
             daemon.usbAct("format", daemon.places.usb);
             tally.check("closed and reopened while it works: the same format, no second one", [h.sheet.shouldBeVisible, h.one("formatStep").text, h.ran("python3").length], [true, "Formatting…", 1]);
+            // --- outside the sheet ------------------------------------------------------------------
+            h.sheet.close();
+            const at = daemon.places.tiles.findIndex(t => t.id === "usb");
+            const tile = h.walk(face, c => c.objectName === "place-usb", [])[0];
+            const part = name => h.walk(tile, c => c.objectName === name, [])[0];
+            tally.check("the sheet closed: the drive's tile waves a bar as wide as its text, says the step, offers no Eject", [part("tileFormatBar").visible, part("tileFormatBar").known, part("tileFormatBar").width === part("tileDetail").width && part("tileFormatBar").width > 20, part("tileDetail").text, part("eject").visible], [true, false, true, "Formatting…", false]);
+            h.held.stdout("step erase");
+            h.held.stdout("progress 0.4231");
+            tally.check("a zero-fill: the share done, on the bar and in words", [part("tileFormatBar").value, part("tileDetail").text], [0.4231, "Erasing 42 %"]);
+            face.tileFocus = at;
+            tally.check("the palette offers no Eject meanwhile", face.commands().some(c => c.what === "eject"), false);
+            face.tileFocus = -1;
+            face.openPlace(at);
+            tally.check("a click on the tile shows the sheet again, opens nothing, starts nothing", [h.sheet.shouldBeVisible, daemon.places.at, h.ran("python3").length], [true, "", 1]);
+            h.sheet.close();
+            tally.check("its menu too: the sheet, no menu", [h.strip().menuAt(at, 4, 4, false), h.strip().menu.renderActive, h.sheet.shouldBeVisible], [true, false, true]);
+            h.sheet.close();
+            // The face opened inside the drive: a card in the list's place
+            daemon.places.open("usb");
+            const card = name => h.walk(face, c => c.objectName === name && c.visible, [])[0] ?? null;
+            tally.check("inside the drive: the card's step, its bar as wide as the card, its Cancel; no file, no empty folder", [face.formatting, card("placeFormatStep")?.text, card("placeFormatBar")?.value, card("placeFormatBar")?.width === card("placeFormatBar")?.parent.width && card("placeFormatBar")?.width > 300, card("placeFormatCancel")?.text, h.walk(face, c => c.visible && c.mode === "folder", []).length], [true, "Erasing 42 %", 0.4231, true, "Cancel", 0]);
+            daemon.places.close();
+            h.held.stdout("step format");
             h.label = "Vacances d'été";
             h.mount = "/run/media/u/Vacances d'été";
             h.held.stdout("step mount");
@@ -299,9 +322,12 @@ Item {
             h.one("formatGo").clicked();
             daemon.confirm._activate(1);
             h.held.stdout("step table");
-            h.one("formatCancel").clicked();
+            // Cancelled from the drive's own view, the sheet's own Cancel being the same call
+            daemon.places.open("usb");
+            h.walk(face, c => c.objectName === "placeFormatCancel", [])[0].clicked();
         }, () => {
-            tally.check("Cancel stops the script and says what that left", [h.killed, daemon.formatter.working, h.one("formatError").text], [1, false, "Cancelled. The drive must be formatted again before it can be used."]);
+            tally.check("Cancel stops the script and says what that left; the card goes", [h.killed, daemon.formatter.working, h.one("formatError").text, face.formatting], [1, false, "Cancelled. The drive must be formatted again before it can be used.", false]);
+            daemon.places.close();
             // The table is new and empty: the tile's partition is gone
             h.one("formatGo").clicked();
             daemon.confirm._activate(1);
