@@ -381,18 +381,6 @@ Item {
         id: hidden
 
         Item {
-            id: box
-
-            readonly property real rowH: Theme.buttonHeightS
-            readonly property int count: (view.listing?.entries ?? []).length
-            readonly property int total: view.listing?.total ?? 0
-            // The rows on view: all once wide (the list scrolls), else those that fit, one row's
-            // place kept for "N more" when some are left out
-            readonly property int shows: {
-                const room = Math.floor(height / rowH);
-                return view.wide || count >= total && count <= room ? count : Math.min(count, Math.max(0, room - 1));
-            }
-
             StyledText {
                 anchors.centerIn: parent
                 width: parent.width
