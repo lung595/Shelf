@@ -397,6 +397,13 @@ Item {
         onMend: Quickshell.execDetached(Drive.reconnect(SessionData.resolveTerminal(), places.remote))
     }
 
+    // "Put new screenshots on the shelf": each picture written there since lands as a drop of it would
+    ShotWatch {
+        enabled: !root.mock && root.settings.autoShots
+        dir: places.shotsDir
+        onLanded: paths => root.accept({ "urls": paths })
+    }
+
     function item(fields) {
         return Object.assign({
             "id": ++serial,

@@ -29,6 +29,7 @@ var ENTRIES = [
     _entry("lifetime", "general", "Keep shelf items for", "An unpinned item leaves the shelf after this long; pinned items stay", ["expire", "expiry", "duration", "time", "hours", "days", "delete", "how long", "ttl"]),
     _entry("emptyAfterDrop", "general", "Remove an item once it is dropped elsewhere", "Dragging an item into another app takes it off the shelf", ["drag", "move", "clean", "empty", "out", "drop"]),
     _entry("keepAcrossReboots", "general", "Keep the shelf across reboots", "Otherwise only pinned items stay when the session ends", ["restart", "reboot", "session", "logout", "persist", "remember", "boot"]),
+    _entry("autoShots", "general", "Put new screenshots on the shelf", "Each picture saved to the Screenshots folder from now on lands on the shelf by itself", ["screenshot", "capture", "screen", "picture", "image", "auto", "watch", "folder", "collect"]),
     _entry("clipboardClick", "general", "Click on a clipboard row", "Paste into the app you were in, or only copy; Shift does the other", ["paste", "copy", "enter", "mouse", "shift", "behaviour", "behavior"]),
     _entry("favourites", "general", "Favourite folders", "Up to five folders a shelf file can be copied to, from its menu or by a drag", ["folder", "favourite", "favorite", "copy", "documents", "destination", "target", "place"]),
     _entry("panelSize", "general", "Panel size", "Set by DMS's Clipboard size, in Settings, Clipboard, Appearance", ["size", "big", "small", "width", "height", "micro", "compact", "medium", "large", "sheet"]),
