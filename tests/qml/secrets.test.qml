@@ -265,8 +265,13 @@ Item {
             ToplevelManager.activeToplevel = { appId: "kitty" };
             live.copied(24, "made up words");
             tally.check("another app's copy stays, and is shown", [gone(), followed.claims({ id: 25, pinned: false, isImage: false, size: 5, preview: "words" })], [[21, 22], false]);
+            ToplevelManager.activeToplevel = { appId: "org.keepassxc.KeePassXC" };
+            followed.notSensitive(followed.hold(h.token));
+            live.copied(25, h.token, { preview: h.token });
+            tally.check("a text put back by Not sensitive stays, even with an ignored app focused", gone(), [21, 22]);
             ToplevelManager.activeToplevel = null;
             followed.ignoreApps = [];
+            followed.clear();
         }]
 
     Timer {

@@ -157,7 +157,7 @@ Item {
     function claims(entry) {
         if (!_following || !entry || !(_pending[entry.id] || entry.id > _floor))
             return false;
-        if (entry.pinned === false && (_pending[entry.id] === "app" || entry.id > _floor && ignoring()))
+        if (entry.pinned === false && (_pending[entry.id] === "app" || entry.id > _floor && ignoring() && !vault.trusted[entry.preview ?? ""]))
             return true;
         const text = entry.preview ?? "";
         return !entry.isImage && entry.pinned === false && !(entry.size > maxBytes) && !vault.trusted[text]
@@ -222,8 +222,8 @@ Item {
             const fresh = (found?.result?.entries ?? []).filter(e => e.id > root._floor).reverse();
             for (const e of fresh) {
                 root._floor = Math.max(root._floor, e.id);
-                // An ignored app's copy leaves, read or not, and nothing is held
-                if (ignored && Vault.shouldDelete(e, root.loadRevision, revision, true)) {
+                // An ignored app's copy leaves, read or not, and nothing is held; not a text put back by Not sensitive
+                if (ignored && !vault.trusted[e.preview ?? ""] && Vault.shouldDelete(e, root.loadRevision, revision, true)) {
                     root._pending[e.id] = "app";
                     root.service.sendRequest("clipboard.deleteEntry", { id: e.id }, response => root.settle(e, !response?.error));
                     continue;
