@@ -120,6 +120,22 @@ function sendBack(src, remote, path) {
     return ["rclone", "copyto", src, at(remote, path)].concat(stats);
 }
 
+// The drive's own changes to its files, each with a deadline: a file or a folder (with all it
+// holds) deleted, one renamed or moved (to: its new path), a new folder
+function remove(remote, path, folder) {
+    if (path.length === 0)
+        return null;
+    return limited(120, ["rclone", folder ? "purge" : "deletefile", at(remote, path)].concat(patient));
+}
+
+function move(remote, from, to) {
+    return limited(120, ["rclone", "moveto", at(remote, from), at(remote, to)].concat(patient));
+}
+
+function mkdir(remote, path) {
+    return limited(60, ["rclone", "mkdir", at(remote, path)].concat(patient));
+}
+
 // Two FNV-1a hashes of a string as 16 hex digits: a folder's name in the cache that says nothing
 // of the folder it mirrors
 function tag(s) {

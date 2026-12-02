@@ -211,6 +211,9 @@ QtObject {
             answer(0, a.slice(4).join("\n"));
         else if (a[0] === "rclone")
             return rclone(a, on, answer) ?? handle;
+        // A place's own folder changed: a new folder, a move, the Trash
+        else if (a[0] === "mkdir" || a[0] === "mv" || a[0] === "gio")
+            answer(0, "");
         else
             answer(127, "");
         return handle;
@@ -250,6 +253,30 @@ QtObject {
                             "ModTime": new Date(Date.now() - e[2] * 60000).toISOString(),
                             "IsDir": e[1] < 0
                         }))), "", ms) : answer(3, "", "ERROR : error listing: directory not found", ms);
+        }
+        // The drive changed from the places: a delete, a purge, a rename or move, a new folder
+        if (["deletefile", "purge", "moveto", "mkdir"].includes(a[1])) {
+            const split = p => {
+                const c = p.lastIndexOf("/");
+                return [c < 0 ? "" : p.slice(0, c), p.slice(c + 1)];
+            };
+            const [dir, name] = split(inside(a[2]));
+            const next = Object.assign({}, drive);
+            const was = (next[dir] ?? []).find(e => e[0] === name);
+            if (a[1] === "mkdir") {
+                next[dir] = (next[dir] ?? []).concat([[name, -1, 0]]);
+                next[inside(a[2])] = [];
+            } else if (!was)
+                return answer(3, "", "ERROR : object not found");
+            else {
+                next[dir] = next[dir].filter(e => e !== was);
+                if (a[1] === "moveto") {
+                    const [to, as] = split(inside(a[3]));
+                    next[to] = (next[to] ?? []).concat([[as].concat(was.slice(1))]);
+                }
+            }
+            drive = next;
+            return answer(0, "");
         }
         if (a[1] !== "copyto")
             return answer(1, "");

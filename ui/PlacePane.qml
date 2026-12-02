@@ -200,7 +200,7 @@ Item {
         }
     }
 
-    // Always at the same place: Keep, copy, open; on Proton, the file's page on the web (rclone
+    // Always at the same place: Keep, copy, open, delete; on Proton, the file's page on the web (rclone
     // makes no public link there). A folder only opens.
     Row {
         id: actions
@@ -223,6 +223,12 @@ Item {
                 "on": true,
                 "can": pane.may.open,
                 "run": () => pane.face.openRow(pane.current)
+            }, {
+                "icon": "delete",
+                "label": pane.cloud ? I18n.trFor("shelf", "Delete from the drive (Del)") : I18n.trFor("shelf", "Move to the Trash (Del)"),
+                "on": !!pane.it && pane.source.changing,
+                "can": pane.source.changeable(pane.it),
+                "run": () => pane.source.remove(pane.current)
             }, {
                 "icon": "captive_portal",
                 "label": I18n.trFor("shelf", "Open drive.proton.me"),

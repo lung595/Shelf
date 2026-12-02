@@ -663,7 +663,7 @@ FocusScope {
         renaming = null;
         focusFace();
         if (id !== null && name !== null)
-            onShelf ? daemon.rename(items, id, name) : daemon.feed.name(id, name);
+            browsing ? places.rename(id, name) : onShelf ? daemon.rename(items, id, name) : daemon.feed.name(id, name);
     }
 
     // One name for the ticked shelf files (F2, the bar's "Rename…"): the field opens at the foot
@@ -1078,6 +1078,22 @@ FocusScope {
             places.enter(at);
     }
 
+    // A folder just made (Ctrl+Shift+N) is listed: it is the current row, its name in F2's field
+    function nameFresh() {
+        const name = places.fresh;
+        if (name === "")
+            return;
+        for (let i = 0; i < items.count; i++)
+            if (items.get(i).title === name) {
+                places.fresh = "";
+                list.currentIndex = i;
+                whole(i);
+                previewing = false;
+                renaming = items.get(i).id;
+                return;
+            }
+    }
+
     // The folder shown changed: nothing typed or widened stays, the row left is the current one
     // again on the way up, and the rows come in from the side the path went
     function arrived(way) {
@@ -1097,12 +1113,15 @@ FocusScope {
 
     // The keys of the places: true when the key was theirs. On the row of tiles (↑ from the
     // first row): ← → choose, Enter opens, ↓ or Esc gives the list the keys back. In a place:
-    // Enter opens, Backspace or Alt+← goes up (out of the place from its root), Esc back to the
-    // shelf, F5 reads again, Ctrl+H shows hidden files, Ctrl+C copies, Ctrl+S keeps on the shelf.
+    // Enter opens, Backspace or Alt+← goes up (out of the place from its root), Alt+→ back down,
+    // Esc back to the shelf, F5 reads again, Ctrl+H shows hidden files, Ctrl+C copies, Ctrl+S
+    // keeps on the shelf; as a file manager: Del deletes, F2 renames, Ctrl+Shift+N makes a
+    // folder, Ctrl+X then Ctrl+V moves a row to another folder of the place.
     function placeKey(event) {
         const k = event.key;
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
         const alt = (event.modifiers & Qt.AltModifier) !== 0;
+        const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
         const enter = k === Qt.Key_Return || k === Qt.Key_Enter;
         if (tileFocus >= 0) {
             const n = places.tiles.length;
@@ -1155,6 +1174,21 @@ FocusScope {
             found > 0 && openRow(list.currentIndex);
         else if (k === Qt.Key_Backspace && quiet || k === Qt.Key_Left && alt)
             places.path.length > 0 ? places.up() : closePlace();
+        else if (k === Qt.Key_Right && alt)
+            places.forward();
+        else if (k === Qt.Key_Delete && quiet)
+            found > 0 && places.remove(list.currentIndex);
+        else if (k === Qt.Key_F2) {
+            if (found > 0 && places.changeable(it)) {
+                previewing = false;
+                renaming = it.id;
+            }
+        } else if (k === Qt.Key_N && ctrl && shift)
+            places.makeFolder();
+        else if (k === Qt.Key_X && ctrl && quiet)
+            found > 0 && places.cutRow(list.currentIndex);
+        else if (k === Qt.Key_V && ctrl && quiet && places.cut)
+            places.pasteCut();
         else if (k === Qt.Key_F5)
             places.refresh();
         else if (k === Qt.Key_H && ctrl)
@@ -1166,8 +1200,8 @@ FocusScope {
         else if (k === Qt.Key_Escape && !previewing && !searching)
             closePlace();
         else
-            // The shelf's own keys have no row to act on here: F2, Delete, the menu, Ctrl+V, Ctrl+Z, a tick
-            return k === Qt.Key_F2 || k === Qt.Key_Delete && quiet || k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier) !== 0 || ctrl && (k === Qt.Key_V && quiet || k === Qt.Key_Z || k === Qt.Key_Space);
+            // The shelf's own keys have no row to act on here: the menu, Ctrl+V, Ctrl+Z, a tick
+            return k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier) !== 0 || ctrl && (k === Qt.Key_V && quiet || k === Qt.Key_Z || k === Qt.Key_Space);
         return true;
     }
 
@@ -1655,6 +1689,14 @@ FocusScope {
         face: root
     }
 
+    // The mouse's side buttons while a place is browsed: back goes up a folder (out of the
+    // place from its root), forward back down, as the header's arrows do
+    TapHandler {
+        acceptedButtons: Qt.BackButton | Qt.ForwardButton
+        enabled: root.browsing && root.renaming === null
+        onTapped: (point, button) => button === Qt.ForwardButton ? root.places.forward() : root.places.path.length > 0 ? root.places.up() : root.closePlace()
+    }
+
     // The place's folders changed: the body follows (arrived)
     Connections {
         target: root.places
@@ -1673,11 +1715,13 @@ FocusScope {
             for (let i = 0; i < root.items.count; i++)
                 if (root.items.get(i).title === root.heldTitle)
                     list.currentIndex = i;
+            root.nameFresh();
         }
         // A first listing came: its rows rise into the place the waiting shapes held
         function onListed() {
             list.currentIndex = 0;
             body.arrive(0);
+            root.nameFresh();
         }
     }
 
