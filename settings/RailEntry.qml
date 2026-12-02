@@ -141,7 +141,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: tipText.implicitWidth + Theme.spacingS * 2
         height: 28
-        radius: 8
+        radius: Theme.cornerRadiusS
         color: Theme.surfaceContainerHigh
         border.width: 1
         border.color: Theme.outline

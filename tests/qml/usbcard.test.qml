@@ -24,8 +24,8 @@ Item {
                     h.mount = argv[1] === "mount" ? "/run/media/u/KEY" : "";
                 if (argv[0] === "lsblk")
                     on.stdout(h.lsblk());
-                // notify-send waits for a click that never comes
-                if (argv[0] !== "notify-send")
+                // dms notify waits for a click that never comes
+                if (!(argv[0] === "dms" && argv[1] === "notify"))
                     on.exit(argv[0] === "lsblk" || argv[0] === "udisksctl" ? 0 : 1);
             }
         })
@@ -90,6 +90,9 @@ Item {
     }
     function ran(program) {
         return h.calls.filter(a => a[0] === program);
+    }
+    function notes() {
+        return h.calls.filter(a => a[0] === "dms" && a[1] === "notify");
     }
 
     Component {
@@ -187,14 +190,14 @@ Item {
             };
             daemon.places.usbSeen = "";
             h.plug("exfat");
-            tally.check("an unknown drive opens the Island on its card, with the keyboard, and no notification", [ctl.asked, content.powerMenuExpandedComponent !== stockPower, daemon.usbShown, h.ran("notify-send").length], [[["powermenu", true, true]], true, true, 0]);
+            tally.check("an unknown drive opens the Island on its card, with the keyboard, and no notification", [ctl.asked, content.powerMenuExpandedComponent !== stockPower, daemon.usbShown, h.notes().length], [[["powermenu", true, true]], true, true, 0]);
             tally.check("the card asks the Island for a small sheet and says it is ready", [ctl.ready, ctl.sheetWidth >= 340 && ctl.sheetWidth < 700, ctl.sheetHeight > 0 && ctl.sheetHeight < 200], [true, true, true]);
             tally.check("its three choices, nothing mounted", [h.names(), h.ran("udisksctl").length], [["mount", "trust", "ignore"], 0]);
             tally.check("the label and the make as plain text, the state under them", [h.text("usbName").text, h.text("usbName").textFormat === Text.PlainText, h.text("usbMake").text.split(" · ")[0], h.text("usbMake").textFormat === Text.PlainText, h.text("usbState").text], ["<b>KEY</b>", true, "SanDisk Ultra & Co", true, "Unknown drive"]);
             tally.check("no button has the focus: a key on its way mounts nothing", h.buttons().some(b => b.activeFocus), false);
             h.click("mount");
             tally.check("Mount read-only: read-only, no program runs from it, no symlink followed out", h.ran("udisksctl"), [["udisksctl", "mount", "-b", "/dev/sdz1", "-o", "ro,noexec,nosymfollow", "--no-user-interaction"]]);
-            tally.check("the same card says it is mounted, the Island still open on it", [h.text("usbState").text, daemon.usbCard.mount, ctl.expanded, ctl.folded, h.ran("notify-send").length], ["Mounted read-only", "/run/media/u/KEY", true, 0, 0]);
+            tally.check("the same card says it is mounted, the Island still open on it", [h.text("usbState").text, daemon.usbCard.mount, ctl.expanded, ctl.folded, h.notes().length], ["Mounted read-only", "/run/media/u/KEY", true, 0, 0]);
         }, () => {
             tally.check("and turned to Open and Eject", h.names(), ["open", "eject"]);
             h.click("eject");
@@ -227,14 +230,14 @@ Item {
             });
             h.calls = [];
             h.plug("exfat");
-            const note = h.ran("notify-send")[0] ?? [];
+            const note = h.notes()[0] ?? [];
             tally.check("an Island in use is left alone: the notification, with the same choices", [content.powerMenuExpandedComponent === stockPower, daemon.usbCard, note.filter((a, i) => note[i - 1] === "-A")], [true, null, ["mount=Mount read-only", "trust=Trust and mount", "ignore=Ignore"]]);
             // Its second notification must not repeat the first: DMS drops a repeat
             daemon.usbRo = "/dev/sdz1";
             daemon.notifyUsb(Object.assign({}, daemon.places.usb, {
                 "mount": "/run/media/u/KEY"
             }));
-            const second = h.ran("notify-send")[1];
+            const second = h.notes()[1];
             tally.check("once mounted its body says so, and offers Open and Eject", [second.slice(-1)[0] !== note.slice(-1)[0], second.slice(-1)[0].split("\n")[1], second.filter((a, i) => second[i - 1] === "-A")], [true, "Mounted read-only", ["open=Open", "eject=Eject"]]);
             ctl.expanded = false;
             ctl.activeActivity = "home";
