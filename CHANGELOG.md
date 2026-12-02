@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+## 1.4.0 - 2026-12-02
+
+A file of a place goes straight to another place, without the shelf.
+
 ### Added
 
 - **Send a file of a place without the shelf.** A file dragged from a place shows the drop pane's *Send to*: the other places, the USB drive, the phone and Proton Drive. Let go on one and the file is copied there from where it is; it is not added to the shelf.
