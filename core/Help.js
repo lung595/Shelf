@@ -52,9 +52,9 @@ function hints(s, tr) {
     if (s.previewing)
         return [[tr("Space"), tr("back")], ["↑↓", tr("next")], ["↵", done], help];
     const enter = s.queue ? ["↵", tr("paste %1 of %2").replace("%1", s.queue[1]).replace("%2", s.queue[2])] : ["↵", done];
-    // A pinned entry: naming it says more than widening it
-    // The palette's key in the line: it lists Space and every other one of the row
-    return [enter, s.nameable ? ["F2", tr("name")] : ["Ctrl+K", tr("actions")], tab, help];
+    // A pinned entry: naming it says more than widening it. The palette's Ctrl+K has its own
+    // place at the right of the foot (ui/ShelfFace.qml), whatever this line says.
+    return s.nameable ? [enter, ["F2", tr("name")], tab, help] : [enter, tab, help];
 }
 
 // A modifier held alone (Shift, Ctrl, Ctrl+Alt): after a short hold the foot says what the next

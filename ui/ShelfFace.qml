@@ -62,6 +62,11 @@ FocusScope {
     // A file is being put in a folder of the drive (store/PlaceStore.qml, carry): held over
     // the panel, the folders open under it; dropped first, it waits for its folder
     readonly property bool placing: browsing && places.carry !== null
+
+    // The foot's keys, lower than DMS's own (two lines of small text): the hints stay discreet
+    component FootKey: DKeycap {
+        implicitHeight: Math.round(Theme.fontSizeSmall * 1.5)
+    }
     // The drive of the places stands for the cloud in the drop pane's Share: resting on it opens
     // the drive, a drop on it too
     readonly property bool driveTile: places.ready && (places.proton === "ok" || places.proton === "offline")
@@ -558,15 +563,25 @@ FocusScope {
             event.accepted = kbar.key(event);
             return true;
         }
-        if (renaming !== null || batching || keysShown || placing)
+        if (!paletteFree)
             return false;
         if (k === Qt.Key_K && ctrl)
-            kbar.open("");
+            openPalette();
         else if (k === Qt.Key_M && ctrl && onShelf && !browsing && acting().file)
             kbar.open(shift ? "copyto" : "move");
         else
             return false;
         event.accepted = true;
+        return true;
+    }
+
+    // Ctrl+K, or a click on the foot's "Actions": the palette on everything, unless a field or the
+    // F1 sheet has the keys or a file is being carried to a folder. True when it opened.
+    readonly property bool paletteFree: renaming === null && !batching && !keysShown && !placing
+    function openPalette() {
+        if (!paletteFree)
+            return false;
+        kbar.open("");
         return true;
     }
 
@@ -2244,6 +2259,8 @@ FocusScope {
         KeyPalette {
             id: kbar
 
+            // The tests find it by this name
+            objectName: "palette"
             anchors.fill: parent
             face: root
         }
@@ -2416,7 +2433,10 @@ FocusScope {
         objectName: "restHint"
         anchors.bottom: foot.bottom
         anchors.left: foot.left
-        spacing: Theme.spacingM
+        // Narrow, the hints give way to "Actions", never the other way round
+        width: Math.min(implicitWidth, foot.width - (actions.visible ? actions.width + Theme.spacingL : 0))
+        clip: true
+        spacing: Theme.spacingL
         // The batch field and the stack's bar have the foot, except while a removal waits for Ctrl+Z
         readonly property bool free: !(batch.shown || bar.shown && !root.undoing)
         property real shown: free ? 1 : 0
@@ -2455,13 +2475,16 @@ FocusScope {
 
             Row {
                 required property var modelData
+                required property int index
 
                 // A hint without a key ("Private · nothing copied is kept") is shorter: centred, it
                 // sits on the keys' line
                 anchors.verticalCenter: parent.verticalCenter
+                // One that does not fit whole is left out rather than cut; the first is only clipped
+                opacity: index === 0 || x + width <= hint.width ? 1 : 0
                 spacing: Theme.spacingXS
 
-                DKeycap {
+                FootKey {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: parent.modelData[0] !== ""
                     text: parent.modelData[0]
@@ -2491,7 +2514,9 @@ FocusScope {
         objectName: "heldHint"
         anchors.bottom: foot.bottom
         anchors.left: foot.left
-        spacing: Theme.spacingM
+        width: Math.min(implicitWidth, foot.width - (actions.visible ? actions.width + Theme.spacingL : 0))
+        clip: true
+        spacing: Theme.spacingL
         // 0: the foot's own hints, 1: these; each has its half of the way
         property real swap: on ? 1 : 0
         opacity: Math.max(0, swap * 2 - 1)
@@ -2520,7 +2545,7 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.spacingXS
 
-            DKeycap {
+            FootKey {
                 anchors.verticalCenter: parent.verticalCenter
                 text: heldHint.chord === "shift" ? I18n.trFor("shelf", "Shift") : heldHint.chord === "ctrl" ? "Ctrl" : "Ctrl+Alt"
                 textColor: Theme.primary
@@ -2540,9 +2565,10 @@ FocusScope {
                 required property var modelData
 
                 anchors.verticalCenter: parent.verticalCenter
+                opacity: x + width <= heldHint.width ? 1 : 0
                 spacing: Theme.spacingXS
 
-                DKeycap {
+                FootKey {
                     anchors.verticalCenter: parent.verticalCenter
                     text: parent.modelData[0]
                 }
@@ -2554,6 +2580,56 @@ FocusScope {
                 }
             }
         }
+    }
+
+    // The palette's keys, at the right of the foot whatever the hints say: a click opens it too.
+    // Its hover layer reaches a little past the keys, as a button's would.
+    Rectangle {
+        anchors.fill: actions
+        anchors.margins: -Theme.spacingXS
+        visible: actions.visible
+        opacity: actions.opacity
+        radius: Theme.cornerRadiusS
+        color: Theme.withAlpha(Theme.surfaceText, open.pressed ? Theme.stateLayerPressed : open.containsMouse ? Theme.stateLayerHover : 0)
+    }
+
+    Row {
+        id: actions
+
+        objectName: "actionsHint"
+        anchors.bottom: foot.bottom
+        anchors.right: foot.right
+        spacing: Theme.spacingXS
+        opacity: hint.shown
+        visible: opacity > 0 && root.paletteFree
+
+        FootKey {
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Ctrl"
+        }
+        FootKey {
+            anchors.verticalCenter: parent.verticalCenter
+            text: "K"
+        }
+        StyledText {
+            anchors.verticalCenter: parent.verticalCenter
+            leftPadding: Theme.spacingXXS
+            text: I18n.trFor("shelf", "Actions")
+            font.pixelSize: Theme.fontSizeSmall
+            color: Theme.surfaceVariantText
+        }
+    }
+
+    MouseArea {
+        id: open
+
+        objectName: "actionsOpen"
+        anchors.fill: actions
+        anchors.margins: -Theme.spacingXS
+        enabled: actions.visible
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.openPalette()
     }
 
     // "Removed · Ctrl+Z undo" takes a click too
