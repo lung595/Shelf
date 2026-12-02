@@ -3,7 +3,8 @@ import qs.Common
 import qs.Modules.Plugins
 import "Keys.js" as Keys
 
-// What counts as a secret (one switch per detector), how long a secret stays, and "never on disk".
+// What counts as a secret (one switch per detector), how long a secret stays, "never on disk", and
+// the apps whose copies the history never keeps.
 CategoryPage {
     id: page
     category: "secrets"
@@ -104,5 +105,13 @@ CategoryPage {
         label: page.label("neverOnDisk")
         description: page.help("neverOnDisk")
         defaultValue: Keys.DEFAULTS.neverOnDisk
+    }
+
+    AppList {
+        settingKey: "ignoreApps"
+        visible: page.shown("ignoreApps")
+        label: page.label("ignoreApps")
+        description: page.help("ignoreApps")
+        defaultValue: Keys.DEFAULTS.ignoreApps
     }
 }

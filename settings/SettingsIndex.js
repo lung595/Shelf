@@ -46,6 +46,7 @@ var ENTRIES = [
     _entry("otherSeconds", "secrets", "Forget other secrets after", "Keys, cards and the rest leave Shelf after this long", ["delete", "countdown", "timer", "expire", "minutes", "delay"]),
     _entry("privateMinutes", "secrets", "Private mode lasts", "How long the eye button keeps anything you copy out of the history", ["private", "incognito", "pause", "eye", "minutes", "duration", "history", "secret"]),
     _entry("neverOnDisk", "secrets", "Never on disk", "A new secret is removed from DMS's saved history and kept in memory only", ["history", "database", "disk", "delete", "privacy", "memory", "save"]),
+    _entry("ignoreApps", "secrets", "Ignore copies from", "Copies made while one of these apps has the focus leave the history and are not kept", ["app", "exclude", "ignore", "keepass", "password", "manager", "terminal", "history", "privacy", "focus", "secret"]),
 
     // --- actions -------------------------------------------------------------------
     _entry("imageFormat", "actions", "Convert pictures to", "What a quick drop on Convert makes of a picture, until you pick another", ["image", "picture", "photo", "webp", "png", "jpg", "jpeg", "avif", "format", "default"]),

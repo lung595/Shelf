@@ -9,6 +9,8 @@ FocusScope {
     property alias font: input.font
     property real fieldHeight: 48
     readonly property bool inputFocused: input.activeFocus
+    property string placeholderText: ""
+    signal accepted
 
     function select(start, end) {
         input.select(start, end);
@@ -38,5 +40,6 @@ FocusScope {
         selectionColor: Theme.primary
         selectedTextColor: Theme.surface
         font.pixelSize: Theme.fontSizeMedium
+        onAccepted: field.accepted()
     }
 }

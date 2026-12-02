@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Wayland
 import "../core/Detect.js" as Detect
 import "../core/Feed.js" as Feed
 import "../core/Vault.js" as Vault
@@ -16,6 +17,8 @@ Item {
     property bool neverOnDisk: true
     // Whether a Detect.secret() type is still caught (the Secrets settings); all of them by default
     property var detects: type => true
+    // App ids whose copies leave DMS's history unheld (the Secrets settings); none by default
+    property var ignoreApps: []
     property var loadRevision: null     // clipboard revision when the daemon loaded; null deletes nothing
     // Rows: id, type, label, masked, deadline and added (ms since the epoch), revealed, source
     readonly property ListModel items: ListModel {}
@@ -30,7 +33,7 @@ Item {
     // Set by follow(): the newest history entry seen; nothing at or below it is ever deleted
     property var _floor: null
     property bool _following: false
-    // New history entries check() is reading or deleting, by id
+    // New history entries check() is reading or deleting, by id: true, or "app" for an ignored app's copy
     property var _pending: ({})
 
     // An entry claims() hid stays in the history after all: the feed shows it again
@@ -152,8 +155,10 @@ Item {
     // yet, or is still reading or deleting. The feed leaves it out, so a new secret is never painted
     // in the clear before it is held and masked
     function claims(entry) {
-        if (!_following || !entry || !(_pending[entry.id] === true || entry.id > _floor))
+        if (!_following || !entry || !(_pending[entry.id] || entry.id > _floor))
             return false;
+        if (entry.pinned === false && (_pending[entry.id] === "app" || entry.id > _floor && ignoring()))
+            return true;
         const text = entry.preview ?? "";
         return !entry.isImage && entry.pinned === false && !(entry.size > maxBytes) && !vault.trusted[text]
             && (heldAs(text) !== null || neverOnDisk && detected(text) !== null);
@@ -173,6 +178,13 @@ Item {
             if (vault.plain[items.get(i).id] === text)
                 return { "type": items.get(i).type };
         return null;
+    }
+
+    // Whether the focused window's app is in Ignore copies from. shortcut: the focused window stands in
+    // for the copying app, so a copy made in the background is judged by whatever has the focus
+    function ignoring() {
+        const app = String(ToplevelManager.activeToplevel?.appId ?? "").toLowerCase();
+        return app !== "" && ignoreApps.some(a => String(a).toLowerCase() === app);
     }
 
     // From now on, new history entries are caught. The revision and the newest entry at this moment
@@ -204,10 +216,18 @@ Item {
             return follow();
         if (revision === loadRevision)
             return;
+        // Judged when DMS announced the copy, before focus can move on
+        const ignored = ignoring();
         service.sendRequest("clipboard.search", { "query": "", "limit": 5, "offset": 0 }, found => {
             const fresh = (found?.result?.entries ?? []).filter(e => e.id > root._floor).reverse();
             for (const e of fresh) {
                 root._floor = Math.max(root._floor, e.id);
+                // An ignored app's copy leaves, read or not, and nothing is held
+                if (ignored && Vault.shouldDelete(e, root.loadRevision, revision, true)) {
+                    root._pending[e.id] = "app";
+                    root.service.sendRequest("clipboard.deleteEntry", { id: e.id }, response => root.settle(e, !response?.error));
+                    continue;
+                }
                 if (e.isImage || e.pinned !== false || e.size > root.maxBytes)
                     continue;
                 root._pending[e.id] = true;

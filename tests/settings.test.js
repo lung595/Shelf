@@ -36,6 +36,8 @@ eq("an unknown key is undefined", Keys.value("nope", "x"), undefined);
 eq("favourite folders: absolute paths, each once, five at most; anything else none", [Keys.value("favourites", ["/a", "b", 3, "/a", "/c"]), Keys.value("favourites", ["/1", "/2", "/3", "/4", "/5", "/6"]).length, Keys.value("favourites", "/a"), Keys.value("favourites", null), Keys.DEFAULTS.favourites],
    [["/a", "/c"], 5, [], [], []]);
 eq("the default list is never handed out to be changed", Keys.value("favourites", null) === Keys.DEFAULTS.favourites, false);
+eq("ignored apps: app ids, each once, twenty at most; anything else none", [Keys.value("ignoreApps", ["org.keepassxc.KeePassXC", "kitty", "kitty", "a b", "/bin/sh", "x;rm", "", 3]), Keys.value("ignoreApps", Array.from({ length: 25 }, (_, i) => "app" + i)).length, Keys.value("ignoreApps", "kitty"), Keys.DEFAULTS.ignoreApps],
+    [["org.keepassxc.KeePassXC", "kitty"], 20, [], []]);
 eq("read without a loader is every default", Keys.read(), Keys.DEFAULTS);
 const saved = { "lifetime": "168", "detectCards": false, "host": "island", "otpSeconds": "999" };
 eq("read takes what was saved and keeps the defaults for the rest", Keys.read((k, d) => k in saved ? saved[k] : d), Object.assign({}, Keys.DEFAULTS, { "lifetime": 168, "detectCards": false, "host": "island" }));

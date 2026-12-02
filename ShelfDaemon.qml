@@ -293,6 +293,7 @@ Item {
         otpSeconds: root.settings.otpSeconds
         otherSeconds: root.settings.otherSeconds
         neverOnDisk: root.settings.neverOnDisk
+        ignoreApps: root.settings.ignoreApps
         detects: type => Keys.detects(root.settings, type)
         onReleased: feed.refetch()
     }
