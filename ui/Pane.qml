@@ -222,12 +222,12 @@ Item {
             readonly property real wordy: Theme.fontSizeMedium + Theme.spacingXS + name.implicitWidth + Theme.spacingS * 3
             readonly property bool terse: Math.floor((pane.width - mark.width - wordy - Theme.spacingM * 2) / pane.button) - (pin.visible ? 2 : 1) < Actions.actions(pane.face.kind, pane.face.remote).length
             // What it takes from the buttons beside it, known before it has grown
-            readonly property real room: shown ? said.width + Theme.spacingS * 3 : 0
+            readonly property real room: shown ? aloftWords.width + Theme.spacingS * 3 : 0
 
             objectName: "aloft"
             anchors.verticalCenter: parent.verticalCenter
             visible: width > 0.5
-            width: shown ? said.width + Theme.spacingS * 2 : 0
+            width: shown ? aloftWords.width + Theme.spacingS * 2 : 0
             height: mark.height
             radius: Math.min(height / 2, Theme.cornerRadiusFull)
             color: Theme.secondaryContainer
@@ -241,8 +241,9 @@ Item {
                 Motion.Effect {}
             }
 
+            // Not `said`: an id wins over mark's own `said` property in mark's bindings
             Row {
-                id: said
+                id: aloftWords
 
                 x: Theme.spacingS
                 anchors.verticalCenter: parent.verticalCenter
@@ -574,26 +575,50 @@ Item {
         }
 
         Row {
+            id: figures
+
+            // The figures shown, each its fair share of the width; the room a short one leaves
+            // goes to those that need more, which elide past it
+            readonly property var shown: Array.prototype.filter.call(children, c => c.visible && c.natural !== undefined)
+            readonly property real share: (width - spacing * Math.max(0, shown.length - 1)) / Math.max(1, shown.length)
+            readonly property real slack: shown.reduce((s, c) => s + Math.max(0, share - c.natural), 0)
+            readonly property int over: shown.filter(c => c.natural > share).length
+
+            objectName: "figures"
+            width: parent.width
             visible: !pane.edge
             spacing: Theme.spacingL
 
             component Figure: Column {
+                id: figure
+
                 property string value
                 property string caption
                 property color ink: Theme.surfaceText
+                readonly property real natural: Math.max(valueText.implicitWidth, captionText.implicitWidth)
+
+                width: natural <= figures.share ? natural : figures.share + figures.slack / Math.max(1, figures.over)
 
                 StyledText {
-                    text: parent.value
+                    id: valueText
+
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: figure.value
                     font.pixelSize: Theme.fontSizeXLarge
                     font.variableAxes: ({
                             "wght": pane.face.heft
                         })
                     font.weight: Font.Bold
-                    color: parent.ink
+                    color: figure.ink
                 }
 
                 StyledText {
-                    text: parent.caption
+                    id: captionText
+
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: figure.caption
                     font.pixelSize: Theme.fontSizeSmall
                     color: Theme.surfaceVariantText
                 }
