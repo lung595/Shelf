@@ -381,6 +381,18 @@ Item {
         id: hidden
 
         Item {
+            id: box
+
+            readonly property real rowH: Theme.buttonHeightS
+            readonly property int count: (view.listing?.entries ?? []).length
+            readonly property int total: view.listing?.total ?? 0
+            // The rows on view: all once wide (the list scrolls), else those that fit, one row's
+            // place kept for "N more" when some are left out
+            readonly property int shows: {
+                const room = Math.floor(height / rowH);
+                return view.wide || count >= total && count <= room ? count : Math.min(count, Math.max(0, room - 1));
+            }
+
             StyledText {
                 anchors.centerIn: parent
                 width: parent.width
@@ -434,6 +446,18 @@ Item {
         id: entries
 
         Item {
+            id: listBox
+
+            readonly property real rowH: Theme.buttonHeightS
+            readonly property int count: (view.listing?.entries ?? []).length
+            readonly property int total: view.listing?.total ?? 0
+            // The rows on view: all once wide (the list scrolls), else those that fit, one row's
+            // place kept for "N more" when some are left out
+            readonly property int shows: {
+                const room = Math.floor(height / rowH);
+                return view.wide || count >= total && count <= room ? count : Math.min(count, Math.max(0, room - 1));
+            }
+
             StyledText {
                 anchors.centerIn: parent
                 width: parent.width
@@ -445,7 +469,10 @@ Item {
             }
 
             DListView {
-                anchors.fill: parent
+                id: rows
+
+                width: parent.width
+                height: view.wide ? parent.height - (more.visible ? listBox.rowH : 0) : listBox.shows * listBox.rowH
                 visible: view.listing?.error === undefined
                 clip: true
                 interactive: view.wide
@@ -502,15 +529,21 @@ Item {
                     }
                 }
 
-                footer: StyledText {
-                    width: ListView.view.width
-                    height: (view.listing?.total ?? 0) > (view.listing?.entries ?? []).length ? Theme.buttonHeightS : 0
-                    visible: height > 0
-                    verticalAlignment: Text.AlignVCenter
-                    text: I18n.trFor("shelf", "%1 more").arg((view.listing?.total ?? 0) - (view.listing?.entries ?? []).length)
-                    font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
-                }
+            }
+
+            // Under the rows, never past the clip of a narrow pane: how many are not on view
+            StyledText {
+                id: more
+
+                objectName: "more"
+                anchors.top: rows.bottom
+                width: parent.width
+                height: listBox.rowH
+                visible: rows.visible && listBox.total > listBox.shows
+                verticalAlignment: Text.AlignVCenter
+                text: I18n.trFor("shelf", "%1 more").arg(listBox.total - listBox.shows)
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.surfaceVariantText
             }
         }
     }
