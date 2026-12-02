@@ -114,7 +114,7 @@ function sheet(tr) {
         [["↵"], tr("Shelf: open the file · Clipboard: paste, or the paste queue's next entry")],
         [[tr("Shift+↵")], tr("Clipboard: copy only")],
         [["Ctrl+↵"], tr("Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown")],
-        [["Ctrl+C"], tr("Shelf: copy the file, or the ticked files · Text selected on a picture: copy it")],
+        [["Ctrl+C"], tr("Shelf: copy the file, or the ticked files · Clipboard: copy the entry again · Text selected on a picture: copy it")],
         // The mouse's ways to select a picture's text ride on Ctrl+A's line: the sheet lists keys
         [["Ctrl+A"], tr("Tick every row shown, again to untick them · A picture's text, search empty: select it all. Click a block, again for all; drag or Shift+click for part of it")],
         [["Ctrl+D"], tr("Shelf: duplicate the file beside it, as “name (copy)”")],
@@ -134,7 +134,7 @@ function sheet(tr) {
         [[tr("Del"), "⌫"], tr("Remove the row, or the ticked rows (⌫ with the search closed)")],
         [[tr("Shift+Del")], tr("Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation · Clipboard: as Del")],
         [["Ctrl+Z"], tr("Bring back what was just removed, moved to the Trash or moved elsewhere (5 s)")],
-        [["Ctrl+S"], tr("Pin or unpin the row · In a place: keep the file on the shelf")],
+        [["Ctrl+S"], tr("Pin or unpin the row, or the ticked rows · In a place: keep the file on the shelf")],
         [[tr("Esc")], tr("Close the menu, the palette, the picture's selection, the QR code, the preview, the comparison, the search, the ticks, then the panel")],
         [["←", "→"], tr("On the row of places (↑ from the first row): the next place; ↵ opens it, ↓ or Esc leaves it")],
         [["⌫", "Alt+←"], tr("In a place: up one folder; from its root, back to the shelf")],

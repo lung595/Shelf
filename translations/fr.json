@@ -1349,8 +1349,8 @@
   "Switch tabs": {
     "Switch tabs": "Changer d'onglet"
   },
-  "Pin or unpin the row · In a place: keep the file on the shelf": {
-    "Pin or unpin the row · In a place: keep the file on the shelf": "Épingler ou désépingler la ligne · Dans un lieu : garder le fichier sur le shelf"
+  "Pin or unpin the row, or the ticked rows · In a place: keep the file on the shelf": {
+    "Pin or unpin the row, or the ticked rows · In a place: keep the file on the shelf": "Épingler ou désépingler la ligne, ou les lignes cochées · Dans un lieu : garder le fichier sur le shelf"
   },
   "Close the menu, the palette, the picture's selection, the QR code, the preview, the comparison, the search, the ticks, then the panel": {
     "Close the menu, the palette, the picture's selection, the QR code, the preview, the comparison, the search, the ticks, then the panel": "Fermer le menu, la palette, la sélection sur l'image, le code QR, l'aperçu, la comparaison, la recherche, les coches, puis le panneau"
@@ -2180,8 +2180,8 @@
   "Shelf: add a file": {
     "Shelf: add a file": "Shelf : ajouter un fichier"
   },
-  "Shelf: copy the file, or the ticked files · Text selected on a picture: copy it": {
-    "Shelf: copy the file, or the ticked files · Text selected on a picture: copy it": "Shelf : copier le fichier, ou les fichiers cochés · Texte sélectionné sur une image : le copier"
+  "Shelf: copy the file, or the ticked files · Clipboard: copy the entry again · Text selected on a picture: copy it": {
+    "Shelf: copy the file, or the ticked files · Clipboard: copy the entry again · Text selected on a picture: copy it": "Shelf : copier le fichier, ou les fichiers cochés · Presse-papiers : recopier l'entrée · Texte sélectionné sur une image : le copier"
   },
   "Shelf: duplicate the file beside it, as “name (copy)”": {
     "Shelf: duplicate the file beside it, as “name (copy)”": "Shelf : dupliquer le fichier à côté, en « nom (copy) »"

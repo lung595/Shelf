@@ -23,6 +23,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - <kbd>/</kbd> opens the search, its key shown beside the icon.
 - **A file dropped straight on *Share* only passes through the shelf**: its row shows the send, then leaves; a failed send stays for *Retry*.
 
+- <kbd>Ctrl</kbd>+<kbd>C</kbd> on a Clipboard row puts that entry back on the clipboard.
+- <kbd>Ctrl</kbd>+<kbd>S</kbd> with rows ticked pins them all, or unpins them all when every one is already pinned.
+- While the Clipboard search has words, <kbd>Ctrl</kbd>+<kbd>K</kbd> also offers *Clear N matching* once the results are in (loaded, unpinned entries; <kbd>Ctrl</kbd>+<kbd>Z</kbd> for 5 s). *Clear the history* stays.
+- Hovering a row whose name is cut short shows the full name.
+- Copied code shows as code in the Clipboard list: code icon, monospace title, *Code* in its status line (never for secrets).
+
 ### Changed
 
 - The drop pane replaces the row of action tiles, and its *Move to* moves the file itself (<kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings it back). The fill that showed an action's progress on its tile is gone: the row and the pane's card still show it.
@@ -31,6 +37,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - *Install* uses the package manager it finds (`dnf`, `apt-get`, `pacman` or `zypper`) and that manager's package names; where it knows none, Settings, Tools says *Install X with your package manager*.
 - **A name already taken in the cloud.** The same file already in `Shelf/` counts as sent; another file of that name is replaced (Proton Drive and Google Drive keep the old one as a revision), where the send used to stop.
 - With a Proton Drive remote in rclone, the Shelf tab asks the drive for its quota when it opens (at most every ten minutes) and reads its root when a drag of a file starts over the panel. See [Privacy](README.md#privacy).
+
+- <kbd>Ctrl</kbd>+<kbd>K</kbd> lists the item's own actions before *Move to* and *Copy to*; in the <kbd>Ctrl</kbd>+<kbd>M</kbd> picker, *Another folder…* starts with a capital, and <kbd>Ctrl</kbd>+<kbd>M</kbd> (or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> in *Copy to*) pressed again runs the selected place.
+- Folder and archive previews sort names naturally: f2 before f10, accented names next to their letter.
 
 ### Fixed
 
@@ -45,6 +54,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Long figures in the pane are cut short with an ellipsis instead of spilling.
 - A folder's preview always shows its *N more* line.
 - The F1 sheet: the keys of a place and of the row of places, *Esc* closing the palette and a comparison, and the picture's text selected by click (no double or triple click); the settings speak of the drop pane, not tiles.
+- A copied colour's pill and figures are readable on the pane in both themes; its swatches still show the colour itself.
+- A file name with a line break or tab shows whole in its row (⏎ / space); the file itself is untouched.
+- Adding a file already on the shelf while the first add is still being checked no longer makes a second row.
 
 ## 1.2.0 - 2026-12-01
 
