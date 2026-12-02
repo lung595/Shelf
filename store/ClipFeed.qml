@@ -299,12 +299,24 @@ QtObject {
         }, r => r.error ? failed(error ?? I18n.trFor("shelf", "Could not clear the history")) : done(r.result?.entries?.[0]?.id ?? 0));
     }
 
-    // The newest history entry whole, as getEntry gives it: done(entry), never for an empty history
-    function latest(done) {
+    // The newest history entry that skip(entry) lets through, whole, as getEntry gives it: done(entry),
+    // never when there is none. skip: a removal held for undo is gone to the user already.
+    // shortcut: looks at the newest page only; page further if a Clear all over a long history needs it
+    function latest(done, skip) {
         const error = I18n.trFor("shelf", "Could not add to the shelf");
-        newest(id => id > 0 && send("clipboard.getEntry", {
-                "id": id
-            }, r => r?.result ? done(r.result) : failed(error)), error);
+        send("clipboard.search", {
+            "query": "",
+            "limit": pageSize,
+            "offset": 0
+        }, r => {
+            if (r.error)
+                return failed(error);
+            const id = (r.result?.entries ?? []).find(e => !skip?.(e))?.id ?? 0;
+            if (id > 0)
+                send("clipboard.getEntry", {
+                    "id": id
+                }, g => g?.result ? done(g.result) : failed(error));
+        });
     }
 
     // Every unpinned entry up to `floor` (an id, the newest when Clear all was pressed). Nothing newer

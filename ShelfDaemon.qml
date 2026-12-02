@@ -2752,7 +2752,8 @@ Item {
         hereFade.restart();
     }
     // Ctrl+V on the Shelf tab: DMS's newest history entry lands as a drop of it would (accept()),
-    // a secret held by the store instead. A held one, a password no pattern knows among them, stays only held
+    // a secret held by the store instead. A held one, a password no pattern knows among them, stays only held.
+    // An entry removed and held for undo is skipped: the user deleted it already.
     function shelveNewest() {
         feed.latest(entry => {
             if (entry.isImage)
@@ -2764,7 +2765,7 @@ Item {
                 return accept({ urls });
             if (secrets.heldAs(text) === null)
                 store.addText(text);
-        });
+        }, entry => holds(entry));
     }
 
 
