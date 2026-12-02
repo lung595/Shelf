@@ -6,8 +6,9 @@ import "core/Actions.js" as Actions
 
 // Ctrl+V on the Shelf tab puts DMS's newest history entry on the shelf, as a drop of it would:
 // a text or a picture lands in the cache, a secret is held in memory and never written, a held
-// secret coming back is not added twice, and the history is only read. On the Clipboard tab, or
-// with words in the search, the key is left to the search field. Made-up entries only.
+// secret coming back is not added twice, an entry deleted and held for undo is skipped, and the
+// history is only read. On the Clipboard tab, or with words in the search, the key is left to the
+// search field. Made-up entries only.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -19,6 +20,8 @@ Item {
     readonly property string png: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
     // DMS's newest entry, as getEntry gives it
     property var newest: text(7, "made up note for the shelf")
+    // The history clipboard.search lists, newest first; just the newest entry when empty
+    property var history: []
     // What the store wrote to its cache, in order: the input of each write
     property var written: []
 
@@ -40,21 +43,21 @@ Item {
             if (method === "clipboard.search")
                 return callback({
                     "result": {
-                        "entries": [{
-                                "id": h.newest.id,
-                                "preview": "",
-                                "isImage": h.newest.isImage,
-                                "mimeType": h.newest.mimeType,
-                                "size": 30,
-                                "pinned": false
-                            }],
+                        "entries": (h.history.length > 0 ? h.history : [h.newest]).map(e => ({
+                                    "id": e.id,
+                                    "preview": "",
+                                    "isImage": e.isImage,
+                                    "mimeType": e.mimeType,
+                                    "size": 30,
+                                    "pinned": false
+                                })),
                         "total": 1,
                         "hasMore": false
                     }
                 });
             if (method === "clipboard.getEntry")
                 return callback({
-                    "result": params.id === h.newest.id ? h.newest : null
+                    "result": [h.newest].concat(h.history).find(e => e.id === params.id) ?? null
                 });
             callback({
                 "result": {}
@@ -149,6 +152,24 @@ Item {
         }, () => {
             dms.sent();
             tally.check("on the Clipboard tab: the key is the search field's", [paste(), dms.sent().filter(m => m === "clipboard.getEntry"), daemon.store.items.count], [false, [], 3]);
+        }, () => {
+            // The newest entry was just deleted and waits for undo: the next one lands, not it
+            daemon.tab = "shelf";
+            h.history = [text(13, "made up deleted note"), text(12, "made up older note")];
+            daemon.hold("clipboard", [{
+                    "model": daemon.feed.rows,
+                    "row": {
+                        "id": 13
+                    }
+                }]);
+            h.written = [];
+            daemon.store.runner = (argv, input, done) => {
+                if (input !== null)
+                    h.written.push(input);
+                done(0, argv[0] === "stat" ? "30 regular file" : "");
+            };
+            paste();
+            tally.check("an entry held for undo is skipped: the next newest lands", [daemon.store.items.count, h.written], [4, ["made up older note"]]);
         }]
 
     Timer {
