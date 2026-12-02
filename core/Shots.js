@@ -44,8 +44,13 @@ function step(seen, line, dir) {
     else if (e.event === "moved in")
         path = e.path;
     else if (seen[e.path]) {
+        // A temporary name stays awaited once written: a tool closes it, then renames it
+        const to = e.event === "renamed" ? e.to : e.path;
         delete seen[e.path];
-        path = e.event === "renamed" ? e.to : e.path;
+        if (isShot(to, dir))
+            path = to;
+        else // shortcut: a non-picture made while watching stays in `seen` until the switch goes off; few in a Screenshots folder
+            seen[to] = true;
     }
     return path && isShot(path, dir) ? path : "";
 }

@@ -24,11 +24,14 @@ eq("an older file written again: nothing", Shots.step(seen, line("old.png", "cha
 eq("an older file renamed: nothing", Shots.step(seen, line("old.png", "renamed to " + dir + "/new.png"), dir), "");
 Shots.step(seen, line(".b.tmp", "created"), dir);
 eq("a temp name renamed to a picture", Shots.step(seen, line(".b.tmp", "renamed to " + dir + "/b.png"), dir), dir + "/b.png");
+Shots.step(seen, line(".f.tmp", "created"), dir);
+eq("a temp name written, not whole yet", Shots.step(seen, line(".f.tmp", "changes done"), dir), "");
+eq("then renamed to a picture", Shots.step(seen, line(".f.tmp", "renamed to " + dir + "/f.png"), dir), dir + "/f.png");
 eq("moved in", Shots.step(seen, line("c.jpg", "moved in"), dir), dir + "/c.jpg");
 Shots.step(seen, line("d.txt", "created"), dir);
 eq("not a picture", Shots.step(seen, line("d.txt", "changes done"), dir), "");
 eq("a hidden picture", Shots.step(seen, line(".e.png", "moved in"), dir), "");
-eq("nothing left waiting", seen, {});
+eq("only the non-picture still waits", seen, { [dir + "/d.txt"]: true });
 eq("a picture under a subfolder", Shots.isShot(dir + "/sub/a.png", dir), false);
 
 // Static: the daemon starts the watch only with the switch on and hands each picture to accept()
