@@ -12,9 +12,10 @@ Ideas, not promises, and no dates. The sections below come in this order, each o
 
 ## Secrets
 
-- [x] Detection of known shapes: GitHub, GitLab, Slack, Stripe, AWS, Google and OpenAI-style keys, JWTs, PEM private keys, payment cards (Luhn check), IBANs (mod 97 check) and 2FA codes (6 to 8 digits alone). No guess from how random a text looks.
+- [x] Detection of known shapes: GitHub, GitLab, Slack, Stripe, AWS, Google and OpenAI-style keys, JWTs, PEM private keys, payment cards (Luhn check), IBANs (mod 97 check) and 2FA codes (6 to 8 digits alone).
+- [x] Passwords that look generated, by their shape (letters, digits and symbols mixed in one word, not reading as words), with a *Passwords* switch.
 - [x] Copies from password managers that mark themselves (`x-kde-passwordManagerHint`) caught too.
-- [x] Masked rows (`gh********3f`, a 2FA code fully masked), revealed while you hold the eye, with a countdown ring and an automatic delete: 60 s for a 2FA code, 5 min for the rest, both settings. *Not sensitive* and *Mark as sensitive*.
+- [x] Masked rows (`gh********3f`; a 2FA code and a guessed password fully masked), revealed while you hold the eye, with a countdown ring and an automatic delete: 60 s for a 2FA code, 5 min for the rest, both settings. *Not sensitive* and *Mark as sensitive*.
 - [x] *Never on disk* (on by default): a secret that reaches DMS's history is deleted from it a moment later and kept in memory instead. Only entries that arrive while Shelf runs, never older or pinned ones.
 - [x] A secret pastes and drags like any text, and never reaches a toast, the search, the state file or a log.
 
@@ -28,7 +29,7 @@ Ideas, not promises, and no dates. The sections below come in this order, each o
 
 ## Actions
 
-- [x] Every tile does what it says, with progress, cancel and a plain sentence when it fails. Jobs keep running when the Island closes. The result is a new shelf item; the original stays where it was.
+- [x] Every action of the drop pane does what it says, with progress, cancel and a plain sentence when it fails. Jobs keep running when the Island closes. The result is a new shelf item; the original stays where it was.
 - [x] Pictures: convert (WebP, PNG, JPG, AVIF), text by OCR, shrink. PDF: shrink, pages to images, text. Documents: to PDF, ZIP, checksum. ISO: checksum, mount, folder. Archives: extract, list, checksum. Video: GIF, shrink, audio. Audio: convert (MP3, FLAC, OGG, WAV), ZIP, checksum. Other files: checksum, ZIP, open.
 - [x] Checksum: SHA-256, SHA-1 or MD5 with progress; when the clipboard holds a hash of the same length, a green *identical* or a red *different*.
 - [x] The last choice of each action is what a quick drop applies.
@@ -37,9 +38,9 @@ Ideas, not promises, and no dates. The sections below come in this order, each o
 
 ## Cloud
 
-- [x] Your rclone remotes as the Cloud tile's choices, each as *send* and, when the remote can make public links, *send and share*.
+- [x] Your rclone remotes as *Share*'s choices, each as *send* and, when the remote can make public links, *send and share*.
 - [x] Upload to `remote:Shelf/` with progress, cancel and retry; *send and share* copies the link.
-- [x] No rclone, or no remote yet: the tile says so and offers to install it or set it up in a terminal.
+- [x] No rclone, or no remote yet: *Share* says so and offers to install it or set it up in a terminal.
 
 ## The menu and the extras
 
@@ -70,6 +71,14 @@ Ideas, not promises, and no dates. The sections below come in this order, each o
 - [x] Flash an ISO to a USB stick, then Verify it (tested with made-up drives only, not yet on a real stick).
 - [x] A 5-second undo of every removal, key hints that follow what you do, the <kbd>F1</kbd> sheet, empty tabs that say how to fill them.
 
+## Drop pane and palette
+
+- [x] The drop pane in place of the row of tiles: *Actions*, *Image* or *More*, *Move to*, *Copy to* and *Share*, a line's choices opening as the drag rests, <kbd>Alt</kbd> and a digit from the keys.
+- [x] The palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>): every action of the row, or of the ticked rows, and the panel's own; <kbd>Ctrl</kbd>+<kbd>M</kbd> on *Move to*, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> on *Copy to*.
+- [x] *Move to* a folder, the USB drive or an account, undone by <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s.
+- [x] *Print* a picture, a PDF or a document; *Extract pages* of a PDF.
+- [x] A file manager's keys: <kbd>Ctrl</kbd>+<kbd>A</kbd>, <kbd>Shift</kbd>+arrows, <kbd>Home</kbd> <kbd>End</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd>, <kbd>Ctrl</kbd>+<kbd>D</kbd>, <kbd>Ctrl</kbd>+<kbd>O</kbd>, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, <kbd>Shift</kbd>+<kbd>Delete</kbd> to the Trash.
+
 ## Places
 
 On `dev`. Reading Proton Drive was run against a real account; the rest on programs played by hand.
@@ -78,7 +87,7 @@ On `dev`. Reading Proton Drive was run against a real account; the rest on progr
 - [x] A click opens the place in the panel: the same list and pane as the shelf, a breadcrumb in the tabs' place, <kbd>Enter</kbd> into a folder, <kbd>Backspace</kbd> up, <kbd>Esc</kbd> back to the shelf, typing to filter, *Keep* to put a file on the shelf.
 - [x] Proton Drive: a folder listed before shows at once and is read again behind; a file comes down before it opens or leaves by drag; a local copy that changed is sent back only after a second yes; file names stay in memory.
 - [x] Drop on a place: copy to Downloads or the drive (never over a file), send to the phone.
-- [x] A file dropped on Cloud is put in a folder of the drive: its folders open under a held drag, or the file waits while the folder is chosen from the keys, the recent ones first.
+- [x] A file dropped on *Share* is put in a folder of the drive: its folders open under a held drag, or the file waits while the folder is chosen from the keys, the recent ones first.
 - [ ] A new folder on the drive (<kbd>Ctrl</kbd>+<kbd>N</kbd>), and sending later when offline.
 - [ ] The downloaded copies in `~/.cache/dms-shelf/drive/` are never swept: sweep the unchanged ones.
 - [ ] Any rclone remote as a place, more than one USB drive, the phone's files.
@@ -95,7 +104,6 @@ On `dev`. Reading Proton Drive was run against a real account; the rest on progr
 ## Not planned
 
 - **A bar widget or a pill**: Shelf shows nothing while the Island is closed.
-- **Guessing secrets from how random a text looks**: too many false alarms.
 
 ## Known limits
 
