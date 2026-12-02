@@ -86,7 +86,8 @@ Item {
                             "label": h.label,
                             "uuid": "U1",
                             "type": "part",
-                            "fstype": "exfat",
+                            // FAT32 now: what the drive holds never picks the format
+                            "fstype": "vfat",
                             "mountpoints": [h.mount === "" ? null : h.mount]
                         }]
                 }]
@@ -200,7 +201,7 @@ Item {
             // --- the sheet ----------------------------------------------------------------------
             tally.check("Format… opens the sheet on the drive, read again; nothing is formatted", [h.sheet.shouldBeVisible, h.ran("lsblk").slice(-1)[0][4].endsWith(",ID-LINK,LABEL,FSTYPE"), h.ran("python3").length], [true, true, 0]);
             tally.check("it names the drive: its volume, its make, size and device, as plain text", [h.one("formatTitle").text, h.one("formatTitle").textFormat === Text.PlainText, h.one("formatDrive").text], ["Format Mes: Photos", true, "SanDisk Ultra · 7.5 GiB · /dev/sdz"]);
-            tally.check("exFAT is selected; the format whose mkfs is missing is greyed", [["exfat", "vfat", "ntfs", "ext4", "btrfs"].map(t => h.one("format-" + t).variant), h.one("format-ntfs").enabled, h.one("format-vfat").enabled], [["filled", "tonal", "tonal", "tonal", "tonal"], false, true]);
+            tally.check("exFAT is selected, though the drive is FAT32 now; the format whose mkfs is missing is greyed", [["exfat", "vfat", "ntfs", "ext4", "btrfs"].map(t => h.one("format-" + t).variant), h.one("format-ntfs").enabled, h.one("format-vfat").enabled], [["filled", "tonal", "tonal", "tonal", "tonal"], false, true]);
             const lacks = h.named("formatMissing");
             tally.check("and says the package it needs, with its Install", [lacks.length, h.walk(lacks[0], c => c.text !== undefined && c.objectName === "", [])[0].text, h.one("formatInstall").text], [1, "NTFS needs ntfsprogs", "Install"]);
             h.one("formatInstall").clicked();

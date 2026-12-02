@@ -65,6 +65,7 @@ eq("lsblk is asked for Flash's columns and each volume's name", Format.lsblk.sli
 const all = Format.available(() => true);
 eq("exFAT, FAT32, NTFS, ext4, btrfs, by UDisks' names; exFAT first", [all.map(f => f.name), all.map(f => f.type), Format.preferred(all)], [["exFAT", "FAT32", "NTFS", "ext4", "btrfs"], ["exfat", "vfat", "ntfs", "ext4", "btrfs"], "exfat"]);
 const some = Format.available(t => t === "mkfs.vfat" || t === "mkfs.ext4");
+eq("exFAT is selected wherever it sits in the list, as long as its mkfs is there", [Format.preferred(all.slice().reverse()), Format.preferred(Format.available(t => t !== "mkfs.vfat")), Format.preferred([])], ["exfat", "exfat", ""]);
 eq("a format whose mkfs is missing is greyed, and the first one there is selected", [some.filter(f => f.missing).map(f => f.name), Format.preferred(some), Format.preferred(Format.available(() => false))], [["exFAT", "NTFS", "btrfs"], "vfat", ""]);
 eq("each mkfs has its package, so a greyed format offers Install", Format.formats.map(f => Catalogue.pkgs[f.tool]), ["exfatprogs", "dosfstools", "ntfsprogs", "e2fsprogs", "btrfs-progs"]);
 eq("each manager names them", ["apt-get", "pacman", "zypper"].map(m => Format.formats.map(f => Catalogue.nameFor(m, Catalogue.pkgs[f.tool]))), [["exfatprogs", "dosfstools", "ntfs-3g", "e2fsprogs", "btrfs-progs"], ["exfatprogs", "dosfstools", "ntfs-3g", "e2fsprogs", "btrfs-progs"], ["exfatprogs", "dosfstools", "ntfsprogs", "e2fsprogs", "btrfsprogs"]]);
