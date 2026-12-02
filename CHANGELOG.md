@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+## 1.5.1 - 2026-12-03
+
+### Fixed
+
+- **Swipe Back in the Island's panel.** The panel opened on the Island now tells the swipeBack plugin it is open from the first time, not only after Shelf's own window had opened once.
+
 ## 1.5.0 - 2026-12-03
 
 A USB drive is handled from the Island, and can be formatted from Shelf.
