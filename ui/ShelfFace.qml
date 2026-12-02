@@ -2230,12 +2230,12 @@ FocusScope {
             face: root
         }
 
-        // The drive being formatted, in the list's place
+        // The drive being formatted, in the list's place: the whole body, as the list and its
+        // pane (both hidden meanwhile) share it; body.edge is where the pane starts, not a margin
         FormatCard {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.leftMargin: body.edge
             face: root
         }
 

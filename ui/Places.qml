@@ -332,6 +332,7 @@ Item {
                     visible: tile.formatting && !tile.chip
                     progress: strip.formatter.progress
                     tone: tile.lit ? Theme.primaryText : Theme.primary
+                    ground: tile.lit ? Theme.primary : Theme.surfaceContainerHigh
                 }
 
                 StyledText {

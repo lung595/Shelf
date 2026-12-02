@@ -13,6 +13,7 @@ Rectangle {
     required property var face
     readonly property var run: card.face.daemon.formatter
 
+    objectName: "placeFormatCard"
     visible: card.face.formatting
     height: column.implicitHeight + Theme.spacingL * 2
     radius: Theme.cornerRadiusL

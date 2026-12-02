@@ -282,6 +282,7 @@ Item {
             daemon.places.open("usb");
             const card = name => h.walk(face, c => c.objectName === name && c.visible, [])[0] ?? null;
             tally.check("inside the drive: the card's step, its bar as wide as the card, its Cancel; no file, no empty folder", [face.formatting, card("placeFormatStep")?.text, card("placeFormatBar")?.value, card("placeFormatBar")?.width === card("placeFormatBar")?.parent.width && card("placeFormatBar")?.width > 300, card("placeFormatCancel")?.text, h.walk(face, c => c.visible && c.mode === "folder", []).length], [true, "Erasing 42 %", 0.4231, true, "Cancel", 0]);
+            tally.check("the card spans the body, from its left edge, as the list does", [card("placeFormatCard")?.x, card("placeFormatCard")?.width === card("placeFormatCard")?.parent.width], [0, true]);
             daemon.places.close();
             h.held.stdout("step format");
             h.label = "Vacances d'été";
