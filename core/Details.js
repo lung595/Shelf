@@ -44,7 +44,7 @@ function said(rec) {
     case "shrink":
         return [tr("File made smaller")];
     case "audio":
-        return [tr("Audio saved as %1"), "MP3"];
+        return [tr("Audio saved as %1"), choice || "MP3"];
     case "pages":
         return [tr("Pages saved as %1"), choice];
     case "ocr":

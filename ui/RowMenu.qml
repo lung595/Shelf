@@ -29,6 +29,9 @@ DContextMenu {
     property var apps: null
     // The keys of the open submenus, outermost first
     property var trail: []
+    // How deep it was opened (1: on one action's choices, a pane button's right click): going
+    // back from there closes it, as Esc does
+    property int floor: 0
     // Shift held while it is open (the face routes the keys): the file's Trash entry deletes for good
     property bool shift: false
     // The card glides between its two states. Owned here: the rows are rebuilt when the entries
@@ -83,8 +86,9 @@ DContextMenu {
     readonly property bool appLevel: shown.items.some(e => e.id === "with")
 
     // At the open point, raised and moved left as far as the level needs to end inside the panel
-    function show(screen, x, y, keyboard, from, to) {
-        trail = [];
+    function show(screen, x, y, keyboard, from, to, into) {
+        trail = into ? [into] : [];
+        floor = trail.length;
         shift = false;
         onCard = false;
         apps = null;
@@ -118,7 +122,7 @@ DContextMenu {
     }
     // The level above, its submenu's row selected; the root level closes the menu
     function back(byKey) {
-        if (shown.trail.length === 0)
+        if (shown.trail.length <= floor)
             return hide();
         onCard = false;
         const key = shown.trail[shown.trail.length - 1];
@@ -151,6 +155,10 @@ DContextMenu {
         if (entry?.id === "sub" && entry.enabled !== false)
             enter(entry.key, true);
     }
+    // The choice a plain click runs (daemon.chosen: the one used last, else the setting's), ticked
+    function marked(entry) {
+        return entry.id === "act" && entry.text !== undefined && !row.batch && entry.choice === face.daemon.chosen(row.kind, entry.action);
+    }
     // An app, a folder, a device or a choice is shown as it is (a format's name: "JPG"); the rest,
     // and a choice in words ("Odd pages"), is translated
     function textOf(entry) {
@@ -181,7 +189,7 @@ DContextMenu {
             "icon": entry.icon,
             "app": entry.app ?? null,
             "text": menu.textOf(entry),
-            "trailingIcon": entry.id === "sub" ? "chevron_right" : "",
+            "trailingIcon": entry.id === "sub" ? "chevron_right" : menu.marked(entry) ? "check" : "",
             "enabled": entry.enabled !== false,
             "isDestructive": entry.danger === true,
             "keepOpen": entry.id === "sub" || entry.id === "back",
@@ -202,6 +210,7 @@ DContextMenu {
         if (!renderActive) {
             onCard = false;
             trail = [];
+            floor = 0;
             apps = null;
         }
     }

@@ -62,7 +62,7 @@ const choiceIds = (kind, action) => Catalogue.quick[kind].find(a => a.id === act
 eq("the picture formats are the Convert choices", Keys.SETTINGS.imageFormat.choices, choiceIds("image", "convert"));
 eq("the audio formats are the Convert choices", Keys.SETTINGS.audioFormat.choices, choiceIds("audio", "convert"));
 eq("the hashes are the Checksum choices", Keys.SETTINGS.checksum.choices, choiceIds("file", "checksum"));
-eq("firstChoice gives the setting of the tile", [Keys.firstChoice(Keys.DEFAULTS, "image", "convert"), Keys.firstChoice(Keys.DEFAULTS, "audio", "convert"), Keys.firstChoice(Keys.DEFAULTS, "iso", "checksum"), Keys.firstChoice(Keys.DEFAULTS, "pdf", "shrink"), Keys.firstChoice(Keys.DEFAULTS, "doc", "convert")], ["webp", "mp3", "sha256", "", ""]);
+eq("firstChoice gives the setting of the tile", [Keys.firstChoice(Keys.DEFAULTS, "image", "convert"), Keys.firstChoice(Keys.DEFAULTS, "audio", "convert"), Keys.firstChoice(Keys.DEFAULTS, "iso", "checksum"), Keys.firstChoice(Keys.DEFAULTS, "pdf", "shrink"), Keys.firstChoice(Keys.DEFAULTS, "doc", "convert"), Keys.firstChoice(Object.assign({}, Keys.DEFAULTS, { "quality": "smaller" }), "video", "shrink")], ["webp", "mp3", "sha256", "", "", "smaller"]);
 
 // --- Search: a sample of the copied engine ---------------------------------------
 eq("a typo is forgiven from 5 letters", first(Index.ENTRIES, "clipbaord"), "clipboardClick");

@@ -389,7 +389,8 @@ FocusScope {
 
     // The row menu of row `at`, its corner at x, y in the face; from the keyboard its first
     // entry is selected. The devices are read again on each open and join the menu when known.
-    function menuAt(at, x, y, keyboard) {
+    // into: a submenu's key ("act:music_note:Audio"), to open on that one action's choices
+    function menuAt(at, x, y, keyboard, into) {
         if (at < 0 || at >= list.count)
             return;
         select(at);
@@ -411,7 +412,7 @@ FocusScope {
         menu.transientSurfaceTracker = where?.tracker ?? null;
         // Its levels stay inside the panel: the top and bottom of the face on the screen
         const top = where?.y ?? 0;
-        menu.show(where?.screen ?? null, (where?.x ?? 0) + x + Theme.spacingXS, top + y + Theme.spacingXS, keyboard === true, top, top + root.height);
+        menu.show(where?.screen ?? null, (where?.x ?? 0) + x + Theme.spacingXS, top + y + Theme.spacingXS, keyboard === true, top, top + root.height, into);
     }
 
     // "Apply to all…": the actions the ticked files share, under the bar it was pressed in

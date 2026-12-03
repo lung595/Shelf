@@ -119,5 +119,8 @@ function firstChoice(values, kind, action) {
         return values.checksum;
     if (action === "convert")
         return kind === "image" ? values.imageFormat : kind === "audio" ? values.audioFormat : "";
+    // A video's Shrink has a choice per Quality value (Catalogue's shrinks)
+    if (action === "shrink" && kind === "video")
+        return values.quality;
     return "";
 }

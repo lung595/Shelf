@@ -89,9 +89,17 @@ eq("7z parsers", [pick("archive", "extract").parser, pick("archive", "list").par
 // --- video and audio --------------------------------------------------------------
 eq("video to GIF with a palette", argv("video", "gif", "", "/h/demo.mkv").slice(10),
    ["-vf", "fps=12,scale=480:-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse", "/c/job/demo.gif"]);
-eq("video shrink to H.264", argv("video", "shrink", "", "/h/demo.mkv").slice(10),
+eq("video shrink to H.264", argv("video", "shrink", "balanced", "/h/demo.mkv").slice(10),
    ["-c:v", "libx264", "-crf", "28", "-preset", "medium", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "/c/job/demo-small.mp4"]);
 eq("video audio to MP3", argv("video", "audio", "", "/h/demo.mkv").slice(10), ["-vn", "-c:a", "libmp3lame", "-q:a", "2", "/c/job/demo.mp3"]);
+eq("video audio's other formats", ["flac", "ogg", "wav", "m4a", "opus"].map(c => argv("video", "audio", c, "/h/demo.mkv").slice(10)),
+   [["-vn", "-c:a", "flac", "/c/job/demo.flac"], ["-vn", "-c:a", "libvorbis", "-q:a", "5", "/c/job/demo.ogg"], ["-vn", "/c/job/demo.wav"],
+    ["-vn", "-c:a", "aac", "-b:a", "192k", "/c/job/demo.m4a"], ["-vn", "-c:a", "libopus", "-b:a", "96k", "/c/job/demo.opus"]]);
+eq("the menu's label runs its recipe: FLAC", Cat.pick(Cat.find("video", Actions.tiles("video")[2]).choices, "FLAC", "mp3", "").argv("/h/demo.mkv", D, opts).slice(-4), ["-vn", "-c:a", "flac", "/c/job/demo.flac"]);
+eq("GIF widths, 480 px first", ["gif320", "gif720"].map(c => argv("video", "gif", c, "/h/demo.mkv")[11]),
+   ["fps=12,scale=320:-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse", "fps=12,scale=720:-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse"]);
+eq("video shrink's sizes set their own crf and bitrate, whatever the setting", ["smaller", "balanced", "better"].map(c => ((a) => [a[a.indexOf("-crf") + 1], a[a.indexOf("-b:a") + 1]])(argv("video", "shrink", c, "/h/v.mov", Object.assign({ quality: "better" }, opts)))),
+   [["32", "96k"], ["28", "128k"], ["23", "192k"]]);
 eq("audio convert", ["mp3", "flac", "ogg", "wav"].map(c => argv("audio", "convert", c, "/h/song.opus").slice(10)),
    [["-vn", "-c:a", "libmp3lame", "-q:a", "2", "/c/job/song.mp3"], ["-vn", "-c:a", "flac", "/c/job/song.flac"],
     ["-vn", "-c:a", "libvorbis", "-q:a", "5", "/c/job/song.ogg"], ["-vn", "/c/job/song.wav"]]);
@@ -158,7 +166,7 @@ eq("a relative name cannot pass for an option in the chain", share.after("-x.png
 eq("WebP quality follows the setting, balanced when unset",
    ["smaller", "balanced", "better", undefined].map(l => at("image", "convert", "webp", "/h/p.png", l)[at("image", "convert", "webp", "/h/p.png", l).indexOf("-quality") + 1]), ["60", "80", "92", "80"]);
 eq("PDF shrink picks gs's preset", ["smaller", "better"].map(l => at("pdf", "shrink", "", "/h/a.pdf", l).find(a => a.startsWith("-dPDFSETTINGS="))), ["-dPDFSETTINGS=/screen", "-dPDFSETTINGS=/printer"]);
-eq("video shrink: crf and audio bitrate", ((a) => [a[a.indexOf("-crf") + 1], a[a.indexOf("-b:a") + 1]])(at("video", "shrink", "", "/h/v.mov", "smaller")), ["32", "96k"]);
+eq("video shrink: the Quality setting picks its size", Cat.pick(Cat.find("video", Actions.tiles("video")[1]).choices, "", "", "smaller").id, "smaller");
 eq("MP3 quality and FLAC untouched", [at("audio", "convert", "mp3", "/h/s.wav", "better").slice(-3, -1), at("audio", "convert", "flac", "/h/s.wav", "smaller").slice(-3)], [["-q:a", "0"], ["-c:a", "flac", "/c/job/s.flac"]]);
 
 // --- what a missing tool greys, and the package that mends it -------------------------

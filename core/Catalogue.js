@@ -170,8 +170,14 @@ const audioCodecs = {
     "mp3": o => ["-c:a", "libmp3lame", "-q:a", q(o, "5", "2", "0")],
     "flac": () => ["-c:a", "flac"],
     "ogg": o => ["-c:a", "libvorbis", "-q:a", q(o, "3", "5", "7")],
-    "wav": () => []
+    "wav": () => [],
+    "m4a": o => ["-c:a", "aac", "-b:a", q(o, "128k", "192k", "256k")],
+    "opus": o => ["-c:a", "libopus", "-b:a", q(o, "64k", "96k", "160k")]
 };
+
+// Video Shrink's three sizes, each a Quality setting value: the setting picks the one a plain
+// click runs (Keys.firstChoice), the menu any other
+const shrinks = [["smaller", "Smaller files"], ["balanced", "Balanced"], ["better", "Better quality"]];
 
 // The three tile actions of each kind, in the mockup's order; tiles() adds Cloud
 const quick = {
@@ -215,11 +221,14 @@ const quick = {
                   choice("extract", "Extract", "7z", (i, d) => named(i, d, ""), (i, out) => ["x", "-bsp1", "-bso1", "-y", "-o" + out, safe(i)], "7z")]),
               action("list", "list", "Contents", [choice("list", "Contents", "7z", stdout, i => ["l", "-slt", "-ba", safe(i)])]),
               checksum],
-    video: [action("gif", "gif_box", "To GIF", [
-                ff("gif", "To GIF", "gif", ["-vf", "fps=12,scale=480:-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse"], "", true)]),
-            action("shrink", "compress", "Shrink", [
-                ff("shrink", "Shrink", "mp4", o => ["-c:v", "libx264", "-crf", q(o, "32", "28", "23"), "-preset", "medium", "-c:a", "aac", "-b:a", q(o, "96k", "128k", "192k"), "-movflags", "+faststart"], "small", true)]),
-            action("audio", "music_note", "Audio", [ff("audio", "Audio", "mp3", o => ["-vn"].concat(audioCodecs.mp3(o)), "", true)])],
+    // The GIF's width; 480 px first, as it always was
+    video: [action("gif", "gif_box", "To GIF", [["gif", 480], ["gif320", 320], ["gif720", 720]].map(([id, w]) =>
+                ff(id, w + " px", "gif", ["-vf", "fps=12,scale=" + w + ":-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse"], "", true))),
+            action("shrink", "compress", "Shrink", shrinks.map(([id, label]) =>
+                ff(id, label, "mp4", ["-c:v", "libx264", "-crf", q({ "quality": id }, "32", "28", "23"), "-preset", "medium", "-c:a", "aac", "-b:a", q({ "quality": id }, "96k", "128k", "192k"), "-movflags", "+faststart"], "small", true))),
+            // MP3 first, as it always was
+            action("audio", "music_note", "Audio", [["mp3", "MP3"], ["flac", "FLAC"], ["ogg", "OGG"], ["wav", "WAV"], ["m4a", "M4A"], ["opus", "Opus"]].map(([ext, label]) =>
+                ff(ext, label, ext, o => ["-vn"].concat(audioCodecs[ext](o)), "", true)))],
     audio: [action("convert", "transform", "Convert", ["mp3", "flac", "ogg", "wav"].map(ext =>
                 ff(ext, ext.toUpperCase(), ext, o => ["-vn"].concat(audioCodecs[ext](o)), "", true))),
             zip, checksum],

@@ -33,6 +33,7 @@ for (const kind in Catalogue.extra)
     Catalogue.menu(kind).filter(action => action.id !== "merge").forEach(action => shown.add(action.label));
 // Choices in words, which the row menu translates (a format's name stays as it is)
 Catalogue.menu("pdf").find(action => action.id === "pages").choices.forEach(c => shown.add(c.label));
+Catalogue.tiles("video").find(action => action.id === "shrink").choices.forEach(c => shown.add(c.label));
 for (const kind in Actions.stats)
     Actions.stats[kind].forEach(figure => shown.add(figure[1]));
 for (const kind in Actions.badge)

@@ -14,6 +14,7 @@ eq("checksum: the copied hash differs", Details.said({ "action": "checksum", "ve
 eq("checksum: nothing to compare with names the hash, not the copy", Details.said({ "action": "checksum", "verdict": "", "algo": "sha256", "choice": "SHA-256" }), ["%1 computed", "SHA-256"]);
 eq("checksum: SHA-512 by its name", Details.said({ "action": "checksum", "verdict": "", "algo": "sha512" }), ["%1 computed", "SHA-512"]);
 eq("convert names the format", Details.said({ "action": "convert", "choice": "WebP" }), ["Converted to %1", "WebP"]);
+eq("a video's audio names its format, MP3 for an older record", [Details.said({ "action": "audio", "choice": "FLAC" }), Details.said({ "action": "audio" })], [["Audio saved as %1", "FLAC"], ["Audio saved as %1", "MP3"]]);
 eq("a flash names the drive, its Verify the outcome", [Details.said({ "action": "flash", "flash": { "name": "SanDisk Ultra" } }), Details.said({ "action": "verify", "verdict": "identical" }), Details.said({ "action": "verify", "verdict": "different" })], [["Written to %1", "SanDisk Ultra"], ["Verified"], ["Does not match"]]);
 eq("To GIF and To PDF name theirs", [Details.said({ "action": "gif", "choice": "GIF" }), Details.said({ "action": "pdf", "choice": "To PDF" })], [["Converted to %1", "GIF"], ["Converted to %1", "PDF"]]);
 eq("extract counts the files", [12, 1, -1].map(count => Details.said({ "action": "extract", count })),

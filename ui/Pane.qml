@@ -403,8 +403,12 @@ Item {
             // A missing tool greys the icon as DMS greys a disabled one; a click installs its package.
             // A missing file greys them all, and no click does anything.
             DActionButton {
+                id: deed
+
                 required property var modelData
                 readonly property var need: pane.face.daemon.lacking(pane.face.items, pane.face.kind, modelData, "")
+                // Cloud's choices are the accounts, which the daemon knows (as the row menu has them)
+                readonly property int offers: (modelData.icon === "cloud_upload" ? pane.face.daemon.clouds.choices : modelData.choices).length
                 readonly property bool installing: need !== null && pane.face.daemon.tools.installing === need.pkg
 
                 anchors.verticalCenter: parent.verticalCenter
@@ -419,6 +423,17 @@ Item {
                 onPressedChanged: {
                     if (modelData.icon === "visibility")
                         pane.face.items.setProperty(pane.current, "revealed", pressed);
+                }
+
+                // A right click offers the action's choices (FLAC rather than MP3): the row menu,
+                // opened on that action's submenu. One choice only: nothing to offer, nothing done.
+                TapHandler {
+                    enabled: deed.enabled && deed.need === null && deed.offers > 1
+                    acceptedButtons: Qt.RightButton
+                    onTapped: {
+                        const at = deed.mapToItem(pane.face, 0, deed.height);
+                        pane.face.menuAt(pane.current, at.x, at.y, false, "act:" + deed.modelData.icon + ":" + deed.modelData.label);
+                    }
                 }
             }
         }
