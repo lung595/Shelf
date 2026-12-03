@@ -237,8 +237,13 @@ Item {
     // The current row has no background of its own: the shared surface draws it. Nor has the
     // row under the pointer when the surface's tab goes to it at once (face.fxShapeFirst): the
     // tab is the one sign, except on a pinned pane, whose tab stays where it was clicked.
+    // Kept off the pane's edge and a little apart: rows ticked one under another stay pills, and
+    // their rounded corners leave no notches against the pane (Ctrl+A on many rows)
     Rectangle {
         anchors.fill: parent
+        anchors.topMargin: 2
+        anchors.bottomMargin: 2
+        anchors.rightMargin: Theme.spacingS
         radius: line.face.bend
         color: line.ticked && !line.ListView.isCurrentItem ? Theme.withAlpha(line.accent, 0.1) : Theme.withAlpha(Theme.surfaceText, hover.hovered && !line.ListView.isCurrentItem && (!line.face.fxShapeFirst || line.face.pinned) ? 0.04 : 0)
     }
