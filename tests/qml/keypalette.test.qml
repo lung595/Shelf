@@ -124,7 +124,8 @@ Item {
 
         h.shelf = false;
         kp.open("");
-        tally.check("the clipboard with no search: the full clear only", kp.results.filter(c => c.id === "do").map(c => c.what), ["private", "queue", "clear", "settings"]);
+        tally.check("the clipboard with no search: the full clear only, after the panel's own", kp.results.filter(c => c.id === "do").map(c => c.what), ["private", "queue", "settings", "clear"]);
+        tally.check("sections in order: the entry's, the panel's, then Danger", kp.results.map(c => Palette.section(c)).filter((s, i, a) => s !== a[i - 1]), ["item", "panel", "danger"]);
         kp.close();
         h.found = [12, 121, 122];
         kp.open("");
@@ -134,6 +135,54 @@ Item {
             press(Qt.Key_Down);
         press(Qt.Key_Return);
         tally.check("it holds the 3 entries as one removal, no full clear", [kp.shown, h.held, h.ran.length], [false, ["commit", ["clipboard", [["rows", 12], ["rows", 121], ["rows", 122]]]], 2]);
-        tally.finish();
+        h.found = [];
+        h.shelf = true;
+        kp.open("");
+        kp.field.text = "rename";
+        tally.check("a search keeps the sections it found something in", kp.results.map(c => Palette.section(c)).filter((s, i, a) => s !== a[i - 1]), ["item"]);
+        kp.field.text = "";
+        clicks.start();
+    }
+
+    // Every row's pointer area, in the list's order
+    function rows(item, out) {
+        if (item.objectName === "paletteRow")
+            out.push(item);
+        for (const child of item.children)
+            rows(child, out);
+        return out;
+    }
+
+    // The pointer area a click at (x, y) of item lands on: the topmost visible, enabled one there
+    function hitAt(item, x, y) {
+        const kids = Array.from(item.children).reverse();
+        for (const child of kids) {
+            if (!child.visible || !child.enabled)
+                continue;
+            const p = item.mapToItem(child, x, y);
+            if (p.x < 0 || p.y < 0 || p.x >= child.width || p.y >= child.height)
+                continue;
+            const hit = hitAt(child, p.x, p.y) ?? (child.pressAndHoldInterval !== undefined ? child : null);
+            if (hit)
+                return hit;
+        }
+        return null;
+    }
+
+    // The list's rows exist once it has laid them out
+    Timer {
+        id: clicks
+
+        interval: 300
+        onTriggered: {
+            const all = h.rows(kp, []);
+            const expand = all.find(r => r.parent.parent.modelData.label === "Expand");
+            const at = expand.mapToItem(kp, expand.width / 2, expand.height / 2);
+            tally.check("nothing covers a row: a click there reaches its pointer area", h.hitAt(kp, at.x, at.y) === expand, true);
+            tally.check("the rows the list shows follow the keys' order", all.map(r => r.parent.parent.index), all.map((r, i) => i));
+            expand.clicked(null);
+            tally.check("a click on a row runs it and closes the palette", [kp.shown, h.ran[h.ran.length - 1]], [false, "key:Expand"]);
+            tally.finish();
+        }
     }
 }

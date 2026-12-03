@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Changed
+
+- **A clearer actions palette (Ctrl+K).** A card on top shows what the actions apply to: the item's picture or icon, its name, its kind and size. Under the search, the actions come in sections: the item's own first, then the panel's, then a red **Danger** section with Remove, Format… and Clear. The rows are lower, so more of them fit.
+
+### Fixed
+
+- **Actions palette with the mouse.** A click on an action of the Ctrl+K palette now runs it, and the row under the pointer lights up. Before, only the keyboard worked.
+
 ## 1.5.1 - 2026-12-03
 
 ### Fixed

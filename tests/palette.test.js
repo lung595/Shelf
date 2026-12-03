@@ -17,6 +17,7 @@ const menu = [
 ];
 const image = { shelf: true, file: true, many: false, kind: "image", places, menu, link: "", usb: "", priv: false, queue: false };
 const at = more => Object.assign({}, image, more);
+const clip0 = () => Palette.commands(at({ shelf: false, file: false, kind: "text", places: [], menu: [] }));
 const labels = (s, scope, query) => Palette.find(Palette.commands(s), scope, query, said).map(label);
 
 eq("accents and case do not count", [Palette.score("Téléchargements", "telech"), Palette.score("Proton Drive", "DRIVE"), Palette.score("Proton", "x")], [0, 1, -1]);
@@ -28,8 +29,15 @@ eq("the Trash stays marked as a danger", Palette.fromMenu(menu).pop().danger, tr
 eq("a clipboard text: no move or copy to; private mode and the queue", Palette.commands(at({ shelf: false, file: false, kind: "text", places: [], menu: [] })).filter(c => c.id !== "key" && c.id !== "copy").map(c => c.what), ["private", "queue", "clear", "settings"]);
 eq("no row: only the panel's own", Palette.commands(at({ kind: "", file: false, places: [], menu: [] })).map(c => c.id), ["do", "do"]);
 eq("a sent file copies its link again; ticked rows do not", [Palette.commands(at({ link: "proton" })).some(c => c.id === "link"), Palette.commands(at({ link: "proton", many: true })).some(c => c.id === "link")], [true, false]);
-eq("unscoped: the file's own actions come before Move to and Copy to", Palette.commands(image).map(c => c.id).slice(0, 6), ["menu", "menu", "menu", "menu", "move", "move"]);
-const clip = Palette.commands(at({ shelf: false, file: false, kind: "text", places: [], menu: [] }));
+eq("unscoped: the keys first, then the file's own actions, then Move to and Copy to", [...new Set(Palette.commands(image).map(c => c.id))], ["copy", "key", "menu", "move", "copyto", "do"]);
+// The sections (Palette.sectioned): the row's, the panel's, then the dangerous ones, apart
+const sec = list => Palette.sectioned(list).map(c => Palette.section(c) + ":" + (c.what ?? label(c)));
+eq("sections: the row's, the panel's, then Remove, the Trash, Format and the clear last", sec(Palette.commands(at({ usb: "KEY", format: true }))).filter(s => !s.startsWith("item:")),
+   ["panel:eject", "panel:settings", "danger:Remove", "danger:Move to Trash", "danger:format", "danger:clear"]);
+eq("a search keeps its best first inside each section, and drops the empty ones", sec(Palette.find(Palette.commands(at({ usb: "KEY" })), "", "e", said)).map(s => s.split(":")[0]).filter((s, i, a) => s !== a[i - 1]), ["item", "panel", "danger"]);
+eq("a search found nothing of the panel: no panel section", sec(Palette.find(Palette.commands(image), "", "rename", said)), ["item:Rename"]);
+eq("the clipboard's Clear N matching sits with the full clear, in Danger", sec(Palette.withMatching(clip0(), 3)).filter(s => !s.startsWith("item:")), ["panel:private", "panel:queue", "panel:settings", "danger:Remove", "danger:clearMatching", "danger:clear"]);
+const clip = clip0();
 eq("a clipboard search offers Clear N matching just before the full clear; none for no match", [Palette.withMatching(clip, 3).filter(c => c.id === "do").map(c => [c.what, c.arg]), Palette.withMatching(clip, 0)],
    [[["private", undefined], ["queue", undefined], ["clearMatching", "3"], ["clear", undefined], ["settings", undefined]], clip]);
 eq("a plugged drive can be ejected", Palette.commands(at({ usb: "KEY" })).find(c => c.what === "eject").arg, "KEY");

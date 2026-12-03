@@ -1,20 +1,23 @@
 import QtQuick
+import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
 import "../core/Actions.js" as Actions
 import "../core/Palette.js" as Palette
 
 // Ctrl+K: every action of the current row, or of the ticked rows, and the panel's own, in one
-// list filtered as it is typed (core/Palette.js); Enter runs the selected one, the arrows pick
-// another, Esc closes. Ctrl+M opens it on "Move to" alone (Ctrl+Shift+M: "Copy to"), its chip
-// in the field; Backspace on an empty field lets the chip go. It takes the pane's place, on the
-// surface the current row flows into, the list still there; a pane too narrow for a command and
-// its key (the 500 px panel) gives it the whole body instead.
+// list filtered as it is typed (core/Palette.js); Enter or a click runs one, the arrows pick
+// another, Esc closes. On top, a card says what the actions apply to; under the field, the list
+// comes in sections: the row's, the panel's, then the dangerous ones in the error colour
+// (Palette.sectioned), walked by the keys in that order. Ctrl+M opens it on "Move to" alone
+// (Ctrl+Shift+M: "Copy to"), its chip in the field; Backspace on an empty field lets the chip
+// go. It takes the pane's place, on the surface the current row flows into, the list still
+// there; a pane too narrow for a command and its key (the 500 px panel) gives it the whole body.
 Item {
     id: kp
 
     required property var face
-    readonly property bool inPane: width - kp.face.paneEdge >= kp.rowHeight * 8
+    readonly property bool inPane: width - kp.face.paneEdge >= Theme.buttonHeightS * 8
     property bool shown: false
     // "" for every command, else one family ("move", "copyto")
     property string scope: ""
@@ -27,8 +30,20 @@ Item {
     readonly property var about: kp.face.acting()
     // The clipboard entries a typed search found, which "Clear N matching" takes (ClipFeed.matching)
     readonly property var matches: kp.shown && !kp.face.onShelf ? kp.face.daemon.feed?.matching?.() ?? [] : []
-    readonly property var results: kp.shown ? Palette.find(Palette.withMatching(kp.face.commands(), matches.length), scope, field.text, said) : []
-    readonly property real rowHeight: Theme.buttonHeightS
+    readonly property var results: kp.shown ? Palette.sectioned(Palette.find(Palette.withMatching(kp.face.commands(), matches.length), scope, field.text, said)) : []
+    // Compact, so the common case fits with no scrolling
+    readonly property real rowHeight: Theme.buttonHeightS - Theme.spacingS
+    // The families that need no name of their own under the section's title
+    readonly property var plain: ["Row", "Clipboard", "File"]
+
+    // A section's title (Palette.section)
+    function title(part) {
+        if (part === "panel")
+            return I18n.trFor("shelf", "Panel");
+        if (part === "danger")
+            return I18n.trFor("shelf", "Danger");
+        return kp.about.count > 1 ? I18n.trFor("shelf", "Selection") : kp.face.onShelf ? I18n.trFor("shelf", "File") : I18n.trFor("shelf", "Entry");
+    }
 
     // A command as its row says it, in the user's language
     function label(c) {
@@ -154,34 +169,88 @@ Item {
             Motion.Spatial {}
         }
 
-        // What it acts on: the row, or how many rows are ticked
-        Row {
+        // A click anywhere on the card stays on it: under it, the backdrop closes the palette
+        MouseArea {
+            anchors.fill: parent
+            onClicked: field.forceActiveFocus()
+        }
+
+        // What the actions apply to: the row (its picture or its kind's glyph, its name, its
+        // kind and size), the ticked rows, or the panel itself
+        Rectangle {
             id: who
 
+            readonly property var row: kp.about.count > 1 ? null : kp.face.it
+            readonly property string src: who.row?.src ?? ""
+            // A clipboard text by its first line; a held secret, which has none, by its kind
+            readonly property string name: kp.about.count > 1 ? I18n.trFor("shelf", "%1 ticked items").arg(kp.about.count) : kp.about.kind === "" ? I18n.trFor("shelf", "Shelf") : kp.about.title.trim().split("\n")[0] || I18n.trFor("shelf", Actions.named[kp.about.kind] ?? "Text")
+
             anchors.left: parent.left
-            anchors.leftMargin: Theme.spacingM + Theme.spacingXS
+            anchors.right: parent.right
+            anchors.margins: Theme.spacingS
             y: Theme.spacingS
-            height: Theme.fontSizeSmall * 2
-            spacing: Theme.spacingXS
+            height: Theme.buttonHeightS + Theme.spacingS
+            radius: Theme.cornerRadiusM
+            color: Theme.withAlpha(kp.face.accent, 0.1)
             transform: Translate {
                 x: kp.inPane ? (1 - card.inn) * Theme.spacingM : 0
             }
 
-            DIcon {
+            ClippingRectangle {
+                id: lead
+
+                anchors.left: parent.left
+                anchors.leftMargin: Theme.spacingXS
                 anchors.verticalCenter: parent.verticalCenter
-                name: kp.about.count > 1 ? "check_circle" : kp.about.kind === "" ? "tune" : Actions.glyph[kp.about.kind] ?? "draft"
-                size: Theme.fontSizeLarge
-                color: kp.face.accent
+                width: Theme.buttonHeightS
+                height: width
+                radius: Theme.cornerRadiusS
+                color: Theme.withAlpha(kp.face.accent, 0.16)
+
+                Image {
+                    anchors.fill: parent
+                    visible: status === Image.Ready
+                    source: who.src
+                    sourceSize: Qt.size(80, 80)
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                }
+
+                DIcon {
+                    anchors.centerIn: parent
+                    visible: who.src === ""
+                    name: kp.about.count > 1 ? "check_circle" : kp.about.kind === "" ? "tune" : Actions.glyph[kp.about.kind] ?? "draft"
+                    size: Theme.iconSize - 4
+                    color: kp.face.accent
+                }
             }
 
-            StyledText {
+            Column {
+                anchors.left: lead.right
+                anchors.leftMargin: Theme.spacingS
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.spacingS
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, card.width - Theme.spacingXL * 2)
-                text: kp.about.count > 1 ? I18n.trFor("shelf", "%1 ticked items").arg(kp.about.count) : kp.about.kind === "" ? I18n.trFor("shelf", "Shelf") : kp.about.title
-                elide: Text.ElideMiddle
-                wrapMode: Text.NoWrap
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.surfaceVariantText
+
+                StyledText {
+                    width: parent.width
+                    text: who.name
+                    elide: Text.ElideMiddle
+                    wrapMode: Text.NoWrap
+                    font.pixelSize: Theme.fontSizeMedium
+                    font.weight: Font.Medium
+                    color: Theme.surfaceText
+                }
+
+                StyledText {
+                    width: parent.width
+                    visible: text !== ""
+                    text: (who.row?.sub ?? "") === who.name ? "" : who.row?.sub ?? ""
+                    elide: Text.ElideRight
+                    wrapMode: Text.NoWrap
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                }
             }
         }
 
@@ -191,7 +260,7 @@ Item {
             anchors.left: chip.visible ? chip.right : parent.left
             anchors.right: parent.right
             anchors.margins: Theme.spacingS
-            y: Theme.spacingS + who.height + Theme.spacingXS
+            y: who.y + who.height + Theme.spacingS
             fieldHeight: Theme.buttonHeightS
             placeholderText: kp.scope === "" ? I18n.trFor("shelf", "What to do with it?") : I18n.trFor("shelf", "Where to?")
             keyForwardTargets: [keys]
@@ -254,32 +323,72 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool lit: index === kp.at
-                readonly property color ink: modelData.danger ? Theme.error : Theme.surfaceText
-                // The family's name over its first command, while nothing is typed
-                readonly property bool heads: kp.field.text === "" && kp.scope === "" && (index === 0 || kp.results[index - 1]?.group !== modelData.group)
+                readonly property bool danger: modelData.danger === true
+                readonly property color ink: danger ? Theme.error : Theme.surfaceText
+                readonly property string part: Palette.section(modelData)
+                // The section's title over its first command; Move to alone has its chip instead
+                readonly property bool heads: kp.scope === "" && (index === 0 || Palette.section(kp.results[index - 1]) !== part)
+                // Inside the row's section, a family's name over its first command ("Open with",
+                // "Move to"), while nothing is typed
+                readonly property bool names: part === "item" && kp.scope === "" && kp.field.text === "" && !kp.plain.includes(modelData.group) && (index === 0 || kp.results[index - 1].group !== modelData.group)
 
                 width: list.width
-                height: kp.rowHeight + family.height
+                height: head.height + family.height + kp.rowHeight
+
+                // The section's title, a line beside it to the edge
+                Item {
+                    id: head
+
+                    width: parent.width
+                    visible: entry.heads
+                    height: visible ? Theme.fontSizeSmall * 2 + (entry.index > 0 ? Theme.spacingS : 0) : 0
+
+                    StyledText {
+                        id: headText
+
+                        anchors.left: parent.left
+                        anchors.leftMargin: Theme.spacingS
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: Theme.spacingXS
+                        text: kp.title(entry.part)
+                        font.pixelSize: Theme.fontSizeSmall
+                        font.weight: Font.Bold
+                        font.capitalization: Font.AllUppercase
+                        font.letterSpacing: 0.6
+                        color: entry.part === "danger" ? Theme.error : Theme.surfaceVariantText
+                    }
+
+                    Rectangle {
+                        anchors.left: headText.right
+                        anchors.leftMargin: Theme.spacingS
+                        anchors.right: parent.right
+                        anchors.rightMargin: Theme.spacingS
+                        anchors.verticalCenter: headText.verticalCenter
+                        height: Theme.dividerWidth
+                        color: entry.part === "danger" ? Theme.withAlpha(Theme.error, 0.3) : Theme.outlineHeavy
+                    }
+                }
 
                 StyledText {
                     id: family
 
-                    visible: entry.heads
-                    height: visible ? Theme.fontSizeSmall * 2.2 : 0
+                    anchors.top: head.bottom
+                    visible: entry.names
+                    height: visible ? Theme.fontSizeSmall * 1.8 : 0
                     leftPadding: Theme.spacingS
                     verticalAlignment: Text.AlignBottom
-                    bottomPadding: Theme.spacingXS
+                    bottomPadding: Theme.spacingXXS
                     text: I18n.trFor("shelf", entry.modelData.group)
                     font.pixelSize: Theme.fontSizeSmall
-                    font.weight: Font.Medium
                     color: Theme.surfaceVariantText
                 }
 
+                // Selected: the accent's tint, the error's for a danger; under the pointer, a lighter one
                 Rectangle {
                     anchors.fill: line
                     radius: Theme.cornerRadiusM
-                    color: Theme.withAlpha(Theme.primary, 0.16)
-                    opacity: entry.lit ? 1 : 0
+                    color: entry.danger ? (entry.lit ? Theme.errorSelected : Theme.errorHover) : entry.lit ? Theme.withAlpha(Theme.primary, 0.16) : Theme.withAlpha(Theme.surfaceText, Theme.stateLayerHover)
+                    opacity: entry.lit || pointer.containsMouse ? 1 : 0
 
                     Behavior on opacity {
                         Motion.Effect {}
@@ -293,6 +402,21 @@ Item {
                     width: parent.width
                     height: kp.rowHeight
 
+                    // The rows had no pointer handler: a click fell through to the list or the
+                    // backdrop and never ran anything. A click runs the command, as Enter does.
+                    MouseArea {
+                        id: pointer
+
+                        objectName: "paletteRow"
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            kp.at = entry.index;
+                            kp.run(entry.modelData);
+                        }
+                    }
+
                     DIcon {
                         id: glyph
 
@@ -300,9 +424,9 @@ Item {
                         anchors.leftMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
                         name: entry.modelData.icon
-                        size: Theme.iconSize - 4
+                        size: Theme.iconSize - 6
                         filled: entry.lit
-                        color: entry.modelData.danger ? Theme.error : entry.lit ? Theme.primary : Theme.surfaceVariantText
+                        color: entry.danger ? Theme.error : entry.lit ? Theme.primary : Theme.surfaceVariantText
                     }
 
                     StyledText {

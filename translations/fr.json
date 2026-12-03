@@ -2723,5 +2723,14 @@
   },
   "Encrypted": {
     "Encrypted": "Chiffré"
+  },
+  "Danger": {
+    "Danger": "Danger"
+  },
+  "Selection": {
+    "Selection": "Sélection"
+  },
+  "Entry": {
+    "Entry": "Élément"
   }
 }

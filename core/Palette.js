@@ -82,17 +82,8 @@ function fromMenu(tree) {
 function commands(s) {
     const out = [];
     const many = s.many === true;
-    if (s.shelf && (s.link ?? "") !== "" && !many)
-        out.push(command("link", tr("Share"), "link", tr("Copy the link again"), { "text": s.link }));
-    out.push(...fromMenu(s.menu ?? []));
-    // The places after the kind's own actions: Ctrl+M and Ctrl+Shift+M list them alone
-    if (s.shelf && s.file) {
-        s.places.forEach((p, i) => out.push(command("move", tr("Move to"), p.icon, tr("Move to %1"), { "arg": p.name, "place": p, "keys": i === 0 ? "Ctrl+M" : "" })));
-        out.push(command("move", tr("Move to"), "folder_open", tr("Move to %1"), { "arg": tr("another folder…"), "pick": true }));
-        s.places.forEach((p, i) => out.push(command("copyto", tr("Copy to"), p.icon, tr("Copy to %1"), { "arg": p.name, "place": p, "keys": i === 0 ? tr("Ctrl+Shift+M") : "" })));
-        out.push(command("copyto", tr("Copy to"), "folder_open", tr("Copy to %1"), { "arg": tr("another folder…"), "pick": true }));
-    }
-    // What the keys already do: the palette lists them with their key, so it teaches them
+    // What the keys already do, first: the most used, and the palette lists them with their key,
+    // so it teaches them
     if (s.kind !== "") {
         out.push(command("copy", tr("Clipboard"), "content_copy", tr("Copy"), { "keys": "Ctrl+C" }));
         if (s.shelf && s.file && !many)
@@ -108,6 +99,16 @@ function commands(s) {
         }
         out.push(command("key", tr("Row"), "playlist_remove", many ? tr("Remove these items") : tr("Remove"), { "keys": tr("Del"), "danger": true }));
     }
+    if (s.shelf && (s.link ?? "") !== "" && !many)
+        out.push(command("link", tr("Share"), "link", tr("Copy the link again"), { "text": s.link }));
+    out.push(...fromMenu(s.menu ?? []));
+    // The places after the kind's own actions: Ctrl+M and Ctrl+Shift+M list them alone
+    if (s.shelf && s.file) {
+        s.places.forEach((p, i) => out.push(command("move", tr("Move to"), p.icon, tr("Move to %1"), { "arg": p.name, "place": p, "keys": i === 0 ? "Ctrl+M" : "" })));
+        out.push(command("move", tr("Move to"), "folder_open", tr("Move to %1"), { "arg": tr("another folder…"), "pick": true }));
+        s.places.forEach((p, i) => out.push(command("copyto", tr("Copy to"), p.icon, tr("Copy to %1"), { "arg": p.name, "place": p, "keys": i === 0 ? tr("Ctrl+Shift+M") : "" })));
+        out.push(command("copyto", tr("Copy to"), "folder_open", tr("Copy to %1"), { "arg": tr("another folder…"), "pick": true }));
+    }
     // The panel's own, with no row needed
     if ((s.usb ?? "") !== "" && s.bare !== true)
         out.push(command("do", tr("Panel"), "eject", tr("Eject %1"), { "arg": s.usb, "what": "eject" }));
@@ -121,6 +122,21 @@ function commands(s) {
     out.push(command("do", tr("Panel"), "clear_all", s.shelf ? tr("Clear the shelf") : tr("Clear the history"), { "what": "clear", "danger": true }));
     out.push(command("do", tr("Panel"), "settings", tr("Settings"), { "what": "settings" }));
     return out;
+}
+
+// The palette's sections, in their order: what acts on the row or the ticked rows, the panel's
+// own, then everything that removes, erases or formats, apart at the end
+const sections = ["item", "panel", "danger"];
+
+function section(c) {
+    return c.danger ? "danger" : c.id === "do" ? "panel" : "item";
+}
+
+// The list in its sections' order, each keeping its own (a search's best first); a section with
+// nothing left is simply absent. The palette draws and walks the list in this order.
+function sectioned(list) {
+    // QML's engine has no flatMap
+    return [].concat(...sections.map(name => list.filter(c => section(c) === name)));
 }
 
 // The clipboard's "Clear N matching" before its full clear, while a search finds n unpinned entries
