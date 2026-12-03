@@ -23,6 +23,9 @@ Item {
     readonly property var it: face.it
     readonly property var tools: face.daemon.tools
     readonly property bool bat: tools.has("bat")
+    // A click on the card asks for the file's editor (ui/Editor.qml), as the clipboard's terminal card edits in place
+    property bool editable: false
+    signal asked
     // A shelf file instead of the copied text: { path, name, text (its first 64 KiB), cut, key }
     property var file: null
     readonly property string text: file ? file.text : !it ? "" : face.remote ? face.full : it.title ?? ""
@@ -59,8 +62,9 @@ Item {
     property var yaml: null
     readonly property var action: !shows || file || told ? null : lang.lang === "json" && broken === null ? Code.formats.json : lang.lang === "yaml" && yaml?.ok ? Code.formats.yaml : null
     // The entry, language and theme this view paints; a run that answers for another one is
-    // dropped. The theme is in it: bat's colours are picked for the card's light or dark surface
-    readonly property string at: !shows ? "" : (file ? "f" + file.key : (face.remote ? "r" : "m") + it.id) + "|" + lang.lang + (Theme.isLightMode ? "|l" : "|d")
+    // dropped. The theme is in it: bat's colours are picked for the card's light or dark surface.
+    // it?.: a file's card read once more as the tab changes, before `shows` follows
+    readonly property string at: !shows ? "" : (file ? "f" + file.key : (face.remote ? "r" : "m") + it?.id) + "|" + lang.lang + (Theme.isLightMode ? "|l" : "|d")
     property var lines: []
     // at -> bat's lines, at -> PyYAML's answer: an entry shown again needs no new run
     property var painted: ({})
@@ -263,6 +267,16 @@ Item {
         radius: view.wide ? 0 : Theme.cornerRadiusM
         color: Theme.surface
         clip: true
+        // A faint accent edge under the pointer says a click edits it
+        border.width: Theme.outlineWidth
+        border.color: view.editable && hover.hovered ? Theme.withAlpha(view.face.accent, 0.4) : "transparent"
+
+        HoverHandler {
+            id: hover
+
+            enabled: view.editable
+            cursorShape: Qt.IBeamCursor
+        }
 
         EdgeFade {
             id: cardEdges
@@ -283,6 +297,15 @@ Item {
             contentHeight: body.height
             boundsBehavior: Flickable.StopAtBounds
             clip: true
+
+            // A click (not a drag, which scrolls) anywhere on the card; inside the Flickable, which lets it through
+            MouseArea {
+                objectName: "sourceEdit"
+                width: Math.max(card.width, body.width)
+                height: Math.max(card.height, body.height)
+                enabled: view.editable
+                onClicked: view.asked()
+            }
 
             Row {
                 id: body

@@ -26,6 +26,9 @@ Item {
     readonly property var daemon: face.daemon
     readonly property var tools: daemon.tools
     readonly property var store: daemon.store
+    // A code file's card asks for the editor with a click (ui/Editor.qml begin): the pane wires both
+    property bool editable: false
+    signal asked
     // The place pane's own (ui/PlacePane.qml): it previews the rows of a place being browsed
     property bool place: false
     // Only a file of the real shelf, or of a place being browsed that is on this computer (a
@@ -352,6 +355,8 @@ Item {
             face: peek.face
             current: peek.current
             file: peek.ready && peek.form === "code" ? peek.done : null
+            editable: peek.editable
+            onAsked: peek.asked()
             // Wide (Space), its counts stand down: the bars name the file and its size
             wide: peek.face.previewing
         }

@@ -1563,8 +1563,9 @@ FocusScope {
             root.daemon.copyAll(root.items, ticked);
         else if (k === Qt.Key_C && ctrl && root.onShelf && search.text === "" && list.count > 0)
             root.daemon.copy(root.items, list.currentIndex);
-        // The clipboard: a copied command's terminal card edited in place; any other row lets Ctrl+E go
-        else if (k === Qt.Key_E && ctrl && !root.onShelf && pane.editTerminal()) {}
+        // The clipboard: a copied command's terminal card edited in place; the shelf or a place: a
+        // code file's card turned into its editor; any other row lets Ctrl+E go
+        else if (k === Qt.Key_E && ctrl && (placePane.visible ? placePane.editFile() : pane.editTerminal())) {}
         // The clipboard: the entry goes back on the clipboard, the face stays open
         // The clipboard: the entry goes back on the clipboard, the face stays open; the terminal
         // card ticks as its own Copy does, the keys' way to it

@@ -22,6 +22,11 @@ import "../core/Peek.js" as Peek
 // hides marks: every source character stays in it (a hidden mark is 1 px and transparent), so
 // Qt's own cursor, selection, wrapping and mouse work unchanged, and a position is the source's.
 // Setting the text clears Qt's undo, hence our own history (Edit.history) in every mode.
+//
+// A code file (Edit.kind "code": .py .sh .csv .json .conf…) shows first in Source's coloured
+// card, as copied code does; the editor takes its place only when asked (a click on the card,
+// Ctrl+E), numbered as the card is, and gives it back on Esc, Ctrl+Enter or a click out of it,
+// saved. Markdown and plain text open in the editor at once.
 Item {
     id: editor
 
@@ -54,7 +59,19 @@ Item {
     // The text being edited: { key, path, id, look: "md" | "code" | "text", saved (the text last
     // saved or read) }; null while it loads or when it cannot be edited
     property var doc: null
-    readonly property bool shows: doc !== null && doc.key === want
+    // A code file with its card under the editor (FilePreview's Source or TextPeek): the card shows until asked
+    readonly property bool carded: doc !== null && doc.key === want && doc.look === "code" && (peek.form === "code" || peek.form === "json")
+    // The key asked for with a click on the card or Ctrl+E; "" while the card shows
+    property string asked: ""
+    readonly property bool shows: doc !== null && doc.key === want && (!carded || asked === want)
+    // The card may give its place to the editor now
+    readonly property bool can: carded && asked !== want
+    // Code's lines, numbered beside it as the card numbers them; counted again only when a line comes or goes
+    readonly property bool numbered: doc?.look === "code"
+    readonly property int lines: numbered ? (src.match(/\n/g) ?? []).length + 1 : 0
+    readonly property string numbers: Array.from({
+            "length": lines
+        }, (_, i) => String(i + 1).padStart(String(lines).length)).join("\n")
     // The source, which the TextArea shows (as rich text in live preview)
     property string src: ""
     readonly property bool live: doc?.look === "md" && src.length <= Edit.most.live
@@ -88,6 +105,24 @@ Item {
             "code": String(Theme.withAlpha(Theme.surfaceText, 0.08)),
             "mark": String(Theme.withAlpha(Theme.warning, 0.3))
         };
+    }
+
+    // The card's text edited (a click on it, Ctrl+E); false when there is no card to leave
+    function begin() {
+        if (!can)
+            return false;
+        asked = want;
+        area.forceActiveFocus();
+        return true;
+    }
+
+    // Back to the card, the text saved, the keys to the face
+    function end() {
+        if (asked === "")
+            return;
+        asked = "";
+        save();
+        face.focusFace();
     }
 
     // --- load and save --------------------------------------------------------------------
@@ -173,6 +208,7 @@ Item {
         onTriggered: editor.load()
     }
     onWantChanged: {
+        asked = "";
         save();
         reload.restart();
     }
@@ -415,6 +451,21 @@ Item {
         }
     }
 
+    // While a code file is edited, a press anywhere out of the editor saves it and gives the card
+    // back, then goes on to what lies under it, as the clipboard's terminal card does
+    MouseArea {
+        parent: editor.asked !== "" ? editor.Window.contentItem : editor
+        anchors.fill: parent
+        z: 1000
+        enabled: editor.asked !== "" && editor.shows
+        acceptedButtons: Qt.AllButtons
+        onPressed: mouse => {
+            if (!editor.contains(mapToItem(editor, mouse.x, mouse.y)))
+                editor.end();
+            mouse.accepted = false;
+        }
+    }
+
     // On the theme's surface, as the code card and the Markdown sheet
     Rectangle {
         id: sheet
@@ -427,6 +478,9 @@ Item {
         radius: Theme.cornerRadiusM
         color: Theme.surface
         clip: true
+        // An accent edge while a code file is edited, as the clipboard's terminal card has
+        border.width: editor.asked !== "" ? Theme.outlineWidth * 2 : 0
+        border.color: face.accent
 
         DFlickable {
             fadeEdges: false
@@ -440,7 +494,13 @@ Item {
                 id: area
 
                 objectName: "editorArea"
+                // Each side set: a style's own (Material's) would override `padding`. Code leaves
+                // room for its numbers, at the card's own spacing, so nothing moves card <-> editor
                 padding: Theme.spacingM
+                leftPadding: editor.numbered ? Theme.spacingM * 2 + gutter.implicitWidth : Theme.spacingM
+                rightPadding: Theme.spacingM
+                topPadding: Theme.spacingM
+                bottomPadding: Theme.spacingM
                 font.family: editor.doc?.look === "code" ? mono.font.family : prose.font.family
                 font.pixelSize: editor.doc?.look === "code" ? Theme.fontSizeSmall : Theme.fontSizeMedium
                 color: Theme.surfaceText
@@ -449,7 +509,8 @@ Item {
                 selectByMouse: true
                 selectByKeyboard: true
                 persistentSelection: true
-                wrapMode: TextEdit.Wrap
+                // Code is not wrapped, as in the card: a number stays beside its line
+                wrapMode: editor.numbered ? TextEdit.NoWrap : TextEdit.Wrap
                 textFormat: TextEdit.PlainText
                 inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
                 background: null
@@ -483,6 +544,8 @@ Item {
                         editor.save();
                     else if (ctrl && event.key === Qt.Key_F)
                         editor.find();
+                    else if (editor.asked !== "" && (event.key === Qt.Key_Escape || ctrl && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)))
+                        editor.end();
                     else if (event.key === Qt.Key_Tab && editor.live) {
                         // Qt's rich text would indent its list; Markdown wants the character
                         const a = area.selectionStart, b = area.selectionEnd;
@@ -490,6 +553,21 @@ Item {
                     } else
                         return;
                     event.accepted = true;
+                }
+
+                // The line numbers, in the card's faint ink; a TextEdit, so its lines keep in step with the text's
+                TextEdit {
+                    id: gutter
+
+                    x: Theme.spacingM
+                    y: area.topPadding
+                    visible: editor.numbered
+                    readOnly: true
+                    enabled: false
+                    font: area.font
+                    color: Theme.withAlpha(Theme.surfaceText, 0.45)
+                    textFormat: TextEdit.PlainText
+                    text: editor.numbers
                 }
 
                 // Over the text, taking only a click on a task's box or a Ctrl+click on a link

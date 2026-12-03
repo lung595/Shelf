@@ -1,4 +1,5 @@
 import QtQuick
+import QtTest
 import Quickshell.Io
 import qs.Common
 import "ui"
@@ -11,7 +12,10 @@ import "core/Edit.js" as Edit
 // unchanged text is never written; undo and redo walk back and forth and are saved too; the find
 // bar counts and selects matches; a plain .txt is plain text, flushed at once when the row
 // changes; a binary file and a file over 1 MiB stay in the read-only preview; a copied text is
-// edited through clipboard.editEntry, copied code keeps its coloured view.
+// edited through clipboard.editEntry, copied code keeps its coloured view. A .py shows first in
+// Source's coloured card (bat reading its path), a click or Ctrl+E turns it into the editor,
+// numbered, and Esc, Ctrl+Enter or a click out saves it and gives the card back; a file whose
+// name names no language is coloured in the one Code.detect finds.
 // Made-up files and entries only. Run with tests/qml/run.sh.
 Item {
     id: h
@@ -126,6 +130,14 @@ Item {
     Tally {
         id: tally
     }
+    TestEvent {
+        id: ev
+    }
+    readonly property string py: "def add(a, b):\n    return a + b\n\nprint(add(1, 2))\n"
+    // bat's run for a path, its argv; null when none
+    function bat(path) {
+        return h.runs.find(r => r.argv[0] === "bat" && r.argv[r.argv.length - 1] === path)?.argv ?? null;
+    }
 
     function find(node, test, seen) {
         seen = seen ?? new Set();
@@ -160,7 +172,9 @@ Item {
             Disk.files["/made/up/todo.txt"] = "one two one";
             Disk.files["/made/up/blob.txt"] = "a\u0000b";
             Disk.files["/made/up/huge.txt"] = "x";
-            ["notes.md", "todo.txt", "blob.txt", "huge.txt", "photo.jpg"].forEach(n => h.add(n));
+            Disk.files["/made/up/add.py"] = h.py;
+            Disk.files["/made/up/helper.cfg"] = h.py;
+            ["notes.md", "todo.txt", "blob.txt", "huge.txt", "photo.jpg", "add.py", "helper.cfg"].forEach(n => h.add(n));
             pick("notes.md");
         }, () => {
             h.peeked(h.md.length, h.md);
@@ -212,6 +226,36 @@ Item {
             h.peeked(Edit.most.bytes + 1, "x");
         }, () => {
             tally.check("past 1 MiB the read-only preview stays", [ed.want, ed.shows], ["", false]);
+            pick("add.py");
+        }, () => {
+            h.peeked(h.py.length, h.py);
+        }, () => {
+            const argv = h.bat("/made/up/add.py");
+            tally.check("a .py shows first in the coloured card, bat reading its path in Python", [ed.carded, ed.shows, peek.visible, argv !== null && argv.join(" ").includes("--language py --")], [true, false, true, true]);
+            const card = find(face, o => o.objectName === "sourceEdit" && o.enabled);
+            ev.mouseClick(card, 30, 30, Qt.LeftButton, Qt.NoModifier, 0);
+        }, () => {
+            tally.check("a click on the card opens the editor, the keys in it, numbered, unwrapped", [ed.shows, peek.visible, area.activeFocus, area.text, ed.numbers, area.wrapMode === TextEdit.NoWrap], [true, false, true, h.py, "1\n2\n3\n4\n5", true]);
+            area.insert(0, "# hi\n");
+            ev.keyClick(Qt.Key_Escape, Qt.NoModifier, 0);
+        }, () => {
+            tally.check("Esc saves it and gives the card back, the keys to the face", [ed.shows, peek.visible, area.activeFocus, Disk.files["/made/up/add.py"]], [false, true, false, "# hi\n" + h.py]);
+            ev.keyClick(Qt.Key_E, Qt.ControlModifier, 0);
+        }, () => {
+            tally.check("Ctrl+E opens the editor from the keyboard", [ed.shows, area.activeFocus], [true, true]);
+            ev.keyClick(Qt.Key_Return, Qt.ControlModifier, 0);
+        }, () => {
+            tally.check("Ctrl+Enter gives the card back", [ed.shows, peek.visible], [false, true]);
+            ed.begin();
+            ev.mouseClick(face, 4, face.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+        }, () => {
+            tally.check("a click out of the editor gives the card back", [ed.asked, ed.shows], ["", false]);
+            pick("helper.cfg");
+        }, () => {
+            h.peeked(h.py.length, h.py);
+        }, () => {
+            const argv = h.bat("/made/up/helper.cfg");
+            tally.check("a name that says no language: the one Code.detect finds colours it", [ed.carded, ed.shows, argv !== null && argv.join(" ").includes("--language py --")], [true, false, true]);
             daemon.tab = "clipboard";
         }, () => {
             dms.answer("clipboard.search");

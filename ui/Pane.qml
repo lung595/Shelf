@@ -79,9 +79,10 @@ Item {
     readonly property Item shown: editor.visible ? editor : peek.shows ? peek : source.visible ? source : hero
     readonly property Item stage: wide ? pane.face.zoomer(shown) : null
 
-    // Ctrl+E: the terminal card's text edited in place; false when the row has none
+    // Ctrl+E: the terminal card's text edited in place, or a code file's card turned into its
+    // editor; false when the row has neither
     function editTerminal() {
-        return hero.visible && hero.edit();
+        return hero.visible && hero.edit() || editor.begin();
     }
 
     // A copy of row `id` reached the clipboard (Ctrl+C): the terminal card's tick says so
@@ -659,6 +660,8 @@ Item {
         opacity: pane.fresh
         face: pane.face
         current: pane.current
+        editable: editor.can
+        onAsked: editor.begin()
 
         transform: Translate {
             y: pane.way * pane.off * pane.slide

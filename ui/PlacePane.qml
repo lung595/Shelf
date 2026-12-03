@@ -127,6 +127,11 @@ Item {
     readonly property Item shown: editing.item?.visible ? editing.item : peek.shows ? peek : hero
     readonly property Item stage: wide ? pane.face.zoomer(shown) : null
 
+    // Ctrl+E: a code file's card turned into its editor, as on the shelf; false when there is none
+    function editFile() {
+        return editing.item?.begin() ?? false;
+    }
+
     function settle(deed) {
         if (deed === "replace" || deed === "keep")
             source.answer(deed === "replace");
@@ -379,6 +384,8 @@ Item {
         place: true
         face: pane.face
         current: pane.current
+        editable: editing.item?.can ?? false
+        onAsked: editing.item?.begin()
     }
 
     // A text or code file of this computer edited in the preview's place, as on the shelf
