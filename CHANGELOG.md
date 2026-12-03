@@ -5,9 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+## 1.6.1 - 2026-12-03
+
 ### Added
 
 - **Right-click an action for its choices.** Right-click an action button in the pane or the wide preview (**Audio**, **Shrink**, **To GIF**, **Convert**, **Cloud**…) and a small menu lists its choices, the one a plain click runs ticked: pick one to run it, and Shelf remembers it for the next click. <kbd>Esc</kbd> or a click outside closes it. A video's **Audio** now saves as MP3, FLAC, OGG, WAV, M4A or Opus, its **Shrink** offers the three sizes of the Quality setting (the setting's own stays the default), and **To GIF** makes a GIF 480, 320 or 720 px wide. From the keyboard, the same choices are in the row menu (<kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd>).
+
+### Changed
+
+- **The pointer on its way to the pane.** Moving the pointer from a row to the pane on the right no longer selects the rows it crosses on the way: the row under the pointer is chosen once it slows down or stops there, and a click still selects at once. Moving up and down the list is as quick as before.
 
 ## 1.6.0 - 2026-12-03
 
