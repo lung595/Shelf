@@ -136,6 +136,10 @@ Item {
             tally.check("wide: the waveform in the theme's colour", wave.map(r => r.argv), [Audio.waveArgv(song, String(Theme.primary), h.file + "-wave.png")]);
             answer(wave[0], "");
             tally.check("and shown, with a natural height", [view().wave, view().natural > 0], ["file://" + h.file + "-wave.png", true]);
+            const spectrum = take();
+            tally.check("then the spectrogram, one ffmpeg at a time", spectrum.map(r => r.argv), [Audio.spectrumArgv(song, h.file + "-spectrum.png")]);
+            answer(spectrum[0], "");
+            tally.check("and shown under it", view().spectrum, "file://" + h.file + "-spectrum.png");
             button("Play").clicked();
             const play = take();
             tally.check("Play: ffplay from the start, the path after --", play.map(r => r.argv), [Audio.playArgv(song, 0)]);
@@ -152,11 +156,14 @@ Item {
             const wave = take();
             tally.check("no cover in it: only the waveform", wave.map(r => r.argv[0] + " " + r.argv[r.argv.length - 1].endsWith("-wave.png")), ["ffmpeg true"]);
             answer(wave[0], "");
+            take();
             button("Play").clicked();
             take();
             face.previewing = false;
         }, () => {
-            tally.check("closing the wide preview stops the sound", [kills(), view().playing], [["ffplay"], false]);
+            tally.check("closing the wide preview: the song plays on in the pane, its Pause there", [kills(), view().playing, button("Pause") !== null], [[], true, true]);
+            button("Pause").clicked();
+            tally.check("Pause in the pane stops it", [kills(), view().playing], [["ffplay"], false]);
             pick("song.flac");
         }, () => {
             const probe = take();

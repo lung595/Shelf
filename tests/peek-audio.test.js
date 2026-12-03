@@ -14,8 +14,11 @@ eq("a relative path never reads as an option", [Audio.probeArgv("-x.mp3").slice(
 eq("the cover: the first picture, one frame, never larger than 512, out last", Audio.coverArgv(odd, "/c/cover.png"),
    ["ffmpeg", "-v", "error", "-nostdin", "-y", "-an", "-i", odd, "-map", "0:v:0", "-frames:v", "1",
     "-vf", "scale='min(512,iw)':'min(512,ih)':force_original_aspect_ratio=decrease", "/c/cover.png"]);
-eq("the waveform: a fixed size, the theme colour", Audio.waveArgv(odd, "#FF80CBC4", "/c/wave.png"),
-   ["ffmpeg", "-v", "error", "-nostdin", "-y", "-i", odd, "-filter_complex", "showwavespic=s=1200x160:colors=0x80cbc4", "-frames:v", "1", "/c/wave.png"]);
+eq("the waveform: a fixed size, a lane per channel, the theme colour", Audio.waveArgv(odd, "#FF80CBC4", "/c/wave.png"),
+   ["ffmpeg", "-v", "error", "-nostdin", "-y", "-i", odd, "-filter_complex", "showwavespic=s=1600x320:split_channels=1:scale=sqrt:colors=0x80cbc4|0x80cbc4", "-frames:v", "1", "/c/wave.png"]);
+eq("the spectrogram: fixed words, the path after -i, the picture last", [Audio.spectrumArgv(odd, "/c/s.png").slice(-3), Audio.spectrumArgv(odd, "/c/s.png")[6]], [["-frames:v", "1", "/c/s.png"], odd]);
+eq("the ruler: a round step that fits, from 0", [Audio.ticks(30, 8), Audio.ticks(12, 20), Audio.ticks(600, 5), Audio.ticks(0, 8), Audio.ticks(30, 0)],
+   [[0, 5, 10, 15, 20, 25, 30], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [0, 120, 240, 360, 480, 600], [], []]);
 eq("a colour ffmpeg would misread is white", ["#abcdef", "red", "#12", "x:y", undefined].map(Audio.hex), ["0xabcdef", "white", "white", "white", "white"]);
 eq("ffplay: no window, gone at the end, quiet, the path after --", Audio.playArgv(odd, 0), ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", "--", odd]);
 eq("ffplay from a time, in hundredths", Audio.playArgv(odd, 61.239), ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", "-ss", "61.23", "--", odd]);

@@ -6,17 +6,20 @@ import "../../core/Parse.js" as Parse
 import "../../core/peek/Audio.js" as Audio
 
 // The Audio family's preview (core/Peek.js loaded): its tags and facts (ffprobe), its cover when
-// it holds one, and wide (Space) its waveform with a playhead, Play/Pause and a click to seek.
-// The cover and the waveform are drawn by ffmpeg into the row's cache folder (Peek.pagesDir),
-// which goes with the row. One ffplay plays, without a window; it stops when the selection
-// moves, the wide preview closes or this view goes. Every program goes through Runs, its path
+// it holds one, and a player: Play/Pause on M3's wave bar, which waves while it plays, a click
+// or a drag on it to seek. Wide (Space), a studio's view over it: the waveform a lane per
+// channel, the spectrogram, a ruler of time, the playhead across them and the time under the
+// pointer; a click or a drag there seeks too. The cover and the pictures are drawn by ffmpeg
+// into the row's cache folder (Peek.pagesDir), which goes with the row. One ffplay plays,
+// without a window; it stops when the selection moves, the panel hides or this view goes. Every program goes through Runs, its path
 // read as core/peek/Audio.js builds it. The contract is ui/FilePreview.qml's (its kin Loader).
 Item {
     id: view
 
     property var host: null
     property bool covers: false
-    property real natural: wide && covers ? body.height + Theme.spacingM * 2 : 0
+    // Wide, room for the studio's lanes too
+    property real natural: wide && covers ? head.height + controls.height + 480 + Theme.spacingM * 4 : 0
     property string fault: ""
 
     // The file to read: none until ffprobe is known to be there (FilePreview may load this view
@@ -28,7 +31,10 @@ Item {
     // file:// of the drawn cover and waveform, "" until drawn
     property string cover: ""
     property string wave: ""
+    property string spectrum: ""
     property bool waving: false
+    // Seen: the panel is on screen. Hidden, the sound stops
+    readonly property bool seen: visible && Window.visibility !== Window.Hidden
     // Where the playhead is, in seconds; while playing, where the player started and when (ms)
     property real at: 0
     property real from: 0
@@ -63,6 +69,7 @@ Item {
         info = null;
         cover = "";
         wave = "";
+        spectrum = "";
         waving = false;
         covers = false;
         fault = "";
@@ -112,6 +119,11 @@ Item {
                         "exit": code => {
                             waving = false;
                             wave = code === 0 ? "file://" + file + "-wave.png" : "";
+                            // The spectrogram after it: one ffmpeg decoding at a time
+                            if (code === 0)
+                                runs.start(Audio.spectrumArgv(path, file + "-spectrum.png"), {
+                                    "exit": code => spectrum = code === 0 ? "file://" + file + "-spectrum.png" : ""
+                                });
                         }
                     });
             }
@@ -138,7 +150,7 @@ Item {
     }
 
     function pause() {
-        if (playing)
+        if (playing && info !== null)
             at = Math.min(info.duration, from + (Date.now() - began) / 1000);
         player.stop();
         began = 0;
@@ -152,12 +164,14 @@ Item {
     }
 
     onPathChanged: load()
-    // Wide, the waveform is drawn; closed, the sound stops
-    onWideChanged: wide ? info !== null && draw(false) : pause()
+    // Wide, the studio's pictures are drawn; the sound plays on in the narrow pane
+    onWideChanged: wide && info !== null && draw(false)
+    onSeenChanged: seen || pause()
 
     Timer {
         interval: 200
-        running: view.playing
+        // Held still while a drag picks the place to seek to
+        running: view.playing && !aim.pressed && !barArea.pressed
         repeat: true
         onTriggered: view.at = Math.min(view.info.duration, view.from + (Date.now() - view.began) / 1000)
     }
@@ -223,44 +237,135 @@ Item {
             }
         }
 
-        // The whole sound, the playhead over it; a click seeks
+        // Wide, a studio's view: a ruler of time, the waveform a lane per channel, the spectrogram,
+        // the playhead across them and the time under the pointer; a click or a drag seeks
         Item {
+            id: studio
+
+            // What the tags and the player leave of the view: a card under the preview (a
+            // checksum's) never hides the player
+            readonly property real lanes: height - ruler.height
+            readonly property real duration: view.info?.duration ?? 0
+
             width: parent.width
-            // What the tags and the play row leave of the view, 32 to 96 px: a card under the
-            // preview (a checksum's) never hides the play row
-            height: Math.max(32, Math.min(96, view.height - Theme.spacingM * 2 - head.height - (controls.visible ? controls.height + body.spacing : 0) - body.spacing))
+            height: Math.max(96, view.height - Theme.spacingM * 2 - head.height - (controls.visible ? controls.height + body.spacing : 0) - body.spacing)
             visible: view.wide && view.wave !== ""
 
-            Image {
-                anchors.fill: parent
-                source: parent.visible ? view.wave : ""
-                cache: false
-                asynchronous: true
-                fillMode: Image.Stretch
+            // Marks at a round step, their time beside them
+            Item {
+                id: ruler
+
+                width: parent.width
+                height: Theme.fontSizeSmall + Theme.spacingS
+
+                Repeater {
+                    model: studio.visible ? Audio.ticks(studio.duration, Math.max(1, Math.floor(studio.width / 72))) : []
+
+                    Item {
+                        required property real modelData
+
+                        x: Audio.share(modelData, studio.duration) * studio.width
+                        height: ruler.height
+
+                        Rectangle {
+                            anchors.bottom: parent.bottom
+                            width: 1
+                            height: Theme.spacingXS
+                            color: Theme.surfaceVariantText
+                        }
+
+                        StyledText {
+                            x: 3
+                            text: Parse.duration(parent.modelData)
+                            font.pixelSize: Theme.fontSizeSmall - 2
+                            color: Theme.surfaceVariantText
+                            visible: x + parent.x + implicitWidth <= studio.width
+                        }
+                    }
+                }
             }
 
             Rectangle {
-                x: Audio.share(view.at, view.info?.duration ?? 0) * (parent.width - width)
+                anchors.fill: lanes
+                radius: Theme.cornerRadius
+                color: Theme.withAlpha(Theme.surfaceText, 0.04)
+            }
+
+            Column {
+                id: lanes
+
+                anchors.top: ruler.bottom
+                width: parent.width
+
+                Image {
+                    width: parent.width
+                    height: studio.lanes * (view.spectrum !== "" ? 0.58 : 1)
+                    source: studio.visible ? view.wave : ""
+                    cache: false
+                    asynchronous: true
+                    fillMode: Image.Stretch
+                }
+
+                Image {
+                    width: parent.width
+                    height: studio.lanes * 0.42
+                    visible: view.spectrum !== ""
+                    source: studio.visible ? view.spectrum : ""
+                    cache: false
+                    asynchronous: true
+                    fillMode: Image.Stretch
+                    opacity: 0.9
+                }
+            }
+
+            // The playhead, across ruler and lanes
+            Rectangle {
+                x: Audio.share(view.at, studio.duration) * (parent.width - width)
                 width: 2
                 height: parent.height
                 color: Theme.surfaceText
                 visible: view.playing || view.at > 0
             }
 
+            // Under the pointer: a thin line and its time
+            Rectangle {
+                x: aim.mouseX
+                width: 1
+                height: parent.height
+                color: Theme.withAlpha(Theme.surfaceText, 0.5)
+                visible: aim.containsMouse
+
+                StyledText {
+                    x: parent.x + implicitWidth + Theme.spacingS > studio.width ? -implicitWidth - Theme.spacingXS : Theme.spacingXS
+                    y: ruler.height
+                    text: Parse.duration(Audio.share(aim.mouseX, studio.width) * studio.duration)
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceText
+                }
+            }
+
             MouseArea {
+                id: aim
+
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: mouse => view.seek(Audio.share(mouse.x, width) * view.info.duration)
+                onPositionChanged: mouse => pressed && (view.at = Audio.share(mouse.x, width) * studio.duration)
+                onReleased: mouse => view.seek(Audio.share(mouse.x, width) * studio.duration)
             }
         }
 
-        Row {
+        // The player: Play/Pause, M3's wave bar that waves while it plays, the time
+        Item {
             id: controls
 
-            visible: view.wide && (view.host?.tools.has("ffplay") ?? false)
-            spacing: Theme.spacingS
+            width: parent.width
+            height: Theme.buttonHeightS
+            visible: view.host?.tools.has("ffplay") ?? false
 
             DActionButton {
+                id: playing
+
                 anchors.verticalCenter: parent.verticalCenter
                 buttonSize: Theme.buttonHeightS
                 iconSize: Theme.iconSize
@@ -270,7 +375,36 @@ Item {
                 onClicked: view.playing ? view.pause() : view.play()
             }
 
+            M3WaveProgress {
+                id: bar
+
+                anchors.left: playing.right
+                anchors.right: clock.left
+                anchors.leftMargin: Theme.spacingS
+                anchors.rightMargin: Theme.spacingM
+                anchors.verticalCenter: parent.verticalCenter
+                height: Theme.spacingL
+                value: Audio.share(view.at, view.info?.duration ?? 0)
+                isPlaying: view.playing && Theme.currentAnimationBaseDuration > 0
+                fillColor: Theme.primary
+                playheadColor: Theme.primary
+                trackColor: Theme.withAlpha(Theme.primary, 0.24)
+
+                MouseArea {
+                    id: barArea
+
+                    anchors.fill: parent
+                    anchors.margins: -Theme.spacingS
+                    cursorShape: Qt.PointingHandCursor
+                    onPositionChanged: mouse => pressed && (view.at = Audio.share(mouse.x, width) * (view.info?.duration ?? 0))
+                    onReleased: mouse => view.seek(Audio.share(mouse.x, width) * (view.info?.duration ?? 0))
+                }
+            }
+
             StyledText {
+                id: clock
+
+                anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: view.info === null ? "" : Parse.duration(view.at) + " / " + Parse.duration(view.info.duration)
                 font.pixelSize: Theme.fontSizeSmall

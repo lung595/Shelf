@@ -8,8 +8,12 @@
 
 // ffprobe's answer is read up to this much: tags may hold whole lyrics
 const most = { "bytes": 262144 };
-// The waveform's pixels, whatever the window: the view stretches it, so one size serves all
-const wave = { "w": 1200, "h": 160 };
+// The studio view's pictures (Space): the waveform, one lane per channel, and the spectrogram.
+// Their pixels, whatever the window: the view stretches them, so one size serves all
+const wave = { "w": 1600, "h": 320 };
+const spectrum = { "w": 1600, "h": 256 };
+// The ruler's steps, in seconds: the first that keeps the marks a slot apart is taken
+const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
 // A cover is drawn no larger than this, a small one never blown up
 const side = 512;
 
@@ -23,10 +27,30 @@ function coverArgv(path, out) {
             "-vf", "scale='min(" + side + ",iw)':'min(" + side + ",ih)':force_original_aspect_ratio=decrease", out];
 }
 
-// The whole sound as one picture, in colour (a "#rrggbb" or "#aarrggbb" theme colour), to out
+// The whole sound as one picture, a lane per channel, in colour (a "#rrggbb" or "#aarrggbb"
+// theme colour), to out. sqrt lifts the quiet parts, as a studio's meter does
 function waveArgv(path, colour, out) {
     return ["ffmpeg", "-v", "error", "-nostdin", "-y", "-i", Catalogue.safe(path),
-            "-filter_complex", "showwavespic=s=" + wave.w + "x" + wave.h + ":colors=" + hex(colour), "-frames:v", "1", out];
+            "-filter_complex", "showwavespic=s=" + wave.w + "x" + wave.h + ":split_channels=1:scale=sqrt:colors=" + hex(colour) + "|" + hex(colour),
+            "-frames:v", "1", out];
+}
+
+// Its frequencies over time, all channels in one, log-scaled, no legend: the low notes at the foot
+function spectrumArgv(path, out) {
+    return ["ffmpeg", "-v", "error", "-nostdin", "-y", "-i", Catalogue.safe(path),
+            "-filter_complex", "showspectrumpic=s=" + spectrum.w + "x" + spectrum.h + ":legend=0:mode=combined:color=magma:scale=log:fscale=log",
+            "-frames:v", "1", out];
+}
+
+// The ruler's marks, in seconds from 0: as many as fit slots of the width, at a round step
+function ticks(duration, slots) {
+    if (!(duration > 0) || !(slots >= 1))
+        return [];
+    const step = steps.find(s => duration / s <= slots) ?? Math.ceil(duration / slots / 3600) * 3600;
+    const out = [];
+    for (let t = 0; t <= duration; t += step)
+        out.push(t);
+    return out;
 }
 
 // From at seconds, no window, gone at the end; quiet so nothing it says matters
