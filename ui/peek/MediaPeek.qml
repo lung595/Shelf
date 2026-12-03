@@ -392,6 +392,18 @@ Item {
         }
 
         // Played: M3's wave bar, which waves while it plays; a press or a drag seeks
+        // The wave draws its track too faint to see at rest: a plain line under it says where to click
+        Rectangle {
+            anchors.left: play.right
+            anchors.right: time.left
+            anchors.margins: Theme.spacingS
+            anchors.verticalCenter: parent.verticalCenter
+            height: 2
+            radius: 1
+            color: Theme.withAlpha(Theme.surfaceText, 0.2)
+            visible: view.film !== null
+        }
+
         M3WaveProgress {
             anchors.left: play.right
             anchors.right: time.left

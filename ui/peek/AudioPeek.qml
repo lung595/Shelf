@@ -371,6 +371,18 @@ Item {
                 onClicked: view.playing ? view.pause() : view.play()
             }
 
+            // The wave draws its track too faint to see at rest: a plain line under it says where to click
+            Rectangle {
+                anchors.left: playing.right
+                anchors.right: clock.left
+                anchors.leftMargin: Theme.spacingS
+                anchors.rightMargin: Theme.spacingM
+                anchors.verticalCenter: parent.verticalCenter
+                height: 2
+                radius: 1
+                color: Theme.withAlpha(Theme.surfaceText, 0.2)
+            }
+
             M3WaveProgress {
                 id: bar
 

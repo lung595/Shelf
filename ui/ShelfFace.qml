@@ -2146,7 +2146,8 @@ FocusScope {
         // its row and the wheel never leaves it behind: the row's top, or nearer the pointer
         // while it moves (fxFollow)
         readonly property real rowTop: aimed ? aimed.y : 0
-        readonly property real goal: root.fxFollow && root.pointerSpeed > 0 ? Hover.magnet(root.pointerY + list.contentY, rowTop, root.rowHeight, root.pointerSpeed) : rowTop
+        // Below the last row the pointer is on no row: the tab stays on its own
+        readonly property real goal: root.fxFollow && root.pointerSpeed > 0 && root.pointerY + list.contentY < list.contentHeight ? Hover.magnet(root.pointerY + list.contentY, rowTop, root.rowHeight, root.pointerSpeed) : rowTop
         // The tab's two edges on their way there, each as the top it stands for, and their
         // speeds in px per second (the spring's). Without fxLiquid both go as one.
         property real e0: 0
