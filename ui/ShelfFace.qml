@@ -1528,8 +1528,11 @@ FocusScope {
             // The field's own Ctrl+A first: it selects the words typed
             root.textAll = true;
             event.accepted = false;
-        } else if (k === Qt.Key_A && ctrl)
-            root.setTicks(Stack.tickAll(root.ticks, kept.map(i => root.tickOf(root.items.get(i)))));
+        } else if (k === Qt.Key_A && ctrl) {
+            // The clipboard's history comes a page at a time: every page first, so all are ticked
+            const all = () => root.setTicks(Stack.tickAll(root.ticks, root.kept.map(i => root.tickOf(root.items.get(i)))));
+            root.remote && !root.browsing ? root.daemon.feed.loadAll(all) : all();
+        }
         else if ((k === Qt.Key_F && ctrl || k === Qt.Key_Slash && !ctrl) && !root.searching)
             root.wantSearch = true;
         // An AZERTY keyboard's 1 and 2 keys give & and é without Shift

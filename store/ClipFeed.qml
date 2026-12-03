@@ -120,6 +120,26 @@ QtObject {
         more();
     }
 
+    // Ctrl+A: every entry the search finds, not only the pages scrolled to; done() once they are
+    // all in rows (at once when they already are, never when the backend fails)
+    function loadAll(done) {
+        if (!active || !service || !hasMore)
+            return done();
+        const seq = _seq;
+        loading = true;
+        send("clipboard.search", search({
+            "query": filter.words,
+            "limit": Math.max(pageSize, total - _entries.length),
+            "offset": _entries.length
+        }), r => {
+            if (seq !== _seq)
+                return;
+            take(r, _entries);
+            if (!r.error)
+                hasMore ? loadAll(done) : done();
+        });
+    }
+
     function more() {
         if (!active || !service || loading || !hasMore)
             return;

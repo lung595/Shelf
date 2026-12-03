@@ -248,6 +248,21 @@ Item {
             feed.query = "x";
         }, () => {
             tally.check("closed: no request at all", fake.sent(), []);
+            feed.query = "";
+            feed.active = true;
+        }, () => {
+            // The first page again, whatever the reopening and the emptied search asked
+            while (fake.pending.some(p => p.method === "clipboard.search"))
+                fake.answer("clipboard.search");
+            fake.sent();
+            // Ctrl+A: the rest of the history in one request, then done
+            let all = false;
+            feed.loadAll(() => all = true);
+            tally.check("loadAll: the rest at once, from where the pages stopped", [fake.sent(), all], [[search("", 150, 100)], false]);
+            fake.answer("clipboard.search");
+            tally.check("every row in, then done", [feed.rows.count, feed.hasMore, all], [250, false, true]);
+            feed.loadAll(() => all = "again");
+            tally.check("nothing more to load: done at once, nothing sent", [fake.sent(), all], [[], "again"]);
         }]
 
     Timer {
