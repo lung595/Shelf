@@ -86,12 +86,11 @@ Item {
         spacing: Theme.spacingM
         visible: loading.taken === 0
 
-        DCircularWavyProgress {
+        WavyRing {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Theme.buttonHeightM
             height: width
             indeterminate: true
-            strokeWidth: 2
             color: Theme.primary
         }
 

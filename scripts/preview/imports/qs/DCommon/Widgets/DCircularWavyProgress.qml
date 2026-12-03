@@ -10,6 +10,10 @@ Item {
     property real progress: 0
     property color color: Theme.primary
     property real strokeWidth: 4
+    // Taken and not drawn: the stand-in has no track and no wave
+    property real trackStrokeWidth: 4
+    property real maxWaveAmplitude: 1.6
+    property real gapSize: 4
 
     Shape {
         anchors.fill: parent
