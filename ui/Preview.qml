@@ -52,6 +52,11 @@ Item {
     function edit() {
         return form === "terminal" && forms.item?.begin() === true;
     }
+    // The copy the terminal card's Copy (or Ctrl+C) asked reached the clipboard: its tick shows,
+    // only while the card still shows row `id`
+    function confirm(id) {
+        form === "terminal" && forms.item?.confirm(id);
+    }
     // What it shows is the row asked for: false while that row's picture is still being read
     readonly property bool ready: form !== "picture" || forms.item?.pending === false
 
@@ -292,6 +297,14 @@ Item {
                     view.ended();
             }
 
+            // Only once the copy is confirmed: a click alone says nothing yet
+            function confirm(id) {
+                if (id !== row)
+                    return;
+                told.restart();
+                morph.restart();
+            }
+
             onRowChanged: end(true, false)
             Component.onDestruction: end(true, false)
             // What the field lets through (an arrow on its first or last line, F1, a held Shift or
@@ -369,8 +382,8 @@ Item {
                     }
                 }
 
-                // Copies the row (an edit under way is kept first), then says so a moment: its icon
-                // turns into a tick. Tab from the edited text reaches it; Esc or Tab gives the keys back
+                // Copies the row (an edit under way is kept first), then says so a moment once the
+                // copy is confirmed (confirm()): its icon turns into a tick. Tab from the edited text reaches it; Esc or Tab gives the keys back
                 DActionButton {
                     id: copy
 
@@ -390,8 +403,6 @@ Item {
                     tooltipText: told.running ? I18n.trFor("shelf", "Copied") : I18n.trFor("shelf", "Copy")
                     onClicked: {
                         term.end(true, false);
-                        told.restart();
-                        morph.restart();
                         view.copied();
                     }
                     Keys.onPressed: event => {

@@ -8,7 +8,7 @@ import "core/Actions.js" as Actions
 // it in place, the prompt kept; Esc puts the text back and writes nothing; Ctrl+Enter keeps the
 // edit through clipboard.editEntry, same id, and the card shows it at once; a click beside the
 // card keeps an edit too. The Copy button puts the entry back on the clipboard and turns into a
-// tick. While edited, no key leaves the field (F1, a held Shift, an arrow on the last line), a
+// tick once DMS confirms the copy, never on a refused one; Ctrl+C gives the same tick. While edited, no key leaves the field (F1, a held Shift, an arrow on the last line), a
 // click on the card's own padding keeps the edit going, and Copy keeps the edit first, then
 // copies once DMS saved it. Ctrl+E edits from the keyboard, Tab reaches Copy, Enter presses it,
 // Esc gives the keys back. A command of several indented lines is drawn as the field lays it
@@ -158,7 +158,10 @@ Item {
             while (dms.answer("clipboard.editEntry")) {}
             ev.mouseClick(copy, copy.width / 2, copy.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
         }, () => {
-            tally.check("Copy puts the entry on the clipboard and turns into a tick", [dms.sent("clipboard.copyEntry").length, copy.iconName, hero.editing], [1, "check", false]);
+            tally.check("Copy puts the entry on the clipboard, no tick before DMS confirms it", [dms.sent("clipboard.copyEntry").length, copy.iconName, hero.editing], [1, "content_copy", false]);
+            dms.answer("clipboard.copyEntry");
+        }, () => {
+            tally.check("confirmed, it turns into a tick", copy.iconName, "check");
             h.row = face.it.id;
             ev.mouseClick(h.card, 4, h.card.height - 4, Qt.LeftButton, Qt.NoModifier, 0);
         }, () => {
@@ -246,7 +249,7 @@ Item {
             h.copies = dms.sent("clipboard.copyEntry").length;
             ev.mouseRelease(copy, copy.width / 2, copy.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
         }, () => {
-            tally.check("released, it saves, says Copied and waits for the save", [hero.editing, dms.sent("clipboard.editEntry").pop().includes("\\nd\""), copy.iconName, dms.sent("clipboard.copyEntry").length], [false, true, "check", h.copies]);
+            tally.check("released, it saves and waits for the save, no tick yet", [hero.editing, dms.sent("clipboard.editEntry").pop().includes("\\nd\""), copy.iconName, dms.sent("clipboard.copyEntry").length], [false, true, "content_copy", h.copies]);
             dms.answer("clipboard.editEntry");
         }, () => {
             tally.check("then copies", dms.sent("clipboard.copyEntry").length, h.copies + 1);
@@ -267,6 +270,25 @@ Item {
             h.copies = h.copies + 1;
         }, () => {}, () => {}, () => {}, () => {
             tally.check("no answer in a few seconds: the copy goes anyway", dms.sent("clipboard.copyEntry").length, h.copies + 1);
+            // The ones before it answered; their ticks let fade
+            while (dms.pending.filter(p => p.method === "clipboard.copyEntry").length > 1)
+                dms.answer("clipboard.copyEntry");
+        }, () => {}, () => {}, () => {
+            tally.check("the last copy unanswered, no tick", copy.iconName, "content_copy");
+            // DMS refuses it
+            const i = dms.pending.findIndex(p => p.method === "clipboard.copyEntry");
+            dms.pending.splice(i, 1)[0].callback({
+                "error": "no"
+            });
+        }, () => {
+            tally.check("a refused copy shows no tick", copy.iconName, "content_copy");
+            h.copies = dms.sent("clipboard.copyEntry").length;
+            ev.keyClick(Qt.Key_C, Qt.ControlModifier, 0);
+        }, () => {
+            tally.check("Ctrl+C on the clipboard tab copies the entry, no tick before DMS confirms it", [dms.sent("clipboard.copyEntry").length, copy.iconName, copy.activeFocus], [h.copies + 1, "content_copy", false]);
+            dms.answer("clipboard.copyEntry");
+        }, () => {
+            tally.check("confirmed, the card ticks as its own Copy does", copy.iconName, "check");
         }]
 
     Timer {

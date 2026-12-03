@@ -119,9 +119,14 @@ Item {
     property var usbLent: null
     // That Island's sheet is open on the card
     property bool usbShown: false
-    // The Islands whose clipboard pill shows the format running (ui/FormatPill.qml),
+    // The Islands whose clipboard pill shows the format or the flash running (ui/FormatPill.qml),
     // [{ t (its entry of taken), original }]: empty when none is lent
     property var pillLent: []
+    // A "Flash to USB" or its Verify running (run/Flash.qml), as the pill shows it:
+    // { label, drive (its name), progress }, null when none runs
+    property var flashing: null
+    // Something the pill shows runs: a format, else a flash
+    readonly property bool pillOn: formatter.working || flashing !== null
     // How long the card rests with the pointer away: longer while it still asks
     readonly property int usbRest: usbCard && usbCard.mount !== "" ? 8000 : 20000
     // The shelf's own window, where no Island hosts the face
@@ -1643,7 +1648,7 @@ Item {
     // DMS's own paste: copy, close, then the paste key (Shift+Insert in a terminal). stay: a
     // copy made with the pointer leaves the panel open, to copy something else next; a paste
     // always closes it, since it goes to the app below.
-    function paste(model, index, copyOnly, stay) {
+    function paste(model, index, copyOnly, stay, done) {
         const row = model.get(index);
         // Its copy comes back as a new entry: the queue must not take it for a new copy
         if (queue.on && model === feed.rows)
@@ -1651,19 +1656,23 @@ Item {
         if (model !== feed.rows || !clipboard) {
             // No row field in a toast: it may be a secret, and toasts can reach the journal
             ToastService.showInfo(copyOnly ? I18n.trFor("shelf", "Copied") : I18n.trFor("shelf", "Pasted"));
+            done && done();
             return close();
         }
+        // done: called once the copy is confirmed (the terminal card's tick)
+        const copied = () => {
+            ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+            done && done();
+            stay || close();
+        };
         // A held secret goes back as a new text; Secrets takes its history entry away again
         if (held(model, row))
-            return feed.put(secrets.pasteOf(heldId(row.id)), copyOnly ? () => {
-                ToastService.showInfo(I18n.trFor("shelf", "Copied"));
-                stay || close();
-            } : deliver);
-        if (copyOnly)
-            return feed.copy(row.id, () => {
-                ToastService.showInfo(I18n.trFor("shelf", "Copied"));
-                stay || close();
+            return feed.put(secrets.pasteOf(heldId(row.id)), copyOnly ? copied : () => {
+                done && done();
+                deliver();
             });
+        if (copyOnly)
+            return feed.copy(row.id, copied);
         clipboard.pasteEntry({
             "id": row.id,
             "isImage": row.kind === "image"
@@ -2585,12 +2594,16 @@ Item {
 
     // Ctrl+C on a shelf row: its file goes on the clipboard as a file, a text or a link as text
     // (never the private cache file that holds it)
-    function copy(model, index) {
+    // done: called once the copy is confirmed (the terminal card's tick)
+    function copy(model, index, done) {
         const row = model.get(index);
         if (gone(model, index))
             return;
         const path = Outgoing.pathOf(row.url);
-        const said = () => shine(model, [row.id]) || ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+        const said = () => {
+            shine(model, [row.id]) || ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+            done && done();
+        };
         if (dropped(model, row))
             return droppedText(row.id, text => feed.put(text, said));
         if (path !== "")
@@ -2964,8 +2977,8 @@ Item {
         }
         incompatible = misses;
         hosted = taken.length;
-        // An Island that came while a format runs shows it too
-        if (formatter.working)
+        // An Island that came while a format or a flash runs shows it too
+        if (pillOn)
             formatPill();
     }
 
@@ -3160,14 +3173,14 @@ Item {
         usbBack.restart();
     }
 
-    // A format runs (run/Format.qml): every closed Island that hosts the shelf folds to a pill
-    // with its step and its wave, in the clipboard's compact slot, the shelf's own (a click on it
-    // opens the shelf). Something else that takes the Island (the launcher, a notification) has
-    // it, and the pill comes back once it folds home. Done or failed: the pill folds home, and
-    // DMS's own pill is given back once it has. In dot mode the Island draws its dot instead of
+    // A format runs (run/Format.qml), or a flash (run/Flash.qml): every closed Island that hosts
+    // the shelf folds to a pill with its step and its wave, in the clipboard's compact slot, the
+    // shelf's own (a click on it opens the shelf). Something else that takes the Island (the
+    // launcher, a notification) has it, and the pill comes back once it folds home. Done or
+    // failed: the pill folds home, and DMS's own pill is given back once it has. In dot mode the Island draws its dot instead of
     // any pill: left alone.
     function formatPill() {
-        if (!formatter.working) {
+        if (!pillOn) {
             pillLent.forEach(l => {
                 try {
                     const c = l.t.controller;
@@ -3407,14 +3420,40 @@ Item {
     }
 
     Connections {
-        target: formatter
+        target: root
 
-        function onWorkingChanged() {
+        function onPillOnChanged() {
             root.formatPill();
         }
     }
 
-    // An Island that folds home while a format runs gets the pill back
+    // A job's row changed (added, its progress, its end): the flash running is read again. Jobs
+    // lists a job before it holds it as live, hence the next turn on an added row.
+    function flashLook() {
+        const j = Object.values(jobs.live).find(j => j.choice === usb.writer || j.choice === usb.verifier);
+        const i = j ? jobs.indexOf(j.id) : -1;
+        flashing = i < 0 ? null : {
+            "label": jobs.items.get(i).label,
+            "drive": j.opts.drive?.name ?? "",
+            "progress": jobs.items.get(i).progress
+        };
+    }
+
+    Connections {
+        target: jobs.items
+
+        function onRowsInserted() {
+            Qt.callLater(root.flashLook);
+        }
+        function onDataChanged() {
+            root.flashLook();
+        }
+        function onRowsRemoved() {
+            root.flashLook();
+        }
+    }
+
+    // An Island that folds home while a format or a flash runs gets the pill back
     Instantiator {
         model: root.pillLent
 
@@ -3425,11 +3464,11 @@ Item {
             ignoreUnknownSignals: true
 
             function onExpandedChanged() {
-                if (root.formatter.working)
+                if (root.pillOn)
                     root.formatPill();
             }
             function onActiveActivityChanged() {
-                if (root.formatter.working)
+                if (root.pillOn)
                     root.formatPill();
             }
         }

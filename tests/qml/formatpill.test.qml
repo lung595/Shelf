@@ -8,12 +8,15 @@ import qs.Services
 // wave (filled to the share, or the whole line when none is told); a click on it opens the format's
 // sheet, not the shelf; something else that takes the Island gets it, and the pill comes back once
 // it folds home; done, the Island folds home and DMS's own pill is given back; an Island without the internals the pill needs is left as it was; a
-// daemon that goes while a format runs gives the slot back. Run with tests/qml/run.sh.
+// daemon that goes while a format runs gives the slot back. A "Flash to USB" job (run/Flash.qml,
+// its programs played by a fake runner that never answers) takes the pill too: the job, the drive
+// and its share, its click left to the Island; ended, the Island folds home. Run with tests/qml/run.sh.
 Item {
     id: h
 
     property var daemon: null
     property var reported: []
+    property string flashId: ""
 
     Component {
         id: stock
@@ -169,6 +172,44 @@ Item {
             tally.check("DMS's pill waits for the fold", content.clipboardCompactComponent !== stock, true);
         }, () => {}, () => {
             tally.check("then DMS's pill is given back", [content.clipboardCompactComponent === stock, h.daemon.pillLent.length], [true, 0]);
+            // A flash: mkdir answers, the rest (the look at the drive) hangs until killed
+            h.daemon.tools.present = {
+                "udisksctl": true
+            };
+            h.daemon.tools.runner = {
+                "spawn": (argv, on) => {
+                    if (argv[0] === "mkdir")
+                        on.exit(0);
+                    return {
+                        "kill": () => on.exit(-1)
+                    };
+                }
+            };
+            h.flashId = h.daemon.jobs.start(h.daemon.usb.writer, "/d/x.iso", {
+                "kind": "iso",
+                "action": "flash",
+                "label": "Flash to USB",
+                "drive": {
+                    "name": "SanDisk",
+                    "path": "/dev/sdz",
+                    "size": 8
+                },
+                "image": {
+                    "path": "/d/x.iso",
+                    "size": 4
+                }
+            });
+        }, () => {
+            tally.check("a flash runs: the closed Island folds to the pill", [ctl.expanded, ctl.activeActivity, content.clipboardCompactComponent !== stock], [false, "clipboard", true]);
+            tally.check("the pill says the job and the drive", h.part("pillStep")?.text, "Flash to USB · SanDisk  0 %");
+            h.daemon.jobs.set(h.daemon.jobs.live[h.flashId], "progress", 0.42);
+            tally.check("its share fills the bar", [h.part("pillStep")?.text, h.part("pillBar")?.value], ["Flash to USB · SanDisk  42 %", 0.42]);
+            tally.check("its click is the Island's: the shelf opens on the row's Cancel", h.part("pillClick")?.enabled, false);
+            // The look at the drive is no job step Cancel can kill: the flash ends as Flash ends one
+            h.daemon.jobs.end(h.daemon.jobs.live[h.flashId], false, "Cancelled.");
+            tally.check("ended: the Island folds home", [ctl.activeActivity, h.daemon.flashing], ["home", null]);
+        }, () => {}, () => {
+            tally.check("then DMS's pill is given back after the flash", [content.clipboardCompactComponent === stock, h.daemon.pillLent.length], [true, 0]);
             // Done while the shelf is open on the Island: it stays open
             const f = h.daemon.formatter;
             f.working = true;
