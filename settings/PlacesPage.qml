@@ -44,7 +44,7 @@ CategoryPage {
 
     // New files (core/Arrivals.js): the switch, the three usual folders, then the user's own
     Repeater {
-        model: ["newFiles", "newPictures", "newVideos", "newDownloads"]
+        model: ["newFiles", "newNotify", "newPictures", "newVideos", "newDownloads"]
 
         ToggleSetting {
             required property string modelData

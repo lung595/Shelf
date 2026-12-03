@@ -30,14 +30,18 @@ QtObject {
     property var run: null
     // Whether a path is on the shelf already: never offered
     property var known: path => false
-    // The offers: [{ path, name, at }]
+    // The offers: [{ path, name, at, size }]
     property var list: []
+    // Files just offered for the first time, the newest last: the Island's card says them
+    signal landed(var paths)
 
     property var _state: Rules.fresh()
     // The folders watched now: the roots that exist and the deep ones' folders
     property var _dirs: []
     // Paths Shelf itself wrote (a result beside its original, a saved copy): never offered back
     property var _mine: ({})
+    // Paths said once already (landed): a file written again is offered again, never said again
+    property var _told: ({})
     property int _run: 0
     // The roots as last synced, and when the watcher was last stopped on purpose (ms): an exit
     // right after is that stop's, no death
@@ -99,7 +103,14 @@ QtObject {
                 _watch(_dirs.concat(r.dirs).slice(0, Rules.dirsMax));
             const ready = r.ready.filter(p => !_mine[p] && !known(p));
             if (ready.length > 0 || r.flood.length > 0)
-                list = Rules.add(Rules.unflood(list, r.flood, now), ready, now);
+                list = Rules.add(Rules.unflood(list, r.flood, now), ready, now, r.sizes);
+            const said = ready.filter(p => !_told[p]);
+            // shortcut: forgotten whole past 200, as _mine is
+            if (Object.keys(_told).length > 200)
+                _told = {};
+            said.forEach(p => _told[p] = true);
+            if (said.length > 0)
+                landed(said);
             if (r.more)
                 _settle.restart();
         });
@@ -132,6 +143,10 @@ QtObject {
         command: Rules.watchArgv(news._dirs)
         stdout: SplitParser {
             onRead: line => {
+                // A file offered, then deleted or renamed (a screenshot thrown away at once): no offer of nothing
+                const left = Rules.left(line, news._dirs);
+                if (left !== "" && news.list.some(e => e.path === left))
+                    news.drop(left);
                 if (Rules.step(news._state, line, news._dirs))
                     news._settle.restart();
             }

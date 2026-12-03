@@ -114,6 +114,23 @@ Item {
         look(900);
         tally.check("the same size twice: offered", [names(), w._settle.running], [["rec.mp4"], false]);
 
+        // As gio monitor says a move between two watched folders: the other end in brackets
+        const take = h.vid + "/Screencasts/Intense — LibreWolf - 2026-12-04 00-33-26.mp4";
+        const told = [];
+        w.landed.connect(paths => told.push(paths));
+        made(h.vid, "Video_1.mp4");
+        w._watcher.stdout.read(h.vid + ": " + h.vid + "/Video_1.mp4: moved out (to " + take + ")");
+        w._watcher.stdout.read(h.vid + "/Screencasts: " + take + ": moved in (from " + h.vid + "/Video_1.mp4)");
+        tally.check("a recorder's take moved into its folder: it waits under its real name", [w._settle.running, look(1006639)], [true, [take]]);
+        look(1006639);
+        tally.check("and is offered once whole, with its size, and said once", [names(), w.list[0].size, told], [["Intense — LibreWolf - 2026-12-04 00-33-26.mp4", "rec.mp4"], 1006639, [[take]]]);
+        say(h.vid + "/Screencasts", "Intense — LibreWolf - 2026-12-04 00-33-26.mp4", "changes done");
+        look(1006700);
+        look(1006700);
+        tally.check("written again: offered again, never said again", [names()[0], w.list[0].size, told.length], ["Intense — LibreWolf - 2026-12-04 00-33-26.mp4", 1006700, 1]);
+        say(h.vid + "/Screencasts", "Intense — LibreWolf - 2026-12-04 00-33-26.mp4", "deleted");
+        tally.check("deleted while offered: no offer of nothing", names(), ["rec.mp4"]);
+
         made(h.dl, "film.mkv.part");
         tally.check("a .part: nothing waits", [w._settle.running, look(10)], [false, []]);
         say(h.dl, "film.mkv.part", "renamed to " + h.dl + "/film.mkv");

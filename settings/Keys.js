@@ -29,6 +29,7 @@ var SETTINGS = {
     "usbTrusted": { "def": [], "max": 20 },  // "serial|uuid|name" per trusted drive (core/Drive.js trust)
     // New files: what was just made in these folders is offered above the shelf (core/Arrivals.js)
     "newFiles": { "def": true },
+    "newNotify": { "def": true },  // a new file shows in the Island too, with what to do with it
     "newPictures": { "def": true },  // Pictures and its folders (Screenshots, Camera)
     "newVideos": { "def": true },  // Videos and its folders (a recorder's own)
     "newDownloads": { "def": true },

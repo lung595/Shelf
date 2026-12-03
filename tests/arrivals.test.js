@@ -34,6 +34,12 @@ const W = [D, V];
 eq("a line of another folder", A.parse("/x: /x/a.png: created", W), null);
 eq("a write", A.parse(line(D, "a.mp4", "changed"), W), { "path": D + "/a.mp4", "event": "changed", "to": "" });
 eq("a file deleted or moved away is gone", [A.parse(line(D, "a", "deleted"), W).event, A.parse(line(D, "a", "moved out"), W).event], ["gone", "gone"]);
+// As gio monitor says a move between two watched folders (seen live: a recorder writes in
+// Videos, then files the take in Videos/Desktop): the other end in brackets
+const VD = V + "/Desktop", take = VD + "/Intense — LibreWolf - 2026-12-04 00-33-26.mp4";
+eq("moved in from a watched folder: the other end is no part of the event", A.parse(VD + ": " + take + ": moved in (from " + V + "/Video_1.mp4)", [V, VD]), { "path": take, "event": "moved in", "to": "" });
+eq("moved out to a watched folder: gone", A.parse(V + ": " + V + "/Video_1.mp4: moved out (to " + take + ")", [V, VD]), { "path": V + "/Video_1.mp4", "event": "gone", "to": "" });
+eq("a name that ends in brackets is still its name", A.parse(line(D, "p (to q).mp4", "created"), W).path, D + "/p (to q).mp4");
 
 let s = A.fresh();
 eq("a file from before, written again: never waits", [A.step(s, line(D, "old.pdf", "changes done"), W), s.pending], [false, {}]);
@@ -73,6 +79,18 @@ eq("deleted before it settled: forgotten", [A.step(s, line(D, "a.zip", "deleted"
 eq("moved in: it waits", A.step(s, line(D, "in.pdf", "moved in"), W), true);
 eq("a hidden file moved in does not", A.step(s, line(D, ".in.pdf", "moved in"), W), false);
 A.settle(s, "", roots, 0);
+
+// A recorder's take: written in Videos, moved into its folder when the recording stops
+s = A.fresh();
+const VW = [V, VD];
+A.step(s, line(V, "Video_1.mp4", "created"), VW);
+A.step(s, line(V, "Video_1.mp4", "changed"), VW);
+eq("the take closed: it waits", A.step(s, line(V, "Video_1.mp4", "changes done"), VW), true);
+eq("moved out to its folder: nothing waits under the old name", [A.step(s, V + ": " + V + "/Video_1.mp4: moved out (to " + take + ")", VW), s.pending], [false, {}]);
+eq("moved in there: it waits under its real name", [A.step(s, VD + ": " + take + ": moved in (from " + V + "/Video_1.mp4)", VW), Object.keys(s.pending)], [true, [take]]);
+A.settle(s, found([[take, 1006639]]), roots, 1000);
+r = A.settle(s, found([[take, 1006639]]), roots, 3000);
+eq("and is offered once whole, with its size", [r.ready, r.sizes[take]], [[take], 1006639]);
 
 // A folder is never offered; one born under a deep root joins the watch, its first file counts
 s = A.fresh();
@@ -119,6 +137,7 @@ eq("and the next file of that folder is still part of the burst", A.settle(s, si
 // --- Offers --------------------------------------------------------------------
 let list = A.add([], ["/d/a.png", "/d/b.mp4"], 1000);
 eq("newest first, with their names", list.map(e => [e.name, e.at]), [["b.mp4", 1000], ["a.png", 1000]]);
+eq("and their sizes, 0 where none is known", A.add([], ["/d/a.png", "/d/b.mp4"], 0, { "/d/a.png": 42 }).map(e => e.size), [0, 42]);
 list = A.add(list, ["/d/a.png"], 2000);
 eq("offered again: once, on top", list.map(e => e.name), ["a.png", "b.mp4"]);
 eq("five at most", A.add(list, ["/d/1", "/d/2", "/d/3", "/d/4"], 3000).map(e => e.name), ["4", "3", "2", "1", "a.png"]);
@@ -126,5 +145,12 @@ eq("taken or dismissed: it goes", A.drop(list, "/d/a.png").map(e => e.name), ["b
 eq("a burst takes its first files back, not an older offer nor another folder's", A.unflood(A.add(A.add([], ["/d/old.png", "/e/x.png"], 0), ["/d/new.png"], 20000), ["/d"], 21000).map(e => e.name), ["old.png", "x.png"].reverse());
 eq("an offer goes after ten minutes", [A.alive(list, 600000).length, A.alive(list, 601000).map(e => e.name), A.alive(list, 602000)], [2, ["a.png"], []]);
 eq("the timer aims at the oldest offer's end; none with no offer", [A.wakeIn(list, 1000), A.wakeIn(list, 700000), A.wakeIn([], 0)], [600000, 1000, 0]);
+
+// --- The Island's card -----------------------------------------------------------
+eq("a screenshot is pasted first; a recording is watched first; a download is opened or looked for", [A.cardChoices("shot.PNG"), A.cardChoices("rec.mp4"), A.cardChoices("facture.pdf")], [["copy", "keep", "open"], ["open", "copy", "keep"], ["open", "reveal", "keep"]]);
+eq("three buttons at most, Keep on shelf always", ["a.png", "a.mkv", "a.zip", "noext"].every(n => A.cardChoices(n).length === 3 && A.cardChoices(n).includes("keep")), true);
+eq("on the shelf already (a screenshot added by itself): Copy, Open, Remove from shelf", A.cardChoices("shot.png", true), ["copy", "open", "remove"]);
+eq("a line that ends an offer names its file: deleted, moved away, renamed; no other line does", [A.left(line(D, "a.png", "deleted"), W), A.left(V + ": " + V + "/a.mp4: moved out (to " + VD + "/b.mp4)", [V, VD]), A.left(line(D, "a.part", "renamed to " + D + "/a.mkv"), W), A.left(line(D, "a.png", "changed"), W), A.left("/x: /x/a: deleted", W)], [D + "/a.png", V + "/a.mp4", D + "/a.part", "", ""]);
+eq("the folder from the home folder down, whole elsewhere", [A.folderOf("/home/u/Videos/Desktop/a.mp4", "/home/u"), A.folderOf("/mnt/data/a.mp4", "/home/u")], ["Videos/Desktop", "/mnt/data"]);
 
 done();

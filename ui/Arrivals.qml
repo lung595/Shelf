@@ -150,7 +150,7 @@ Item {
                     iconName: Actions.glyph[Actions.kindOf(chip.modelData.name)] ?? "draft"
                     text: chip.modelData.name
                     // Every chip an even share of the line at most, its cross beside it
-                    maximumWidth: Math.max(Theme.buttonHeightS * 2, (news.width - title.width - more.width) / news.chips.length - cross.width - line.spacing * 2)
+                    maximumWidth: Math.max(Theme.buttonHeightS * 2, (news.width - title.width - (more.some ? more.implicitWidth : 0)) / news.chips.length - cross.width - line.spacing * 2)
                     tooltipText: I18n.trFor("shelf", "Put on the shelf · Shift: open · or drag it into an app")
 
                     // The press hands the file to the portal, since the drag's data is fixed when it starts
@@ -202,8 +202,10 @@ Item {
             id: more
 
             anchors.verticalCenter: parent.verticalCenter
-            visible: news.items.length > news.chips.length
-            width: visible ? implicitWidth : 0
+            // Its width is its text's own: one bound to implicitWidth loops, a Text measures again once it has a width
+            readonly property bool some: news.items.length > news.chips.length
+
+            visible: some
             text: "+" + (news.items.length - news.chips.length)
             font.pixelSize: Theme.fontSizeSmall
             color: Theme.surfaceVariantText

@@ -2922,6 +2922,18 @@
   "Put on the shelf · Shift: open · or drag it into an app": {
     "Put on the shelf · Shift: open · or drag it into an app": "Mettre sur le shelf · Maj : ouvrir · ou glissez-le dans une app"
   },
+  "Show a new file in the Island": {
+    "Show a new file in the Island": "Afficher un nouveau fichier dans l'Island"
+  },
+  "Its name, size and folder for a few seconds, with Keep on shelf, Open or Copy": {
+    "Its name, size and folder for a few seconds, with Keep on shelf, Open or Copy": "Son nom, sa taille et son dossier quelques secondes, avec Garder sur le shelf, Ouvrir ou Copier"
+  },
+  "Remove from shelf": {
+    "Remove from shelf": "Retirer du shelf"
+  },
+  "Keep on shelf": {
+    "Keep on shelf": "Garder sur le shelf"
+  },
   "Show new files above the shelf": {
     "Show new files above the shelf": "Afficher les nouveaux fichiers au-dessus du shelf"
   },

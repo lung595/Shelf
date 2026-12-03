@@ -1,4 +1,5 @@
 .pragma library
+.import "Actions.js" as Actions
 .import "Shots.js" as Shots
 
 // "New files": the logic of store/Arrivals.qml, kept here so gjs tests cover it. Files the user
@@ -98,8 +99,10 @@ function nameOf(path) {
 
 // A line of the watcher about a file right in one of dirs: { path, event, to }, or null.
 // Shots.parse knows the lines that make a file; a write and a file going are told apart here.
+// A move between two watched folders names the other end, "moved in (from /path)" and "moved
+// out (to /path)": a recorder that writes in Videos and files the take in a folder of it.
 function parse(line, dirs) {
-    const s = String(line).replace(/\r?\n$/, "");
+    const s = String(line).replace(/\r?\n$/, "").replace(/: moved (in|out) \((?:from|to) \/.*\)$/, ": moved $1");
     const dir = dirs.find(d => s.startsWith(d + ": " + d + "/"));
     if (dir === undefined)
         return null;
@@ -108,6 +111,12 @@ function parse(line, dirs) {
         return made;
     const m = /^(.+): (changed|deleted|moved out)$/.exec(s.slice(dir.length + 2));
     return m ? { "path": m[1], "event": m[2] === "changed" ? "changed" : "gone", "to": "" } : null;
+}
+
+// The offer a line ends: the path of a file deleted, moved away or renamed, "" for any other line
+function left(line, dirs) {
+    const e = parse(line, dirs);
+    return e && (e.event === "gone" || e.event === "renamed") ? e.path : "";
 }
 
 // What the watch remembers: the files made since it started (seen), those waiting to be whole
@@ -182,8 +191,9 @@ function checkArgv(paths) {
 // Reads its answer `out`; `state` is updated. A file is whole once two looks in a row find the
 // same size: GLib says "changes done" two seconds after any write, also for a recording still
 // running or a download that stalls, so the line alone proves nothing. Gives
-// { ready: the files to offer, dirs: folders born under a deep root (to watch from now on),
-//   flood: folders whose files came as a burst (their offers go), more: files still wait }
+// { ready: the files to offer, sizes: their sizes by path, dirs: folders born under a deep root
+//   (to watch from now on), flood: folders whose files came as a burst (their offers go),
+//   more: files still wait }
 function settle(state, out, roots, now) {
     const found = {};
     for (const line of String(out).split("\n")) {
@@ -191,7 +201,7 @@ function settle(state, out, roots, now) {
         if (cut.length >= 3)
             found[cut.slice(2).join("\t")] = { "dir": cut[0] === "d", "size": Number(cut[1]) };
     }
-    const whole = [], dirs = [];
+    const whole = [], dirs = [], sizes = {};
     for (const path of Object.keys(state.pending)) {
         const f = found[path];
         if (f && !f.dir && state.pending[path] !== f.size) {
@@ -202,8 +212,10 @@ function settle(state, out, roots, now) {
         if (f && f.dir && roots.some(r => r.deep && r.dir === dirOf(path)) && watchable(path)) {
             state.born[path] = true;
             dirs.push(path);
-        } else if (f && !f.dir)
+        } else if (f && !f.dir) {
             whole.push(path);
+            sizes[path] = f.size;
+        }
     }
     const flood = [];
     const ready = [];
@@ -215,12 +227,13 @@ function settle(state, out, roots, now) {
         else
             mine.forEach(p => ready.push(p));
     }
-    return { "ready": ready, "dirs": dirs, "flood": flood, "more": Object.keys(state.pending).length > 0 };
+    return { "ready": ready, "sizes": sizes, "dirs": dirs, "flood": flood, "more": Object.keys(state.pending).length > 0 };
 }
 
-// The offers, newest first: [{ path, name, at }]. A file offered again moves to the top.
-function add(list, paths, now) {
-    const made = paths.map(path => ({ "path": path, "name": nameOf(path), "at": now }));
+// The offers, newest first: [{ path, name, at, size }]. A file offered again moves to the top.
+// sizes: bytes by path (settle's), 0 where unknown.
+function add(list, paths, now, sizes) {
+    const made = paths.map(path => ({ "path": path, "name": nameOf(path), "at": now, "size": sizes?.[path] ?? 0 }));
     return made.reverse().concat(list.filter(e => !paths.includes(e.path))).slice(0, listMax);
 }
 
@@ -240,4 +253,23 @@ function alive(list, now) {
 // How long until the oldest offer goes, for a single-shot timer; 0 with none
 function wakeIn(list, now) {
     return list.length === 0 ? 0 : Math.max(1000, Math.min.apply(null, list.map(e => e.at)) + keepMs - now);
+}
+
+// The Island's card for a new file (ui/NewCard.qml): three buttons at most, the first the one
+// most wanted for its kind. A screenshot is made to be pasted: Copy first. A recording is
+// checked before it is sent: Open first, then Copy. Anything else (a download) is opened or
+// looked for in its folder. "Keep on shelf" is always there: the card's own reason to be.
+// shelved: the file is on the shelf already ("Put new screenshots on the shelf" added it), and
+// the card says so: Copy, Open, and Remove from shelf for the shot that was not meant to stay.
+function cardChoices(name, shelved) {
+    const kind = Actions.kindOf(name);
+    if (shelved)
+        return ["copy", "open", "remove"];
+    return kind === "image" ? ["copy", "keep", "open"] : kind === "video" ? ["open", "copy", "keep"] : ["open", "reveal", "keep"];
+}
+
+// The folder a file landed in, as the card says it: from the home folder down
+function folderOf(path, home) {
+    const dir = dirOf(path);
+    return home && dir.startsWith(home + "/") ? dir.slice(home.length + 1) : dir;
 }

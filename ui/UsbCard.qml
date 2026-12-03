@@ -12,6 +12,7 @@ import "../core/Parse.js" as Parse
 // quiet, which opens the format sheet (and its confirmation). The label and the make come from the stick:
 // plain text, never markup. Its parts come in one after the other once the sheet opens; the
 // daemon folds the Island after a rest, and Escape does at once.
+// A new file's card (ui/NewCard.qml) is this one with other words: what differs is a property here.
 FocusScope {
     id: card
 
@@ -21,9 +22,20 @@ FocusScope {
 
     // The drive shown: the daemon's, kept while the sheet folds (the daemon's is gone by then)
     property var drive: null
-    readonly property var live: daemon.usbCard
-    readonly property var says: drive ? daemon.usbState(drive) : null
-    readonly property var choices: drive ? daemon.usbCardChoices(drive) : []
+    property var live: daemon.usbCard
+    property var says: drive ? daemon.usbState(drive) : null
+    property var choices: drive ? daemon.usbCardChoices(drive) : []
+    // Its two lines, its glyph, and a picture to show in its place ("" for none)
+    property string title: drive?.name ?? ""
+    property string detail: drive ? drive.make + " · " + Parse.size(drive.size) : ""
+    property string glyph: "usb"
+    property string picture: ""
+    // A click on a button
+    property var act: id => daemon.usbAct(id, drive)
+    // A cross in its corner, which acts as "dismiss"
+    property bool closable: false
+    // The card takes the keys once its sheet opens (Escape closes it)
+    property bool keyed: true
     readonly property bool mounted: says?.kind === "mounted"
     // The buttons on screen: the choices, a moment late when they change (swap)
     property var shown: []
@@ -56,7 +68,7 @@ FocusScope {
     implicitHeight: wantHeight
     clip: true
     Accessible.role: Accessible.AlertMessage
-    Accessible.name: (drive?.name ?? "") + ", " + (says?.words ?? "")
+    Accessible.name: title + ", " + (says?.words ?? "")
     Keys.onEscapePressed: daemon.hideUsb()
 
     onLiveChanged: if (live)
@@ -81,7 +93,8 @@ FocusScope {
             if (activityId !== "powermenu")
                 return;
             card.on = true;
-            card.focusFace();
+            if (card.keyed)
+                card.focusFace();
         }
     }
 
@@ -167,6 +180,7 @@ FocusScope {
             Shell.MorphShape {
                 objectName: "usbShape"
                 anchors.fill: parent
+                visible: thumb.status !== Image.Ready
                 fromShape: "cookie9"
                 toShape: "clover4"
                 progress: card.mounted ? 1 : 0
@@ -186,7 +200,8 @@ FocusScope {
 
             DIcon {
                 anchors.centerIn: parent
-                name: "usb"
+                name: card.glyph
+                visible: thumb.status !== Image.Ready
                 size: Theme.iconSize
                 color: card.says?.kind === "unsupported" ? Theme.onErrorContainer : card.says?.kind === "unknown" ? Theme.onSecondaryContainer : Theme.primaryText
 
@@ -194,14 +209,27 @@ FocusScope {
                     Motion.Tint {}
                 }
             }
+
+            // A picture just made, in the badge's place once it is read
+            Image {
+                id: thumb
+
+                objectName: "usbPicture"
+                anchors.fill: parent
+                visible: status === Image.Ready
+                source: card.picture
+                sourceSize: Qt.size(card.badge * 2, card.badge * 2)
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+            }
         }
 
         Column {
             id: words
 
-            readonly property real room: head.width - card.badge - head.spacing
+            readonly property real room: head.width - card.badge - head.spacing - (card.closable ? cross.width : 0)
             // What its lines would take uncut: the sheet is asked for that much
-            readonly property real natural: Math.max(name.implicitWidth, make.implicitWidth, Theme.iconSizeSmall + stand.spacing + standing.implicitWidth)
+            readonly property real natural: Math.max(name.implicitWidth, make.implicitWidth, Theme.iconSizeSmall + stand.spacing + standing.implicitWidth) + (card.closable ? cross.width : 0)
 
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.spacingXXS
@@ -221,7 +249,7 @@ FocusScope {
 
                 objectName: "usbName"
                 width: Math.min(implicitWidth, words.room)
-                text: card.drive?.name ?? ""
+                text: card.title
                 textFormat: Text.PlainText
                 wrapMode: Text.NoWrap
                 elide: Text.ElideRight
@@ -235,7 +263,7 @@ FocusScope {
 
                 objectName: "usbMake"
                 width: Math.min(implicitWidth, words.room)
-                text: card.drive ? card.drive.make + " · " + Parse.size(card.drive.size) : ""
+                text: card.detail
                 textFormat: Text.PlainText
                 wrapMode: Text.NoWrap
                 elide: Text.ElideRight
@@ -305,7 +333,7 @@ FocusScope {
                 transform: buttonRise.shift
                 onClicked: {
                     card.picked = modelData.id;
-                    card.daemon.usbAct(modelData.id, card.drive);
+                    card.act(modelData.id);
                 }
 
                 Rise {
@@ -317,5 +345,20 @@ FocusScope {
                 }
             }
         }
+    }
+
+    DActionButton {
+        id: cross
+
+        objectName: "card-dismiss"
+        x: card.width - width - Theme.spacingS
+        y: Theme.spacingS
+        visible: card.closable
+        buttonSize: Theme.buttonHeightS - Theme.spacingXS
+        iconSize: Theme.iconSize - 6
+        iconName: "close"
+        iconColor: Theme.surfaceVariantText
+        tooltipText: I18n.trFor("shelf", "Dismiss")
+        onClicked: card.act("dismiss")
     }
 }

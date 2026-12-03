@@ -6,6 +6,7 @@ import qs.Services
 import qs.Modals.Common
 import qs.Modals.FileBrowser
 import "core/Actions.js" as Actions
+import "core/Arrivals.js" as NewRules
 import "core/Batch.js" as Batch
 import "core/Catalogue.js" as Catalogue
 import "core/Code.js" as Code
@@ -110,11 +111,14 @@ Item {
     property int hosted: 0
     // The plugged drive the Island's card shows (ui/UsbCard.qml), null when none
     property var usbCard: null
+    // The file just made the Island's card shows (ui/NewCard.qml), null when none:
+    // { path, name, size, more (how many others came with it) }
+    property var newCard: null
     // A click on the card is mounting it
     property bool usbBusy: false
     // The partition a click here mounted read-only, "" for none: only then is it said to be
     property string usbRo: ""
-    // The Island whose power menu slot the card borrows, { t (its entry of taken), original }:
+    // The Island whose power menu slot the card borrows, { t (its entry of taken), original, face }:
     // the one slot whose sheet takes its size from its content. null when none is lent
     property var usbLent: null
     // That Island's sheet is open on the card
@@ -128,7 +132,8 @@ Item {
     // Something the pill shows runs: a format, else a flash
     readonly property bool pillOn: formatter.working || flashing !== null
     // How long the card rests with the pointer away: longer while it still asks
-    readonly property int usbRest: usbCard && usbCard.mount !== "" ? 8000 : 20000
+    // A new file's is a word in passing: gone sooner
+    readonly property int usbRest: newCard ? 6000 : usbCard && usbCard.mount !== "" ? 8000 : 20000
     // The shelf's own window, where no Island hosts the face
     readonly property alias shelfWindow: fallback
     // The General setting: a click or Enter on a clipboard row copies, Shift pastes
@@ -447,10 +452,28 @@ Item {
     }
 
     // "Put new screenshots on the shelf": each picture written there since lands as a drop of it would
+    readonly property alias shotWatch: shotWatch
+
     ShotWatch {
+        id: shotWatch
+
         enabled: !root.mock && root.settings.autoShots
         dir: places.shotsDir
-        onLanded: paths => root.accept({ "urls": paths })
+        // The row is the sign: never a chip of the same picture too (store/ArrivalWatch.qml);
+        // the Island's card says it is on the shelf
+        onLanded: paths => {
+            paths.forEach(path => {
+                arrivals.mine(path);
+                arrivals.drop(path);
+            });
+            root.accept({ "urls": paths });
+            root.newSay({
+                "path": paths[paths.length - 1],
+                "name": NewRules.nameOf(paths[paths.length - 1]),
+                "size": 0,
+                "shelved": true
+            }, paths.length);
+        }
     }
 
     // "New files": what the user just made (a recording, a screenshot, a download) is offered
@@ -464,6 +487,68 @@ Item {
         settings: root.settings
         run: store.run
         known: path => store.idOfPath(path) !== ""
+        onLanded: paths => root.showNew(paths)
+        // The file the card shows is no offer any more (kept, dismissed, part of a burst): it goes
+        onListChanged: {
+            if (root.newCard && !root.newCard.shelved && !list.some(e => e.path === root.newCard.path))
+                root.hideUsb();
+        }
+    }
+
+    // Files just offered: the Island opens a little on the newest (ui/NewCard.qml), as it does
+    // for a drive plugged, without the keyboard. One card: files that land while it shows are
+    // counted on it. Never over a drive's card, a drag, or an Island open on something (the
+    // shelf itself, a notification of DMS's own screenshot tool), nor in Do Not Disturb; the line
+    // above the shelf has them all anyway.
+    function showNew(paths) {
+        const file = arrivals.list.find(e => e.path === paths[paths.length - 1]);
+        return !!file && newSay(file, paths.length);
+    }
+    // file: { path, name, size, shelved (on the shelf already) }, the newest of `count`
+    function newSay(file, count) {
+        if (settings.newNotify === false || usbCard || dragging || grabbed !== null || SessionData.doNotDisturb === true)
+            return false;
+        const more = (newCard ? newCard.more + 1 : 0) + count - 1;
+        const shown = lend(newFace, false, () => newCard = Object.assign({
+                "more": more
+            }, file));
+        // Each file gets its rest
+        if (shown && usbRester.running)
+            usbRester.restart();
+        return shown;
+    }
+    function newChoices(name, shelved) {
+        const words = {
+            "remove": ["delete", I18n.trFor("shelf", "Remove from shelf")],
+            "keep": ["shelves", I18n.trFor("shelf", "Keep on shelf")],
+            "open": ["open_in_new", I18n.trFor("shelf", "Open")],
+            "copy": ["content_copy", I18n.trFor("shelf", "Copy")],
+            "reveal": ["folder_open", I18n.trFor("shelf", "Show in folder")]
+        };
+        return NewRules.cardChoices(name, shelved).map(id => ({
+                    "id": id,
+                    "icon": words[id][0],
+                    "words": words[id][1]
+                }));
+    }
+    // A click on the card. Kept or dismissed, the file is no offer any more; opened, copied or
+    // shown, it stays one in the line above the shelf.
+    function newAct(id, path) {
+        if (id === "keep")
+            return keepNew(path);
+        if (id === "dismiss")
+            arrivals.drop(path);
+        hideUsb();
+        // As Delete on its row: Ctrl+Z on the shelf brings it back
+        const at = id === "remove" ? store.indexOf(store.idOfPath(path)) : -1;
+        if (at >= 0)
+            remove(store.items, at);
+        if (id === "open")
+            files.open(Outgoing.uri(path));
+        else if (id === "copy")
+            files.copyFile(path, () => ToastService.showInfo(I18n.trFor("shelf", "Copied")));
+        else if (id === "reveal")
+            reveal(path);
     }
 
     // A new file's chip, clicked: on the shelf as a drop of it would land
@@ -3166,9 +3251,19 @@ Item {
     // The card on an Island: true when one shows it. The Island's power menu slot holds the
     // card until it closed (giveUsb); a drive shown while the card is there only changes it.
     function showUsb(drive) {
+        // A new file's card gives way to the drive's
+        if (newCard)
+            hideUsb();
+        return lend(usbFace, true, () => usbCard = drive);
+    }
+
+    // The slot lent to a card's `face`, and the sheet opened on it; `set` names what it shows.
+    // keys: the card takes the keyboard, so Escape closes it (a drive's does, a new file's never)
+    function lend(face, keys, set) {
         try {
-            // The slot is still lent from the last card, and that Island went on to something else
-            if (usbLent && usbLent.t.controller.expanded && usbLent.t.controller.activeActivity !== "powermenu")
+            // The slot is still lent from the last card, and that Island went on to something
+            // else, or the last card was of the other sort
+            if (usbLent && (usbLent.face !== face || usbLent.t.controller.expanded && usbLent.t.controller.activeActivity !== "powermenu"))
                 giveUsb();
             const lent = usbLent ?? {
                 "t": usbIsland()
@@ -3178,13 +3273,14 @@ Item {
             const c = lent.t.controller;
             if (!usbLent) {
                 lent.original = lent.t.content.powerMenuExpandedComponent;
-                lent.t.content.powerMenuExpandedComponent = usbFace;
+                lent.face = face;
+                lent.t.content.powerMenuExpandedComponent = face;
             }
             usbBack.stop();
             usbLent = lent;
-            usbCard = drive;
+            set();
             // With the keyboard, so Escape closes it; the card itself gives no button the focus
-            if (!(c.expanded && c.activeActivity === "powermenu") && !c.requestActivity("powermenu", true, true)) {
+            if (!(c.expanded && c.activeActivity === "powermenu") && !c.requestActivity("powermenu", true, keys)) {
                 hideUsb();
                 giveUsb();
                 return false;
@@ -3204,6 +3300,7 @@ Item {
     // once the sheet has folded (the card stays drawn while it does)
     function hideUsb() {
         usbCard = null;
+        newCard = null;
         usbBusy = false;
         usbShown = false;
         usbGuard.stop();
@@ -3287,7 +3384,7 @@ Item {
         const lent = usbLent;
         usbLent = null;
         try {
-            if (lent && lent.t.content.powerMenuExpandedComponent === usbFace)
+            if (lent && lent.t.content.powerMenuExpandedComponent === lent.face)
                 lent.t.content.powerMenuExpandedComponent = lent.original;
         } catch (e) {}
     }
@@ -3456,6 +3553,15 @@ Item {
     }
 
     Component {
+        id: newFace
+
+        NewCard {
+            daemon: root
+            controller: root.usbLent?.t.controller ?? null
+        }
+    }
+
+    Component {
         id: pillFace
 
         FormatPill {
@@ -3469,6 +3575,15 @@ Item {
 
         function onPillOnChanged() {
             root.formatPill();
+        }
+        // A drag starts: a new file's card is in its way
+        function onDraggingChanged() {
+            if (root.dragging && root.newCard)
+                root.hideUsb();
+        }
+        function onGrabbedChanged() {
+            if (root.grabbed !== null && root.newCard)
+                root.hideUsb();
         }
     }
 
@@ -3528,7 +3643,7 @@ Item {
         function onSessionStarted(activityId) {
             if (activityId !== "powermenu")
                 return;
-            if (!root.usbCard)
+            if (!root.usbCard && !root.newCard)
                 return root.giveUsb();
             root.usbShown = true;
             usbGuard.stop();
@@ -3556,6 +3671,8 @@ Item {
 
     // The card rests a while, then the Island folds; the pointer on the Island keeps it
     Timer {
+        id: usbRester
+
         interval: root.usbRest
         running: root.usbShown && !root.usbBusy && root.usbLent?.t.controller.pointerInside !== true
         onTriggered: root.hideUsb()
@@ -3857,6 +3974,18 @@ Item {
 
     IpcHandler {
         target: "shelf"
+
+        // "New files" as it stands, as JSON: the offers, the folders watched, the files that
+        // wait to be whole, and the file the Island's card shows
+        function news(): string {
+            return JSON.stringify({
+                "offers": arrivals.list,
+                "watching": arrivals._dirs,
+                "waiting": Object.keys(arrivals._state.pending),
+                "card": root.newCard,
+                "shown": root.usbShown
+            });
+        }
 
         function open(tab: string): string {
             return root.open(tab, false);
