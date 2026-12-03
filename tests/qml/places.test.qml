@@ -68,6 +68,7 @@ Item {
     property var before: null
     property int shelf: 0
     property int downs: 0
+    property int mends: 0
     readonly property var crumbs: named("placeBack").parent.parent
     readonly property string devis: "/d/Documents/devis.pdf"
 
@@ -86,6 +87,13 @@ Item {
     }
     Tally {
         id: tally
+    }
+    Connections {
+        target: h.places
+
+        function onMend() {
+            h.mends++;
+        }
     }
 
     Component.onCompleted: fake.wire(daemon)
@@ -166,6 +174,8 @@ Item {
             // Changed here: sent back only after a second yes
             face.select(h.at("budget-2026.xlsx"));
             tally.check("a file changed here says so", [face.it.cloud, face.it.sub], ["changed", "Changed here"]);
+            // The shelf's pane hides under the place's own, or both draw their pill and icons
+            tally.check("only the place's pane shows while a place is browsed", [named("paneBack").parent.visible, named("placeCard").parent.parent.visible], [false, true]);
             named("placeYes").clicked();
             tally.check("Send back asks first", [places.ask?.id === face.it.id, face.it.op], [true, ""]);
             h.press(Qt.Key_Escape);
@@ -221,9 +231,12 @@ Item {
             fake.net = "expired";
             h.press(Qt.Key_F5);
             tally.check("F5 on the shelf asks the drive again: its session ended", [places.proton, places.tiles[3].does, places.tiles[3].detail], ["expired", "reconnect", ["Reconnect"]]);
+            const asked = h.ran("about").length;
             face.openPlace(3);
-            tally.check("Proton's tile reconnects, it does not open", face.browsing, false);
+            tally.check("Proton's tile asks the drive again, then opens a terminal on a session still refused; it does not open", [face.browsing, h.ran("about").length - asked, h.mends, places.asking], [false, 1, 1, false]);
             fake.net = "ok";
+            face.openPlace(3);
+            tally.check("Reconnect asks again: a session mended needs no terminal", [places.proton, places.tiles[3].does, h.mends, h.ran("about").length - asked], ["ok", "open", 1, 2]);
             h.press(Qt.Key_F5);
             tally.check("and answers again", [places.proton, places.tiles[3].does], ["ok", "open"]);
             // A drive and a phone

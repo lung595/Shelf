@@ -25,7 +25,7 @@ function quota(used, total) {
 
 // The tiles, in the settings' order, from what the places source knows:
 //   { recent: { name }, downloads: { today, running, progress }, shots: { src, min },
-//     proton: { state, used, total }, usb: { name, size, bare } or null, phone: { name } or null }
+//     proton: { state, used, total, asking }, usb: { name, size, bare } or null, phone: { name } or null }
 // usb.bare: "blank" or "locked" for a drive with nothing to mount (core/Drive.js bare): its tile
 // says so, takes no drop, has no Eject, and a click opens its menu, where "Format…" is.
 // proton.state: "ok", "offline" (the last list read is still shown), "expired" (the session
@@ -53,13 +53,16 @@ function tiles(s) {
         "detail": s.shots ? when(s.shots.min) : null
     }];
     const p = s.proton?.state ?? "none";
+    // Asked again while it shows no room yet (or no answer): it says so until rclone answers
+    const asking = s.proton?.asking === true && !(p === "ok" && s.proton.total > 0);
     if (p !== "none")
         list.push({
             "id": "proton", "icon": p === "ok" ? "cloud" : p === "offline" ? "cloud_off" : "lock", "label": tr("Proton"), "rank": 6, "firm": true,
             "does": p === "expired" ? "reconnect" : "open",
-            "tone": p === "expired" ? "error" : p === "offline" ? "off" : "",
+            "busy": asking,
+            "tone": asking ? "live" : p === "expired" ? "error" : p === "offline" ? "off" : "",
             "fill": p === "ok" && s.proton.total > 0 ? s.proton.used / s.proton.total : -1,
-            "detail": p === "expired" ? [tr("Reconnect")] : p === "offline" ? [tr("Offline")] : s.proton.total > 0 ? quota(s.proton.used, s.proton.total) : null
+            "detail": asking ? [tr("Connecting…")] : p === "expired" ? [tr("Reconnect")] : p === "offline" ? [tr("Offline")] : s.proton.total > 0 ? quota(s.proton.used, s.proton.total) : null
         });
     if (s.usb)
         list.push(Object.assign({ "id": "usb", "icon": "usb", "label": s.usb.name, "named": true, "rank": 5, "firm": true }, (s.usb.bare ?? "") !== "" ? {

@@ -87,7 +87,7 @@ function quota(stdout) {
 
 // Why an rclone command failed, from its exit code and what it wrote: "rclone" (it could not be
 // started), "missing" (the folder went), "expired" (the session ended or wants its second
-// factor: only "rclone config reconnect" mends it), else "offline" (the drive cannot be reached
+// factor: only new answers to "rclone config update" mend it), else "offline" (the drive cannot be reached
 // now; the last list read stays, and F5 tries again)
 function failure(code, log) {
     const said = String(log ?? "");
@@ -100,9 +100,11 @@ function failure(code, log) {
     return "offline";
 }
 
-// The session is mended in a terminal, by rclone's own questions (as Cloud.setup)
+// The session is mended in a terminal, by rclone's own questions (as Cloud.setup). Not
+// "config reconnect": Proton Drive has no reconnect ("backend doesn't support reconnect or
+// authorize"); "config update --all" asks again for the password and the 2FA code, Enter keeps each
 function reconnect(terminal, remote) {
-    return [terminal || "xterm", "-e", "rclone", "config", "reconnect", remote + ":"];
+    return [terminal || "xterm", "-e", "rclone", "config", "update", remote, "--all"];
 }
 
 // rclone makes no public link on Proton Drive, and a folder's page there is named by ids no

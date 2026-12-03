@@ -120,9 +120,10 @@ Item {
         };
     }
 
-    height: !shown ? 0 : rail ? Theme.buttonHeightS : Theme.buttonHeightM
+    // The wide preview (Space) takes its room meanwhile
+    height: !shown || strip.face.previewing ? 0 : rail ? Theme.buttonHeightS : Theme.buttonHeightM
     visible: height > 0
-    opacity: shown ? 1 : 0
+    opacity: shown && !strip.face.previewing ? 1 : 0
     clip: true
     Component.onCompleted: {
         Qt.callLater(() => strip.live = true);
@@ -288,11 +289,10 @@ Item {
                 }
 
                 // A download or a drop on its way
-                DCircularWavyProgress {
+                WavyRing {
                     anchors.fill: parent
                     anchors.margins: -2
                     visible: !tile.chip && tile.modelData.busy
-                    strokeWidth: 2
                     progress: Math.max(0, tile.modelData.fill)
                     indeterminate: tile.modelData.fill < 0
                     color: tile.lit ? Theme.primaryText : Theme.primary

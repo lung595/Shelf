@@ -68,6 +68,8 @@ Item {
     property string remote: ""
     property string proton: "none"
     property var quota: null
+    // rclone about is on its way: the tile says "Connecting…" until it answers
+    property bool asking: false
     // A USB drive (Drive.usb) and the first phone KDE Connect reaches ({ id, name }), or null
     property var usb: null
     // That drive has nothing to mount: "blank" or "locked" (Drive.bare), "" when it has. Its
@@ -151,7 +153,8 @@ Item {
             "min": Math.max(0, (glancedAt - shot.time) / 60000)
         } : null,
         "proton": Object.assign({
-            "state": places.proton
+            "state": places.proton,
+            "asking": places.asking
         }, places.quota ?? {
             "used": 0,
             "total": 0
@@ -243,17 +246,23 @@ Item {
     }
 
     // The drive's quota, asked at most every ten minutes; its answer also tells whether the
-    // drive answers at all
-    function room(force) {
-        if (remote === "" || !force && Date.now() - quotaAt < Drive.quotaAge)
+    // drive answers at all. One ask at a time (an older answer never overwrites a newer one); a
+    // failed one is asked again at the next glance. then() once it answered.
+    function room(force, then) {
+        if (remote === "" || asking || !force && Date.now() - quotaAt < Drive.quotaAge)
             return;
+        asking = true;
         quotaAt = Date.now();
         run(Drive.about(remote), (code, out, err) => {
+            asking = false;
             if (code === 0) {
                 quota = Drive.quota(out);
                 proton = "ok";
-            } else
+            } else {
+                quotaAt = 0;
                 proton = Drive.failure(code, err) === "expired" ? "expired" : "offline";
+            }
+            then?.();
         });
     }
 
@@ -499,7 +508,7 @@ Item {
 
     function open(id) {
         if (id === "proton" && proton === "expired")
-            return mend();
+            return reconnect();
         if (id === "usb" && usbBare !== "")
             return;
         if (id === "usb" && usb?.mount === "")
@@ -1345,8 +1354,9 @@ Item {
         });
     }
 
-    // The session is mended in a terminal; F5 or the next open asks the drive again
+    // Reconnect: the drive is asked again first (rclone logs in again by itself when it can);
+    // only a session still refused is mended in a terminal. The next glance asks again after.
     function reconnect() {
-        mend();
+        room(true, () => proton === "expired" && mend());
     }
 }
