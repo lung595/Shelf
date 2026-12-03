@@ -450,7 +450,8 @@ A click opens the place in the panel: its folder in the list, a breadcrumb in th
 | Key | Does |
 | --- | --- |
 | <kbd>Enter</kbd> | Opens the folder, or the file in its app (a file of the drive comes down first) |
-| <kbd>Backspace</kbd>, <kbd>Alt</kbd>+<kbd>←</kbd> | Up one folder; from the place's root, back to the shelf |
+| <kbd>←</kbd>, <kbd>Backspace</kbd>, <kbd>Alt</kbd>+<kbd>←</kbd> | Up one folder, onto the one just left; from the place's root, back to the shelf |
+| <kbd>→</kbd> | Open the folder, or widen the file's preview as <kbd>Space</kbd> does |
 | <kbd>Alt</kbd>+<kbd>→</kbd> | Forward again, down the folders just left |
 | <kbd>Del</kbd> | Deletes the file or folder after one confirmation: from the drive on Proton, to the Trash elsewhere |
 | <kbd>F2</kbd> | Renames the file or folder |
@@ -528,7 +529,8 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Pin or unpin the row; in a [place](#places), keep the file on the shelf |
 | <kbd>Esc</kbd> | Close the row menu, then the palette, then the key sheet, then let the text selected on a picture go, then the QR code, then the preview, then the comparison, then the search, then untick the rows, then close the Island |
 | <kbd>←</kbd> <kbd>→</kbd> | On the row of [places](#places), which <kbd>↑</kbd> from the first row reaches: the next place; <kbd>Enter</kbd> opens it, <kbd>↓</kbd> or <kbd>Esc</kbd> gives the rows the keys back |
-| <kbd>Backspace</kbd>, <kbd>Alt</kbd>+<kbd>←</kbd> | In a place: up one folder; from the place's root, back to the shelf |
+| <kbd>←</kbd>, <kbd>Backspace</kbd>, <kbd>Alt</kbd>+<kbd>←</kbd> | In a place: up one folder, onto the one just left; from the place's root, back to the shelf |
+| <kbd>→</kbd> | In a place: open the folder, or widen the file's preview as <kbd>Space</kbd> does |
 | <kbd>Alt</kbd>+<kbd>→</kbd> | In a place: forward again, down the folders just left; the mouse's side buttons go back and forward too |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> | In a place: make a new folder |
 | <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd> | In a place: cut the file, then move it into another folder |

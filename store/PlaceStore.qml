@@ -8,6 +8,7 @@ import "../core/Drive.js" as Drive
 import "../core/Files.js" as FileRules
 import "../core/Jobs.js" as Jobs
 import "../core/Menu.js" as Menu
+import "../core/Peek.js" as Peek
 import "../core/Places.js" as Places
 import "../core/Store.js" as Store
 
@@ -534,6 +535,8 @@ Item {
         rows.clear();
         shownFor = "";
         glance(true);
+        // What its rows' previews drew goes with them (Peek.pagesDir)
+        daemon.store.erase(Peek.pagesDir(cache, "place"));
     }
 
     // Enter or a double click: a folder opens here, a file in its app (a cloud file comes down first)

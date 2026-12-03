@@ -1,0 +1,105 @@
+import QtQuick
+import qs.Common
+import "ui"
+import "scripts/preview"
+
+// A place's arrows, as in a file manager (ui/ShelfFace.qml placeKey): → opens a folder or widens
+// a file's preview (a file on the drive only comes down for it, as Space does), ← and ⌫ go up
+// onto the folder just left and out of the place from its root; the wide preview keeps its
+// arrows, a held ⌫ or one in the open search goes nowhere, Del alone only says how.
+// Run with tests/qml/run.sh.
+Item {
+    id: h
+    width: 650
+    height: 550
+
+    function press(k, modifiers, more) {
+        const event = Object.assign({
+            "key": k,
+            "modifiers": modifiers ?? Qt.NoModifier,
+            "accepted": false
+        }, more ?? {});
+        face.key(event);
+        return event.accepted;
+    }
+    function at(title) {
+        for (let i = 0; i < places.rows.count; i++)
+            if (places.rows.get(i).title === title)
+                return i;
+        return -1;
+    }
+    function downloads() {
+        return fake.calls.filter(argv => argv[1] === "copyto").length;
+    }
+
+    readonly property var places: daemon.places
+
+    FakePlaces {
+        id: fake
+        moveMs: 50
+    }
+    ShelfDaemon {
+        id: daemon
+    }
+    ShelfFace {
+        id: face
+        anchors.fill: parent
+        daemon: daemon
+    }
+    Tally {
+        id: tally
+    }
+    Component.onCompleted: fake.wire(daemon)
+
+    readonly property var steps: [() => {
+            daemon.tab = "shelf";
+            face.openPlace(places.tiles.findIndex(t => t.id === "proton"));
+        }, () => {
+            face.select(h.at("Documents"));
+            tally.check("→ on a folder opens it", [h.press(Qt.Key_Right), places.path], [true, ["Documents"]]);
+            face.select(h.at("Factures"));
+            h.press(Qt.Key_Right);
+            tally.check("and again, deeper", places.path, ["Documents", "Factures"]);
+            tally.check("← goes up, onto the folder just left", [h.press(Qt.Key_Left), places.path, face.it.title], [true, ["Documents"], "Factures"]);
+            h.press(Qt.Key_Backspace);
+            tally.check("⌫ too", [places.path, face.it.title], [[], "Documents"]);
+            h.press(Qt.Key_Backspace, Qt.NoModifier, {
+                "isAutoRepeat": true
+            });
+            tally.check("a held ⌫ goes nowhere", [face.browsing, places.path], [true, []]);
+            face.wantSearch = true;
+            h.press(Qt.Key_Backspace);
+            tally.check("nor one in the open search, even empty", [face.browsing, places.path], [true, []]);
+            face.wantSearch = false;
+            h.press(Qt.Key_Left, Qt.ShiftModifier);
+            tally.check("Shift+← is not ←", [face.browsing, places.path], [true, []]);
+            let told = [];
+            places.said.connect(w => told.push(w));
+            h.press(Qt.Key_Delete);
+            tally.check("Del alone takes nothing away and says how", [face.browsing, told.length, (told[0] ?? "").includes("Shift+Del")], [true, 1, true]);
+            const before = h.downloads();
+            face.select(h.at("Passeport.pdf"));
+            h.press(Qt.Key_Right);
+            tally.check("→ on a file widens its preview; a file on the drive only comes down for it", [face.previewing, places.path, h.downloads() - before], [true, [], 1]);
+            tally.check("the wide preview keeps ← and →", [h.press(Qt.Key_Left), h.press(Qt.Key_Right), face.previewing, places.path, face.browsing], [false, false, true, [], true]);
+            h.press(Qt.Key_Escape);
+            tally.check("Esc narrows it", face.previewing, false);
+            face.search.text = "pass";
+            tally.check("← is the field's while it holds words", [h.press(Qt.Key_Left), face.browsing], [false, true]);
+            face.search.text = "";
+            h.press(Qt.Key_Left, Qt.NoModifier, {
+                "isAutoRepeat": true
+            });
+            tally.check("a held ← goes nowhere, as ⌫", face.browsing, true);
+            h.press(Qt.Key_Left);
+            tally.check("← at the place's root goes back to the shelf", face.browsing, false);
+        }]
+
+    Timer {
+        property int step: 0
+        interval: 600
+        running: true
+        repeat: true
+        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+    }
+}

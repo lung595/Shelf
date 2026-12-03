@@ -62,9 +62,9 @@ Item {
             const asks = daemon.confirm;
             let told = [];
             places.said.connect(w => told.push(w));
+            // Backspace alone goes up a folder now (tests/qml/placekeys.test.qml): only Del says how
             h.press(Qt.Key_Delete);
-            h.press(Qt.Key_Backspace);
-            tally.check("Del or Backspace alone in a place takes nothing away and says how", [asks.shouldBeVisible, told.length, told[0].includes("Shift+Del")], [false, 2, true]);
+            tally.check("Del alone in a place takes nothing away and says how", [asks.shouldBeVisible, told.length, told[0].includes("Shift+Del")], [false, 1, true]);
             h.press(Qt.Key_Delete, Qt.ShiftModifier);
             tally.check("Shift+Del on them all: one question, the partial download and the unreadable folder left out and said", [asks.confirmTitle, asks.confirmMessage.includes("2 other items"), asks.danger], ["Move 6 items to the Trash?", true, false]);
             asks._activate(0);

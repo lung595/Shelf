@@ -116,6 +116,8 @@ FocusScope {
     readonly property int rowHeight: Theme.listItemHeight
     // Space widens the pane over the list
     property bool previewing: false
+    // The way of the last move in a place (PlaceStore went): -1 up, 0 straight, 1 down
+    property int wentWay: 0
     // What the wide preview shows (the pane's `shown`), and the size of the face that would show
     // it best: a portrait page at the full width, a landscape picture whole at the full height, a
     // document as tall as its text; 0 keeps the size the host gave. ui/ShelfWindow.qml grows to it, within the screen;
@@ -1248,16 +1250,22 @@ FocusScope {
 
     // The folder shown changed: nothing typed or widened stays, the row left is the current one
     // again on the way up, and the rows come in from the side the path went
+    // Going up, the folder just left is the current row; 0 otherwise or while it is not listed
+    function childRow(way) {
+        for (let i = 0; way < 0 && i < items.count; i++)
+            if (items.get(i).title === places.child)
+                return i;
+        return 0;
+    }
+
     function arrived(way) {
         search.text = "";
         wantSearch = false;
         previewing = false;
         pinned = false;
         lead = -1;
-        let at = 0;
-        for (let i = 0; way < 0 && i < items.count; i++)
-            if (items.get(i).title === places.child)
-                at = i;
+        wentWay = way;
+        const at = childRow(way);
         list.currentIndex = at;
         whole(at);
         body.arrive(way);
@@ -1265,7 +1273,7 @@ FocusScope {
 
     // The keys of the places: true when the key was theirs. On the row of tiles (↑ from the
     // first row): ← → choose, Enter opens, ↓ or Esc gives the list the keys back. In a place:
-    // Enter opens, Backspace or Alt+← goes up (out of the place from its root), Alt+→ back down,
+    // Enter or → opens, ←, Backspace or Alt+← goes up (out of the place from its root), Alt+→ back down,
     // Esc back to the shelf, F5 reads again, Ctrl+H shows hidden files, Ctrl+C copies, Ctrl+S
     // keeps on the shelf; as a file manager: Del deletes, F2 renames, Ctrl+Shift+N makes a
     // folder, Ctrl+X then Ctrl+V moves a row to another folder of the place.
@@ -1310,13 +1318,27 @@ FocusScope {
         }
         const quiet = search.text === "";
         // A file dropped first waits for its folder: Ctrl+Enter puts it in the folder shown,
-        // → opens a folder as Enter does
+        // ← and → go through the folders as below
         if (placing && enter && ctrl) {
             places.put(places.path);
             return true;
         }
-        if (placing && k === Qt.Key_Right && quiet && it?.folder) {
-            openRow(list.currentIndex);
+        // As in a file manager: ← goes up (out of the place from its root), → opens a folder or
+        // widens a file's preview as Space does. The wide preview keeps its arrows for itself.
+        // An arrow the place's editor let pass (at the text's start or end) stays the text's:
+        // it neither leaves the folder nor moves the row. Held ← stops at the folder above, as ⌫ does
+        const plain = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier)) === 0;
+        if ([Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(k) && typable(focused) && holds(placePane.shown, focused))
+            return true;
+        if ((k === Qt.Key_Left || k === Qt.Key_Right) && plain && quiet && !previewing && !places.ask) {
+            if (k === Qt.Key_Left)
+                event.isAutoRepeat || (places.path.length > 0 ? places.up() : closePlace());
+            else if (it?.folder)
+                openRow(list.currentIndex);
+            else if (found > 0) {
+                places.glimpse(list.currentIndex);
+                previewing = true;
+            }
             return true;
         }
         // Space on a file that is on the drive only: a small one comes down for its preview
@@ -1334,7 +1356,11 @@ FocusScope {
             places.path.length > 0 ? places.up() : closePlace();
         else if (k === Qt.Key_Right && alt)
             places.forward();
-        // A place's rows are the disk's own files, not the shelf's: Del or ⌫ alone takes nothing
+        // ⌫ alone goes up as ←, unless the search field is open: a press after its last letter
+        // went must not leave the folder
+        else if (k === Qt.Key_Backspace && !shift && !ctrl && !alt && !searching && !event.isAutoRepeat)
+            places.path.length > 0 ? places.up() : closePlace();
+        // A place's rows are the disk's own files, not the shelf's: Del alone takes nothing
         // away and says how; with Shift they go to the Trash, after one confirmation
         else if ((k === Qt.Key_Delete || k === Qt.Key_Backspace) && quiet && !event.isAutoRepeat)
             found > 0 && (shift ? places.remove(places.chosen(list.currentIndex), false) : places.said(I18n.trFor("shelf", "These are the folder's own files: Shift+Del moves them to the Trash")));
@@ -1518,8 +1544,12 @@ FocusScope {
         // The clipboard: a copied command's terminal card edited in place; any other row lets Ctrl+E go
         else if (k === Qt.Key_E && ctrl && !root.onShelf && pane.editTerminal()) {}
         // The clipboard: the entry goes back on the clipboard, the face stays open
-        else if (k === Qt.Key_C && ctrl && !root.onShelf && !typed && root.found > 0)
-            root.daemon.paste(root.items, list.currentIndex, true, true);
+        // The clipboard: the entry goes back on the clipboard, the face stays open; the terminal
+        // card ticks as its own Copy does, the keys' way to it
+        else if (k === Qt.Key_C && ctrl && !root.onShelf && !typed && root.found > 0) {
+            const id = root.items.get(list.currentIndex).id;
+            root.daemon.paste(root.items, list.currentIndex, true, true, () => pane.confirmCopy(id));
+        }
         else if (k === Qt.Key_V && ctrl && root.onShelf && search.text === "")
             root.daemon.shelveNewest();
         else if (k === Qt.Key_Delete && shift && root.onShelf && !typed && ticked.length > 0)
@@ -1569,6 +1599,8 @@ FocusScope {
             root.host ? root.host.close() : root.controller?.requestCollapse();
         else if (k === Qt.Key_Space && ctrl && root.it)
             root.tick(root.it);
+        // The wide preview: ← and → go to its family's view first (a video's frames, ui/peek/MediaPeek.qml)
+        else if (root.previewing && !ctrl && (k === Qt.Key_Left || k === Qt.Key_Right) && (root.wideShown?.key?.(k) ?? false)) {}
         // The wide preview: +, - and 0 zoom its picture or page in, out, or fit it again (an
         // AZERTY keyboard gives à for 0 without Shift)
         else if (root.previewing && !ctrl && [Qt.Key_Plus, Qt.Key_Equal, Qt.Key_Minus, Qt.Key_0, Qt.Key_Agrave].includes(k) && root.zoomer() !== null)
@@ -2019,8 +2051,9 @@ FocusScope {
             root.nameFresh();
         }
         // A first listing came: its rows rise into the place the waiting shapes held
+        // A parent never listed before answers late: the folder just left is still the one chosen
         function onListed() {
-            list.currentIndex = 0;
+            list.currentIndex = root.childRow(root.wentWay);
             body.arrive(0);
             root.nameFresh();
         }

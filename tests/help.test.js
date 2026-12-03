@@ -26,13 +26,13 @@ eq("private mode: a removal or a rename still comes first", [keys(at({ private: 
 // The places (ui/Places.qml): the row of tiles under the keys, then a place being browsed
 eq("the keys on the row of places", at({ tiles: true }), [["←→", "place"], ["↵", "open"], ["↓", "shelf"], ["F1", "help"]]);
 const browse = more => at({ browse: Object.assign({ folder: false, offline: false, stuck: false, asking: false, typing: false }, more) });
-eq("a file of a place: open, expand, keep, back", browse({}), [["↵", "open"], ["Space", "expand"], ["Ctrl+S", "keep"], ["Alt+←", "back"]]);
-eq("a folder: open, back, Tab, F1", keys(browse({ folder: true })), ["↵", "Alt+←", "Tab", "F1"]);
-eq("a row that cannot be opened offers no Enter", keys(browse({ stuck: true })), ["Alt+←", "Tab", "F1"]);
+eq("a file of a place: open, expand, keep, back", browse({}), [["↵", "open"], ["Space", "expand"], ["Ctrl+S", "keep"], ["←", "back"]]);
+eq("a folder: → opens, ← back, Tab, F1", keys(browse({ folder: true })), ["→", "←", "Tab", "F1"]);
+eq("a row that cannot be opened offers no Enter", keys(browse({ stuck: true })), ["←", "Tab", "F1"]);
 eq("a filter typed: Backspace is the field's, Esc clears", browse({ typing: true })[3], ["Esc", "clear"]);
-eq("offline says so first", browse({ offline: true }), [["", "Offline · downloaded files only"], ["Alt+←", "back"], ["F5", "retry"]]);
-eq("a drive being formatted: back and help, no F5", keys(at({ empty: true, browse: { folder: false, formatting: true } })), ["Alt+←", "F1"]);
-eq("an empty folder: back, read again", keys(at({ empty: true, browse: { folder: false } })), ["Alt+←", "F5", "F1"]);
+eq("offline says so first", browse({ offline: true }), [["", "Offline · downloaded files only"], ["←", "back"], ["F5", "retry"]]);
+eq("a drive being formatted: back and help, no F5", keys(at({ empty: true, browse: { folder: false, formatting: true } })), ["←", "F1"]);
+eq("an empty folder: back, read again", keys(at({ empty: true, browse: { folder: false } })), ["←", "F5", "F1"]);
 eq("Send back waits for its yes: the question, Enter, Esc", browse({ asking: true }), [["", "Replace the online version?"], ["↵", "replace"], ["Esc", "cancel"]]);
 eq("the wide preview keeps its own hints in a place", keys(at({ previewing: true, browse: { folder: false } })), ["Space", "↑↓", "↵", "F1"]);
 eq("never more than four hints", [{}, { shelf: false }, { gone: true }, { previewing: true }, { shelf: false, queue: ["", 1, 2], nameable: true }, { shelf: false, private: true }].every(s => at(s).length <= 4), true);
@@ -73,7 +73,8 @@ const listed = new Set(Help.sheet(tr).flatMap(e => e[0]).map(k => k.split("+").m
 eq("the guide's table has keys to check", wanted.size > 15, true);
 eq("the F1 sheet lists every key of the guide", [...wanted].filter(k => !listed.has(k)), []);
 eq("and only keys of the guide", [...listed].filter(k => !wanted.has(k)), []);
-eq("the sheet has the keys of a place and of the row of places", ["←", "Alt+←", "F5", "Ctrl+H"].every(k => listed.has(k)), true);
+eq("the sheet has the keys of a place and of the row of places", ["←", "→", "⌫", "Alt+←", "Alt+→", "F5", "Ctrl+H"].every(k => listed.has(k) || listed.has(named[k])), true);
+eq("the sheet tells ←, → and ⌫ in a place", ["←", "→", "⌫"].every(k => Help.sheet(tr).some(e => e[0].includes(k) && e[1].startsWith("In a place"))), true);
 eq("no double or triple click left on the sheet (gone in 1.1.0), and no niri-only binding", Help.sheet(tr).some(e => /double|triple|in niri/.test(e[1])), false);
 eq("every entry says what its key does", Help.sheet(tr).every(e => e[0].length > 0 && e[1] !== ""), true);
 

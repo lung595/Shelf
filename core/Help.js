@@ -25,13 +25,14 @@ function hints(s, tr) {
     // The row of places has the keys (↑ from the first row of the shelf)
     if (s.tiles)
         return [["←→", tr("place")], ["↵", tr("open")], ["↓", tr("shelf")], help];
-    // A place is browsed (s.browse: { folder, offline, stuck, asking, typing }): Alt+← goes up a
-    // folder, then back to the shelf; while a filter is typed it is the field's, so Esc is shown.
+    // A place is browsed (s.browse: { folder, offline, stuck, asking, typing }): ← goes up a
+    // folder, then back to the shelf, → opens a folder; while a filter is typed the arrows are the
+    // field's, so Esc is shown.
     // stuck: a row that cannot be opened now. asking: "Send back" waits for its yes.
     if (s.browse && !s.previewing) {
         if (s.browse.asking)
             return [["", tr("Replace the online version?")], ["↵", tr("replace")], [tr("Esc"), tr("cancel")]];
-        const back = s.browse.typing ? [tr("Esc"), tr("clear")] : ["Alt+←", tr("back")];
+        const back = s.browse.typing ? [tr("Esc"), tr("clear")] : ["←", tr("back")];
         // The drive is formatted (ui/FormatCard.qml): F5 reads nothing then
         if (s.browse.formatting)
             return [back, help];
@@ -41,7 +42,7 @@ function hints(s, tr) {
             return [back, ["F5", tr("refresh")], help];
         if (s.browse.stuck)
             return [back, tab, help];
-        return s.browse.folder ? [["↵", tr("open")], back, tab, help] : [["↵", tr("open")], [tr("Space"), tr("expand")], ["Ctrl+S", tr("keep")], back];
+        return s.browse.folder ? [["→", tr("open")], back, tab, help] : [["↵", tr("open")], [tr("Space"), tr("expand")], ["Ctrl+S", tr("keep")], back];
     }
     // Private mode on the Clipboard tab: the foot says nothing copied is kept, until it ends
     if (s.private)
@@ -141,6 +142,8 @@ function sheet(tr) {
         [["Ctrl+S"], tr("Pin or unpin the row, or the ticked rows · In a place: keep the file on the shelf")],
         [[tr("Esc")], tr("Close the menu, the palette, the picture's selection, the QR code, the preview, the comparison, the search, the ticks, then the panel")],
         [["←", "→"], tr("On the row of places (↑ from the first row): the next place; ↵ opens it, ↓ or Esc leaves it")],
+        [["←", "⌫"], tr("In a place: up one folder, onto the one just left; from its root, back to the shelf")],
+        [["→"], tr("In a place: open the folder, or widen the file's preview as Space does")],
         [["Alt+←"], tr("In a place: up one folder; from its root, back to the shelf")],
         [["Alt+→"], tr("In a place: forward again, down the folders just left (or the mouse's side buttons)")],
         [[tr("Shift+Del"), "F2"], tr("In a place: move the file or folder, or the ticked ones, to the Trash after one confirmation (Del alone keeps them), or rename it")],
