@@ -29,6 +29,8 @@ import "../../core/Queue.js" as Queue
 // (the same probe, the Menu key on the first shelf row: greyed actions and their Install entries),
 // gone (the first shelf row's file went missing: the row and the pane's buttons greyed),
 // code (a copied Python snippet in the pane's terminal view, coloured by a stand-in for bat),
+// terminal and terminal-edit (the made-up command's card with its Copy button, then edited in place),
+// terminal-lines and terminal-lines-edit (the same with a command of two indented lines),
 // batch (five made-up shelf files, four ticked, F2 and "trip 08" typed in the field at the foot),
 // named (two made-up clipboard rows given a name, as F2 gives a pinned entry).
 // ocr (a made-up screenshot on the real shelf, its words read by a stand-in for tesseract, a
@@ -41,7 +43,10 @@ import "../../core/Queue.js" as Queue
 // flash-drives (Flash to USB… on a store ISO: the drives a stand-in lsblk lists, a large one
 // warned, a read-only one greyed with why), flash-confirm (the same, Flash… pressed: DMS's
 // confirmation), flash-running (confirmed, dd at 40 %: the drive, speed, time left, Cancel),
-// flash-verified (written, then Verify found the same hash), flash-drag (an ISO dragged from
+// flash-verified (written, then Verify found the same hash), flash-written (written, Verify
+// offered), flash-verifying (the stick read back, 70 %), flash-mismatch (Verify found another
+// hash: Flash again), flash-failed (dd stopped with an error) and flash-cancelled (Cancel
+// pressed), iso-rest (the ISO with no action yet: its figures alone), flash-drag (an ISO dragged from
 // its row with a favourite folder, its Actions open, the pointer on Flash to USB…).
 // private (private mode on: the header's minutes left, the hint at the foot), diff and diff-wide
 // (two made-up texts ticked and compared, in the pane then after Space), identical (two texts
@@ -263,6 +268,65 @@ Window {
             "src": shot(dark).src
         }));
         face.select(0);
+    }
+
+    // The wide preview (Space) of a file of the real shelf, or of a place's (place: its name in
+    // Downloads), its own preview read by `paper`; a PDF's page is the made-up home's page.svg
+    function widened(kind, name, place) {
+        daemon.mock = false;
+        daemon.tools.runner = paper;
+        daemon.tools.present = {
+            "pdftoppm": true,
+            "pdfinfo": true
+        };
+        if (place) {
+            browse("downloads");
+            return face.select(placed(name));
+        }
+        daemon.tab = "shelf";
+        daemon.store.items.insert(0, daemon.store.row("w1", kind, name, fake.root + "/Documents/" + name, 55296, Date.now() - 7200000, false, ""));
+        face.select(0);
+    }
+    // The stand-in pdftoppm never ends: the page it would have drawn is the made-up home's
+    function paged() {
+        const peek = finder(face, i => i.visible && i.done !== undefined && i.place !== undefined && i.form === "pdf");
+        if (peek)
+            peek.done = {
+                "path": peek.path,
+                "form": "pdf",
+                "key": "made-up",
+                "png": "file://" + fake.root + "/page.svg",
+                "file": "",
+                "page": 1,
+                "pages": 3
+            };
+    }
+    // The size the window host would grow to (ui/ShelfWindow.qml) on a 1920 x 1080 screen
+    function grow() {
+        win.width = Math.max(win.width, Math.min(face.wantWidth, 860));
+        win.height = Math.max(win.height, Math.min(face.wantHeight, Math.round(1080 * 0.92)));
+    }
+
+    // stat, pdfinfo and head for the wide preview's files (widened): the stub Process runs nothing
+    QtObject {
+        id: paper
+
+        function spawn(argv, on) {
+            if (argv[0] === "stat")
+                on.stdout?.("1764700000 55296");
+            else if (argv[0] === "pdfinfo")
+                on.stdout?.("Pages:          3");
+            else if (argv[0] === "pdftoppm")
+                return {
+                    "kill": () => {}
+                };
+            else if (argv[0] === "head")
+                on.stdout?.("# Notes de réunion\n\nJeudi 3 décembre, salle Horizon.\n\n## Ordre du jour\n\n- Budget 2027\n- Recrutements\n- Planning du premier trimestre\n\n## Décisions\n\n1. Le budget est validé en l'état.\n2. Deux postes ouverts en janvier.\n3. Point d'étape le 15.\n\n> Prochaine réunion : jeudi 10, même salle.\n");
+            on.exit?.(0);
+            return {
+                "kill": () => {}
+            };
+        }
     }
 
     // A stand-in for tesseract: the stub Process runs nothing, so its answer is written here
@@ -679,6 +743,22 @@ Window {
                     daemon.ocr.anchor = 4;
                     daemon.ocr.head = 12;
                 }],
+            // The wide preview, then the size the window grows to: a portrait PDF page of the
+            // shelf, the same in Downloads, a landscape picture of Downloads, a Markdown file
+            "wide-pdf": [() => widened("pdf", "facture-mars.pdf"), () => face.previewing = true, () => paged(), () => {}],
+            "wide-pdf-grow": [() => widened("pdf", "facture-mars.pdf"), () => face.previewing = true, () => paged(), () => {}, () => grow(), () => {}],
+            "wide-pdf-place": [() => widened("pdf", "facture-0412.pdf", true), () => face.previewing = true, () => paged(), () => {}],
+            "wide-pdf-place-grow": [() => widened("pdf", "facture-0412.pdf", true), () => face.previewing = true, () => paged(), () => {}, () => grow(), () => {}],
+            "wide-image": [() => widened("image", "fond-écran.jpg", true), () => face.previewing = true, () => {}],
+            "wide-image-grow": [() => widened("image", "fond-écran.jpg", true), () => face.previewing = true, () => {}, () => grow(), () => {}],
+            "wide-text": [() => widened("doc", "notes-reunion.md"), () => face.previewing = true, () => {}],
+            "wide-text-grow": [() => widened("doc", "notes-reunion.md"), () => face.previewing = true, () => {}, () => grow(), () => {}],
+            // A text file in the terminal card: it grows as tall as its lines
+            "wide-code": [() => widened("doc", "notes-reunion.txt"), () => face.previewing = true, () => {}],
+            "wide-code-grow": [() => widened("doc", "notes-reunion.txt"), () => face.previewing = true, () => {}, () => grow(), () => {}],
+            // The clipboard's terminal card and an ISO of the shelf, wide
+            "terminal-wide": [() => daemon.tab = "clipboard", () => face.show(2), () => face.previewing = true, () => {}],
+            "iso-wide": [() => flashing(), () => daemon.usb.close(), () => face.previewing = true, () => {}],
             "ocr-wide": [() => scanned(shot().tsv, true), () => {
                     face.previewing = true;
                     daemon.ocr.anchor = 4;
@@ -716,6 +796,18 @@ Window {
                     "n": 1
                 }],
             "clip-rest": [() => daemon.tab = "clipboard"],
+            // The made-up command's terminal card, its Copy button on the dots' line; then edited
+            // in place (made-up rows are never editable: the pane's flag is forced here)
+            "terminal": [() => daemon.tab = "clipboard", () => face.show(2)],
+            "terminal-edit": [() => daemon.tab = "clipboard", () => face.show(2), () => {
+                    finder(face, o => o.editable !== undefined && o.objectName !== "ghost").editable = true;
+                    finder(face, o => o.was !== undefined && o.begin !== undefined).begin();
+                }],
+            "terminal-lines": [() => daemon.tab = "clipboard", () => daemon.clipItems.setProperty(2, "title", "sudo dnf install fprintd \\\n    fprintd-pam  --assumeyes\n"), () => face.show(2)],
+            "terminal-lines-edit": [() => daemon.tab = "clipboard", () => daemon.clipItems.setProperty(2, "title", "sudo dnf install fprintd \\\n    fprintd-pam  --assumeyes\n"), () => face.show(2), () => {
+                    finder(face, o => o.editable !== undefined && o.objectName !== "ghost").editable = true;
+                    finder(face, o => o.was !== undefined && o.begin !== undefined).begin();
+                }],
             "clip-clear": [() => daemon.tab = "clipboard", () => find(face, "sweep").armed = true],
             "shelf-clear": [() => daemon.tab = "shelf", () => find(face, "sweep").armed = true],
             "drag": [() => picture(), () => onto(find(face, "body"))],
@@ -802,6 +894,29 @@ Window {
             "flash-running": [() => written(), () => {
                     Object.values(daemon.jobs.live)[0].first.at -= 10000;
                     usbFake.held.stderr("840000000 bytes (840 MB, 801 MiB) copied, 10 s, 84 MB/s");
+                    // The daemon's tick, unhooked here, would copy the job's share onto its row
+                    daemon.store.items.setProperty(0, "progress", 0.4);
+                }, () => {}],
+            "iso-rest": [() => flashing(), () => daemon.usb.close(), () => {}],
+            "flash-written": [() => written(), () => usbFake.held.exit(0), () => {}],
+            "flash-verifying": [() => written(), () => usbFake.held.exit(0), () => {
+                    daemon.flashVerify("f1");
+                    daemon.store.items.setProperty(0, "progress", 0.7);
+                }, () => {}],
+            "flash-mismatch": [() => written(), () => usbFake.held.exit(0), () => {
+                    daemon.flashVerify("f1");
+                    usbFake.held.stdout("sha256 " + "5e".repeat(32));
+                    usbFake.held.exit(0);
+                    usbFake.held.stdout("sha256 " + "a1".repeat(32));
+                    usbFake.held.exit(0);
+                }, () => {}],
+            "flash-failed": [() => written(), () => {
+                    usbFake.held.stderr("dd: error writing '/dev/sda': Input/output error");
+                    usbFake.held.exit(1);
+                }, () => {}],
+            "flash-cancelled": [() => written(), () => {
+                    daemon.flashCancel("f1");
+                    usbFake.held.exit(143);
                 }, () => {}],
             "flash-verified": [() => written(), () => usbFake.held.exit(0), () => {
                     daemon.flashVerify("f1");

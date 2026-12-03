@@ -11,10 +11,16 @@ Rectangle {
     property bool danger: false
     property bool busy: false
     property var tooltipText: null
+    property int buttonHeight: Theme.buttonHeightS
+    // As DMS's: the ink of its icon and label, a width its label elides past, less padding
+    // around a small button
+    property color textColor: variant === "tonal" ? (danger ? Theme.onErrorContainer : Theme.onSecondaryContainer) : variant === "outlined" || variant === "text" ? (danger ? Theme.error : Theme.primary) : danger ? Theme.onError : Theme.primaryText
+    property real maximumWidth: Infinity
+    readonly property real horizontalPadding: buttonHeight <= Theme.buttonHeightXS ? Theme.spacingM : Theme.spacingL
     signal clicked
 
-    implicitWidth: row.implicitWidth + Theme.spacingL * 2
-    implicitHeight: Theme.buttonHeightS
+    implicitWidth: Math.min(maximumWidth, row.implicitWidth + horizontalPadding * 2)
+    implicitHeight: buttonHeight
     width: implicitWidth
     height: implicitHeight
     radius: height / 2
@@ -29,15 +35,19 @@ Rectangle {
         DIcon {
             anchors.verticalCenter: parent.verticalCenter
             name: button.iconName
-            size: Theme.iconSize
+            size: Theme.iconSize - 4
             color: label.color
             visible: button.iconName !== ""
         }
         StyledText {
             id: label
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, Math.max(0, button.maximumWidth - button.horizontalPadding * 2 - (button.iconName !== "" ? Theme.iconSize - 4 + row.spacing : 0)))
+            wrapMode: Text.NoWrap
+            elide: Text.ElideRight
             text: button.text
-            color: button.variant === "tonal" ? (button.danger ? Theme.onErrorContainer : Theme.onSecondaryContainer) : button.variant === "outlined" || button.variant === "text" ? (button.danger ? Theme.error : Theme.primary) : button.danger ? Theme.onError : Theme.primaryText
+            font.weight: Font.Medium
+            color: button.textColor
         }
     }
     MouseArea {

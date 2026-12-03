@@ -228,7 +228,8 @@ QtObject {
             verdict = seen ? seen.verdict : "";
         }
         const result = ok ? out ?? "" : "";
-        Object.assign(rec, { "ended": Date.now(), ok, error, verdict });
+        // cancelled: the user's own stop, which the card says in grey and not as a failure
+        Object.assign(rec, { "ended": Date.now(), ok, error, verdict, "cancelled": job.cancelled && !ok });
         if (ok && rec.action === "extract")
             rec.count = Details.extracted(job.tail);
         if (ok && rec.action === "list")

@@ -184,6 +184,22 @@ function pretty(kind, text) {
     }
 }
 
+// A command as the terminal card draws it: rich text that Qt lays out as it lays out the plain
+// text (every space, tab and line kept), so the field edited over it lines up glyph for glyph.
+// The program of each line in bold (not on a line that goes on after a trailing "\"), every flag
+// in `accent`.
+function shell(text, accent) {
+    const lines = String(text).replace(/\r\n?/g, "\n").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").split("\n");
+    return "<span style=\"white-space:pre-wrap\">" + lines.map((line, i) => {
+        let first = i === 0 || !lines[i - 1].endsWith("\\");
+        return line.replace(/\S+/g, word => {
+            const program = first;
+            first = false;
+            return word.startsWith("-") ? `<font color="${accent}">${word}</font>` : program ? `<b>${word}</b>` : word;
+        });
+    }).join("<br>") + "</span>";
+}
+
 // "gh********3f": two characters at each end, never for a one-time code
 function mask(text, kind) {
     if (kind === "otp" || text.length <= 6)

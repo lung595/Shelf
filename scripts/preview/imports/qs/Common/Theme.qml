@@ -88,6 +88,7 @@ QtObject {
     readonly property real cornerRadius: cornerRadiusM
     property string fontFamily: Qt.application.font.family
     readonly property int fontWeightMedium: Font.Medium
+    property real buttonHeightXS: 32
     property real buttonHeightS: 40
     property real buttonHeightM: 56
     property real listItemHeight: 56

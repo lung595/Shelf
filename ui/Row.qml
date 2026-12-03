@@ -51,6 +51,8 @@ Item {
     readonly property bool busy: model.op !== ""
     // Its file went missing (store.refresh): greyed as DMS greys a disabled control, only Remove left
     readonly property bool gone: model.missing === true
+    // The user's own Cancel is no failure: grey here as on the pane's card, not red
+    readonly property bool stopped: line.face.onShelf && model.done !== "" && !model.ok && line.face.daemon.details?.[model.id]?.cancelled === true
     // A place's row (folder, cloud, lock, dim and tone are its roles alone)
     readonly property bool placed: line.face.browsing
     // Greyed: gone, or a place's row that cannot be read or reached now
@@ -246,6 +248,9 @@ Item {
     readonly property bool passing: model.passing === true && line.busy
     // A held drag rests on this folder: its ring fills, then it opens (ShelfFace.springAt)
     readonly property bool sprung: line.placed && line.face.springAt === line.at
+    // An image wears the pane's shape, small, with its system's logo (ui/OsBadge.qml); round
+    // inside the ring of a flash or a checksum running
+    readonly property bool disc: model.kind === "iso" && !line.sprung && !line.transit && !(model.ttl > 0) && model.recent !== true
 
     // Already here: the row breathes once in its colour, in quickly, out slowly
     Rectangle {
@@ -529,10 +534,36 @@ Item {
         value: line.sprung ? line.face.springT : model.ttl > 0 ? model.left / model.ttl : -1
         ringColor: line.sprung ? Theme.primary : value < 0.2 ? Theme.error : line.accent
 
+        // Built for an image only; it turns in when the row takes its own look back
+        Loader {
+            anchors.fill: parent
+            active: model.kind === "iso"
+            visible: scale > 0
+            scale: line.disc ? 1 : 0
+            rotation: line.disc ? 0 : -30
+
+            Behavior on scale {
+                Motion.Spatial {}
+            }
+            Behavior on rotation {
+                Motion.Spatial {}
+            }
+
+            sourceComponent: OsBadge {
+                objectName: "rowOs"
+                size: lead.width
+                color: line.accent
+                glyph: Actions.glyph.iso
+                shape: line.busy ? "circle" : Actions.shape.iso
+                os: line.face.daemon.os?.of(model.path ?? "") ?? ""
+                Component.onCompleted: line.face.daemon.os?.ask(model.path)
+            }
+        }
+
         ClippingRectangle {
             anchors.fill: parent
             radius: model.kind === "color" || model.ttl > 0 || line.busy || line.sprung || line.sent ? width / 2 : Theme.cornerRadiusM
-            color: line.sent ? line.accent : model.tint !== "" ? model.tint : Theme.withAlpha(line.accent, 0.16)
+            color: line.disc ? "transparent" : line.sent ? line.accent : model.tint !== "" ? model.tint : Theme.withAlpha(line.accent, 0.16)
 
             Behavior on color {
                 Motion.Tint {}
@@ -569,7 +600,7 @@ Item {
 
             DIcon {
                 anchors.centerIn: parent
-                visible: model.tint === "" && ((model.src === "" && line.small === "") || line.gone || line.transit)
+                visible: model.tint === "" && ((model.src === "" && line.small === "") || line.gone || line.transit) && !line.disc
                 // Passing through: on its way up, then up there
                 name: line.carried && !line.carried.cloud ? (line.sent ? "check" : line.carried.icon) : line.sent ? "cloud_done" : line.transit || line.passing ? "cloud_upload" : line.sprung ? "folder_open" : model.recent === true ? "history" : line.code ? "code" : Actions.glyph[model.kind] ?? "draft"
                 size: Theme.iconSize - 4
@@ -579,8 +610,7 @@ Item {
         }
     }
 
-    DCircularWavyProgress {
-        strokeWidth: 2
+    WavyRing {
         anchors.fill: lead
         anchors.margins: -2
         visible: line.busy
@@ -759,7 +789,7 @@ Item {
             visible: text !== ""
             objectName: "status"
             text: line.copiedNow ? I18n.trFor("shelf", "Copied") : line.cut ? I18n.trFor("shelf", "Cut · waits for a paste") : line.carried && !line.busy && model.done === "" ? I18n.trFor("shelf", "Moving to %1").arg(line.carried.name) : line.here && !line.busy ? I18n.trFor("shelf", "Already on the shelf") : line.busy ? line.face.progressText(model.op, model.progress) : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.expiring > 0 ? I18n.trFor("shelf", "expires in %1 h").arg(line.expiring) : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : line.onCloud !== "" ? [model.sub, line.onCloud].filter(s => s !== "").join(" · ") : model.sub
-            color: line.copiedNow ? Theme.primary : line.busy || line.dim || line.here || line.carried ? line.accent : model.done !== "" ? (model.ok ? Theme.success : Theme.error) : model.tone === "warn" ? Theme.warning : line.soon ? Theme.primary : Theme.surfaceVariantText
+            color: line.copiedNow ? Theme.primary : line.busy || line.dim || line.here || line.carried ? line.accent : model.done !== "" ? (model.ok ? Theme.success : line.stopped ? Theme.surfaceVariantText : Theme.error) : model.tone === "warn" ? Theme.warning : line.soon ? Theme.primary : Theme.surfaceVariantText
 
             // "Already on the shelf" comes in, it does not blink in
             NumberAnimation on opacity {
@@ -842,7 +872,7 @@ Item {
         width: landed ? 24 : 0
         height: 24
         shape: model.ok ? "cookie9" : "burst"
-        color: model.ok ? Theme.success : Theme.error
+        color: model.ok ? Theme.success : line.stopped ? Theme.surfaceVariantText : Theme.error
         visible: scale > 0
         scale: landed ? 1 : 0
         rotation: landed ? 0 : -90
@@ -856,7 +886,7 @@ Item {
 
         DIcon {
             anchors.centerIn: parent
-            name: model.ok ? "check" : "close"
+            name: model.ok ? "check" : line.stopped ? "block" : "close"
             size: Theme.fontSizeLarge
             weight: 700
             color: Theme.surface

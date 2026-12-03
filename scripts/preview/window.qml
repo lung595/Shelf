@@ -7,8 +7,9 @@ import "../../window"
 // Offscreen picture of the shelf's own window on a made-up 1920x1080 screen with a top bar,
 // no shell involved: the real ShelfDaemon with its made-up rows and the real ShelfWindow, on
 // the stand-ins of imports/ (the DModal one draws the sheet where DMS would put it).
-// Usage: qml -I imports window.qml -- <out.png> [size=<clipboardSize>] [light] [still]
-// "size=", "light" and "still" are read by the stub SettingsData and Theme.
+// Usage: qml -I imports window.qml -- <out.png> [size=<clipboardSize>] [light] [still] [wide]
+// "size=", "light" and "still" are read by the stub SettingsData and Theme. "wide": the first
+// shelf row seen wide (Space), the window grown to it.
 Window {
     id: win
 
@@ -54,9 +55,23 @@ Window {
     }
 
     Timer {
+        property bool widened: !win.args.includes("wide")
+
         interval: Theme.currentAnimationBaseDuration > 0 ? 1200 : 600
         running: true
-        onTriggered: screen.grabToImage(result => Qt.exit(result.saveToFile(win.args[0]) ? 0 : 1))
+        repeat: true
+        onTriggered: {
+            const face = shelf.contentLoader?.item;
+            if (!widened && face) {
+                widened = true;
+                daemon.tab = "shelf";
+                face.select(0);
+                face.previewing = true;
+                return;
+            }
+            stop();
+            screen.grabToImage(result => Qt.exit(result.saveToFile(win.args[0]) ? 0 : 1));
+        }
     }
 
     Component.onCompleted: shelf.openOn(null)

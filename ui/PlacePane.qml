@@ -117,6 +117,15 @@ Item {
         return null;
     }
     readonly property color tone: pane.card?.tone === "error" ? Theme.error : pane.card?.tone === "warn" ? Theme.warning : pane.face.accent
+    // Space: the preview takes the whole pane, inside a glass margin, between two floating bars
+    readonly property bool wide: pane.face.previewing
+    readonly property real gap: Theme.spacingL
+    // A bar and its thin inset: a picture or a page fits between the bars and scrolls
+    // under them; any other preview stays between them
+    readonly property real room: Theme.buttonHeightS + Theme.spacingXS
+    readonly property real under: pane.stage !== null ? 0 : pane.room
+    readonly property Item shown: peek.shows ? peek : hero
+    readonly property Item stage: wide ? pane.face.zoomer(shown) : null
 
     function settle(deed) {
         if (deed === "replace" || deed === "keep")
@@ -143,59 +152,117 @@ Item {
         anchors.fill: parent
     }
 
-    Row {
-        id: top
+    // Built only while wide or fading out: live effects in the list slowed every row change
+    Loader {
+        anchors.fill: parent
+        opacity: pane.wide ? 1 : 0
+        visible: opacity > 0
+        active: visible
+        sourceComponent: Ambient {
+            radius: pane.face.bend
+            on: true
+            accent: pane.face.accent
+        }
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
+    }
+
+    // The wide preview's top bar: back, the name, the pill and the actions, on glass
+    Loader {
+        id: glass
+
+        // The glass's ink (Glass.ink), read by the words and icons over it
+        readonly property color ink: Theme.surfaceText
 
         anchors.top: parent.top
         anchors.left: parent.left
-        anchors.leftMargin: pane.face.previewing ? Theme.spacingS : Theme.spacingM
-        height: pane.face.rowHeight
+        anchors.right: parent.right
+        anchors.margins: pane.gap + Theme.spacingS
+        anchors.topMargin: pane.gap + Theme.spacingXS
+        height: Theme.buttonHeightS
+        // Over the preview, which runs under it: a scrolled page or a zoomed picture never covers it
+        z: 2
+        opacity: pane.wide ? 1 : 0
+        visible: opacity > 0
+        active: visible
+        sourceComponent: Glass {
+            look: pane.shown
+        }
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
+    }
+
+    Row {
+        id: top
+
+        // What the name and the pill share beside the buttons
+        readonly property real roomy: pane.width - actions.width - Theme.buttonHeightS * 2 - pane.gap * 2 - Theme.spacingL
+
+        z: 2
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.topMargin: pane.wide ? pane.gap + Theme.spacingXS : 0
+        anchors.leftMargin: pane.wide ? pane.gap + Theme.spacingS + Theme.spacingXS : Theme.spacingM
+        height: pane.wide ? Theme.buttonHeightS : pane.face.rowHeight
         spacing: Theme.spacingS
 
         DActionButton {
             anchors.verticalCenter: parent.verticalCenter
             visible: pane.face.previewing
-            buttonSize: Theme.buttonHeightS
+            buttonSize: pane.button
             iconSize: Theme.iconSize
             iconName: "arrow_back"
-            iconColor: Theme.surfaceText
+            iconColor: glass.ink
             tooltipText: I18n.trFor("shelf", "Back to the list")
             onClicked: pane.face.previewing = false
         }
 
         StyledText {
+            id: title
+
             anchors.verticalCenter: parent.verticalCenter
             visible: pane.face.previewing
-            width: Math.min(implicitWidth, pane.width - actions.width - mark.width - Theme.buttonHeightS * 2)
+            width: Math.max(0, Math.min(implicitWidth, top.roomy - mark.width))
             text: pane.it?.title ?? ""
             wrapMode: Text.NoWrap
             maximumLineCount: 1
             elide: Text.ElideMiddle
-            font.pixelSize: Theme.fontSizeLarge
+            font.pixelSize: Theme.fontSizeMedium
             font.weight: Font.Medium
-            color: Theme.surfaceText
+            color: glass.ink
         }
 
         Rectangle {
             id: mark
 
             readonly property color ink: pane.may.dim ? Theme.surfaceVariantText : pane.face.accent
+            readonly property real natural: word.implicitWidth + Theme.spacingM * 2
 
             anchors.verticalCenter: parent.verticalCenter
             visible: pane.said !== ""
-            width: word.implicitWidth + Theme.spacingM * 2
+            // Wide, the name comes first: the pill takes what it leaves, never under a third
+            width: pane.wide ? Math.min(natural, Math.max(top.roomy - title.implicitWidth, top.roomy * 0.3)) : natural
             height: word.implicitHeight + Theme.spacingXS * 2
             radius: Math.min(height / 2, Theme.cornerRadiusFull)
-            color: Theme.withAlpha(ink, 0.18)
+            // On the dark glass of the wide preview: a light pill whatever the theme's accent
+            color: pane.wide ? Theme.withAlpha(glass.ink, 0.16) : Theme.withAlpha(ink, 0.18)
 
             StyledText {
                 id: word
 
                 anchors.centerIn: parent
+                width: Math.min(implicitWidth, mark.width - Theme.spacingM * 2)
+                elide: Text.ElideRight
+                wrapMode: Text.NoWrap
+                maximumLineCount: 1
                 text: pane.said
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.Medium
-                color: mark.ink
+                color: pane.wide ? glass.ink : mark.ink
             }
         }
     }
@@ -224,27 +291,35 @@ Item {
                 "can": pane.may.open,
                 "run": () => pane.face.openRow(pane.current)
             }, {
-                "icon": "delete",
-                "label": pane.cloud ? I18n.trFor("shelf", "Delete from the drive (Del)") : I18n.trFor("shelf", "Move to the Trash (Del)"),
-                "on": !!pane.it && pane.source.changing,
-                "can": pane.source.changeable(pane.it),
-                "run": () => pane.source.remove(pane.current)
-            }, {
                 "icon": "captive_portal",
                 "label": I18n.trFor("shelf", "Open drive.proton.me"),
                 "on": pane.cloud,
                 "can": !pane.source.offline,
                 "run": () => pane.source.web()
+            }, {
+                // Last, away from the others; in the error colour under the pointer
+                "icon": "delete",
+                "label": pane.cloud ? I18n.trFor("shelf", "Delete from the drive (Del)") : I18n.trFor("shelf", "Move to the Trash (Del)"),
+                "on": !!pane.it && pane.source.changing,
+                "can": pane.source.changeable(pane.it),
+                "run": () => pane.source.remove(pane.current),
+                "danger": true
             }].filter(d => d.on)
 
+        // How many buttons fit; from the pill's own width, never its shown one (that one follows this)
+        readonly property int fit: Math.max(1, Math.floor((pane.width - (mark.visible ? mark.natural : 0) - Theme.spacingM * 2 - Theme.spacingS - (pane.wide ? pane.button + Math.min(title.implicitWidth, pane.button * 3) + Theme.spacingS * 2 + (pane.gap + Theme.spacingS) * 2 : 0)) / pane.button))
+
+        z: 2
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.rightMargin: Theme.spacingS
-        height: pane.face.rowHeight
+        anchors.topMargin: pane.wide ? pane.gap + Theme.spacingXS : 0
+        anchors.rightMargin: pane.wide ? pane.gap + Theme.spacingS + Theme.spacingXS : Theme.spacingS
+        height: pane.wide ? Theme.buttonHeightS : pane.face.rowHeight
 
         Repeater {
-            // Those that do not fit beside the pill wait: the keys still do them
-            model: actions.deeds.slice(0, Math.max(1, Math.floor((pane.width - mark.width - Theme.spacingM * 2 - Theme.spacingS) / pane.button)))
+            // Those that do not fit beside the pill (and, wide, the back button and a little of the
+            // name) wait: the keys still do them. The last, delete, always stays.
+            model: actions.deeds.length <= actions.fit ? actions.deeds : actions.deeds.slice(0, actions.fit - 1).concat(actions.deeds.slice(-1))
 
             DActionButton {
                 required property var modelData
@@ -253,10 +328,16 @@ Item {
                 buttonSize: pane.button
                 iconSize: Theme.iconSize - 4
                 iconName: modelData.icon
-                iconColor: modelData.can ? Theme.surfaceText : Theme.onSurface_38
+                readonly property color ink: pane.wide ? glass.ink : Theme.surfaceText
+
+                iconColor: !modelData.can ? Theme.withAlpha(ink, 0.38) : modelData.danger && danger.hovered ? Theme.error : ink
                 tooltipText: modelData.label
                 enabled: modelData.can
                 onClicked: modelData.run()
+
+                HoverHandler {
+                    id: danger
+                }
             }
         }
     }
@@ -264,12 +345,14 @@ Item {
     Preview {
         id: hero
 
-        anchors.top: top.bottom
-        anchors.bottom: foot.top
+        // Wide, under the bars, but above a card to settle
+        anchors.top: pane.wide ? parent.top : top.bottom
+        anchors.bottom: pane.wide && pane.card === null ? parent.bottom : foot.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.margins: Theme.spacingM
-        anchors.topMargin: 0
+        anchors.margins: pane.wide ? pane.gap : Theme.spacingM
+        anchors.topMargin: pane.wide ? pane.gap + pane.under : 0
+        anchors.bottomMargin: !pane.wide ? Theme.spacingM : pane.card === null ? pane.gap + pane.under : Theme.spacingS
         opacity: pane.may.dim ? 0.4 : 1
         visible: !peek.shows
         it: pane.it
@@ -300,10 +383,11 @@ Item {
     Column {
         id: foot
 
-        anchors.bottom: parent.bottom
+        anchors.bottom: pane.wide ? wideBar.top : parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.margins: Theme.spacingM
+        anchors.margins: pane.wide ? pane.gap + Theme.spacingS : Theme.spacingM
+        anchors.bottomMargin: pane.wide ? Theme.spacingS : Theme.spacingM
         spacing: Theme.spacingM
         // The landing label takes this place while something is dragged
         opacity: pane.face.dropHot ? 0 : 1
@@ -400,9 +484,10 @@ Item {
         }
 
         // Figures, the Depot way: a large value, a small word under it
+        // Wide, they are one small line in the bar (wideBar)
         Row {
             spacing: Theme.spacingL
-            visible: !pane.may.dim || pane.source.offline
+            visible: (!pane.may.dim || pane.source.offline) && !pane.wide
 
             component Figure: Column {
                 property string value
@@ -426,6 +511,8 @@ Item {
             }
 
             Figure {
+                id: amount
+
                 value: !pane.it ? "" : pane.it.folder ? (hero.listing ? String(hero.listing.total) : "") : pane.it.passing ? "" : Parse.size(pane.it.size)
                 caption: pane.it?.folder ? I18n.trFor("shelf", "items") : I18n.trFor("shelf", "size")
                 ink: pane.face.accent
@@ -435,6 +522,35 @@ Item {
                 value: pane.it?.age ?? ""
                 caption: I18n.trFor("shelf", "modified")
             }
+        }
+    }
+
+    // The wide preview's foot: pages, zoom, then size and age in one small line (ui/WideBar.qml)
+    // Built only while wide or fading out, as the glass above
+    Loader {
+        id: wideBar
+
+        z: 2
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: pane.gap + Theme.spacingS
+        anchors.bottomMargin: pane.gap + Theme.spacingXS
+        height: Theme.buttonHeightS
+        opacity: pane.wide && !pane.face.dropHot ? 1 : 0
+        visible: opacity > 0
+        active: visible
+        sourceComponent: WideBar {
+            look: pane.shown
+            roomTop: pane.room
+            roomBottom: pane.room
+            stage: pane.stage
+            pager: peek
+            facts: [pane.it?.folder && amount.value !== "" ? amount.value + " " + amount.caption : amount.value, pane.it?.age ?? ""].filter(f => f !== "").join(" · ")
+        }
+
+        Behavior on opacity {
+            Motion.Effect {}
         }
     }
 }

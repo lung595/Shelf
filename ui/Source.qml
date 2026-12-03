@@ -35,6 +35,11 @@ Item {
         "label": Peek.labelOf(file.name)
     } : open && text !== "" && Detect.secret(text) === null ? Code.detect(text) : null
     readonly property bool shows: lang !== null
+    // The height that shows every line read, for the wide preview's growth (ShelfFace.regrow)
+    readonly property real natural: shows ? head.height + sheet.anchors.topMargin + card.contentHeight + Theme.spacingM * 2 : 0
+    // Seen wide (Space), between the pane's bars: its language and counts stand down (the bars
+    // name the file and its size), the sheet's corners are the bars' own
+    property bool wide: false
     // No validity pill nor Format here: a copied JSON row has the pane's own, and a file read
     // only in part cannot be judged whole
     readonly property bool told: file ? file.cut === true : it?.kind === "json"
@@ -184,11 +189,13 @@ Item {
             spacing: Theme.spacingS
 
             Pill {
+                visible: !view.wide && word !== ""
                 word: view.lang?.label ?? ""
                 tone: view.face.accent
             }
 
             Pill {
+                visible: !view.wide
                 bare: true
                 word: !view.figures ? "" : (view.figures.lines === 1 ? I18n.trFor("shelf", "1 line") : I18n.trFor("shelf", "%1 lines").arg(view.figures.lines)) + " · " + (view.figures.chars === 1 ? I18n.trFor("shelf", "1 character") : I18n.trFor("shelf", "%1 characters").arg(view.figures.chars))
             }
@@ -247,11 +254,11 @@ Item {
         readonly property color ink: Theme.surfaceText
 
         anchors.top: head.bottom
-        anchors.topMargin: Theme.spacingS
+        anchors.topMargin: head.height > 0 ? Theme.spacingS : 0
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        radius: Theme.cornerRadiusM
+        radius: view.wide ? 0 : Theme.cornerRadiusM
         color: Theme.surface
         clip: true
 

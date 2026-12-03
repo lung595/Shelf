@@ -239,18 +239,19 @@ Item {
             h.held.stdout("sha256 " + h.same);
             h.held.exit(0);
         }, () => {
-            tally.check("the same hash: Verified", [daemon.details[h.isoId].verdict, h.row().done, h.named("cardVerify").length], ["identical", "Verified", 1]);
-            h.named("cardVerify")[0].clicked();
+            tally.check("the same hash: Verified, Verify again in the hash's well, nothing to flash again", [daemon.details[h.isoId].verdict, h.row().done, h.named("cardReread").length, h.named("cardVerify").length, h.named("cardAgain").length], ["identical", "Verified", 1, 0, 0]);
+            h.named("cardReread")[0].clicked();
             h.held.stdout("sha256 " + h.same);
             h.held.exit(0);
             h.held.stdout("sha256 " + "cd".repeat(32));
             h.held.exit(0);
         }, () => {
-            tally.check("another hash: Does not match", [daemon.details[h.isoId].verdict, h.row().done], ["different", "Does not match"]);
-            // A drive swapped while it unmounts: the write stops before dd
+            tally.check("another hash: Does not match, Flash again offered", [daemon.details[h.isoId].verdict, h.row().done, h.named("cardAgain").length, h.named("flashGo").length], ["different", "Does not match", 1, 0]);
+            // A drive swapped while it unmounts: the write stops before dd. The card's Flash
+            // again lists the drives as the pane's button does
             h.mounted = true;
             h.swap = true;
-            daemon.flashPick(0);
+            h.named("cardAgain")[0].clicked();
         }, () => {
             h.named("flashGo")[0].clicked();
             h.mark = h.spawned.length;
@@ -279,6 +280,7 @@ Item {
             h.named("cardCancel")[0].clicked();
         }, () => {
             tally.check("Cancel during dd: the relay is stopped, the stick said unusable", [h.killed, h.row().done], [2, "Cancelled. The stick is unusable until it is flashed again."]);
+            tally.check("a cancel is no failure on the card: noted, Flash again offered", [daemon.details[h.isoId].cancelled, h.named("cardVerdict")[0]?.name, h.named("cardAgain").length], [true, "block", 1]);
             h.mounted = true;
             daemon.flashPick(0);
         }, () => {

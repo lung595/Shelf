@@ -18,3 +18,16 @@ for i in 0 1 2 3 4 5; do
     sky "$i" "$home/Pictures/Screenshots/Capture du 2026-12-01 $((18 - i))-0$((2 + i))-11.png"
 done
 sky 3 "$home/Downloads/fond-écran.jpg"
+# The wallpaper as large as a real one (1920 x 1200), so the wide preview fits it, not its own pixels
+sed -i "s/width='320' height='200'>/width='1920' height='1200' viewBox='0 0 320 200'>/" "$home/Downloads/fond-écran.jpg"
+# A PDF page as pdftoppm draws one at 96 dpi (an A4 sheet, 794 x 1123): a title and lines of text
+{
+    printf "%s" "<svg xmlns='http://www.w3.org/2000/svg' width='794' height='1123'><rect width='794' height='1123' fill='#ffffff'/><rect x='80' y='90' width='360' height='34' rx='4' fill='#1d2a44'/><rect x='560' y='90' width='154' height='60' rx='6' fill='#d8e2f4'/>"
+    y=200
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28; do
+        printf "%s" "<rect x='80' y='$y' width='$((634 - (i * 37) % 180))' height='12' rx='3' fill='#9aa3b2'/>"
+        y=$((y + 30))
+        [ $((i % 7)) -eq 0 ] && y=$((y + 24))
+    done
+    printf "%s" "</svg>"
+} >"$home/page.svg"

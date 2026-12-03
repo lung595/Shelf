@@ -332,8 +332,14 @@
   "No trackers": {
     "No trackers": "Aucun traqueur"
   },
-  "Not bootable": {
-    "Not bootable": "Non amorçable"
+  "Yes": {
+    "Yes": "Oui"
+  },
+  "No": {
+    "No": "Non"
+  },
+  "Verify again": {
+    "Verify again": "Vérifier à nouveau"
   },
   "Not sensitive": {
     "Not sensitive": "Pas sensible"
@@ -518,9 +524,6 @@
   "This text cannot be converted": {
     "This text cannot be converted": "Ce texte ne peut pas être converti"
   },
-  "Time taken": {
-    "Time taken": "Temps pris"
-  },
   "To date": {
     "To date": "En date"
   },
@@ -532,9 +535,6 @@
   },
   "To PDF": {
     "To PDF": "En PDF"
-  },
-  "Tool": {
-    "Tool": "Outil"
   },
   "trackers": {
     "trackers": "traqueurs"
@@ -1550,6 +1550,12 @@
   "Verify": {
     "Verify": "Vérifier"
   },
+  "Flash again": {
+    "Flash again": "Réécrire"
+  },
+  "Choose the drive and write the image again": {
+    "Choose the drive and write the image again": "Choisir le lecteur et écrire l'image à nouveau"
+  },
   "Read the stick back and compare it with the image": {
     "Read the stick back and compare it with the image": "Relire la clé et la comparer à l'image"
   },
@@ -1940,6 +1946,9 @@
   "Not found": {
     "Not found": "Introuvable"
   },
+  "Connecting…": {
+    "Connecting…": "Connexion…"
+  },
   "Offline": {
     "Offline": "Hors ligne"
   },
@@ -2212,6 +2221,9 @@
   },
   "Shelf: add a file": {
     "Shelf: add a file": "Shelf : ajouter un fichier"
+  },
+  "Clipboard: edit a copied command in its terminal card (Ctrl+↵ keeps it, Esc puts it back, Tab reaches its Copy button)": {
+    "Clipboard: edit a copied command in its terminal card (Ctrl+↵ keeps it, Esc puts it back, Tab reaches its Copy button)": "Presse-papiers : modifier une commande copiée dans sa carte de terminal (Ctrl+↵ la garde, Échap la remet, Tab atteint son bouton Copier)"
   },
   "Shelf: copy the file, or the ticked files · Clipboard: copy the entry again · Text selected on a picture: copy it": {
     "Shelf: copy the file, or the ticked files · Clipboard: copy the entry again · Text selected on a picture: copy it": "Shelf : copier le fichier, ou les fichiers cochés · Presse-papiers : recopier l'entrée · Texte sélectionné sur une image : le copier"

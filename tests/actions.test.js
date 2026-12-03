@@ -13,6 +13,16 @@ eq("a one-time code is hidden whole", Actions.mask("482916", "otp"), "******");
 eq("six characters or fewer are hidden whole", [Actions.mask("abc", "secret"), Actions.mask("abcdef", "secret")], ["***", "******"]);
 eq("nothing masks to nothing", Actions.mask("", "secret"), "");
 
+// --- shell ------------------------------------------------------------------------
+const span = s => `<span style="white-space:pre-wrap">${s}</span>`;
+eq("the program in bold, its flags in the accent, spaces kept",
+   Actions.shell("git  push --force-with-lease", "#f00"), span(`<b>git</b>  push <font color="#f00">--force-with-lease</font>`));
+eq("each line's program in bold, a flag after a line break coloured, indents and tabs kept",
+   Actions.shell("sudo dnf \\\n  --flag\tx\r\n", "#f00"), span(`<b>sudo</b> dnf \\<br>  <font color="#f00">--flag</font>\tx<br>`));
+eq("a line that goes on after a trailing backslash has no program, a new line has one",
+   Actions.shell("sudo dnf \\\n  fprintd-pam\nls", "#f00"), span(`<b>sudo</b> dnf \\<br>  fprintd-pam<br><b>ls</b>`));
+eq("markup in the command is escaped", Actions.shell("a <b> && c", "#f00"), span("<b>a</b> &lt;b&gt; &amp;&amp; c"));
+
 // --- kindOf -----------------------------------------------------------------------
 eq("kinds by extension, whatever the case",
    ["capture.PNG", "devis.pdf", "rapport.docx", "Fedora.iso", "sources.tar.gz", "demo.mkv", "song.opus"].map(Actions.kindOf),

@@ -44,6 +44,8 @@ Item {
     property var done: null
     // What a program said it cannot do, for the selected file, said as the pane says it
     property string fault: ""
+    // When the file shown was last changed, in ms, as stat said; 0 before it answered
+    property real modified: 0
     // Another page of the same PDF: the last one stays until the next is drawn
     readonly property bool ready: done !== null && done.path === path && done.form === form
     // The PDF page shown, as the Live Text reader names it (run/Ocr.qml reads its words with
@@ -51,6 +53,9 @@ Item {
     readonly property var words: ready && form === "pdf" ? PdfText.wants(done) : null
     // The pane hides its plain preview under a made one
     readonly property bool shows: ready
+    // The height a Markdown or office document, or a text file, wants to show whole, for the
+    // wide preview's growth (ShelfFace.regrow); 0 for anything else
+    readonly property real natural: paper.visible ? sheet.contentHeight + Theme.spacingM * 2 : code.visible ? code.item?.natural ?? 0 : 0
     property var runs: []
     property var ticket: null
     property var cache: Peek.lru()
@@ -100,6 +105,7 @@ Item {
                 const st = code === 0 && ticket === mine ? Peek.stamped(said) : null;
                 if (!st)
                     return;
+                modified = Number(st.stamp) * 1000;
                 const key = Peek.key(id, at, st.stamp, kind, kind === "pdf" ? wanted : 0);
                 const kept = Peek.get(cache, key);
                 if (kept !== undefined)
@@ -191,7 +197,10 @@ Item {
         fault = "";
         Qt.callLater(load);
     }
-    onPathChanged: page = 1
+    onPathChanged: {
+        page = 1;
+        modified = 0;
+    }
     Component.onDestruction: stop()
 
     // Markdown and office documents: Qt's own Markdown, its HTML and images tamed (Peek.tame)
@@ -272,6 +281,8 @@ Item {
             face: peek.face
             current: peek.current
             file: peek.ready && peek.form === "code" ? peek.done : null
+            // Wide (Space), its counts stand down: the bars name the file and its size
+            wide: peek.face.previewing
         }
     }
 
@@ -285,8 +296,8 @@ Item {
 
         Zoomable {
             anchors.top: parent.top
-            anchors.bottom: turn.top
-            anchors.bottomMargin: Theme.spacingS
+            anchors.bottom: turn.visible ? turn.top : parent.bottom
+            anchors.bottomMargin: turn.visible ? Theme.spacingS : 0
             anchors.left: parent.left
             anchors.right: parent.right
             cache: false
@@ -294,11 +305,19 @@ Item {
             moving: peek.face.moving
             live: peek.daemon.ocr
             liveKey: peek.words?.key ?? ""
+            // Two fingers or the wheel on a fitted page turn it, as its arrows do
+            paged: true
+            onTurnPage: way => {
+                if (way < 0 ? peek.page > 1 : peek.done.pages === 0 || peek.page < peek.done.pages)
+                    peek.page += way;
+            }
         }
 
         Row {
             id: turn
 
+            // The wide preview's bar turns the pages (ui/WideBar.qml)
+            visible: !peek.face.previewing
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.spacingS

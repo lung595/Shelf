@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import QtQuick.Templates as T
 import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
@@ -115,6 +116,21 @@ FocusScope {
     readonly property int rowHeight: Theme.listItemHeight
     // Space widens the pane over the list
     property bool previewing: false
+    // What the wide preview shows (the pane's `shown`), and the size of the face that would show
+    // it best: a portrait page at the full width, a landscape picture whole at the full height, a
+    // document as tall as its text; 0 keeps the size the host gave. ui/ShelfWindow.qml grows to it, within the screen;
+    // the Island keeps its sheet, which only DMS's clipboardSize sets.
+    readonly property Item wideShown: !previewing ? null : placePane.visible ? placePane.shown : pane.visible ? pane.shown : null
+    readonly property real wideAspect: {
+        const stage = !previewing ? null : placePane.visible ? placePane.stage : pane.stage;
+        if (stage && stage.photo.sourceSize.width > 0 && stage.photo.sourceSize.height > 0)
+            return stage.photo.sourceSize.width / stage.photo.sourceSize.height;
+        return 0;
+    }
+    // A Markdown or office document: as tall as its text, past which it scrolls
+    readonly property real wideNatural: wideShown?.natural ?? 0
+    property real wantWidth: 0
+    property real wantHeight: 0
     // F1 and Space held down: the key sheet, or the wide preview, stays for as long as the key
     // is down and goes when it is let go; a short press still switches it on or off. The key
     // whose press opened something and when, null otherwise; a press shorter than holdMs is a tap.
@@ -266,6 +282,45 @@ FocusScope {
     function focusFace() {
         search.forceActiveFocus();
         return true;
+    }
+
+    // DMS's buttons take the keyboard on a click (StrongFocus): Space would then press the button
+    // again instead of widening the preview, and the face's keys would stop. A button of the face
+    // gives the keys back once let go (taking them on the press would cancel the click): to the
+    // field of the face it took them from (the editor's text or find, a rename), else to the
+    // search, also when it took them from another button. A click that hands them on (a field
+    // it opens) keeps its choice.
+    readonly property Item focused: Window.activeFocusItem
+    property Item keysWere: null
+    property Item lent: null
+    property Item back: null
+    function holds(outer, item) {
+        for (let p = item; p; p = p.parent)
+            if (p === outer)
+                return true;
+        return false;
+    }
+    function typable(item) {
+        return (item instanceof TextInput || item instanceof TextEdit) && !item.readOnly;
+    }
+    function giveBack() {
+        const b = lent, to = back;
+        Qt.callLater(() => b === lent && b && !b.pressed && b.activeFocus && (to && to.visible && to.enabled ? to.forceActiveFocus() : focusFace()));
+    }
+    onFocusedChanged: {
+        // A button reached with Tab (the terminal card's Copy, from its edited text) keeps the keys
+        lent = focused instanceof T.AbstractButton && focused.focusReason !== Qt.TabFocusReason && holds(root, focused) ? focused : null;
+        if (lent)
+            back = typable(keysWere) && holds(root, keysWere) ? keysWere : null;
+        keysWere = focused;
+        if (lent)
+            giveBack();
+    }
+    Connections {
+        target: root.lent
+        function onPressedChanged() {
+            root.giveBack();
+        }
     }
 
     // An item's colour: its kind's accent slot from the theme (Theme.accents: its fill reads on a
@@ -1460,6 +1515,8 @@ FocusScope {
             root.daemon.copyAll(root.items, ticked);
         else if (k === Qt.Key_C && ctrl && root.onShelf && search.text === "" && list.count > 0)
             root.daemon.copy(root.items, list.currentIndex);
+        // The clipboard: a copied command's terminal card edited in place; any other row lets Ctrl+E go
+        else if (k === Qt.Key_E && ctrl && !root.onShelf && pane.editTerminal()) {}
         // The clipboard: the entry goes back on the clipboard, the face stays open
         else if (k === Qt.Key_C && ctrl && !root.onShelf && !typed && root.found > 0)
             root.daemon.paste(root.items, list.currentIndex, true, true);
@@ -1512,6 +1569,10 @@ FocusScope {
             root.host ? root.host.close() : root.controller?.requestCollapse();
         else if (k === Qt.Key_Space && ctrl && root.it)
             root.tick(root.it);
+        // The wide preview: +, - and 0 zoom its picture or page in, out, or fit it again (an
+        // AZERTY keyboard gives à for 0 without Shift)
+        else if (root.previewing && !ctrl && [Qt.Key_Plus, Qt.Key_Equal, Qt.Key_Minus, Qt.Key_0, Qt.Key_Agrave].includes(k) && root.zoomer() !== null)
+            root.zoomer().key(k);
         else if (k === Qt.Key_Space && (root.previewing || search.text === "")) {
             root.previewing = !root.previewing && list.count > 0;
             if (root.previewing)
@@ -1519,6 +1580,58 @@ FocusScope {
         }
         else
             event.accepted = false;
+    }
+
+    // What the wide preview asks of the host, measured once the face settled (regrow): the
+    // content's own box grows by what it lacks, the rest of the face stays as it is
+    // shortcut: only the shelf's window (window/ShelfWindow.qml) reads it. In an Island the sheet keeps
+    // IslandController.clipboardExpandedTarget, a readonly binding on SettingsData.clipboardSize with no
+    // runtime hook; upgrade when DMS exposes a content size for the clipboard slot, as it does for powermenu
+    function regrow() {
+        const box = wideShown;
+        if (!box || wideAspect <= 0 && wideNatural <= 0 || box.width <= 0 || box.height <= 0) {
+            wantWidth = wantHeight = 0;
+            return;
+        }
+        // A picture or a page fits between the bars (the stage's room above and below it)
+        const stage = placePane.visible ? placePane.stage : pane.stage;
+        const bars = stage ? stage.roomTop + stage.roomBottom : 0;
+        // A picture is never blown up past its own pixels (stage.upscale)
+        const most = stage && !stage.upscale ? stage.photo.sourceSize.width : Infinity;
+        const w = wideAspect >= 1 ? Math.round(width + Math.max(0, Math.min(most, (box.height - bars) * wideAspect) - box.width)) : 0;
+        const h = wideNatural > 0 ? Math.round(height + wideNatural - box.height) : wideAspect > 0 && wideAspect < 1 ? Math.round(height + Math.min(most, box.width) / wideAspect + bars - box.height) : 0;
+        if (Math.abs(w - wantWidth) >= 1)
+            wantWidth = w;
+        if (Math.abs(h - wantHeight) >= 1)
+            wantHeight = h;
+    }
+    // Space let go: the host shrinks back at once; opened, the face first settles into its wide
+    // layout, then the host grows, so the two motions never fight
+    onWideAspectChanged: regrowing.restart()
+    onWideNaturalChanged: regrowing.restart()
+    onPreviewingChanged: previewing ? regrowing.restart() : regrow()
+    onWidthChanged: regrowing.restart()
+    onHeightChanged: regrowing.restart()
+
+    Timer {
+        id: regrowing
+
+        interval: Theme.expressiveDurations.expressiveDefaultSpatial
+        onTriggered: root.regrow()
+    }
+
+    // The pane's zooming stage on show (ui/Zoomable.qml), null for none
+    function zoomer(item) {
+        for (const child of (item ?? (placePane.visible ? placePane : pane)).children) {
+            if (!child.visible)
+                continue;
+            if (child.objectName === "stage")
+                return child;
+            const found = zoomer(child);
+            if (found !== null)
+                return found;
+        }
+        return null;
     }
 
     // Shift+Up or Down: the next row, and every row from the one the run started on ticked on top of
@@ -1695,6 +1808,16 @@ FocusScope {
         }
     }
 
+    // Typing closes the wide preview: the header comes back and the search takes over
+    Connections {
+        target: root.search
+
+        function onTextChanged() {
+            if (root.search.text !== "")
+                root.previewing = false;
+        }
+    }
+
     Connections {
         target: root.controller
 
@@ -1794,6 +1917,21 @@ FocusScope {
         anchors.margins: Theme.spacingM
         face: root
         forward: keys
+        // The wide preview takes its room: its own bar goes back, but for words typed in its
+        // search, which bring it back. Never hidden nor disabled, so the search field keeps the
+        // keyboard; clipped, nothing of it takes a click meanwhile
+        readonly property bool folded: root.previewing && search.text === ""
+
+        height: folded ? 0 : Theme.buttonHeightS
+        opacity: folded ? 0 : 1
+        clip: folded
+
+        Behavior on height {
+            Motion.Resize {}
+        }
+        Behavior on opacity {
+            Motion.Effect {}
+        }
     }
 
     // A family rested on for this long springs open (macOS's spring-loading delay is about as
@@ -2232,7 +2370,8 @@ FocusScope {
             anchors.leftMargin: body.edge
             face: root
             current: list.currentIndex
-            visible: !root.formatting
+            // Its own `visible` hides it while formatting and while a place is browsed: setting
+            // it here would replace that binding and draw it under ui/PlacePane.qml
             // The palette and the drop pane take the pane's place, on the row's own surface
             opacity: kbar.shown && kbar.inPane || root.mapOn ? 0 : 1
 

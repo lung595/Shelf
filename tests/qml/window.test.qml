@@ -64,6 +64,15 @@ Item {
             win.openOn(null);
         }, () => {
             tally.check("opened again, on the focused screen", [win.shouldBeVisible, win.targetScreen, daemon.face !== null], [true, null, true]);
+            // The wide preview asks for room (ShelfFace.regrow): as tall as 92 % of the screen,
+            // as wide as DMS's largest sheet, at most
+            win.contentLoader.item.wantWidth = 2000;
+            win.contentLoader.item.wantHeight = 2000;
+        }, () => {
+            tally.check("it grows to what the face asks, within the screen", [win.modalWidth, win.modalHeight], [860, Math.round(1080 * 0.92)]);
+            win.contentLoader.item.wantWidth = win.contentLoader.item.wantHeight = 0;
+        }, () => {
+            tally.check("and back to the sheet once it asks for nothing", [win.modalWidth, win.modalHeight], [650, 550]);
             const face = win.contentLoader.item;
             if (!("host" in face))
                 return win.close();

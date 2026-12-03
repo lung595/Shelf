@@ -16,6 +16,13 @@ QtObject {
         easing.type: Easing.BezierSpline
         easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
     }
+    // The host's size and the bars folding away for the wide preview (Space): no overshoot, so
+    // a size capped at the screen's edge never passes it; none at all with DMS's reduced motion
+    component Resize: NumberAnimation {
+        duration: SettingsData.reduceMotion ? 0 : Theme.expressiveDurations.expressiveDefaultSpatial
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.expressiveCurves.emphasizedDecel
+    }
     component Tint: ColorAnimation {
         duration: Theme.expressiveDurations.expressiveSlowEffects
     }

@@ -44,8 +44,18 @@ DModal {
     showBackground: false
     positioning: "custom"
     useOverlayLayer: SettingsData.clipboardUseOverlayLayer
-    modalWidth: Math.min(sheet[0], screenWidth - Theme.spacingXL * 2)
-    modalHeight: Math.min(sheet[1], screenHeight - below - Theme.spacingL)
+    // The wide preview (Space) asks for room (ShelfFace.want*): as tall as 92 % of the screen, as wide
+    // as DMS's largest clipboard sheet; never smaller than the sheet, back to it once closed
+    readonly property var face: contentLoader?.item ?? null
+    modalWidth: Math.min(Math.max(sheet[0], Math.min(face?.wantWidth ?? 0, Host.sheet("large")[0])), screenWidth - Theme.spacingXL * 2)
+    modalHeight: Math.min(Math.max(sheet[1], face?.wantHeight ?? 0), screenHeight - below - Theme.spacingL, Math.round(screenHeight * 0.92))
+
+    Behavior on modalWidth {
+        Motion.Resize {}
+    }
+    Behavior on modalHeight {
+        Motion.Resize {}
+    }
     customPosition: Qt.point((screenWidth - modalWidth) / 2, below)
     // Without a scrim DModal still reports clicks outside the sheet; it leaves closing to us
     onBackgroundClicked: close()

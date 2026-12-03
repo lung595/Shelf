@@ -299,14 +299,17 @@ QtObject {
     }
 
     // A copied text changed in the pane's editor: the entry keeps its id, the full text read
-    // for the pane is the new one at once
-    function edit(id, text) {
+    // for the pane is the new one at once. then: once DMS has answered, saved or not
+    function edit(id, text, then) {
         if (_text.id === id)
             _text.value = text;
         send("clipboard.editEntry", {
             "id": id,
             "text": text
-        }, r => r.error && failed(I18n.trFor("shelf", "Could not save the entry")));
+        }, r => {
+            r.error && failed(I18n.trFor("shelf", "Could not save the entry"));
+            then && then();
+        });
     }
 
     function paste(id, then) {

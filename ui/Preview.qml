@@ -39,10 +39,40 @@ Item {
     property string small: ""
     property bool hold: false
     property bool bare: false
+    // What knows which system an image holds (run/Os.qml), for its logo; none by default
+    property var systems: null
+    // The terminal card's text may be edited in place (a click on it): a clipboard row whose whole
+    // text was read
+    property bool editable: false
+    // The terminal card shows its Copy button: only where `copied` is heard
+    property bool copyable: false
+    // The terminal card is being edited
+    readonly property bool editing: forms.item?.editing === true
+    // Edits the terminal card from the keyboard (Ctrl+E), the caret at the end; false when it cannot
+    function edit() {
+        return form === "terminal" && forms.item?.begin() === true;
+    }
     // What it shows is the row asked for: false while that row's picture is still being read
     readonly property bool ready: form !== "picture" || forms.item?.pending === false
 
+    // An os-release id (core/Os.js) as people write the system's name; "" for none
+    function osName(id) {
+        const odd = {
+            "linuxmint": "Linux Mint", "pop": "Pop!_OS", "endeavouros": "EndeavourOS", "cachyos": "CachyOS",
+            "opensuse": "openSUSE", "nixos": "NixOS", "freebsd": "FreeBSD", "almalinux": "AlmaLinux",
+            "rhel": "Red Hat Enterprise Linux", "truenas": "TrueNAS", "raspbian": "Raspberry Pi OS", "centos": "CentOS"
+        };
+        return odd[id] ?? (id ? id.charAt(0).toUpperCase() + id.slice(1) : "");
+    }
+
     signal opened(string name)
+    // The terminal card's Copy button
+    signal copied
+    // An edit of the terminal card kept (Ctrl+Enter, a click out, another row): the row's id and
+    // its new text; only when the text changed
+    signal edited(var id, string text)
+    // The edit ended, kept or cancelled (Esc): the keys go back to the face
+    signal ended
 
     readonly property string kind: it?.kind ?? ""
     readonly property bool sensitive: kind === "secret" || kind === "otp"
@@ -208,18 +238,118 @@ Item {
         }
     }
 
+    // A terminal line. A click on it, or Ctrl+E, edits it in place (view.editable): Ctrl+Enter, a
+    // click out of the card or another row keeps the edit, Esc puts the text back, Tab goes on to
+    // the Copy button; no other key leaves the field. The Copy button sits on the dots' line.
     Component {
         id: terminal
 
         Item {
+            id: term
+
+            // The edit under way: the row's id, its text and the card's top when it began; null when not editing
+            property var was: null
+            readonly property bool editing: was !== null
+            readonly property var row: view.it?.id
+            readonly property bool can: view.editable
+            // The height of a line of the card's text: the card shows whole lines only
+            readonly property real line: Math.max(1, input.cursorRectangle.height)
+
+            // x, y: where in the card the caret goes; none puts it at the end
+            function begin(x, y) {
+                if (!can)
+                    return false;
+                if (!editing) {
+                    input.text = view.body;
+                    was = {
+                        "id": view.it.id,
+                        "text": view.body,
+                        "top": card.y
+                    };
+                }
+                input.forceActiveFocus();
+                if (x === undefined) {
+                    input.cursorPosition = input.length;
+                } else {
+                    const p = input.mapFromItem(card, x, y);
+                    input.cursorPosition = input.positionAt(p.x, p.y);
+                }
+                return true;
+            }
+
+            // keep: what changed is kept, else the text goes back. back: the keys go back to the face
+            function end(keep, back) {
+                if (!editing)
+                    return;
+                const w = was, text = input.text, held = input.activeFocus;
+                // Cleared first: the focus leaving the field would end it a second time
+                was = null;
+                flick.contentY = 0;
+                if (keep && text !== w.text)
+                    view.edited(w.id, text);
+                // The field kept the keys (another row was chosen meanwhile): the face gets them back
+                if (back || held)
+                    view.ended();
+            }
+
+            onRowChanged: end(true, false)
+            Component.onDestruction: end(true, false)
+            // What the field lets through (an arrow on its first or last line, F1, a held Shift or
+            // Ctrl…) is for no row while it is edited, as with the rename field
+            Keys.onPressed: event => event.accepted = editing
+
+            // While edited, a press anywhere out of the card (the list, the header, the bars) keeps
+            // the edit, then goes on to what lies under it
+            MouseArea {
+                parent: term.editing ? term.Window.contentItem : term
+                anchors.fill: parent
+                z: 1000
+                enabled: term.editing
+                acceptedButtons: Qt.AllButtons
+                onPressed: mouse => {
+                    if (!card.contains(mapToItem(card, mouse.x, mouse.y)))
+                        term.end(true, true);
+                    mouse.accepted = false;
+                }
+            }
+
             Rectangle {
-                anchors.centerIn: parent
+                id: card
+
+                objectName: "terminalCard"
+                // Centred, as high as its lines (whole lines, up to the preview's height), wide or
+                // not; while edited its top stays put, so it grows downward and never moves under the pointer
+                y: term.editing ? term.was.top : (parent.height - height) / 2
                 width: parent.width
-                height: Math.min(parent.height, shell.implicitHeight + Theme.spacingL * 3)
+                height: Math.min(Math.floor((parent.height - (term.editing ? term.was.top : 0) - Theme.spacingL * 3) / term.line) * term.line, shell.implicitHeight) + Theme.spacingL * 3
                 radius: Theme.cornerRadiusL
                 color: Theme.withAlpha(Theme.surface, 0.7)
+                // Its states, faint: an accent edge while edited, a fainter one under the pointer
+                border.width: term.editing ? Theme.outlineWidth * 2 : Theme.outlineWidth
+                border.color: term.editing ? view.accent : click.containsMouse ? Theme.withAlpha(view.accent, 0.4) : "transparent"
+
+                Behavior on border.color {
+                    enabled: view.moving
+
+                    ColorAnimation {
+                        duration: Theme.shortDuration
+                    }
+                }
+
+                // A click anywhere on the card edits it, or moves the caret while it is edited
+                MouseArea {
+                    id: click
+
+                    anchors.fill: parent
+                    enabled: term.can
+                    hoverEnabled: true
+                    cursorShape: Qt.IBeamCursor
+                    onClicked: mouse => term.begin(mouse.x, mouse.y)
+                }
 
                 Row {
+                    id: dots
+
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.margins: Theme.spacingM
@@ -239,22 +369,165 @@ Item {
                     }
                 }
 
-                // The program in bold, its flags in the accent colour, as a shell would colour them.
-                // A word joiner after each hyphen: lines break at spaces, never inside a flag
-                // ("--force-with-" / "lease"); only a word wider than the card breaks anywhere
+                // Copies the row (an edit under way is kept first), then says so a moment: its icon
+                // turns into a tick. Tab from the edited text reaches it; Esc or Tab gives the keys back
+                DActionButton {
+                    id: copy
+
+                    objectName: "terminalCopy"
+                    visible: view.copyable
+                    // Its icon's centre the same distance from the right edge as the dots' first from the left
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.spacingM + Theme.spacingS / 2 - width / 2
+                    anchors.verticalCenter: dots.verticalCenter
+                    buttonSize: Theme.buttonHeightS - Theme.spacingXS
+                    // Tab reaches it, a click does not take the keys: the field keeps them while
+                    // it is pressed, so the card never moves under the pointer before the release
+                    focusPolicy: Qt.TabFocus
+                    iconSize: Theme.iconSize - 4
+                    iconName: told.running ? "check" : "content_copy"
+                    iconColor: told.running ? view.accent : Theme.surfaceVariantText
+                    tooltipText: told.running ? I18n.trFor("shelf", "Copied") : I18n.trFor("shelf", "Copy")
+                    onClicked: {
+                        term.end(true, false);
+                        told.restart();
+                        morph.restart();
+                        view.copied();
+                    }
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)
+                            return;
+                        view.ended();
+                        // Any other key goes on to the face, as if the button never had the keys
+                        event.accepted = event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab || event.key === Qt.Key_Escape;
+                    }
+
+                    Timer {
+                        id: told
+
+                        interval: 1500
+                    }
+
+                    // The icon turning into the tick grows back from small, with M3E's overshoot
+                    Motion.Spatial {
+                        id: morph
+
+                        target: copy
+                        property: "scale"
+                        from: 0.6
+                        to: 1
+                    }
+                }
+
+                // Said in words beside the tick, for whoever pressed it from the keyboard
                 StyledText {
-                    id: shell
+                    anchors.right: copy.left
+                    anchors.rightMargin: Theme.spacingXS
+                    anchors.verticalCenter: copy.verticalCenter
+                    visible: copy.visible
+                    opacity: told.running ? 1 : 0
+                    text: I18n.trFor("shelf", "Copied")
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: view.accent
+
+                    Behavior on opacity {
+                        enabled: view.moving
+
+                        Motion.Effect {}
+                    }
+                }
+
+                // The text, under the dots; a long one is cut after the last whole line the card
+                // holds, and scrolls with the caret while edited
+                Flickable {
+                    id: flick
 
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     anchors.margins: Theme.spacingM
-                    isMonospace: true
-                    textFormat: Text.StyledText
-                    wrapMode: Text.Wrap
-                    font.pixelSize: Theme.fontSizeMedium
-                    color: Theme.surfaceText
-                    text: `<font color="${view.accent}">❯</font> ` + view.body.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/-/g, "-\u2060").split(" ").map((word, i) => i === 0 ? `<b>${word}</b>` : word.startsWith("-") ? `<font color="${view.accent}">${word}</font>` : word).join(" ")
+                    height: card.height - Theme.spacingL * 3
+                    contentWidth: width
+                    contentHeight: shell.implicitHeight
+                    clip: true
+                    // shortcut: no wheel or drag scrolling while edited, the caret scrolls it; add a WheelHandler if long edits get common
+                    interactive: false
+
+                    StyledText {
+                        id: prompt
+
+                        text: "❯ "
+                        isMonospace: true
+                        font.pixelSize: shell.font.pixelSize
+                        color: view.accent
+                    }
+
+                    // The program of each line in bold, its flags in the accent colour, as a shell
+                    // would colour them; drawn under the edited text too. Rich text keeps every
+                    // space, tab and line as the field's plain text does (core/Actions.js shell)
+                    StyledText {
+                        id: shell
+
+                        objectName: "terminalText"
+                        width: flick.width
+                        leftPadding: prompt.implicitWidth
+                        isMonospace: true
+                        textFormat: Text.RichText
+                        wrapMode: Text.Wrap
+                        elide: Text.ElideNone
+                        verticalAlignment: Text.AlignTop
+                        font.pixelSize: Theme.fontSizeMedium
+                        color: Theme.surfaceText
+                        // The plain text as the field holds it, so a click lays the caret on the
+                        // glyph under the pointer and nothing rewraps as the edit begins (a flag
+                        // may break at a hyphen, as it will in the field). Shown, without the
+                        // trailing line breaks: no empty line at the card's foot
+                        text: Actions.shell(term.editing ? input.text : view.body.replace(/\n+$/, ""), view.accent)
+                    }
+
+                    // The field: the same text and layout over the coloured one, its own glyphs
+                    // transparent, so only the caret and the selection show
+                    TextEdit {
+                        id: input
+
+                        objectName: "terminalInput"
+                        width: flick.width
+                        visible: term.editing
+                        leftPadding: prompt.implicitWidth
+                        font: shell.font
+                        color: "transparent"
+                        selectionColor: Theme.primary
+                        selectedTextColor: Theme.primaryText
+                        selectByMouse: true
+                        wrapMode: TextEdit.Wrap
+                        textFormat: TextEdit.PlainText
+                        inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                        cursorDelegate: Rectangle {
+                            width: Theme.outlineWidth * 2
+                            color: Theme.surfaceText
+                        }
+                        onActiveFocusChanged: activeFocus || term.end(true, false)
+                        onCursorRectangleChanged: {
+                            const r = cursorRectangle;
+                            if (r.y < flick.contentY)
+                                flick.contentY = r.y;
+                            else if (r.y + r.height > flick.contentY + flick.height)
+                                flick.contentY = r.y + r.height - flick.height;
+                        }
+                        Keys.onPressed: event => {
+                            const k = event.key;
+                            if (k === Qt.Key_Escape)
+                                term.end(false, true);
+                            else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && (event.modifiers & Qt.ControlModifier))
+                                term.end(true, true);
+                            // The edit is kept as the field lets the keys go
+                            else if (k === Qt.Key_Tab && copy.visible)
+                                copy.forceActiveFocus(Qt.TabFocusReason);
+                            else
+                                return;
+                            event.accepted = true;
+                        }
+                    }
                 }
             }
         }
@@ -547,7 +820,9 @@ Item {
         }
     }
 
-    // Nothing to show inside: a Material shape, which turns into the next kind's shape
+    // Nothing to show inside: a Material shape, which turns into the next kind's shape, its glyph
+    // on it, upright, in a halo of the same shape (a turned arch or pentagon reads as askew). An image shows its system's
+    // logo for glyph, when the icon theme draws one (ui/OsLogo.qml).
     Component {
         id: shape
 
@@ -557,6 +832,14 @@ Item {
             property string from: Actions.shape[view.kind] ?? "cookie9"
             property string to: from
             readonly property string wanted: Actions.shape[view.kind] ?? "cookie9"
+            // A card took most of the pane: one layer, as large as the room left
+            readonly property bool tight: height < Theme.iconSize * 6
+            // Wide (Space), an ISO says under its shape what is known of it without another probe
+            readonly property bool told: view.wide && view.kind === "iso" && !tight
+            // Generous: most of the room, never so large that the glyph shouts
+            readonly property real side: tight ? Math.min(width, height) : Math.min(width * 0.8, (height - (told ? facts.height + Theme.spacingL : 0)) * 0.86, Theme.iconSize * 11)
+            // The shape and its halo move up together, so they keep one centre above the facts
+            readonly property real lift: told ? -(facts.height + Theme.spacingL) / 2 : 0
 
             onWantedChanged: {
                 from = to;
@@ -564,16 +847,31 @@ Item {
                 turn.restart();
             }
 
+            // The halo: the same shape on the same centre and turn, a size larger, so the two
+            // read as one; it follows the morph step for step
+            Shell.MorphShape {
+                anchors.centerIn: parent
+                anchors.verticalCenterOffset: body.lift
+                width: body.side
+                height: width
+                fromShape: body.from
+                toShape: body.to
+                progress: morph.progress
+                visible: !body.tight
+                color: Theme.withAlpha(view.accent, 0.1)
+            }
+
             Shell.MorphShape {
                 id: morph
 
                 anchors.centerIn: parent
-                width: Math.min(parent.width, parent.height) * 0.72
+                anchors.verticalCenterOffset: body.lift
+                width: Math.round(body.side * (body.tight ? 1 : 0.86))
                 height: width
                 fromShape: body.from
                 toShape: body.to
                 progress: 1
-                color: Theme.withAlpha(view.accent, 0.26)
+                color: Theme.withAlpha(view.accent, 0.22)
 
                 Loader {
                     id: turn
@@ -593,11 +891,56 @@ Item {
                 }
             }
 
-            DIcon {
+            OsLogo {
+                id: mark
+
+                objectName: "heroOs"
                 anchors.centerIn: parent
-                name: Actions.glyph[view.kind] ?? "draft"
-                size: morph.width * 0.4
+                anchors.verticalCenterOffset: body.lift
+                size: Math.round(morph.width * 0.44)
                 color: view.accent
+                glyph: Actions.glyph[view.kind] ?? "draft"
+                os: view.kind === "iso" ? view.systems?.of(view.it?.path ?? "") ?? "" : ""
+                // The logo lands on the shape: it grows into place once it is drawn
+                scale: drawn || source === "" ? 1 : 0.8
+
+                Behavior on scale {
+                    enabled: view.moving
+
+                    Motion.Spatial {}
+                }
+            }
+
+            // The system the image holds (named from its label, its files or its name: run/Os.qml),
+            // then its size; the bars say the rest
+            Column {
+                id: facts
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.verticalCenter
+                anchors.topMargin: body.lift + body.side / 2 + Theme.spacingL
+                width: parent.width
+                visible: body.told
+                spacing: Theme.spacingXS
+
+                StyledText {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: view.osName(mark.os) || I18n.trFor("shelf", "ISO")
+                    elide: Text.ElideRight
+                    font.pixelSize: Theme.fontSizeXLarge
+                    font.weight: Font.Medium
+                    color: Theme.surfaceText
+                }
+
+                StyledText {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    visible: text !== ""
+                    text: (view.it?.size ?? 0) > 0 ? Parse.size(view.it.size) : ""
+                    font.pixelSize: Theme.fontSizeMedium
+                    color: Theme.surfaceVariantText
+                }
             }
         }
     }

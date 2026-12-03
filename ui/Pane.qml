@@ -25,6 +25,10 @@ Item {
     // Each button has its place; those that do not fit wait for the overflow menu
     readonly property real button: Theme.buttonHeightS - Theme.spacingXS
     // The cloud send on this shelf row, { id }: running or failed; id "" when no account was found
+    // The figures under the preview, [value, word] each: a folder or an archive read for real
+    // says how many entries it holds. Copied code has its figures in Source's header; a JSON row
+    // keeps its count of keys
+    readonly property var figured: source.shows && pane.face.kind !== "json" ? [] : pane.face.listing ? pane.face.listing.error === undefined ? [[String(pane.face.listing.total), "items"]] : [] : pane.facts?.stats ?? []
     readonly property var sending: pane.face.onShelf && pane.face.it ? pane.face.daemon.cloudOf[pane.face.it.id] ?? null : null
     // Its file went missing (store.refresh): its actions are greyed, the menu keeps Remove
     readonly property bool gone: pane.face.it?.missing === true
@@ -51,6 +55,33 @@ Item {
     property real fresh: 1
     // It stays hidden, the old one in its place, until it is ready (a picture being read)
     property bool waiting: false
+    // Space: the preview takes the whole pane, a card inside a glass margin (gap), with a bar
+    // of glass flush on its top and its bottom edge (bar high, their outer corners round)
+    readonly property bool wide: pane.face.previewing
+    readonly property real gap: Theme.spacingL
+    readonly property real bar: Theme.buttonHeightS
+    readonly property real round: Theme.cornerRadiusL
+    // What the bottom bar covers of the card: the bar, and over it the band of what stood under
+    // the preview (an action's card, the picture's text) when there is one
+    readonly property real low: band.visible ? pane.height - pane.gap - band.y : pane.bar
+    // A picture or a page fills the card and runs under the bars (Zoomable's roomTop and
+    // roomBottom); any other preview stays between them
+    readonly property bool under: pane.stage === null
+    // Wide, the kind's own actions that fit beside the name and the fixed few (pin, copy, open,
+    // the menu, delete); the others wait in the menu and Ctrl+K
+    readonly property var wideDeeds: {
+        const fixed = (pane.face.remote ? 1 : 0) + (pane.face.onShelf ? 1 : 0) + 4;
+        const room = Math.floor((pane.width - pane.gap * 2 - mark.width - Theme.buttonHeightS * 4 - fixed * button) / button);
+        return Actions.actions(pane.face.kind, pane.face.remote).slice(0, Math.max(0, room));
+    }
+    // What the wide preview shows now, for the glass behind it and the face's size (ShelfFace.want)
+    readonly property Item shown: peek.shows ? peek : source.visible ? source : editor.visible ? editor : hero
+    readonly property Item stage: wide ? pane.face.zoomer(shown) : null
+
+    // Ctrl+E: the terminal card's text edited in place; false when the row has none
+    function editTerminal() {
+        return hero.visible && hero.edit();
+    }
 
     // Later, once every binding followed: until then `seen` is the row before
     function note() {
@@ -134,7 +165,8 @@ Item {
 
     // A comparison of two ticked texts (ui/Compare.qml) takes its place
     // A place's row has its own pane (ui/PlacePane.qml)
-    visible: pane.face.it !== null && pane.face.daemon.diff === null && !pane.face.browsing
+    // The drive being formatted (ui/FormatCard.qml) hides it too
+    visible: pane.face.it !== null && pane.face.daemon.diff === null && !pane.face.browsing && !pane.face.formatting
     clip: true
 
     Component {
@@ -151,36 +183,92 @@ Item {
         onClicked: pane.face.daemon.ocr.clear()
     }
 
-    Row {
+    // Built only while wide or fading out: live effects in the list slowed every row change
+    Loader {
+        anchors.fill: parent
+        opacity: pane.wide ? 1 : 0
+        visible: opacity > 0
+        active: visible
+        sourceComponent: Ambient {
+            radius: pane.face.bend
+            on: true
+            accent: pane.face.accent
+        }
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
+    }
+
+    // The wide preview's top bar: back, the name, the pill and the actions, on glass
+    Loader {
+        id: glass
+
+        // The glass's ink (Glass.ink), read by the words and icons over it
+        readonly property color ink: Theme.surfaceText
+
         anchors.top: parent.top
         anchors.left: parent.left
-        anchors.leftMargin: pane.face.previewing ? Theme.spacingS : Theme.spacingM
-        height: pane.face.rowHeight
+        anchors.right: parent.right
+        anchors.margins: pane.gap
+        height: pane.bar
+        // Over the preview, which runs under it: a scrolled page or a zoomed picture never covers it
+        z: 2
+        opacity: pane.wide ? 1 : 0
+        visible: opacity > 0
+        active: visible
+        sourceComponent: Glass {
+            topRadius: pane.round
+            bottomRadius: 0
+            look: pane.shown
+        }
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
+    }
+
+    Row {
+        id: top
+
+        // What the name and the pill share beside the buttons
+        readonly property real roomy: pane.width - actions.width - Theme.buttonHeightS * 2 - pane.gap * 2 - Theme.spacingL
+        // Wide and narrow, the name keeps its room: the pill shrinks to its icon, or stands down
+        readonly property bool tight: pane.wide && title.implicitWidth + mark.natural + spacing > roomy
+
+        z: 2
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.topMargin: pane.wide ? pane.gap : 0
+        anchors.leftMargin: pane.wide ? pane.gap + Theme.spacingXS : Theme.spacingM
+        height: pane.wide ? pane.bar : pane.face.rowHeight
         spacing: Theme.spacingS
 
         DActionButton {
             anchors.verticalCenter: parent.verticalCenter
             visible: pane.face.previewing
-            buttonSize: Theme.buttonHeightS
+            buttonSize: pane.button
             iconSize: Theme.iconSize
             iconName: "arrow_back"
-            iconColor: Theme.surfaceText
+            iconColor: glass.ink
             tooltipText: I18n.trFor("shelf", "Back to the list")
             onClicked: pane.face.previewing = false
         }
 
         StyledText {
+            id: title
+
             anchors.verticalCenter: parent.verticalCenter
             visible: pane.face.previewing
-            width: Math.min(implicitWidth, pane.width - actions.width - mark.width - Theme.buttonHeightS * 2)
+            width: Math.max(0, Math.min(implicitWidth, top.roomy - (mark.visible ? mark.width + top.spacing : 0)))
             // One line, however long the title is and whatever line breaks a copied text holds
             text: !pane.face.it ? "" : String(pane.face.it.title || pane.face.it.sub).replace(/\s+/g, " ")
             wrapMode: Text.NoWrap
             maximumLineCount: 1
             elide: Text.ElideMiddle
-            font.pixelSize: Theme.fontSizeLarge
+            font.pixelSize: Theme.fontSizeMedium
             font.weight: Font.Medium
-            color: Theme.surfaceText
+            color: glass.ink
         }
 
         // The one word about this item: its format, or what to watch out for
@@ -191,22 +279,42 @@ Item {
             readonly property var said: source.shows && pane.face.kind === "text" ? ["%1", "", I18n.trFor("shelf", "Code")] : pane.facts?.badge ?? ["", ""]
             readonly property color tone: said[1] === "error" ? Theme.error : said[1] === "warning" ? Theme.warning : said[1] === "success" ? Theme.success : pane.face.accent
 
+            readonly property real natural: word.implicitWidth + Theme.spacingM * 2
+            // Squeezed, a warning, an error or a success keeps only its icon; a format stands down
+            readonly property string glyph: said[1] === "error" ? "error" : said[1] === "warning" ? "warning" : said[1] === "success" ? "check_circle" : ""
+
             anchors.verticalCenter: parent.verticalCenter
-            visible: said[0] !== ""
-            width: word.implicitWidth + Theme.spacingM * 2
+            visible: said[0] !== "" && (!top.tight || glyph !== "")
+            // Wide, the name comes first
+            width: top.tight ? height : natural
             height: word.implicitHeight + Theme.spacingXS * 2
             radius: Math.min(height / 2, Theme.cornerRadiusFull)
-            color: Theme.withAlpha(tone, 0.18)
+            // On the dark glass of the wide preview: a light pill whatever the theme's accent; a
+            // warning keeps its tone, lifted
+            color: !pane.wide ? Theme.withAlpha(tone, 0.18) : said[1] === "" ? Theme.withAlpha(glass.ink, 0.16) : Theme.withAlpha(tone, 0.6)
 
             StyledText {
                 id: word
 
                 anchors.centerIn: parent
+                visible: !top.tight
+                width: Math.min(implicitWidth, mark.width - Theme.spacingM * 2)
+                elide: Text.ElideRight
+                wrapMode: Text.NoWrap
+                maximumLineCount: 1
                 // An item's own value ("%1") is shown as is; a phrase is translated, its %1 filled in
                 text: mark.said[2] === undefined ? I18n.trFor("shelf", mark.said[0]) : mark.said[0] === "%1" ? String(mark.said[2]) : I18n.trFor("shelf", mark.said[0]).arg(mark.said[2])
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.Medium
-                color: mark.tone
+                color: pane.wide ? glass.ink : mark.tone
+            }
+
+            DIcon {
+                anchors.centerIn: parent
+                visible: top.tight
+                name: mark.glyph
+                size: Theme.fontSizeMedium
+                color: glass.ink
             }
         }
 
@@ -275,13 +383,16 @@ Item {
     Row {
         id: actions
 
+        z: 2
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.rightMargin: Theme.spacingS
-        height: pane.face.rowHeight
+        anchors.topMargin: pane.wide ? pane.gap : 0
+        anchors.rightMargin: pane.wide ? pane.gap + Theme.spacingXS : Theme.spacingS
+        height: pane.wide ? pane.bar : pane.face.rowHeight
 
+        // Wide, those of the kind that fit, then the same few everywhere
         Repeater {
-            model: pane.deeds
+            model: pane.wide ? pane.wideDeeds : pane.deeds
 
             // A missing tool greys the icon as DMS greys a disabled one; a click installs its package.
             // A missing file greys them all, and no click does anything.
@@ -317,9 +428,35 @@ Item {
             buttonSize: pane.button
             iconSize: Theme.iconSize - 4
             iconName: pinned ? "keep_off" : "keep"
-            iconColor: pinned ? pane.face.accent : Theme.surfaceText
+            iconColor: pinned ? pane.face.accent : pane.wide ? glass.ink : Theme.surfaceText
             tooltipText: pinned ? I18n.trFor("shelf", "Unpin") : I18n.trFor("shelf", "Pin")
             onClicked: pane.face.daemon.togglePin(pane.face.items, pane.current)
+        }
+
+        // Wide: copy (Ctrl+C), open (↵, a shelf file), then the menu, and delete last (Del)
+        DActionButton {
+            anchors.verticalCenter: parent.verticalCenter
+            // The terminal card has its own corner copy
+            visible: pane.wide && !(hero.visible && hero.form === "terminal")
+            buttonSize: pane.button
+            iconSize: Theme.iconSize - 4
+            iconName: "content_copy"
+            iconColor: enabled ? glass.ink : Theme.withAlpha(glass.ink, 0.38)
+            tooltipText: I18n.trFor("shelf", "Copy")
+            enabled: !pane.gone
+            onClicked: pane.face.onShelf ? pane.face.daemon.copy(pane.face.items, pane.current) : pane.face.daemon.paste(pane.face.items, pane.current, true, true)
+        }
+
+        DActionButton {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: pane.wide && pane.face.onShelf
+            buttonSize: pane.button
+            iconSize: Theme.iconSize - 4
+            iconName: "open_in_new"
+            iconColor: enabled ? glass.ink : Theme.withAlpha(glass.ink, 0.38)
+            tooltipText: I18n.trFor("shelf", "Open (Enter)")
+            enabled: !pane.gone
+            onClicked: pane.face.daemon.launch(pane.face.items, pane.current)
         }
 
         DActionButton {
@@ -329,11 +466,27 @@ Item {
             buttonSize: pane.button
             iconSize: Theme.iconSize - 4
             iconName: "more_vert"
-            iconColor: Theme.surfaceVariantText
+            iconColor: pane.wide ? glass.ink : Theme.surfaceVariantText
             tooltipText: I18n.trFor("shelf", "More actions")
             onClicked: {
                 const at = mapToItem(pane.face, 0, height);
                 pane.face.menuAt(pane.current, at.x, at.y, false);
+            }
+        }
+
+        // In the error colour under the pointer
+        DActionButton {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: pane.wide
+            buttonSize: pane.button
+            iconSize: Theme.iconSize - 4
+            iconName: "delete"
+            iconColor: danger.hovered ? Theme.error : glass.ink
+            tooltipText: pane.face.onShelf ? I18n.trFor("shelf", "Remove from the shelf") : I18n.trFor("shelf", "Delete")
+            onClicked: pane.face.daemon.remove(pane.face.items, pane.current)
+
+            HoverHandler {
+                id: danger
             }
         }
     }
@@ -341,12 +494,13 @@ Item {
     Preview {
         id: hero
 
-        anchors.top: actions.bottom
-        anchors.bottom: pane.edge ? parent.bottom : foot.top
+        anchors.top: pane.wide ? parent.top : actions.bottom
+        anchors.bottom: pane.wide ? parent.bottom : foot.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.margins: Theme.spacingM
-        anchors.topMargin: 0
+        anchors.margins: pane.wide ? pane.gap : Theme.spacingM
+        anchors.topMargin: pane.wide ? pane.gap + (pane.under ? pane.bar : 0) : 0
+        anchors.bottomMargin: pane.wide ? pane.gap + (pane.under ? pane.low : 0) : Theme.spacingM
         visible: !code.visible && !source.shows && !peek.shows && !pane.gone && !usb.visible && !editor.shows
         opacity: pane.fresh
         small: pane.face.fxGlide && pane.face.remote && pane.face.kind === "image" && pane.face.daemon.feed.smalls >= 0 ? String(pane.face.daemon.feed.thumb(pane.face.it.id)) : ""
@@ -355,6 +509,7 @@ Item {
         onVisibleChanged: Qt.callLater(pane.note)
         onSmallChanged: Qt.callLater(pane.note)
         it: pane.face.it
+        systems: pane.face.daemon.os
         // Enough to fill the pane: a whole book would only slow the layout down
         full: pane.face.full.slice(0, 4000)
         accent: pane.face.accent
@@ -367,6 +522,50 @@ Item {
         live: pane.face.daemon.ocr
         liveKey: words.key
         onOpened: name => pane.face.daemon.launchPath(pane.face.listPath + "/" + name)
+        // The terminal card: edited in place when its whole text was read (no more than `full`
+        // above holds), saved as the editor saves a copied text; its Copy button is Ctrl+C
+        editable: pane.face.remote && (pane.face.it?.id ?? -1) >= 0 && pane.face.full !== "" && pane.face.full.length <= 4000
+        // Copies asked while edits are being saved wait for DMS's answers, so the new text is
+        // copied; no answer in a few seconds (DMS gone), they go anyway
+        property int saving: 0
+        property var later: []
+        function saved() {
+            const go = later;
+            later = [];
+            saving = 0;
+            wait.stop();
+            go.forEach(f => f());
+        }
+        onEdited: (id, text) => {
+            hero.saving++;
+            wait.restart();
+            pane.face.daemon.feed.edit(id, text, () => --hero.saving > 0 || hero.saved());
+            if (pane.face.it?.id === id)
+                pane.face.full = text;
+        }
+        onEnded: pane.face.focusFace()
+        copyable: true
+        onCopied: {
+            // By id: the list may move before DMS answers the save (a new copy comes in)
+            const id = pane.face.it?.id;
+            const go = () => {
+                const items = pane.face.items;
+                const at = Array.from({
+                    "length": items.count
+                }, (_, i) => items.get(i).id).indexOf(id);
+                if (at < 0)
+                    return;
+                pane.face.onShelf ? pane.face.daemon.copy(items, at) : pane.face.daemon.paste(items, at, true, true);
+            };
+            hero.saving > 0 ? hero.later.push(go) : go();
+        }
+
+        Timer {
+            id: wait
+
+            interval: 3000
+            onTriggered: hero.saved()
+        }
 
         transform: Translate {
             y: pane.way * pane.off * pane.slide
@@ -404,6 +603,7 @@ Item {
         accent: Theme.primary
         moving: false
         spatial: spatial
+        systems: pane.face.daemon.os
         bare: true
         wide: pane.face.previewing
 
@@ -421,6 +621,7 @@ Item {
         opacity: pane.fresh
         face: pane.face
         current: pane.current
+        wide: pane.face.previewing
 
         transform: Translate {
             y: pane.way * pane.off * pane.slide
@@ -551,17 +752,22 @@ Item {
         }
     }
 
-    // A picture seen wide (Space) takes the pane down to its edge; its figures, in one line, and
-    // what stood under it lie over its foot, on a band
-    readonly property bool edge: pane.face.previewing && hero.visible && hero.form === "picture"
-
+    // Seen wide (Space), what stood under the preview lies on a band over the bottom bar, in its
+    // tint: one panel flush on the card's foot, the bar's glass standing down (wideBar)
     Rectangle {
+        id: band
+
         objectName: "band"
-        visible: pane.edge && foot.visible
-        anchors.fill: foot
-        anchors.margins: -Theme.spacingS
-        radius: Theme.cornerRadiusL
-        color: Theme.withAlpha(Theme.surfaceContainerHighest, 0.9)
+        visible: pane.wide && foot.visible && foot.height > 0
+        z: 2
+        anchors.top: foot.top
+        anchors.topMargin: -Theme.spacingS
+        anchors.left: wideBar.left
+        anchors.right: wideBar.right
+        anchors.bottom: wideBar.bottom
+        bottomLeftRadius: pane.round
+        bottomRightRadius: pane.round
+        color: wideBar.item?.tint ?? "transparent"
         opacity: foot.opacity
     }
 
@@ -569,25 +775,18 @@ Item {
     Column {
         id: foot
 
-        anchors.bottom: parent.bottom
+        // Wide, over the preview and its band
+        z: pane.wide ? 2 : 0
+        anchors.bottom: pane.wide ? wideBar.top : parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.margins: Theme.spacingM
+        anchors.margins: pane.wide ? pane.gap + Theme.spacingM : Theme.spacingM
+        anchors.bottomMargin: pane.wide ? 0 : Theme.spacingM
         spacing: Theme.spacingS
         // The landing label takes this place while something is dragged
         opacity: pane.face.dropHot ? 0 : 1
         // A missing file has no figures to give
         visible: !pane.gone
-
-        StyledText {
-            visible: pane.edge
-            width: parent.width
-            elide: Text.ElideRight
-            text: (pane.facts?.stats ?? []).map(stat => stat[0]).join(" · ")
-            font.pixelSize: Theme.fontSizeSmall
-            font.weight: Font.Medium
-            color: Theme.surfaceText
-        }
 
         Row {
             id: figures
@@ -601,7 +800,8 @@ Item {
 
             objectName: "figures"
             width: parent.width
-            visible: !pane.edge
+            // Wide, they are one small line in the bar (wideBar)
+            visible: !pane.wide
             spacing: Theme.spacingL
 
             component Figure: Column {
@@ -647,9 +847,8 @@ Item {
             }
 
             Repeater {
-                // A folder or an archive read for real says how many entries it holds. Copied code
-                // has its figures in Source's header; a JSON row keeps its count of keys
-                model: source.shows && pane.face.kind !== "json" ? [] : pane.face.listing ? pane.face.listing.error === undefined ? [[String(pane.face.listing.total), "items"]] : [] : pane.facts?.stats ?? []
+                // While the action card shows, they stand on its grid, with its own figures
+                model: card.visible ? [] : pane.figured
 
                 Figure {
                     required property var modelData
@@ -662,13 +861,13 @@ Item {
             }
         }
 
-        // The text in the current picture: read, found, copied (ui/LiveTextLine.qml)
-        LiveTextLine {
-            id: words
+        // Where the picture's text line lies when not wide; wide, it lies in the bar (wideBar)
+        Item {
+            id: wordsHome
 
             width: parent.width
-            face: pane.face
-            page: peek.words
+            height: words.shows && words.parent === wordsHome ? words.height : 0
+            visible: height > 0
         }
 
         // One action over several files (ui/BatchCard.qml): it takes the place of the cards below
@@ -686,6 +885,11 @@ Item {
 
             width: parent.width
             face: pane.face
+            stats: pane.figured
+            // A short pane keeps a place for the preview; the card's Details never climb over
+            // the pane's buttons
+            tight: pane.height < Theme.buttonHeightS * 9
+            room: pane.height - pane.face.rowHeight - Theme.spacingM * 2 - y
             visible: rec !== null && pane.sending === null && !batchCard.visible
         }
 
@@ -773,6 +977,61 @@ Item {
                     text: modelData
                     onClicked: pane.face.daemon.toCloud(pane.current, modelData, false)
                 }
+            }
+        }
+    }
+
+    // The text in the current picture: read, found, copied (ui/LiveTextLine.qml). Under the
+    // preview in the foot; wide, on the bar's line, once it has something to say
+    LiveTextLine {
+        id: words
+
+        readonly property bool shows: subject !== null && live.on && (!pane.wide || found || lacking)
+
+        parent: pane.wide && wideBar.item ? wideBar.item.middle : wordsHome
+        y: 0
+        width: parent?.width ?? 0
+        face: pane.face
+        page: peek.words
+        visible: shows
+    }
+
+    // The wide preview's foot: pages, zoom, then the figures in one small line (ui/WideBar.qml)
+    // Built only while wide or fading out, as the glass above
+    Loader {
+        id: wideBar
+
+        z: 2
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: pane.gap
+        height: pane.bar
+        opacity: pane.wide && !pane.face.dropHot ? 1 : 0
+        visible: opacity > 0
+        active: visible
+
+        Behavior on opacity {
+            Motion.Effect {}
+        }
+
+        sourceComponent: WideBar {
+            topRadius: 0
+            bottomRadius: pane.round
+            // On the band, whose tint is its own
+            plain: band.visible
+            look: pane.shown
+            roomTop: pane.bar
+            roomBottom: pane.low
+            stage: pane.stage
+            pager: peek
+            spoken: words.shows
+            // Its expiry, its figures, then when its file was last changed (stat's, once the file's own
+            // preview read it), else when it came (as its row says it)
+            facts: {
+                const it = pane.face.it;
+                const when = Actions.ago(peek.modified || it?.time || it?.added || 0, Date.now());
+                return ((it?.ttl ?? 0) > 0 ? [Actions.countdown(it?.left ?? 0)] : []).concat(pane.figured.map(f => ["size", I18n.trFor("shelf", "size")].includes(f[1]) ? f[0] : f[0] + " " + I18n.trFor("shelf", f[1]))).concat(when[0] === "" || it?.pinned ? [] : [when[1] > 0 ? I18n.trFor("shelf", when[0]).arg(when[1]) : I18n.trFor("shelf", when[0])]).join(" · ");
             }
         }
     }
