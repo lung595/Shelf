@@ -173,6 +173,8 @@ Item {
         spacing: Theme.spacingM
 
         Row {
+            id: head
+
             width: parent.width
             spacing: Theme.spacingM
 
@@ -224,7 +226,9 @@ Item {
         // The whole sound, the playhead over it; a click seeks
         Item {
             width: parent.width
-            height: 96
+            // What the tags and the play row leave of the view, 32 to 96 px: a card under the
+            // preview (a checksum's) never hides the play row
+            height: Math.max(32, Math.min(96, view.height - Theme.spacingM * 2 - head.height - (controls.visible ? controls.height + body.spacing : 0) - body.spacing))
             visible: view.wide && view.wave !== ""
 
             Image {
@@ -251,6 +255,8 @@ Item {
         }
 
         Row {
+            id: controls
+
             visible: view.wide && (view.host?.tools.has("ffplay") ?? false)
             spacing: Theme.spacingS
 

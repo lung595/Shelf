@@ -258,7 +258,7 @@ Item {
                 readonly property bool alone: card.running && card.progress < 0
 
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - card.badge - parent.spacing
+                width: parent.width - card.badge - parent.spacing - (dismiss.visible ? dismiss.width + parent.spacing : 0)
 
                 Item {
                     width: parent.width
@@ -376,6 +376,21 @@ Item {
                     font.weight: Font.Medium
                     color: card.stopped ? Theme.surfaceText : Theme.error
                 }
+            }
+
+            // Done with it: the card goes until the next action on this item
+            DActionButton {
+                id: dismiss
+
+                objectName: "cardDismiss"
+                anchors.top: parent.top
+                visible: !card.running
+                buttonSize: Theme.buttonHeightS - Theme.spacingXS
+                iconSize: Theme.iconSizeSmall
+                iconName: "close"
+                iconColor: Theme.surfaceVariantText
+                tooltipText: I18n.trFor("shelf", "Dismiss")
+                onClicked: card.face.daemon.forget(card.face.it.id)
             }
         }
 

@@ -1301,6 +1301,11 @@ Item {
     }
 
     // The card's Copy: the hash goes the way every copy does, through DMS's clipboard
+    // The action card's close: its record goes, as it would with the item
+    function forget(id) {
+        details = Details.drop(details, [id]);
+    }
+
     function copyHash(id) {
         const hash = details[id]?.hash ?? "";
         if (hash !== "")
