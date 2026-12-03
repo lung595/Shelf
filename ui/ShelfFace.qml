@@ -1495,6 +1495,11 @@ FocusScope {
                 batching ? endBatch() : finishRename(null);
             return;
         }
+        // The line of new files has the keys, or takes them on the way up to the places
+        if (news.key(event)) {
+            event.accepted = true;
+            return;
+        }
         if (placeKey(event)) {
             event.accepted = true;
             return;
@@ -2046,6 +2051,25 @@ FocusScope {
         face: root
     }
 
+    // New files (ui/Arrivals.qml): the files just made, one line between the places and the list.
+    // It waits for a pointer on its way somewhere in the face to rest before it moves the rows.
+    HoverHandler {
+        onPointChanged: news.stirred()
+        onHoveredChanged: news.pointed = hovered
+    }
+    Ui.Arrivals {
+        id: news
+
+        anchors.top: strip.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: Theme.spacingM
+        // Its gap closes with it, as the places' does
+        anchors.topMargin: Theme.spacingS * Math.min(1, height / Theme.buttonHeightS)
+        face: root
+        reachable: !root.dropHot && search.text === "" && (root.found === 0 || list.currentIndex === 0)
+    }
+
     // The mouse's side buttons: back goes up a folder (out of the place from its root),
     // forward back down, as the header's arrows do; on the shelf, forward opens the place last
     // left again. On press, not as a tap: a click that moves a little is still taken. Other
@@ -2249,7 +2273,7 @@ FocusScope {
 
         // The tests find it by this name
         objectName: "body"
-        anchors.top: strip.bottom
+        anchors.top: news.bottom
         anchors.bottom: foot.top
         anchors.left: parent.left
         anchors.right: parent.right

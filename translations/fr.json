@@ -2915,5 +2915,41 @@
   },
   "This video cannot be played": {
     "This video cannot be played": "Cette vidéo ne peut pas être lue"
+  },
+  "New": {
+    "New": "Nouveau"
+  },
+  "Put on the shelf · Shift: open · or drag it into an app": {
+    "Put on the shelf · Shift: open · or drag it into an app": "Mettre sur le shelf · Maj : ouvrir · ou glissez-le dans une app"
+  },
+  "Show new files above the shelf": {
+    "Show new files above the shelf": "Afficher les nouveaux fichiers au-dessus du shelf"
+  },
+  "A recording, a screenshot or a download just made is offered there; a click puts it on the shelf": {
+    "A recording, a screenshot or a download just made is offered there; a click puts it on the shelf": "Un enregistrement, une capture ou un téléchargement tout juste créé y est proposé ; un clic le met sur le shelf"
+  },
+  "New files: Pictures": {
+    "New files: Pictures": "Nouveaux fichiers : Images"
+  },
+  "Pictures and the folders right in it, such as Screenshots": {
+    "Pictures and the folders right in it, such as Screenshots": "Images et ses sous-dossiers directs, comme Captures d'écran"
+  },
+  "New files: Videos": {
+    "New files: Videos": "Nouveaux fichiers : Vidéos"
+  },
+  "Videos and the folders right in it, where screen recorders save": {
+    "Videos and the folders right in it, where screen recorders save": "Vidéos et ses sous-dossiers directs, où les enregistreurs d'écran enregistrent"
+  },
+  "New files: Downloads": {
+    "New files: Downloads": "Nouveaux fichiers : Téléchargements"
+  },
+  "A download shows once it is whole; many files at once, as a script makes, never show": {
+    "A download shows once it is whole; many files at once, as a script makes, never show": "Un téléchargement apparaît une fois complet ; beaucoup de fichiers d'un coup, comme en crée un script, n'apparaissent jamais"
+  },
+  "New files: other folders": {
+    "New files: other folders": "Nouveaux fichiers : autres dossiers"
+  },
+  "Up to five more folders to watch, each without the folders in it": {
+    "Up to five more folders to watch, each without the folders in it": "Jusqu'à cinq autres dossiers à surveiller, sans leurs sous-dossiers"
   }
 }

@@ -428,6 +428,7 @@ Item {
 
         service: root.dms
         onFailed: reason => ToastService.showError(reason)
+        onWrote: path => arrivals.mine(path)
     }
 
     // The places of the Shelf tab (ui/Places.qml), browsed in the face: folders of this
@@ -450,6 +451,45 @@ Item {
         enabled: !root.mock && root.settings.autoShots
         dir: places.shotsDir
         onLanded: paths => root.accept({ "urls": paths })
+    }
+
+    // "New files": what the user just made (a recording, a screenshot, a download) is offered
+    // above the shelf (ui/Arrivals.qml), never added by itself; what is on the shelf already is not
+    readonly property alias arrivals: arrivals
+
+    ArrivalWatch {
+        id: arrivals
+
+        enabled: !root.mock && root.settings.newFiles
+        settings: root.settings
+        run: store.run
+        known: path => store.idOfPath(path) !== ""
+    }
+
+    // A new file's chip, clicked: on the shelf as a drop of it would land
+    function keepNew(path) {
+        arrivals.drop(path);
+        return accept({
+            "urls": [path]
+        });
+    }
+    // Its press and its drag, as a row's (prepare, grab): the file leaves for another app without
+    // ever being a row. The model is an empty one: nothing on the shelf follows the drop.
+    function prepareNew(path) {
+        hand(Outgoing.uri(path), [path]);
+    }
+    function grabNew(path) {
+        const url = Outgoing.uri(path);
+        grabbed = {
+            "model": {
+                "count": 0,
+                "get": () => undefined
+            },
+            "id": ""
+        };
+        carrier.Drag.mimeData = Outgoing.mime([url], url === portalFor ? portalKey : "");
+        carrier.Drag.imageSource = "";
+        lift.restart();
     }
 
     function item(fields) {

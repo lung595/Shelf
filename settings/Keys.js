@@ -27,6 +27,12 @@ var SETTINGS = {
     "usbNotify": { "def": true },  // a drive plugged shows in the Island, with Mount, or Open and Eject
     "usbOpen": { "def": false },  // a trusted drive mounted opens its files in Shelf
     "usbTrusted": { "def": [], "max": 20 },  // "serial|uuid|name" per trusted drive (core/Drive.js trust)
+    // New files: what was just made in these folders is offered above the shelf (core/Arrivals.js)
+    "newFiles": { "def": true },
+    "newPictures": { "def": true },  // Pictures and its folders (Screenshots, Camera)
+    "newVideos": { "def": true },  // Videos and its folders (a recorder's own)
+    "newDownloads": { "def": true },
+    "newFolders": { "def": [] },  // up to five more folders, absolute paths, watched flat
     // Secrets: one switch per detector (see DETECTORS), the delays in seconds, and "never on disk"
     "detectTokens": { "def": true },
     "detectPrivateKeys": { "def": true },

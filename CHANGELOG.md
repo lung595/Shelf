@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Added
+
+- **New files, offered above the shelf.** A screen recording, a screenshot or a download you just made shows on one line at the top of the Shelf tab, without a drop: click it (or <kbd>↑</kbd> then <kbd>Enter</kbd>) to put it on the shelf, <kbd>Shift</kbd> to open it, drag it straight into an app, or dismiss it; it goes by itself after ten minutes. Shelf looks in Pictures and Videos (and the folders right in them, where recorders and Screenshots save) and in Downloads, never deeper. A download shows only once it is whole, and what a script, a build or an archive writes (temporary and hidden files, many files within seconds) never shows. Settings, Places: the switch, each folder, and up to five folders of your own.
+
 ### Changed
 
 - **Code files show coloured first.** A script, a CSV, a JSON or a config file on the shelf or in a place now opens in the same coloured card as copied code: syntax colours, its language from its name or guessed from its text, numbered lines. Click the card or press <kbd>Ctrl</kbd>+<kbd>E</kbd> to edit it there, numbered the same way; <kbd>Esc</kbd>, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or a click outside saves it and gives the card back. Markdown and plain text still open in the editor at once, now with the same comfortable margins as the card.

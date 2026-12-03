@@ -44,6 +44,11 @@ var ENTRIES = [
     _entry("usbNotify", "places", "Show a USB drive in the Island when plugged", "Its name, make and size, with Mount, then Open and Eject", ["usb", "notification", "notify", "island", "popup", "plug", "alert"]),
     _entry("usbOpen", "places", "Open a trusted drive's files when plugged", "Shelf opens on the drive's files as soon as it is mounted", ["usb", "open", "browse", "files", "plug", "auto"]),
     _entry("usbTrusted", "places", "Trusted drives", "Mounted read-write. A drive can fake another's serial and ID: a convenience, not a proof", ["usb", "trust", "trusted", "remember", "stick", "read-only", "security"]),
+    _entry("newFiles", "places", "Show new files above the shelf", "A recording, a screenshot or a download just made is offered there; a click puts it on the shelf", ["new", "fresh", "recent", "recording", "video", "screencast", "screenshot", "download", "watch", "auto", "suggest", "arrive"]),
+    _entry("newPictures", "places", "New files: Pictures", "Pictures and the folders right in it, such as Screenshots", ["new", "picture", "image", "screenshot", "camera", "photo", "watch", "folder"]),
+    _entry("newVideos", "places", "New files: Videos", "Videos and the folders right in it, where screen recorders save", ["new", "video", "recording", "screencast", "record", "obs", "movie", "watch", "folder"]),
+    _entry("newDownloads", "places", "New files: Downloads", "A download shows once it is whole; many files at once, as a script makes, never show", ["new", "download", "browser", "watch", "folder"]),
+    _entry("newFolders", "places", "New files: other folders", "Up to five more folders to watch, each without the folders in it", ["new", "folder", "watch", "export", "render", "custom", "add"]),
 
     // --- secrets -------------------------------------------------------------------
     _entry("detectTokens", "secrets", "API keys and tokens", "GitHub, GitLab, Slack, Stripe, AWS, Google and OpenAI-style keys", ["token", "api", "key", "github", "gitlab", "slack", "stripe", "aws", "google", "openai", "detect", "secret"]),

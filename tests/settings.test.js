@@ -105,10 +105,11 @@ for (const name of qml.filter(pageOf)) {
     const src = read("settings/" + name);
     for (const m of src.matchAll(/settingKey: "(\w+)"|shown\("(\w+)"\)/g))
         onPage[m[1] || m[2]] = pageOf(name);
-    // A Repeater of switches: its model lists the keys
+    // A Repeater of switches: its model lists the keys (a page may hold several)
     if (src.includes("settingKey: modelData"))
-        for (const m of src.match(/model: \[([^\]]*)\]/)[1].matchAll(/"(\w+)"/g))
-            onPage[m[1]] = pageOf(name);
+        for (const list of src.matchAll(/model: \[([^\]]*)\]/g))
+            for (const m of list[1].matchAll(/"(\w+)"/g))
+                onPage[m[1]] = pageOf(name);
     // Label and help are worded once, in the index: a page that spells its own would drift from what a search matches
     eq(name + " takes its words from the index", /^\s*(label|description|text): "/m.test(src), false);
 }

@@ -24,6 +24,9 @@ QtObject {
 
     // A sentence for a toast; never a file's content, at most its name
     signal failed(string reason)
+    // A file Shelf is about to write in a folder of the user's (a copy, a result beside its
+    // original): the watch of new files must not offer it back
+    signal wrote(string path)
 
     function said(code) {
         return ({
@@ -132,6 +135,7 @@ QtObject {
         run(Rules.there(to), there => {
             if (there === 0)
                 return n < 50 ? duplicate(src, folder, done, n + 1) : done("");
+            wrote(to);
             run(Rules.duplicate(src, to, folder), code => done(code === 0 ? to : ""));
         });
     }
@@ -213,6 +217,7 @@ QtObject {
         if (!k)
             return run(["stat", "-L", "-c", "%a", "--", like], (code, out) => code !== 0 ? done(src) : run(["chmod", "u=rwX,g=" + may(parseInt(out, 8), 3) + ",o=" + may(parseInt(out, 8), 0), "--", src], set => set === 0 ? place(src, dir, like, done, 1) : done(src)));
         const to = dir + "/" + Rules.placeName(src.slice(src.lastIndexOf("/") + 1), k);
+        wrote(to);
         run(["mv", "-n", "-T", "--", src, to], () => run(["test", "-e", src], left => {
             if (left !== 0)
                 return done(to);
@@ -230,6 +235,7 @@ QtObject {
         run(Rules.there(to), there => {
             if (there === 0)
                 return n < 50 ? save(src, dir, done, n + 1) : done("");
+            wrote(to);
             run(["cp", "-n", "-T", "--", src, to], code => done(code === 0 ? to : ""));
         });
     }
