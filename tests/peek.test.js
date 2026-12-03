@@ -11,13 +11,17 @@ const Catalogue = load("Catalogue.js");
 
 // --- which preview ---------------------------------------------------------------------
 eq("Markdown by its extension, any case", ["notes.md", "READ.MARKDOWN", "a.mdown", "b.mkd"].map(n => Peek.form(n, "")), ["md", "md", "md", "md"]);
-eq("text and code files", ["a.txt", "x.log", "app.conf", "s.ini", "t.cfg", "run.sh", "m.py", "w.js", "t.ts", "d.json", "c.yaml", "c.yml", "p.toml",
+eq("text and code files", ["a.txt", "app.conf", "s.ini", "t.cfg", "run.sh", "m.py", "w.js", "t.ts", "c.yaml", "c.yml", "p.toml",
                            "Main.qml", "m.c", "m.h", "m.cpp", "lib.rs", "main.go", "init.lua", "s.css", "i.html", "f.xml", "q.sql"].map(n => Peek.form(n, "")).every(f => f === "code"), true);
 eq("text files known by their whole name", ["Makefile", "README", "LICENSE", ".bashrc"].map(n => Peek.form(n, "")), ["code", "code", "code", "code"]);
 eq("PDF", [Peek.form("Report.PDF", ""), Peek.form("scan", "application/pdf")], ["pdf", "pdf"]);
 eq("office through pandoc, xlsx and pptx too (pandoc 3.8.3 on)", ["a.docx", "a.odt", "a.rtf", "a.epub", "a.xlsx", "a.pptx"].map(n => Peek.form(n, "")), ["office", "office", "office", "office", "office", "office"]);
 eq("a text/* mime makes any name a text file; text/markdown is Markdown", [Peek.form("notes", "text/plain"), Peek.form("x.weird", "text/x-csrc"), Peek.form("x", "text/markdown")], ["code", "code", "md"]);
-eq("everything else keeps its plain preview", ["photo.jpg", "a.zip", "song.mp3", "disk.iso", "a.doc", "noext", "a.", ""].map(n => Peek.form(n, "")), ["", "", "", "", "", "", "", ""]);
+eq("the families of ui/peek/, by extension", ["photo.JPG", "clip.mkv", "song.mp3", "disk.iso", "a.tar.gz", "x.rpm", "f.otf", "d.json", "x.log"].map(n => Peek.form(n, "")),
+   ["image", "video", "audio", "iso", "archive", "package", "font", "json", "log"]);
+eq("TypeScript stays code, any other named file is binary, no name is none", ["t.ts", "a.doc", "noext", "a.img", ""].map(n => Peek.form(n, "")), ["code", "binary", "binary", "binary", ""]);
+eq("each family has its view, and each program needed a package", [Object.keys(Peek.families).concat(["folder", "binary"]).every(f => Peek.loaded[f] !== undefined),
+   Object.values(Peek.needs).every(t => Catalogue.pkgs[t] !== undefined)], [true, true]);
 
 // --- language --------------------------------------------------------------------------
 eq("the extension names the language, with Code's label", [Peek.langOf("a.py"), Peek.langOf("B.YML"), Peek.langOf("x.hpp"), Peek.langOf("run.sh")],

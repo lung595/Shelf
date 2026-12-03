@@ -25,6 +25,24 @@ const langs = {
     "htm": "html", "sql": "sql", "java": "java", "diff": "diff", "patch": "diff",
     "txt": "", "log": "", "conf": "", "ini": "", "cfg": "", "xml": "", "csv": "", "tsv": "", "env": "", "service": ""
 };
+// The families ui/peek/ shows (one <Family>Peek.qml each, its argv in core/peek/<Family>.js), by
+// extension. "ts" stays TypeScript and "img" stays the plain preview: both names mean too much
+const families = {
+    "image": ["png", "jpg", "jpeg", "webp", "gif", "bmp", "tif", "tiff", "heic", "heif", "avif", "jxl", "svg"],
+    "video": ["mp4", "mkv", "webm", "mov", "avi", "m4v", "wmv", "flv", "mpg", "mpeg", "ogv", "3gp"],
+    "audio": ["mp3", "flac", "ogg", "oga", "opus", "wav", "m4a", "aac", "wma", "aif", "aiff"],
+    "iso": ["iso"],
+    "archive": ["zip", "tar", "gz", "tgz", "bz2", "tbz2", "xz", "txz", "zst", "7z", "rar"],
+    "package": ["rpm", "deb", "flatpak", "flatpakref", "flatpakrepo", "appimage"],
+    "font": ["ttf", "otf", "ttc", "woff", "woff2"],
+    "json": ["json", "geojson", "jsonl"],
+    "log": ["log"]
+};
+// The forms ui/FilePreview.qml loads from ui/peek/ (the older four it draws itself), and the
+// program each cannot do without: missing, the plain preview stays with its greyed Install
+const loaded = { "image": "Media", "video": "Media", "audio": "Audio", "iso": "Box", "archive": "Box", "package": "Box",
+                 "font": "Misc", "folder": "Misc", "binary": "Misc", "json": "Text", "log": "Text" };
+const needs = { "video": "ffprobe", "audio": "ffprobe", "iso": "7z", "archive": "7z", "font": "fc-scan", "binary": "file" };
 // Text files known by their whole name, as bat knows them
 const named = ["makefile", "dockerfile", "readme", "license", "copying", "changelog", "authors", ".bashrc", ".zshrc", ".profile", ".gitignore", ".editorconfig"];
 
@@ -32,11 +50,16 @@ function extOf(name) {
     return Catalogue.extOf(String(name ?? "")).toLowerCase();
 }
 
-// "md", "code", "pdf", "office", or "" for a file that keeps the plain preview. A shelf row has
-// no mime: its name decides; a text/* mime makes any other file a text one
+// "md", "code", "pdf", "office", a family of ui/peek/ ("image", "video", "audio", "iso",
+// "archive", "package", "font", "json", "log"), "binary" for any other file, or "" for no name. A
+// shelf row has no mime: its name decides; a text/* mime makes any other file a text one. A
+// folder is "folder", by its row, never by its name (ui/FilePreview.qml)
 function form(name, mime) {
     const ext = extOf(name);
     const type = String(mime ?? "");
+    for (const f in families)
+        if (families[f].includes(ext))
+            return f;
     if (markdown.includes(ext) || type === "text/markdown")
         return "md";
     if (ext === "pdf" || type === "application/pdf")
@@ -44,7 +67,7 @@ function form(name, mime) {
     if (office[ext])
         return "office";
     const base = String(name ?? "").slice(String(name ?? "").lastIndexOf("/") + 1).toLowerCase();
-    return ext in langs || named.includes(base) || type.startsWith("text/") ? "code" : "";
+    return ext in langs || named.includes(base) || type.startsWith("text/") ? "code" : base !== "" ? "binary" : "";
 }
 
 // { lang, label } from the file's extension, null when it names no language Code knows

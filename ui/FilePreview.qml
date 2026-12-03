@@ -29,21 +29,27 @@ Item {
     // Only a file of the real shelf, or of a place being browsed that is on this computer (a
     // file of the drive once downloaded): never a dropped text, a made-up row or one gone missing
     readonly property bool real: it !== null && face.onShelf && (place ? face.browsing && !daemon.mock : face.items === store.items) && Actions.files.includes(it.kind)
-                                 && it.missing !== true && it.folder !== true && (it.path ?? "") !== ""
-    readonly property string form: real ? Peek.form(it.name || it.path, "") : ""
+                                 && it.missing !== true && (it.path ?? "") !== ""
+    readonly property string form: !real ? "" : it.folder === true ? "folder" : Peek.form(it.name || it.path, "")
     readonly property string path: form !== "" ? it.path : ""
+    // A family ui/peek/<family>Peek.qml shows ("Media", "Audio", "Box", "Misc", "Text"); "" for
+    // the four forms drawn here
+    readonly property string family: Peek.loaded[form] ?? ""
     // The package of a missing program: the plain preview stays, with its Install
     readonly property string pkg: tools.present === null ? "" : form === "pdf" && !tools.has("pdftoppm") ? Catalogue.pkgs.pdftoppm
-                                   : form === "office" && !tools.has("pandoc") ? Catalogue.pkgs.pandoc : ""
+                                   : form === "office" && !tools.has("pandoc") ? Catalogue.pkgs.pandoc
+                                   : Peek.needs[form] && !tools.has(Peek.needs[form]) ? Catalogue.pkgs[Peek.needs[form]] : ""
     readonly property bool fetching: pkg !== "" && tools.installing === pkg
     property int page: 1
     // What to read now; "" reads nothing
-    readonly property string want: path === "" || pkg !== "" || tools.present === null ? "" : [path, form, page].join("|")
+    readonly property string want: path === "" || family !== "" || pkg !== "" || tools.present === null ? "" : [path, form, page].join("|")
     // The preview made: { path, form, key, text, cut } (Markdown, text, office) or
     // { path, form, key, png, file, page, pages } (PDF)
     property var done: null
     // What a program said it cannot do, for the selected file, said as the pane says it
     property string fault: ""
+    // What the pane says under the preview: this item's fault, or the loaded family's
+    readonly property string said: fault !== "" ? fault : kin.item?.fault ?? ""
     // When the file shown was last changed, in ms, as stat said; 0 before it answered
     property real modified: 0
     // Another page of the same PDF: the last one stays until the next is drawn
@@ -52,10 +58,10 @@ Item {
     // pdftotext); null for anything else
     readonly property var words: ready && form === "pdf" ? PdfText.wants(done) : null
     // The pane hides its plain preview under a made one
-    readonly property bool shows: ready
+    readonly property bool shows: ready || family !== "" && (kin.item?.covers ?? false)
     // The height a Markdown or office document, or a text file, wants to show whole, for the
     // wide preview's growth (ShelfFace.regrow); 0 for anything else
-    readonly property real natural: paper.visible ? sheet.contentHeight + Theme.spacingM * 2 : code.visible ? code.item?.natural ?? 0 : 0
+    readonly property real natural: paper.visible ? sheet.contentHeight + Theme.spacingM * 2 : code.visible ? code.item?.natural ?? 0 : kin.visible ? kin.item?.natural ?? 0 : 0
     property var runs: []
     property var ticket: null
     property var cache: Peek.lru()
@@ -353,11 +359,26 @@ Item {
         }
     }
 
+    // Every other family (core/Peek.js loaded): ui/peek/<family>Peek.qml, made again for each
+    // form. Its contract: it gets host (this item: path, form, it, face, tools, store, daemon,
+    // and face.previewing for wide); it gives covers (true once it hides the plain preview),
+    // natural (the height it wants wide, 0 for any) and fault (what it cannot do, said here).
+    // It runs its programs through ui/peek/Runs.qml, which kills them when it goes
+    Loader {
+        id: kin
+
+        anchors.fill: parent
+        active: peek.family !== "" && peek.pkg === ""
+        visible: active && status === Loader.Ready
+        source: active ? "peek/" + peek.family + "Peek.qml" : ""
+        onLoaded: item.host = peek
+    }
+
     // No program for it, or one that cannot read it: said under the plain preview, greyed
     Row {
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        visible: peek.form !== "" && (peek.pkg !== "" || peek.fault !== "")
+        visible: peek.form !== "" && (peek.pkg !== "" || peek.said !== "")
         spacing: Theme.spacingXS
 
         DActionButton {
@@ -366,14 +387,14 @@ Item {
             iconSize: Theme.iconSize - 4
             iconName: peek.fetching ? "downloading" : "preview"
             iconColor: Theme.onSurface_38
-            tooltipText: peek.pkg === "" ? peek.fault : !peek.tools.can(peek.pkg) ? I18n.trFor("shelf", "Install %1 with your package manager").arg(peek.pkg) : (peek.fetching ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(peek.tools.nameOf(peek.pkg))
+            tooltipText: peek.pkg === "" ? peek.said : !peek.tools.can(peek.pkg) ? I18n.trFor("shelf", "Install %1 with your package manager").arg(peek.pkg) : (peek.fetching ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(peek.tools.nameOf(peek.pkg))
             enabled: peek.pkg !== "" && peek.tools.can(peek.pkg) && !peek.fetching && !peek.face.busy
             onClicked: peek.tools.install(peek.pkg)
         }
 
         StyledText {
             anchors.verticalCenter: parent.verticalCenter
-            text: peek.pkg !== "" ? I18n.trFor("shelf", "Preview needs %1").arg(peek.pkg) : peek.fault
+            text: peek.pkg !== "" ? I18n.trFor("shelf", "Preview needs %1").arg(peek.pkg) : peek.said
             font.pixelSize: Theme.fontSizeSmall
             color: Theme.surfaceVariantText
         }

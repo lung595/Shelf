@@ -131,7 +131,7 @@ Item {
                 "bat": true,
                 "python3": true
             };
-            ["notes.md", "tool.py", "big.log", "report.pdf", "letter.docx", "sheet.xlsx"].forEach(n => h.add(n));
+            ["notes.md", "tool.py", "big.conf", "report.pdf", "letter.docx", "sheet.xlsx"].forEach(n => h.add(n));
             h.add("gone.txt", true);
             h.add("photo.jpg");
             pick("photo.jpg");
@@ -164,7 +164,7 @@ Item {
             tally.check("nothing on bat's stdin", bat[0]?.on.input, undefined);
             tally.check("Source's card in the preview's place, the header says Python", [source().visible, hero.visible, words()[0]], [true, false, "Python"]);
             tally.check("a whole file is not said cut, nor judged", words().filter(w => w.startsWith("First") || w.startsWith("Valid")), []);
-            pick("big.log");
+            pick("big.conf");
         }, () => {
             tally.check("moving on kills bat still going", kills(), ["bat"]);
             const stat = take();
@@ -172,7 +172,7 @@ Item {
             answer(take()[0], "one\ntwo\nthree\n");
         }, () => {
             const bat = take();
-            tally.check("no language from the name: bat picks it, still after --", [bat[0]?.argv.includes("--language"), bat[0]?.argv.slice(-3)], [false, ["--line-range=:500", "--", path("big.log")]]);
+            tally.check("no language from the name: bat picks it, still after --", [bat[0]?.argv.includes("--language"), bat[0]?.argv.slice(-3)], [false, ["--line-range=:500", "--", path("big.conf")]]);
             tally.check("a file larger than its read: the header says so", words().some(w => w.startsWith("First ")), true);
             answer(bat[0], "one\ntwo\nthree\n");
             tally.check("bat's lines in the card", source().lines, ["one", "two", "three"]);
