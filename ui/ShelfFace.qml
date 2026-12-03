@@ -2456,7 +2456,8 @@ FocusScope {
         // No row: how to fill the shelf, the empty history, or a search that found nothing
         Empty {
             anchors.fill: parent
-            visible: root.found === 0 && !root.dropHot && !(root.remote && root.daemon.feed.loading) && !(root.browsing && root.places.loading) && !root.formatting
+            // Under the palette's glass it would show through it (Ctrl+K on an empty shelf)
+            visible: root.found === 0 && !root.dropHot && !(root.remote && root.daemon.feed.loading) && !(root.browsing && root.places.loading) && !root.formatting && !kbar.shown
             face: root
         }
 
