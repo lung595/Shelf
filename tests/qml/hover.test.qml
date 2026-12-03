@@ -8,7 +8,8 @@ import "ui"
 // key goes row to row; the tab stretches on its way, 2.4 rows at most, and ends as
 // the row, with no light on its edge; the old preview fades out over the new one, and a picture
 // stays until the next is read. Each switch off gives back what was before, and with motion
-// off or Reduce motion on everything is there at once. Run with tests/qml/run.sh.
+// off or Reduce motion on everything is there at once. The rows crossed on a quick trip to the
+// pane are not chosen, the one the pointer stops on is. Run with tests/qml/run.sh.
 Item {
     id: h
     width: 650
@@ -33,6 +34,17 @@ Item {
     }
     function id(i) {
         return daemon.shelfItems.get(i).id;
+    }
+
+    // The pointer goes from row 1 in three samples 30 ms apart, the last one at t: across the
+    // list by `wide` of 0.3 of its width each time, down by `tall` rows, entering each row it is on
+    function cross(wide, tall, t) {
+        for (let i = 0; i < 3; i++) {
+            const y = row * (1.5 + i * tall);
+            face.aim(list.width * (0.2 + 0.3 * wide * i), y, t - 30 * (2 - i));
+            if (i > 0)
+                face.rest(Math.floor(y / row));
+        }
     }
 
     property var body: null
@@ -236,6 +248,34 @@ Item {
             face.follow(40, t);
             tally.check("Reduce motion: the same", [body.tab, body.live, face.pointerSpeed, ghost.it, pane.fresh], [row * 5, false, 0, null, 1]);
             SettingsData.reduceMotion = false;
+
+            // --- the trip to the pane: the rows crossed on the way are not chosen
+            face.show(1);
+            h.cross(1, 1, Date.now());
+            tally.check("a quick diagonal to the pane: the rows it crosses take neither the tab nor the pane", [face.trail[3], face.lead, body.aimed.at, face.it.id], [true, -1, 1, id(1)]);
+        }, () => {
+            tally.check("the pointer stopped on a crossed row: it is chosen after all", [face.lead, face.it.id], [-1, id(3)]);
+            face.show(1);
+            h.cross(1, 1, Date.now());
+            face.leave();
+        }, () => {
+            tally.check("the pointer reached the pane: its row is still the one", [face.lead, face.it.id], [-1, id(1)]);
+            h.cross(0.02, 1, Date.now());
+            tally.check("down the list, as fast: no trip, the tab is on the row at once", [face.trail[3], face.lead, face.it.id], [false, 3, id(1)]);
+        }, () => {
+            tally.check("…and the pane after the usual rest", [face.lead, face.it.id], [-1, id(3)]);
+            face.show(1);
+            h.cross(0.05, 0.4, Date.now());
+            tally.check("a slow move to the right is no trip either", [face.trail[3], face.lead], [false, 2]);
+        }, () => {
+            tally.check("…its row is chosen", face.it.id, id(2));
+            face.show(1);
+            h.cross(1, 1, Date.now());
+            face.select(2);
+            tally.check("a click on a crossed row chooses it at once", [face.it.id, face.pinned], [id(2), true]);
+            face.leave();
+        }, () => {
+            tally.check("…and it stays", [face.it.id, face.pinned], [id(2), false]);
         }]
 
     // Armed again once a step is done: a repeating Timer catches up after a slow step and fires

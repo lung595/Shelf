@@ -1,5 +1,5 @@
 // core/Hover.js: where the row's tab aims while the pointer moves, the spring of its edges and
-// the cap on its stretch. Run from the plugin root: gjs tests/hover.test.js
+// the cap on its stretch; the trip to the pane, whose crossed rows are not chosen. Run from the plugin root: gjs tests/hover.test.js
 imports.searchPath.unshift(imports.system.programPath ? imports.system.programPath.replace(/\/[^\/]*$/, "") : "tests");
 const { load, eq, done } = imports.lib;
 
@@ -44,5 +44,26 @@ eq("going up it is the bottom that is brought along", Hover.stretch(10, 300, 0, 
 eq("never shorter than a row, when an edge overshoots", Hover.stretch(118, 168, 112, 56, 1.5), [112, 168]);
 
 eq("a livelier spring: stiffer, damped to the ratio asked", (() => { const s = Hover.lively({ "stiffness": 100, "damping": 20 }, 4, 0.5); return [s.stiffness, s.damping]; })(), [400, 20]);
+
+// --- the trip to the pane: a list 300 px wide and 400 high, the pane's edge at x = 300 ----
+const aims = (x0, y0, x1, y1, dt) => Hover.aims(x0, y0, x1, y1, dt, 300, 0, 400);
+eq("a quick move right and down, whose line meets the pane's edge", aims(100, 100, 140, 130, 30), true);
+eq("straight right, and right and up", [aims(100, 100, 140, 100, 30), aims(100, 300, 140, 270, 30)], [true, true]);
+eq("down the list, even drifting right: its line passes under the pane", [aims(100, 100, 100, 160, 30), aims(100, 100, 110, 180, 30)], [false, false]);
+eq("to the left, or back: never", [aims(140, 100, 100, 100, 30), aims(140, 100, 100, 130, 30)], [false, false]);
+eq("too slow to the right: a pointer reading its row", aims(100, 100, 106, 101, 30), false);
+eq("exactly brisk is a trip; no time, no move", [aims(100, 100, 109, 100, 30), aims(100, 100, 140, 100, 0)], [true, false]);
+eq("near the edge a steep line still meets it", aims(280, 100, 290, 160, 30), true);
+eq("up to the pane's corner, not above it", [aims(100, 100, 200, 50, 60), aims(100, 100, 200, 40, 60)], [true, false]);
+
+const walk = (trail, samples) => samples.reduce((t, s) => Hover.trip(t, s[0], s[1], s[2], 300, 0, 400), trail);
+eq("the first sample after a rest only starts the trail", Hover.trip([0, 0, 0, false], 100, 100, 5000, 300, 0, 400), [100, 100, 5000, false]);
+eq("samples under 24 ms apart leave the trail as it was", walk([100, 100, 5000, false], [[110, 105, 5008], [120, 110, 5016]]), [100, 100, 5000, false]);
+eq("then the move is judged from where the pointer was", walk([100, 100, 5000, false], [[110, 105, 5008], [120, 110, 5016], [130, 115, 5024]]), [130, 115, 5024, true]);
+eq("a trip that turns down the list is over", walk([130, 115, 5024, true], [[132, 160, 5050]]), [132, 160, 5050, false]);
+eq("a trip that slows on a row is over", walk([130, 115, 5024, true], [[133, 116, 5050]]), [133, 116, 5050, false]);
+eq("a sample long after the last is not one move with it", walk([130, 115, 5024, true], [[230, 150, 5200]]), [230, 150, 5200, false]);
+eq("a clock that went back starts the trail again", walk([130, 115, 5024, true], [[230, 150, 4000]]), [230, 150, 4000, false]);
+eq("on a trip until 80 ms pass with no sample: the pointer stopped", [Hover.heading([130, 115, 5024, true], 5103), Hover.heading([130, 115, 5024, true], 5104), Hover.heading([130, 115, 5024, false], 5030)], [true, false, false]);
 
 done();

@@ -2,6 +2,7 @@
 
 // The tab that joins a row to the pane (ui/ShelfFace.qml): where it aims while the pointer
 // moves, how each of its two edges springs there, and how far it may stretch between them.
+// And the trip to the pane: the rows crossed on the way there are not chosen.
 // Pure, so tests/hover.test.js pins the arithmetic.
 
 // The pointer speed, in px per ms, from which the tab follows the pointer fully; under it the
@@ -50,4 +51,45 @@ function spring(x, v, to, stiffness, damping, dt) {
 function stretch(top, bottom, goal, row, most) {
     const size = Math.max(row, Math.min(row * most, bottom - top));
     return Math.abs(top - goal) > Math.abs(bottom - goal - row) ? [bottom - size, bottom] : [top, top + size];
+}
+
+// --- the trip to the pane ---------------------------------------------------------------
+// From its row to the pane on its right the pointer crosses other rows, and none of them is
+// what the user wants (the "menu aim" of good submenus). A trip is a move that goes right fast
+// enough along a line that meets the pane's left edge; it ends when the pointer slows, turns
+// away or stops, and the row it is on then is chosen as any other.
+
+// Px per ms rightwards from which a move may be a trip: a hand going to a button does 0.5 to 3,
+// a pointer drifting while its row is read stays well under
+const brisk = 0.3;
+// A move is judged over this many ms at least: two samples a few ms apart say little of its line
+const span = 24;
+// Samples further apart than this (ms) are not one move: the pointer rested in between
+const gap = 100;
+// No sample for this long (ms): the pointer stopped, the trip is over
+const still = 80;
+
+// A move from (x0, y0) to (x1, y1) in dt ms heads to the pane, whose left edge is at x = edge
+// from top to bottom: brisk to the right, and its line meets that edge. The same as (x1, y1)
+// being in the triangle of (x0, y0) and the edge's two ends.
+function aims(x0, y0, x1, y1, dt, edge, top, bottom) {
+    const dx = x1 - x0;
+    if (dt <= 0 || dx / dt < brisk)
+        return false;
+    const hit = y0 + (y1 - y0) * (edge - x0) / dx;
+    return hit >= top && hit <= bottom;
+}
+
+// The trail of the pointer, [x, y, ms, on a trip], after a sample at (x, y) at `now`. Kept as
+// it was until `span` ms passed, so each move is judged from where the pointer was then.
+function trip(trail, x, y, now, edge, top, bottom) {
+    const dt = now - trail[2];
+    if (dt >= 0 && dt < span)
+        return trail;
+    return [x, y, now, dt <= gap && aims(trail[0], trail[1], x, y, dt, edge, top, bottom)];
+}
+
+// The pointer is on a trip at `now`: its last move was one, and it did not stop since
+function heading(trail, now) {
+    return trail[3] === true && now - trail[2] < still;
 }

@@ -215,6 +215,9 @@ FocusScope {
     property real pointerY: 0
     property real pointerSpeed: 0
     property var mark: [0, 0]
+    // The pointer's trail in the list, [x, y, ms, on a trip]: on its way to the pane it crosses
+    // rows that are not what it goes to (core/Hover.js, trip)
+    property var trail: [0, 0, 0, false]
     // The id of the row whose title is a field (F2): a shelf file's name, a pinned clipboard
     // entry's; null when none
     property var renaming: null
@@ -671,7 +674,8 @@ FocusScope {
             lead = -1;
             return;
         }
-        lead = at;
+        // A row crossed on the way to the pane: the tab stays, and the wait lasts as long as the trip
+        lead = Hover.heading(trail, Date.now()) ? -1 : at;
         dwell.at = at;
         dwell.restart();
     }
@@ -690,6 +694,20 @@ FocusScope {
         pointerSpeed = Hover.pace(dt > 100 ? 0 : pointerSpeed, y - mark[0], dt);
         mark = [y, now];
         calm.restart();
+    }
+
+    // The pointer moved to (x, y) of the list, at `now` ms: on a trip to the pane, on its right, or not
+    function aim(x, y, now) {
+        trail = Hover.trip(trail, x, y, now, list.width, 0, list.height);
+    }
+
+    // The pointer left the list: a clicked row no longer holds the pane, and the tab
+    // is its row's again. The row it was crossing was not rested on: it is not chosen.
+    function leave() {
+        pinned = false;
+        pointerSpeed = 0;
+        dwell.stop();
+        lead = -1;
     }
 
     // A click on a shelf row: it becomes the current one and holds the pane
@@ -1914,6 +1932,11 @@ FocusScope {
 
         interval: root.fxShapeFirst ? 70 : 120
         onTriggered: {
+            // Still on its way to the pane: the row waits for the pointer to slow, turn or stop
+            if (Hover.heading(root.trail, Date.now())) {
+                root.lead = -1;
+                return restart();
+            }
             // Before the row changes: the list follows the current row as soon as it does
             root.byPointer = choosing = true;
             list.currentIndex = at;
@@ -2319,16 +2342,12 @@ FocusScope {
             // at rest must not do
             highlightFollowsCurrentItem: !root.byPointer
 
-            // The pointer left the list: a clicked row no longer holds the pane, and the tab
-            // is its row's again
             HoverHandler {
-                onHoveredChanged: {
-                    if (hovered)
-                        return;
-                    root.pinned = false;
-                    root.pointerSpeed = 0;
+                onHoveredChanged: hovered || root.leave()
+                onPointChanged: {
+                    root.aim(point.position.x, point.position.y, Date.now());
+                    root.follow(point.position.y, Date.now());
                 }
-                onPointChanged: root.follow(point.position.y, Date.now())
             }
 
             Behavior on opacity {
