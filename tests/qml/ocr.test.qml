@@ -297,9 +297,11 @@ Item {
             const aim = stage.mapToItem(frame, was.x, was.y);
             tally.check("fitted at first: no pill, the words' own pointer", [stage.zoom, pill.visible, t.zoomed], [1, false, false]);
             stage.zoomBy(2, aim.x, aim.y);
-            tally.check("two notches of the wheel on a word: larger, the word still under the pointer, its box with it", [Math.round(stage.zoom * 100), Math.round(where().x - was.x), Math.round(where().y - was.y), pill.visible, t.zoomed], [156, 0, 0, true, true]);
+            // Zoomed past the stage's height, the picture covers the stage (core/Zoom.js bounds()):
+            // a word near its top rises with it rather than leave a band above
+            tally.check("two notches of the wheel on a word: larger, the word still under the pointer across, the picture's top at the stage's, its box with it", [Math.round(stage.zoom * 100), Math.round(where().x - was.x), Math.round(stage.oy + frame.y), pill.visible, t.zoomed], [156, 0, 0, true, true]);
             stage.drag(-9999, -9999);
-            tally.check("a drag moves the picture, never past its edge", [Math.round(stage.ox + frame.width * (stage.zoom - 1)), Math.round(stage.oy + frame.height * (stage.zoom - 1))], [0, 0]);
+            tally.check("a drag moves the picture, never past the stage's edge", [Math.round(stage.ox + frame.x + frame.width * stage.zoom - stage.width), Math.round(stage.oy + frame.y + frame.height * stage.zoom - stage.height)], [0, 0]);
             const under = find(stage, o => o.objectName === "stageBack");
             t.press(at(2)[0], at(2)[1], false);
             t.release(at(2)[0], at(2)[1]);
@@ -307,7 +309,8 @@ Item {
             under.clicked(null);
             tally.check("zoomed in: a drag beside the text moves the picture and keeps the selection", ocr.picked, true);
             under.moved = false;
-            qt.mouseClick(under, 10, 10);
+            // Low on the stage: the picture's bottom, where no word lies
+            qt.mouseClick(under, 10, under.height - 10);
             tally.check("zoomed in: a click beside the text lets it go", ocr.picked, false);
             stage.zoomBy(-9, aim.x, aim.y);
             tally.check("the wheel back: the whole picture again, where it was", [stage.zoom, stage.ox, stage.oy, pill.visible], [1, 0, 0, false]);
@@ -545,11 +548,12 @@ Item {
             tally.check("at rest nothing runs", take().length, 0);
         }]
 
+    // 700 ms after the step before has ended: a repeating Timer catches up after a slow step
+    // and fires the next at once, before a run's 300 ms wait or its guard has passed
     Timer {
         property int step: 0
         interval: 700
         running: true
-        repeat: true
-        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+        onTriggered: step < h.steps.length ? (h.steps[step++](), restart()) : tally.finish()
     }
 }

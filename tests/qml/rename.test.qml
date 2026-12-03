@@ -304,11 +304,13 @@ Item {
             tally.check("unpinned elsewhere: the name goes at the next read", [clipRows(), plugins.state.names], [["8:", "7:"], {}]);
         }]
 
+    // 700 ms after the step before has ended: a repeating Timer catches up after a slow step
+    // (the first ticks and renames take most of a second offscreen) and fires the next at once,
+    // before the field's 200 ms check has asked the disk
     Timer {
         property int step: 0
         interval: 700
         running: true
-        repeat: true
-        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+        onTriggered: step < h.steps.length ? (h.steps[step++](), restart()) : tally.finish()
     }
 }

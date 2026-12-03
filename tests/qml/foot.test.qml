@@ -55,7 +55,8 @@ Item {
     readonly property Item rest: find(face, "restHint")
     readonly property Item held: find(face, "heldHint")
 
-    // 700 ms apart: every fade has ended before the next step looks
+    // 700 ms apart, counted from the end of the step before: every fade has ended before the
+    // next step looks
     readonly property var steps: [() => {
             daemon.tab = "shelf";
             face.select(0);
@@ -86,11 +87,12 @@ Item {
             face.key(h.ev(Qt.Key_F1));
         }]
 
+    // Armed again once a step is done: a repeating Timer catches up after a slow step (opening
+    // the palette takes seconds offscreen) and fires the next two at once, sooner than hintMs
     Timer {
         property int step: 0
         interval: 700
         running: true
-        repeat: true
-        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+        onTriggered: step < h.steps.length ? (h.steps[step++](), restart()) : tally.finish()
     }
 }

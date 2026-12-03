@@ -58,7 +58,8 @@ Item {
     }
     readonly property Item foot: find(face, "heldHint")
 
-    // 700 ms apart: a step sees what the step before left held for longer than hintMs
+    // 700 ms apart, counted from the end of the step before: a step sees what the step before
+    // left held for longer than hintMs
     readonly property var steps: [() => {
             daemon.tab = "shelf";
             face.select(0);
@@ -129,11 +130,12 @@ Item {
             tally.check("a plain key with no modifier: none is held any more", [face.holding.mods, face.hinted], [[], ""]);
         }]
 
+    // Armed again once a step is done: a repeating Timer catches up after a slow step (a file
+    // shelved loads its preview) and fires the next two at once, sooner than hintMs
     Timer {
         property int step: 0
         interval: 700
         running: true
-        repeat: true
-        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+        onTriggered: step < h.steps.length ? (h.steps[step++](), restart()) : tally.finish()
     }
 }

@@ -23,7 +23,7 @@ for tool in qml6 qml-qt6 qml /usr/lib64/qt6/bin/qml; do
     out="$work/out.txt"
     for test in "$work"/*"${1:-}"*.test.qml; do
         status=0
-        timeout 180 "$tool" -I "$root/scripts/preview/imports" "$test" >"$out" 2>&1 || status=$?
+        timeout 420 "$tool" -I "$root/scripts/preview/imports" "$test" >"$out" 2>&1 || status=$?
         cat "$out"
         [ "$status" -eq 0 ] || exit "$status"
         # Any engine line fails the test too: print() lines start with "qml:", everything
