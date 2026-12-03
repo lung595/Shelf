@@ -124,7 +124,7 @@ Item {
     // under them; any other preview stays between them
     readonly property real room: Theme.buttonHeightS + Theme.spacingXS
     readonly property real under: pane.stage !== null ? 0 : pane.room
-    readonly property Item shown: peek.shows ? peek : hero
+    readonly property Item shown: editing.item?.visible ? editing.item : peek.shows ? peek : hero
     readonly property Item stage: wide ? pane.face.zoomer(shown) : null
 
     function settle(deed) {
@@ -375,9 +375,30 @@ Item {
         id: peek
 
         anchors.fill: hero
+        visible: !(editing.item?.visible ?? false)
         place: true
         face: pane.face
         current: pane.current
+    }
+
+    // A text or code file of this computer edited in the preview's place, as on the shelf
+    // (ui/Editor.qml); Copy is the file's own above (Ctrl+C). Never a file of the drive: what is
+    // here is only its downloaded copy, which the drive's own would replace. Built only while a
+    // place is browsed: on the shelf the pane's own editor has the row.
+    Loader {
+        id: editing
+
+        // Inside the Editor, `peek` would be its own property: the pane's is handed through this
+        readonly property Item view: peek
+
+        anchors.fill: hero
+        active: pane.face.browsing && !pane.cloud
+
+        sourceComponent: Editor {
+            visible: shows && !pane.may.dim
+            face: pane.face
+            peek: editing.view
+        }
     }
 
     Column {

@@ -25,7 +25,7 @@ Glass {
     readonly property alias middle: middle
     // How far a picture runs under each bar: half of it, the bar being glass
     readonly property real tuck: bar.stage?.paged ? 0 : height / 2
-    readonly property bool paged: pager !== null && pager.ready && pager.form === "pdf"
+    readonly property bool paged: pager !== null && pager.paged
     // The picture's fitted width in the stage, as Zoomable fits it
     readonly property real fitted: stage?.fitFrame.width ?? 0
     readonly property real fittedHeight: stage?.fitFrame.height ?? 0

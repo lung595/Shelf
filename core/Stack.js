@@ -89,7 +89,7 @@ function isText(row) {
 
 // A shelf file the code view reads as text (.txt, .md, .py...): Compare reads it from disk
 function textFile(row) {
-    return onDisk(row) && row.kind !== "folder" && ["code", "md"].includes(Peek.form(nameOf(row.path)));
+    return onDisk(row) && row.kind !== "folder" && ["md"].concat(Peek.texts).includes(Peek.form(nameOf(row.path)));
 }
 
 function nameOf(path) {

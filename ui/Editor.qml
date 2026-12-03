@@ -42,6 +42,12 @@ Item {
             return "";
         if (!face.browsing && daemon.dropped(face.items, it))
             return (kind === "text" || kind === "json") && (it.path ?? "") !== "" ? "f|" + it.path : "";
+        // A JSON file is the Space preview's (ui/peek/TextPeek.qml), which reads no size for
+        // here: the row's own says whether it is small enough. A log is never edited: its writer
+        // appends to the old inode a save would replace, so TextPeek shows it, from its end.
+        // shortcut: the size when it was shelved; a JSON grown past 1 MiB since is read once, then refused by open(). A fresh stat if that costs
+        if (peek.form === "json")
+            return (it.size ?? Infinity) <= Edit.most.bytes ? "f|" + peek.path : "";
         const form = peek.ready ? peek.form : "";
         return (form === "md" || form === "code") && peek.done.size <= Edit.most.bytes && Edit.kind(it.name || it.path) !== "" ? "f|" + peek.path : "";
     }
@@ -66,6 +72,12 @@ Item {
     property int match: -1
     // What a save writes, until FileView says it is written
     property string writing: ""
+
+    // Edit.kind's look; JSON and log files, the Text family's now, stay monospace code as before
+    function lookOf(name) {
+        const form = Peek.form(name, "");
+        return form === "json" || form === "log" ? "code" : Edit.kind(name);
+    }
 
     function look() {
         return {
@@ -137,7 +149,7 @@ Item {
         onLoaded: {
             const key = "f|" + path;
             if (editor.want === key)
-                editor.open(key, text(), path, -1, Edit.kind(editor.it.name || path));
+                editor.open(key, text(), path, -1, editor.lookOf(editor.it.name || path));
         }
         onSaved: {
             if (editor.doc && editor.doc.path === path)

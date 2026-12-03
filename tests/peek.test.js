@@ -1,6 +1,7 @@
 // Pure logic of core/Peek.js: which preview a shelf file gets from its name or a mime, its
 // language, the fixed argv of stat, head, bat, pandoc, pdfinfo and pdftoppm (the path last,
-// after "--"), where a page is kept, the cache keys, the 64 KiB / 500-line bounds, the Markdown
+// after "--") and of soffice (an absolute path, as it takes no "--"), where a page and an office
+// document's PDF are kept, the cache keys, the 64 KiB / 500-line bounds, the Markdown
 // that reaches nothing, the links a click may open and the LRU's bound. Every name is made up.
 // Run from the plugin root: gjs tests/peek.test.js (or sh tests/run.sh)
 imports.searchPath.unshift(imports.system.programPath ? imports.system.programPath.replace(/\/[^\/]*$/, "") : "tests");
@@ -44,13 +45,21 @@ eq("pandoc: sandboxed, its reader named, GitHub Markdown out", [Peek.pandocArgv(
 eq("pdfinfo and its page count", [Peek.pdfinfoArgv(odd), Peek.pages("Title: x\nPages:          12\nEncrypted: no\n"), Peek.pages("garbage")], [["pdfinfo", "--", odd], 12, 0]);
 eq("pdftoppm: one page at 96 dpi to <prefix>.png", Peek.pageArgv(odd, 3, "/c/dms-shelf/preview/i1/p"), ["pdftoppm", "-png", "-r", "96", "-f", "3", "-l", "3", "-singlefile", "--", odd, "/c/dms-shelf/preview/i1/p"]);
 eq("no argv holds a path before its \"--\"", [Peek.statArgv(odd), Peek.headArgv(odd), Peek.batArgv("", odd), Peek.pandocArgv(odd), Peek.pdfinfoArgv(odd), Peek.pageArgv(odd, 1, "/p")].every(a => a.indexOf(odd) > a.indexOf("--") && a.indexOf("--") > 0), true);
-eq("the programs are the Catalogue's, so a missing one gets its Install", ["bat", "pandoc", "pdftoppm", "pdfinfo"].map(t => Catalogue.pkgs[t]), ["bat", "pandoc-cli", "poppler-utils", "poppler-utils"]);
+eq("soffice: its own profile, PDF into outDir, killed past 30 s; an absolute path, never an option", Peek.officeArgv("/d/-a b.docx", "/c/p/x.pdf.part", "/c/dms shelf/lo-profile"),
+   ["timeout", "-k", "5", "30", "soffice", "-env:UserInstallation=file:///c/dms%20shelf/lo-profile", "--headless", "--convert-to", "pdf", "--outdir", "/c/p/x.pdf.part", "/d/-a b.docx"]);
+eq("soffice refuses a path or a folder that could read as an option", [Peek.officeArgv("-a.docx", "/o", "/p"), Peek.officeArgv("a.docx", "/o", "/p"), Peek.officeArgv("/a.docx", "--outdir", "/p")], [null, null, null]);
+eq("soffice's PDF is named after the document", [Peek.officeOut("/o", "/d/Report.v2.docx"), Peek.officeOut("/o", "/d/-x.odt")], ["/o/Report.v2.pdf", "/o/-x.pdf"]);
+const made = Peek.officePdf("/c/dms-shelf", "i1a", "/d/a.docx", "1700000000");
+eq("an office document's PDF: per row, file and mtime, beside its pages", [made.startsWith("/c/dms-shelf/preview/i1a/"), /^[0-9a-f]{16}-1700000000\.pdf$/.test(made.split("/").pop()),
+   made === Peek.officePdf("/c/dms-shelf", "i1a", "/d/a.docx", "1700000001"), Peek.officePdf("/c/dms-shelf", "../i", "/d/a.docx", "1/../2").split("/").slice(-2)], [true, true, false, ["___i", Peek.hash("/d/a.docx") + "-12.pdf"]]);
+eq("the programs are the Catalogue's, so a missing one gets its Install", ["bat", "pandoc", "pdftoppm", "pdfinfo", "soffice"].map(t => Catalogue.pkgs[t]), ["bat", "pandoc-cli", "poppler-utils", "poppler-utils", "libreoffice-writer"]);
 
 // --- where a page goes, the cache keys -------------------------------------------------
 const page = Peek.pageFile("/c/dms-shelf", "i1a", "/d/a.pdf", "1700000000", 2);
 eq("a page per row, file, mtime and page, under the cache", [page.startsWith("/c/dms-shelf/preview/i1a/"), /^[0-9a-f]{16}-1700000000-2$/.test(page.split("/").pop())], [true, true]);
 eq("another file, mtime or page: another name", new Set([page, Peek.pageFile("/c/dms-shelf", "i1a", "/d/b.pdf", "1700000000", 2), Peek.pageFile("/c/dms-shelf", "i1a", "/d/a.pdf", "1700000001", 2), Peek.pageFile("/c/dms-shelf", "i1a", "/d/a.pdf", "1700000000", 3)]).size, 4);
 eq("an id or a stamp never leaves the row's folder", [Peek.pagesDir("/c/dms-shelf", "../x"), Peek.pageFile("/c/dms-shelf", "i", "/a", "1/../2", 0).split("/").pop().split("-").slice(1)], ["/c/dms-shelf/preview/___x", ["12", "1"]]);
+eq("a place's rows share one folder, a shelf row keeps its own", [Peek.pagesDir("/c", "place37"), Peek.pagesDir("/c", "place"), Peek.pagesDir("/c", "placeX1"), Peek.pagesDir("/c", "i1a")], ["/c/preview/place", "/c/preview/place", "/c/preview/placeX1", "/c/preview/i1a"]);
 eq("the hash is stable and 16 hex digits", [Peek.hash("/d/a.pdf"), Peek.hash("/d/a.pdf") === Peek.hash("/d/a.pdF")], [Peek.hash("/d/a.pdf"), false]);
 eq("cache keys: row, path, mtime, kind, page", [Peek.key("i1", "/a", "1", "pdf", 2), Peek.key("i1", "/a", "1", "md"), Peek.key("i1", "/a", "2", "md") === Peek.key("i1", "/a", "1", "md"), Peek.key("i2", "/a", "1", "md") === Peek.key("i1", "/a", "1", "md")],
    ["i1|/a|1|pdf|2", "i1|/a|1|md|0", false, false]);

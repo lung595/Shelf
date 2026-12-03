@@ -24,7 +24,7 @@ function kind(name) {
     const form = Peek.form(name, "");
     if (form === "md")
         return "md";
-    if (form !== "code")
+    if (!Peek.texts.includes(form))
         return "";
     const ext = Peek.extOf(name);
     return ext === "txt" || ext === "" ? "text" : "code";

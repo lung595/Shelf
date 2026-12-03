@@ -75,12 +75,18 @@ Item {
         return Actions.actions(pane.face.kind, pane.face.remote).slice(0, Math.max(0, room));
     }
     // What the wide preview shows now, for the glass behind it and the face's size (ShelfFace.want)
-    readonly property Item shown: peek.shows ? peek : source.visible ? source : editor.visible ? editor : hero
+    // The editor first: the preview under it is hidden, so the wide one is sized from what is drawn
+    readonly property Item shown: editor.visible ? editor : peek.shows ? peek : source.visible ? source : hero
     readonly property Item stage: wide ? pane.face.zoomer(shown) : null
 
     // Ctrl+E: the terminal card's text edited in place; false when the row has none
     function editTerminal() {
         return hero.visible && hero.edit();
+    }
+
+    // A copy of row `id` reached the clipboard (Ctrl+C): the terminal card's tick says so
+    function confirmCopy(id) {
+        hero.confirm(id);
     }
 
     // Later, once every binding followed: until then `seen` is the row before
@@ -555,7 +561,8 @@ Item {
                 }, (_, i) => items.get(i).id).indexOf(id);
                 if (at < 0)
                     return;
-                pane.face.onShelf ? pane.face.daemon.copy(items, at) : pane.face.daemon.paste(items, at, true, true);
+                const done = () => hero.confirm(id);
+                pane.face.onShelf ? pane.face.daemon.copy(items, at, done) : pane.face.daemon.paste(items, at, true, true, done);
             };
             hero.saving > 0 ? hero.later.push(go) : go();
         }

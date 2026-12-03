@@ -38,8 +38,9 @@ Item {
     function writes() {
         return dms.log.filter(s => !s.startsWith("clipboard.search") && !s.startsWith("clipboard.getEntry") && !s.startsWith("clipboard.getState"));
     }
+    // The rows' own erases: not the places' previews the store's sweep clears at load
     function erased() {
-        return h.ran.filter(s => s.startsWith("rm "));
+        return h.ran.filter(s => s.startsWith("rm ") && !s.endsWith("/preview/place"));
     }
     function ids(model) {
         return Array.from({

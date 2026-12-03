@@ -93,7 +93,9 @@ Item {
             const shown = file ? capped.lines : -1;
             let over = false;
             let run = null;
-            run = tools.spawn(file ? Peek.batArgv(lang.lang, file.path) : Code.batArgv(lang.lang), Object.assign(file ? {} : {
+            // A file with no path (ui/peek/TextPeek.qml's pretty JSON, a log's end) reaches bat on stdin, as a copied text does
+            const piped = !file || (file.path ?? "") === "";
+            run = tools.spawn(!piped ? Peek.batArgv(lang.lang, file.path) : lang.lang ? Code.batArgv(lang.lang) : Code.batArgv("").slice(0, -2), Object.assign(!piped ? {} : {
                 "input": capped.text
             }, {
                 "chunks": true,
@@ -296,11 +298,14 @@ Item {
                 }
 
                 // The numbers go through the same rich text as the code, so their lines keep in step
+                // A log's end counts from its real first line (file.first); 0 when it could not be counted
                 Lines {
-                    readonly property int digits: String(view.lines.length).length
+                    readonly property int first: view.file?.first ?? 1
+                    readonly property int digits: String(first + view.lines.length - 1).length
 
+                    visible: first > 0
                     color: Theme.withAlpha(sheet.ink, 0.45)
-                    text: "<div style=\"white-space:pre\">" + view.lines.map((line, i) => String(i + 1).padStart(digits)).join("\n") + "</div>"
+                    text: "<div style=\"white-space:pre\">" + view.lines.map((line, i) => String(i + first).padStart(digits)).join("\n") + "</div>"
                 }
 
                 Lines {

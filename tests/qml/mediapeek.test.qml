@@ -1,0 +1,211 @@
+import QtQuick
+import qs.Common
+import "ui"
+import "core/Actions.js" as Actions
+import "core/Peek.js" as Peek
+import "core/peek/Media.js" as Media
+
+// The Media family's preview (ui/peek/MediaPeek.qml) on real store rows, with a fake runner in
+// place of stat, exiftool, ffprobe, mkdir and ffmpeg: an image keeps the pane's own picture and
+// gets its pixels and size laid over it, wide the shot's EXIF, a GPS position said only to be
+// there; without exiftool nothing runs. A video is probed (its path after "--"), its poster drawn a
+// tenth in to the row's cache folder, the bar scrubs it a step at a time, debounced, with at most
+// two frames drawn at once (the oldest killed), Left and Right step it, a frame drawn once is not
+// drawn again, Play opens it in its app, and moving on kills what still runs. Every file is made
+// up and nothing is read. Run with tests/qml/run.sh.
+Item {
+    id: h
+    width: 650
+    height: 550
+
+    property var runs: []
+    property var killed: []
+    property var opened: []
+    QtObject {
+        id: fake
+        function spawn(argv, on) {
+            const run = {
+                "argv": argv,
+                "on": on,
+                "ended": false
+            };
+            h.runs.push(run);
+            // As a real one: killed, it ends
+            return {
+                "kill": () => {
+                    if (run.ended)
+                        return;
+                    h.killed.push(argv[0]);
+                    run.ended = true;
+                    on.exit(143);
+                }
+            };
+        }
+    }
+    function take() {
+        const out = h.runs;
+        h.runs = [];
+        return out;
+    }
+    function answer(run, out, code) {
+        run.ended = true;
+        if (out !== "" && run.on.stdout)
+            run.on.stdout(out);
+        run.on.exit(code ?? 0);
+    }
+    function kills() {
+        const out = h.killed;
+        h.killed = [];
+        return out;
+    }
+
+    property var ids: ({})
+    function add(name) {
+        const store = daemon.store;
+        const id = store.newId();
+        h.ids[name] = id;
+        store.items.insert(0, Object.assign(store.row(id, Actions.kindOf(name), name, "/made/up/" + name, 1000, Date.now(), false, ""), {
+            "src": "",
+            "missing": false
+        }));
+    }
+    function pick(name) {
+        face.select(daemon.store.indexOf(h.ids[name]));
+    }
+    function path(name) {
+        return "/made/up/" + name;
+    }
+
+    ShelfDaemon {
+        id: daemon
+        mock: false
+    }
+    ShelfFace {
+        id: face
+        anchors.fill: parent
+        daemon: daemon
+    }
+    Tally {
+        id: tally
+    }
+
+    function walk(node, test, out, seen) {
+        seen = seen ?? new Set();
+        if (!node || seen.has(node))
+            return out;
+        seen.add(node);
+        if (test(node))
+            out.push(node);
+        for (const kid of Array.from(node.children ?? []).concat(Array.from(node.data ?? [])))
+            walk(kid, test, out, seen);
+        return out;
+    }
+    function find(node, test) {
+        return walk(node, test, [])[0] ?? null;
+    }
+    property var peek: null
+    function media() {
+        return find(peek, o => o.scrubbing !== undefined && o.made !== undefined);
+    }
+    function button(tip) {
+        return find(peek, o => o.iconName !== undefined && o.tooltipText === tip && o.visible);
+    }
+    function frame(name, step) {
+        return Media.frameFile(daemon.store.cacheRoot, String(h.ids[name]), path(name), "1700000000", step);
+    }
+
+    readonly property string exif: JSON.stringify([{ "Make": "Canon", "Model": "Canon EOS R6", "ExposureTime": 0.004, "FNumber": 4, "ISO": 200,
+                                                     "FocalLength": 50, "DateTimeOriginal": "2024:05:01 12:30:45", "GPSLatitude": 48.85, "ImageWidth": 6000, "ImageHeight": 4000 }])
+    readonly property string probe: JSON.stringify({ "streams": [{ "codec_type": "video", "codec_name": "h264", "width": 1920, "height": 1080, "avg_frame_rate": "25/1" }],
+                                                     "format": { "duration": "80" } })
+
+    readonly property var steps: [() => {
+            h.peek = find(face, o => o.want !== undefined && o.counted !== undefined);
+            daemon.tab = "shelf";
+            daemon.tools.runner = fake;
+            daemon.files.runner = (argv, done) => h.opened.push(argv);
+            daemon.tools.present = {
+                "dnf": true,
+                "ffprobe": true,
+                "ffmpeg": true,
+                "exiftool": true
+            };
+            ["photo.jpg", "clip.mkv", "plain.png"].forEach(n => h.add(n));
+            pick("photo.jpg");
+        }, () => {
+            const ex = take();
+            tally.check("an image: exiftool only, its path after --", ex.map(r => r.argv), [Media.exifArgv(path("photo.jpg"))]);
+            answer(ex[0], h.exif);
+            tally.check("the pane's own picture stays", [peek.shows, media().covers], [false, false]);
+            tally.check("narrow: its pixels and its size only", media().lines, ["6000 × 4000 · 1 KiB"]);
+            face.previewing = true;
+        }, () => {
+            const lines = media().lines;
+            tally.check("wide: the shot's essentials", lines.slice(1), ["Camera: Canon EOS R6", "Exposure: 1/250 s · f/4", "ISO: 200", "Focal length: 50 mm",
+                                                                         "Taken: 2024-05-01 12:30", "GPS position: Yes"]);
+            tally.check("never where it was taken", lines.join(" ").includes("48.85"), false);
+            face.previewing = false;
+            daemon.tools.present = {
+                "dnf": true,
+                "ffprobe": true,
+                "ffmpeg": true
+            };
+            pick("plain.png");
+        }, () => {
+            tally.check("no exiftool: nothing runs, the size still said", [take().length, media().lines], [0, ["1 KiB"]]);
+            daemon.tools.present = {
+                "dnf": true,
+                "ffprobe": true,
+                "ffmpeg": true,
+                "exiftool": true
+            };
+            pick("clip.mkv");
+        }, () => {
+            const stat = take();
+            tally.check("a video: stat first", stat.map(r => r.argv), [Peek.statArgv(path("clip.mkv"))]);
+            answer(stat[0], "1700000000 1000");
+            const probe = take();
+            tally.check("then ffprobe, its path after --", probe.map(r => r.argv), [Media.probeArgv(path("clip.mkv"))]);
+            answer(probe[0], h.probe);
+            const mkdir = take();
+            tally.check("the row's cache folder", mkdir.map(r => r.argv.slice(-1)[0]), [Peek.pagesDir(daemon.store.cacheRoot, String(h.ids["clip.mkv"]))]);
+            answer(mkdir[0], "");
+            const poster = take();
+            tally.check("the poster a tenth in, to the row's folder", poster.map(r => r.argv), [Media.frameArgv(path("clip.mkv"), 8, frame("clip.mkv", 4))]);
+            answer(poster[0], "");
+            tally.check("the poster drawn, its facts said", [media().shot, media().lines], ["file://" + frame("clip.mkv", 4), ["1920 × 1080 · H264 · 25 fps · 1:20 · 1 KiB"]]);
+            media().step = 10;
+            media().step = 11;
+        }, () => {
+            const one = take();
+            tally.check("a resting bar draws one frame, of where it rests", one.map(r => r.argv.slice(-1)[0]), [frame("clip.mkv", 11)]);
+            media().step = 20;
+        }, () => {
+            tally.check("two at once", [take().length, kills()], [1, []]);
+            media().step = 30;
+        }, () => {
+            tally.check("a third: the oldest is killed", [take().map(r => r.argv.slice(-1)[0]), kills()], [[frame("clip.mkv", 30)], ["ffmpeg"]]);
+            tally.check("Right steps on, the time said", [media().key(Qt.Key_Right), media().step], [true, 31]);
+            tally.check("another key is not the view's", media().key(Qt.Key_Up), false);
+            media().step = 4;
+            tally.check("a frame drawn already: shown at once, nothing drawn", [media().shot, take().length], ["file://" + frame("clip.mkv", 4), 0]);
+        }, () => {
+            tally.check("nothing drawn again, not even the step the bar only passed", [take().length, kills()], [0, []]);
+            button("Play in its app").clicked();
+            tally.check("Play opens it in its app", h.opened, [["gio", "open", "file://" + path("clip.mkv")]]);
+            pick("photo.jpg");
+        }, () => {
+            tally.check("moving on kills the frames still drawn", kills().filter(k => k === "ffmpeg").length, 2);
+            take().forEach(r => answer(r, "[]"));
+        }, () => {
+            tally.check("at rest nothing runs", take().length, 0);
+        }]
+
+    Timer {
+        property int step: 0
+        interval: 700
+        running: true
+        repeat: true
+        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+    }
+}

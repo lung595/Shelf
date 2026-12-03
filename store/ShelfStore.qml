@@ -284,6 +284,8 @@ QtObject {
                 used.push(items.get(i).path);
             for (const name of Store.orphans(String(out).split("\n"), used, cacheRoot))
                 erase(cacheRoot + "/" + name);
+            // A place's previews left by a quit with a place open (Peek.pagesDir)
+            erase(Peek.pagesDir(cacheRoot, "place"));
         });
     }
 

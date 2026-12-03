@@ -159,8 +159,8 @@ Item {
             Disk.files["/made/up/notes.md"] = h.md;
             Disk.files["/made/up/todo.txt"] = "one two one";
             Disk.files["/made/up/blob.txt"] = "a\u0000b";
-            Disk.files["/made/up/huge.log"] = "x";
-            ["notes.md", "todo.txt", "blob.txt", "huge.log", "photo.jpg"].forEach(n => h.add(n));
+            Disk.files["/made/up/huge.txt"] = "x";
+            ["notes.md", "todo.txt", "blob.txt", "huge.txt", "photo.jpg"].forEach(n => h.add(n));
             pick("notes.md");
         }, () => {
             h.peeked(h.md.length, h.md);
@@ -207,7 +207,7 @@ Item {
             h.peeked(3, "a\u0000b");
         }, () => {
             tally.check("a binary file is not edited, the preview stays", [ed.shows, peek.visible], [false, true]);
-            pick("huge.log");
+            pick("huge.txt");
         }, () => {
             h.peeked(Edit.most.bytes + 1, "x");
         }, () => {

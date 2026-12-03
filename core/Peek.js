@@ -4,14 +4,17 @@
 .import "Code.js" as Code
 
 // The real preview of a shelf file: which view its name (or a mime, when one is known) gives it,
-// its language, the fixed argv of the programs that read it (stat, head, bat, pandoc, pdfinfo,
-// pdftoppm), where a rendered PDF page is kept, the bounds of what is read and kept, and the
-// small LRU of previews already made. Pure functions so gjs tests cover them; ui/FilePreview.qml
-// runs the programs, only for the selected row, and shows the answers.
+// its language, the fixed argv of the programs that read it (stat, head, bat, pandoc, soffice,
+// pdfinfo, pdftoppm), where a rendered PDF page and an office document made a PDF are kept, the
+// bounds of what is read and kept, and the small LRU of previews already made. Pure functions so
+// gjs tests cover them; ui/FilePreview.qml runs the programs, only for the selected row, and
+// shows the answers.
 
 // What one preview reads or keeps of a file or of a program's answer, and how many previews
 // stay in memory. bat's coloured answer is larger than its text: past "coloured" it is dropped
 const most = { "bytes": 65536, "lines": 500, "kept": 20, "coloured": 1048576 };
+// How long soffice may take to make an office document a PDF, in seconds: then it is killed
+const convert = 30;
 
 const markdown = ["md", "markdown", "mdown", "mkd"];
 // pandoc's reader of each office format, named so pandoc never guesses one. pandoc reads xlsx
@@ -42,6 +45,8 @@ const families = {
 // program each cannot do without: missing, the plain preview stays with its greyed Install
 const loaded = { "image": "Media", "video": "Media", "audio": "Audio", "iso": "Box", "archive": "Box", "package": "Box",
                  "font": "Misc", "folder": "Misc", "binary": "Misc", "json": "Text", "log": "Text" };
+// The forms whose file is plain text, which the editor, Compare and "Copy contents" take
+const texts = ["code", "json", "log"];
 const needs = { "video": "ffprobe", "audio": "ffprobe", "iso": "7z", "archive": "7z", "font": "fc-scan", "binary": "file" };
 // Text files known by their whole name, as bat knows them
 const named = ["makefile", "dockerfile", "readme", "license", "copying", "changelog", "authors", ".bashrc", ".zshrc", ".profile", ".gitignore", ".editorconfig"];
@@ -109,6 +114,21 @@ function pandocArgv(path) {
     return ["pandoc", "--sandbox", "--from=" + (office[extOf(path)] ?? "docx"), "--to=gfm", "--", path];
 }
 
+// The office document as a PDF, into outDir (soffice names it <stem>.pdf), its own profile so a
+// running LibreOffice is never joined, killed past `convert` seconds. soffice takes no "--": a path
+// that starts with "/" cannot be read as an option, so any other is refused (null)
+function officeArgv(path, outDir, profile) {
+    if (!String(path).startsWith("/") || !String(outDir).startsWith("/"))
+        return null;
+    return ["timeout", "-k", "5", String(convert), "soffice", "-env:UserInstallation=file://" + String(profile).split("/").map(encodeURIComponent).join("/"),
+            "--headless", "--convert-to", "pdf", "--outdir", outDir, path];
+}
+
+// The PDF soffice writes in outDir, named after the document as Catalogue.stem names it
+function officeOut(outDir, path) {
+    return outDir + "/" + Catalogue.stem(String(path)) + ".pdf";
+}
+
 function pdfinfoArgv(path) {
     return ["pdfinfo", "--", path];
 }
@@ -137,14 +157,22 @@ function hash(s) {
     return half(2166136261) + half(84696351);
 }
 
-// The row's folder of rendered pages under the cache, which goes when the row leaves the shelf
+// The row's folder of rendered pages under the cache, which goes when the row leaves the shelf.
+// A place's rows ("place<n>", new at each listing) share "place", which goes when the place
+// closes: the file names inside already tell files and mtimes apart
 function pagesDir(root, id) {
-    return root + "/preview/" + String(id).replace(/[^A-Za-z0-9_-]/g, "_");
+    return root + "/preview/" + String(id).replace(/^place\d+$/, "place").replace(/[^A-Za-z0-9_-]/g, "_");
 }
 
 // A page's file name without ".png": per file, mtime and page
 function pageFile(root, id, path, stamp, page) {
     return pagesDir(root, id) + "/" + hash(String(path)) + "-" + String(stamp).replace(/\D/g, "") + "-" + Math.max(1, Math.floor(page));
+}
+
+// An office document made a PDF, per file and mtime in the row's folder; soffice writes it in
+// <file>.part first, so one killed half way is never taken for whole
+function officePdf(root, id, path, stamp) {
+    return pagesDir(root, id) + "/" + hash(String(path)) + "-" + String(stamp).replace(/\D/g, "") + ".pdf";
 }
 
 // Per row too: a page's PNG goes with its row, so the same file shelved again draws it again

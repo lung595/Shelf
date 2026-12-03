@@ -908,9 +908,6 @@
   "Document formats and previews": {
     "Document formats and previews": "Formats et aperçus de documents"
   },
-  "Documents to PDF": {
-    "Documents to PDF": "Documents en PDF"
-  },
   "Dragging an item into another app takes it off the shelf": {
     "Dragging an item into another app takes it off the shelf": "Glisser un élément dans une autre app le retire du shelf"
   },
@@ -2753,5 +2750,170 @@
   },
   "Entry": {
     "Entry": "Élément"
+  },
+  "ffprobe cannot read this file": {
+    "ffprobe cannot read this file": "ffprobe ne peut pas lire ce fichier"
+  },
+  "ffplay cannot play this file": {
+    "ffplay cannot play this file": "ffplay ne peut pas lire ce fichier"
+  },
+  "Track %1": {
+    "Track %1": "Piste %1"
+  },
+  "%1 kb/s": {
+    "%1 kb/s": "%1 kb/s"
+  },
+  "%1 kHz": {
+    "%1 kHz": "%1 kHz"
+  },
+  "Play": {
+    "Play": "Lire"
+  },
+  "Pause": {
+    "Pause": "Pause"
+  },
+  "%1 fps": {
+    "%1 fps": "%1 i/s"
+  },
+  "Camera": {
+    "Camera": "Appareil"
+  },
+  "Lens": {
+    "Lens": "Objectif"
+  },
+  "Exposure": {
+    "Exposure": "Exposition"
+  },
+  "Focal length": {
+    "Focal length": "Focale"
+  },
+  "Taken": {
+    "Taken": "Prise le"
+  },
+  "GPS position": {
+    "GPS position": "Position GPS"
+  },
+  "ffmpeg cannot draw this video": {
+    "ffmpeg cannot draw this video": "ffmpeg ne peut pas afficher cette vidéo"
+  },
+  "Play in its app": {
+    "Play in its app": "Lire dans son application"
+  },
+  "7z cannot read this archive": {
+    "7z cannot read this archive": "7z ne peut pas lire cette archive"
+  },
+  "Application": {
+    "Application": "Application"
+  },
+  "Architecture": {
+    "Architecture": "Architecture"
+  },
+  "Boot": {
+    "Boot": "Démarrage"
+  },
+  "Branch": {
+    "Branch": "Branche"
+  },
+  "Depends on": {
+    "Depends on": "Dépend de"
+  },
+  "Entries": {
+    "Entries": "Éléments"
+  },
+  "First %1 files": {
+    "First %1 files": "%1 premiers fichiers"
+  },
+  "Installed size": {
+    "Installed size": "Taille installée"
+  },
+  "Its contents are encrypted": {
+    "Its contents are encrypted": "Son contenu est chiffré"
+  },
+  "Label": {
+    "Label": "Étiquette"
+  },
+  "License": {
+    "License": "Licence"
+  },
+  "Name": {
+    "Name": "Nom"
+  },
+  "Not bootable": {
+    "Not bootable": "Non amorçable"
+  },
+  "Release": {
+    "Release": "Révision"
+  },
+  "Repository": {
+    "Repository": "Dépôt"
+  },
+  "SHA-256… %1 %": {
+    "SHA-256… %1 %": "SHA-256… %1 %"
+  },
+  "Summary": {
+    "Summary": "Résumé"
+  },
+  "This archive is encrypted: even its names are hidden": {
+    "This archive is encrypted: even its names are hidden": "Cette archive est chiffrée : même ses noms sont cachés"
+  },
+  "This package cannot be read": {
+    "This package cannot be read": "Ce paquet ne peut pas être lu"
+  },
+  "Title": {
+    "Title": "Titre"
+  },
+  "Type": {
+    "Type": "Type"
+  },
+  "Unpacked": {
+    "Unpacked": "Décompressé"
+  },
+  "Version": {
+    "Version": "Version"
+  },
+  "Website": {
+    "Website": "Site web"
+  },
+  "LibreOffice cannot read this file": {
+    "LibreOffice cannot read this file": "LibreOffice ne peut pas lire ce fichier"
+  },
+  "LibreOffice took too long to read this file": {
+    "LibreOffice took too long to read this file": "LibreOffice a mis trop de temps à lire ce fichier"
+  },
+  "This file cannot be read": {
+    "This file cannot be read": "Ce fichier ne peut pas être lu"
+  },
+  "This font cannot be shown": {
+    "This font cannot be shown": "Cette police ne peut pas être affichée"
+  },
+  "Version %1": {
+    "Version %1": "Version %1"
+  },
+  "%1 folders, %2 files": {
+    "%1 folders, %2 files": "%1 dossiers, %2 fichiers"
+  },
+  "Measuring…": {
+    "Measuring…": "Mesure…"
+  },
+  "Too large to measure in 5 s": {
+    "Too large to measure in 5 s": "Trop volumineux pour être mesuré en 5 s"
+  },
+  "The quick brown fox jumps over the lazy dog": {
+    "The quick brown fox jumps over the lazy dog": "Portez ce vieux whisky au juge blond qui fume"
+  },
+  "In a place: up one folder, onto the one just left; from its root, back to the shelf": {
+    "In a place: up one folder, onto the one just left; from its root, back to the shelf": "Dans un lieu : remonter d'un dossier, sur celui qu'on vient de quitter ; depuis sa racine, retour au shelf"
+  },
+  "In a place: open the folder, or widen the file's preview as Space does": {
+    "In a place: open the folder, or widen the file's preview as Space does": "Dans un lieu : ouvrir le dossier, ou agrandir l'aperçu du fichier comme Espace"
+  },
+  "Documents to PDF, their first pages in previews": {
+    "Documents to PDF, their first pages in previews": "Documents en PDF, leurs premières pages dans les aperçus"
+  },
+  "Font previews": {
+    "Font previews": "Aperçus des polices"
+  },
+  "What an unknown file holds, in previews": {
+    "What an unknown file holds, in previews": "Ce que contient un fichier inconnu, dans les aperçus"
   }
 }

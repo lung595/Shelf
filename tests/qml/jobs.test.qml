@@ -82,7 +82,7 @@ Item {
         // --- Tools
         const first = fake.calls[0].argv;
         tally.check("one probe at load, fixed script, names as arguments", [fake.calls.length, first.slice(0, 4), first.length - 4], [1, ["sh", "-c", "PATH=$PATH:/usr/sbin:/sbin; for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'", "sh"], Object.keys(Catalogue.pkgs).length + Catalogue.managers.length]);
-        fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl", "dnf"], 0);
+        fake.play(["ffmpeg", "ffprobe", "ffplay", "7z", "python3", "udisksctl", "dnf"], 0);
         tally.check("has() follows the probe", [tools.has("ffmpeg"), tools.has("gs"), tools.probing], [true, false, false]);
         tally.check("an unknown package is not installed", [tools.install("rm -rf"), fake.calls.length], [false, 1]);
         const got = [];
@@ -91,10 +91,10 @@ Item {
         tally.check("one install at a time", tools.install("qpdf"), false);
         fake.play([], 126);
         tally.check("126 is a refusal, then a new probe", [tools.installError, got, tools.installing, argv()[0]], ["The authorisation was refused.", [["ghostscript", false]], "", "sh"]);
-        fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl", "dnf"], 0);
+        fake.play(["ffmpeg", "ffprobe", "ffplay", "7z", "python3", "udisksctl", "dnf"], 0);
         tools.install("ghostscript");
         fake.play([], 0);
-        fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl", "gs", "dnf"], 0);
+        fake.play(["ffmpeg", "ffprobe", "ffplay", "7z", "python3", "udisksctl", "gs", "dnf"], 0);
         tally.check("after a good install the probe finds it", [tools.installError, tools.has("gs")], ["", true]);
         tally.check("missing: each package with a command not found, once", [tools.missing.includes("ghostscript"), tools.missing.includes("ffmpeg-free"), tools.missing.filter(p => p === "poppler-utils").length], [false, false, 1]);
         const lot = tools.missing.slice();
@@ -121,7 +121,7 @@ Item {
         tally.check("no package manager found: nothing to install, not even all", [tools.manager, tools.can("qpdf"), tools.install("qpdf"), tools.missing, tools.installAll(), argv()[0]], ["", false, false, [], false, "sh"]);
         // Back to the few tools the rest of this test counts on
         tools.probe();
-        fake.play(["ffmpeg", "ffprobe", "7z", "python3", "udisksctl", "gs", "dnf"], 0);
+        fake.play(["ffmpeg", "ffprobe", "ffplay", "7z", "python3", "udisksctl", "gs", "dnf"], 0);
 
         // --- A checksum: folder, helper, progress, compare, the file-less folder removed
         const id = jobs.start(pick("iso", "checksum", "sha256"), "/made/up/disk.iso", { "kind": "iso", "action": "checksum", "against": h.sha + "  disk.iso" });

@@ -9,11 +9,13 @@ import "../core/PdfText.js" as PdfText
 // The real preview of the selected shelf file, over the pane's plain one: Markdown rendered,
 // a text or code file in Source's terminal card, a PDF page as an image with ‹ n / N ›, which
 // zooms as a picture does and whose own text is selectable on it (ui/Zoomable.qml), an office
-// document through pandoc as Markdown. It reads only the selected row, once selected:
-// stat for its mtime, then head (its first 64 KiB), bat, pandoc, pdfinfo or pdftoppm, every
-// path after "--". A run still going when the selection moves is killed. The last 20 previews
-// stay in memory; a PDF page stays as a PNG under the cache's preview/<row id>/, which goes
-// with the row. A missing program leaves the plain preview with its greyed Install.
+// document made a PDF by soffice and paged as one, else through pandoc as Markdown. It reads only
+// the selected row, once selected: stat for its mtime, then head (its first 64 KiB), bat,
+// pandoc, soffice, pdfinfo or pdftoppm, every path after "--" (soffice's absolute, as it takes no
+// "--"). A run still going when the selection moves is killed. The last 20 previews stay in
+// memory; a PDF page stays as a PNG, an office document's PDF beside it, under the cache's
+// preview/<row id>/, which goes with the row. A missing program leaves the plain preview with
+// its greyed Install.
 Item {
     id: peek
 
@@ -30,21 +32,26 @@ Item {
     // file of the drive once downloaded): never a dropped text, a made-up row or one gone missing
     readonly property bool real: it !== null && face.onShelf && (place ? face.browsing && !daemon.mock : face.items === store.items) && Actions.files.includes(it.kind)
                                  && it.missing !== true && (it.path ?? "") !== ""
-    readonly property string form: !real ? "" : it.folder === true ? "folder" : Peek.form(it.name || it.path, "")
+    readonly property string form: !real ? "" : it.folder === true || it.kind === "folder" ? "folder" : Peek.form(it.name || it.path, "")
     readonly property string path: form !== "" ? it.path : ""
     // A family ui/peek/<family>Peek.qml shows ("Media", "Audio", "Box", "Misc", "Text"); "" for
     // the four forms drawn here
     readonly property string family: Peek.loaded[form] ?? ""
     // The package of a missing program: the plain preview stays, with its Install
     readonly property string pkg: tools.present === null ? "" : form === "pdf" && !tools.has("pdftoppm") ? Catalogue.pkgs.pdftoppm
-                                   : form === "office" && !tools.has("pandoc") ? Catalogue.pkgs.pandoc
+                                   : form === "office" && !tools.has("pandoc") && !sofficeReads ? Catalogue.pkgs.pandoc
                                    : Peek.needs[form] && !tools.has(Peek.needs[form]) ? Catalogue.pkgs[Peek.needs[form]] : ""
     readonly property bool fetching: pkg !== "" && tools.installing === pkg
     property int page: 1
-    // What to read now; "" reads nothing
-    readonly property string want: path === "" || family !== "" || pkg !== "" || tools.present === null ? "" : [path, form, page].join("|")
+    // LibreOffice cannot import an EPUB: pandoc alone reads one
+    readonly property bool sofficeReads: tools.has("soffice") && Peek.extOf(path) !== "epub"
+    // An office document soffice makes a PDF, paged as one; else pandoc's Markdown
+    readonly property bool converts: form === "office" && sofficeReads
+    // What to read now; "" reads nothing. soffice installed reads an office document again
+    readonly property string want: path === "" || family !== "" || pkg !== "" || tools.present === null ? "" : [path, form, page, converts].join("|")
     // The preview made: { path, form, key, text, cut } (Markdown, text, office) or
-    // { path, form, key, png, file, page, pages } (PDF)
+    // { path, form, key, png, file, page, pages, pdf } (PDF, office through soffice: pdf is the
+    // file drawn)
     property var done: null
     // What a program said it cannot do, for the selected file, said as the pane says it
     property string fault: ""
@@ -54,9 +61,15 @@ Item {
     property real modified: 0
     // Another page of the same PDF: the last one stays until the next is drawn
     readonly property bool ready: done !== null && done.path === path && done.form === form
+    // A page is shown, with its arrows: a PDF's or an office document's
+    readonly property bool paged: ready && done.png !== undefined
     // The PDF page shown, as the Live Text reader names it (run/Ocr.qml reads its words with
     // pdftotext); null for anything else
-    readonly property var words: ready && form === "pdf" ? PdfText.wants(done) : null
+    readonly property var words: paged ? PdfText.wants({
+        "key": done.key,
+        "path": done.pdf,
+        "page": done.page
+    }) : null
     // The pane hides its plain preview under a made one
     readonly property bool shows: ready || family !== "" && (kin.item?.covers ?? false)
     // The height a Markdown or office document, or a text file, wants to show whole, for the
@@ -67,6 +80,11 @@ Item {
     property var cache: Peek.lru()
     // path|mtime -> its page count, 0 when pdfinfo could not tell
     property var counted: ({})
+
+    // ← or → while wide: the loaded family's view takes it (true) or lets it go (false)
+    function key(k) {
+        return family !== "" && (kin.item?.key?.(k) ?? false);
+    }
 
     function stop() {
         runs.forEach(run => run.kill());
@@ -91,9 +109,10 @@ Item {
         return run;
     }
 
-    // Kept for the next time; a PDF page pushed out of memory leaves the disk too
+    // Kept for the next time; a PDF page pushed out of memory leaves the disk too, unless a
+    // place's row of another listing kept the same file (their folder is shared)
     function keep(value) {
-        Peek.put(cache, value.key, value).forEach(old => old.file && store.erase(old.file, () => {}));
+        Peek.put(cache, value.key, value).forEach(old => old.file && !Object.values(cache.values).some(v => v.file === old.file) && store.erase(old.file, () => {}));
         done = value;
     }
 
@@ -112,12 +131,15 @@ Item {
                 if (!st)
                     return;
                 modified = Number(st.stamp) * 1000;
-                const key = Peek.key(id, at, st.stamp, kind, kind === "pdf" ? wanted : 0);
+                const paged = kind === "pdf" || converts;
+                const key = Peek.key(id, at, st.stamp, paged ? "pdf" : kind, paged ? wanted : 0);
                 const kept = Peek.get(cache, key);
                 if (kept !== undefined)
                     return done = kept;
                 if (kind === "pdf")
                     return pdf(mine, at, id, st.stamp, wanted, key);
+                if (paged)
+                    return convert(mine, at, id, st.stamp, wanted, key);
                 let out = "";
                 let over = false;
                 const office = kind === "office";
@@ -153,18 +175,60 @@ Item {
         });
     }
 
-    // Its page count once (pdfinfo, when there), then the page to a PNG in the row's folder
-    function pdf(mine, at, id, stamp, wanted, key) {
+    // The office document's PDF, made once per mtime: soffice writes it in <pdf>.part, then it
+    // takes its kept name, so one killed half way is made again. Then paged as a PDF
+    function convert(mine, at, id, stamp, wanted, key) {
+        const made = Peek.officePdf(store.cacheRoot, id, at, stamp);
+        const part = made + ".part";
+        const argv = Peek.officeArgv(at, part, store.cacheRoot + "/lo-profile");
+        const cannot = () => fault = I18n.trFor("shelf", "LibreOffice cannot read this file");
+        spawn(Peek.statArgv(made), {
+            "exit": code => {
+                if (ticket !== mine)
+                    return;
+                if (code === 0)
+                    return pdf(mine, at, id, stamp, wanted, key, made);
+                if (argv === null)
+                    return cannot();
+                spawn(["mkdir", "-p", "-m", "700", "--", store.cacheRoot + "/preview", Peek.pagesDir(store.cacheRoot, id), part], {
+                    "exit": code => {
+                        if (ticket !== mine || code !== 0)
+                            return;
+                        spawn(argv, {
+                            "exit": code => {
+                                if (ticket !== mine)
+                                    return;
+                                // timeout's own code: soffice took longer than Peek.convert
+                                if (code === 124)
+                                    return fault = I18n.trFor("shelf", "LibreOffice took too long to read this file");
+                                if (code !== 0)
+                                    return cannot();
+                                // soffice may end with 0 having written nothing: mv then fails
+                                spawn(["mv", "-T", "--", Peek.officeOut(part, at), made], {
+                                    "exit": code => ticket !== mine ? undefined : code === 0 ? pdf(mine, at, id, stamp, wanted, key, made) : cannot()
+                                });
+                            }
+                        });
+                    }
+                });
+            }
+        });
+    }
+
+    // Its page count once (pdfinfo, when there), then the page to a PNG in the row's folder. src:
+    // the PDF drawn when it is not the file itself (an office document's, made by soffice)
+    function pdf(mine, at, id, stamp, wanted, key, src) {
+        const drawn = src ?? at;
         const counting = at + "|" + stamp;
         if (counted[counting] === undefined && tools.has("pdfinfo")) {
             let info = "";
-            return spawn(Peek.pdfinfoArgv(at), {
+            return spawn(Peek.pdfinfoArgv(drawn), {
                 "stdout": line => info += line + "\n",
                 "exit": code => {
                     if (ticket !== mine)
                         return;
                     counted[counting] = code === 0 ? Peek.pages(info) : 0;
-                    pdf(mine, at, id, stamp, wanted, key);
+                    pdf(mine, at, id, stamp, wanted, key, src);
                 }
             });
         }
@@ -175,7 +239,7 @@ Item {
             "exit": code => {
                 if (ticket !== mine || code !== 0)
                     return;
-                spawn(Peek.pageArgv(at, wanted, prefix), {
+                spawn(Peek.pageArgv(drawn, wanted, prefix), {
                     "exit": code => {
                         if (ticket !== mine)
                             return;
@@ -184,12 +248,13 @@ Item {
                             return wanted > 1 && pages === 0 ? (counted[counting] = wanted - 1, page = wanted - 1) : fault = I18n.trFor("shelf", "This PDF cannot be shown");
                         keep({
                             "path": at,
-                            "form": "pdf",
+                            "form": src === undefined ? "pdf" : "office",
                             "key": key,
                             "png": "file://" + prefix + ".png",
                             "file": prefix + ".png",
                             "page": wanted,
-                            "pages": pages
+                            "pages": pages,
+                            "pdf": drawn
                         });
                     }
                 });
@@ -214,7 +279,7 @@ Item {
         id: paper
 
         anchors.fill: parent
-        visible: peek.ready && (peek.form === "md" || peek.form === "office")
+        visible: peek.ready && (peek.form === "md" || peek.form === "office") && !peek.paged
         radius: Theme.cornerRadiusM
         color: Theme.surface
         clip: true
@@ -292,13 +357,13 @@ Item {
         }
     }
 
-    // A PDF page, with its arrows. It zooms as a picture does, and the text the PDF holds lies
-    // over it; another page starts fitted
+    // A PDF page, or an office document's, with its arrows. It zooms as a picture does, and the
+    // text the PDF holds lies over it; another page starts fitted
     Item {
         id: sheetPdf
 
         anchors.fill: parent
-        visible: peek.ready && peek.form === "pdf"
+        visible: peek.paged
 
         Zoomable {
             anchors.top: parent.top
@@ -322,7 +387,7 @@ Item {
         Row {
             id: turn
 
-            // The wide preview's bar turns the pages (ui/WideBar.qml)
+            // The wide preview's bar turns the pages there (ui/WideBar.qml)
             visible: !peek.face.previewing
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
@@ -368,7 +433,8 @@ Item {
         id: kin
 
         anchors.fill: parent
-        active: peek.family !== "" && peek.pkg === ""
+        // Only once the probe told which programs are there: before it, pkg cannot say one is missing
+        active: peek.family !== "" && peek.pkg === "" && peek.tools.present !== null
         visible: active && status === Loader.Ready
         source: active ? "peek/" + peek.family + "Peek.qml" : ""
         onLoaded: item.host = peek

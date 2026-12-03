@@ -75,7 +75,7 @@ function entries(row, on) {
             }), item("copy", "label", tr("Copy name"), {
                 "what": "name"
             })];
-        if (row.kind !== "folder" && ["code", "md"].includes(Peek.form(row.name ?? "")))
+        if (row.kind !== "folder" && ["md"].concat(Peek.texts).includes(Peek.form(row.name ?? "")))
             copies.push(item("copy", "article", tr("Copy contents"), {
                 "what": "contents"
             }));

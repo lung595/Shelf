@@ -14,7 +14,7 @@ const Catalogue = load("Catalogue.js");
 const Index = load("settings/SettingsIndex.js");
 
 const shown = new Set();
-for (const file of ["ShelfDaemon.qml", "ShelfSettings.qml", ...listDir("ui"), ...listDir("store"), ...listDir("run"), ...listDir("settings"), ...listDir("window")])
+for (const file of ["ShelfDaemon.qml", "ShelfSettings.qml", ...listDir("ui"), ...listDir("ui/peek"), ...listDir("store"), ...listDir("run"), ...listDir("settings"), ...listDir("window")])
     for (const m of read(file).matchAll(/I18n\.trFor\("shelf", "((?:[^"\\]|\\.)*)"\)/g))
         shown.add(JSON.parse('"' + m[1] + '"'));
 // Marked with tr(): Actions.js's pill texts, kind names and captions; the stack's actions; the queue's counter; the row menu;

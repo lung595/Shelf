@@ -11,8 +11,9 @@ import "core/Peek.js" as Peek
 // after "--" (500 lines, no stdin) and the header saying when it is cut; a PDF without
 // poppler-utils and a document without pandoc keep the plain preview with a greyed Install, which
 // installs through the Catalogue's path; a PDF page is drawn into the cache's preview folder and
-// turned with the arrows; xlsx that pandoc cannot read is said so; a run still going when the
-// selection moves is killed; a preview seen again is not read again; a removed row's pages go.
+// turned with the arrows; xlsx that pandoc cannot read is said so; with soffice an office
+// document is made a PDF once in the row's folder (its own profile, an absolute path) and paged as
+// one, one too slow said so; a run still going when the selection moves is killed; a preview seen again is not read again; a removed row's pages go.
 // Every file is made up and nothing is read. Run with tests/qml/run.sh.
 Item {
     id: h
@@ -251,6 +252,61 @@ Item {
             h.stored = [];
             daemon.store.remove(h.ids["report.pdf"]);
             tally.check("a removed row's pages go with it", h.stored.filter(a => a[0] === "realpath").map(a => a[a.length - 1]), [Peek.pagesDir(daemon.store.cacheRoot, h.ids["report.pdf"])]);
+            daemon.tools.present = Object.assign({}, daemon.tools.present, {
+                "soffice": true
+            });
+            h.add("slides.odt");
+            h.add("late.docx");
+            pick("slides.odt");
+        }, () => {
+            const root = daemon.store.cacheRoot;
+            const id = h.ids["slides.odt"];
+            const made = Peek.officePdf(root, id, path("slides.odt"), "1700000006");
+            answer(take()[0], "1700000006 8000");
+            const kept = take();
+            tally.check("soffice there: its PDF looked for first, per file and mtime", kept.map(r => r.argv), [Peek.statArgv(made)]);
+            answer(kept[0], "", 1);
+            const mkdir = take();
+            tally.check("none yet: soffice's folder, private, beside the pages", mkdir.map(r => r.argv), [["mkdir", "-p", "-m", "700", "--", root + "/preview", Peek.pagesDir(root, id), made + ".part"]]);
+            answer(mkdir[0], "");
+            const soffice = take();
+            tally.check("soffice makes it a PDF: its own profile, the absolute path last, killed past 30 s", soffice.map(r => r.argv), [Peek.officeArgv(path("slides.odt"), made + ".part", root + "/lo-profile")]);
+            answer(soffice[0], "");
+            const mv = take();
+            tally.check("the PDF made takes its kept name", mv.map(r => r.argv), [["mv", "-T", "--", made + ".part/slides.pdf", made]]);
+            answer(mv[0], "");
+            const info = take();
+            tally.check("then paged as a PDF: pdfinfo reads the PDF made", info.map(r => r.argv), [Peek.pdfinfoArgv(made)]);
+            answer(info[0], "Pages:          2\n");
+            answer(take()[0], "");
+            const page = take();
+            const prefix = Peek.pageFile(root, id, path("slides.odt"), "1700000006", 1);
+            tally.check("pdftoppm draws its page 1", page.map(r => r.argv), [Peek.pageArgv(made, 1, prefix)]);
+            answer(page[0], "");
+            tally.check("the page shows with its arrows, its text read from the PDF made", [peek.shows, hero.visible, prose.visible, said().includes("1 / 2"), button("Next page")?.enabled, peek.words?.path], [true, false, false, true, true, made]);
+            pick("late.docx");
+        }, () => {
+            answer(take()[0], "1700000007 9000");
+            answer(take()[0], "", 1);
+            answer(take()[0], "");
+            tally.check("soffice runs", take().map(r => r.argv[4]), ["soffice"]);
+            pick("slides.odt");
+        }, () => {
+            tally.check("moving on kills soffice still going", kills(), ["timeout"]);
+            answer(take()[0], "1700000006 8000");
+            tally.check("a document made a PDF seen again: no new read", [take().length, said().includes("1 / 2")], [0, true]);
+            pick("late.docx");
+        }, () => {
+            answer(take()[0], "1700000007 9000");
+            answer(take()[0], "", 1);
+            answer(take()[0], "");
+            answer(take()[0], "", 124);
+            tally.check("soffice too slow: said, nothing else runs, the plain preview kept", [said().includes("LibreOffice took too long to read this file"), take().length, hero.visible], [true, 0, true]);
+            h.add("book.epub");
+            pick("book.epub");
+        }, () => {
+            answer(take()[0], "1700000008 7000");
+            tally.check("an EPUB, which LibreOffice cannot import, goes to pandoc even with soffice there", take().map(r => r.argv), [Peek.pandocArgv(path("book.epub"))]);
         }, () => {
             tally.check("at rest nothing runs", take().length, 0);
         }]
