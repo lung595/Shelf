@@ -1,4 +1,5 @@
 import QtQuick
+import QtTest
 import qs.Common
 import qs.Services
 import "ui"
@@ -131,6 +132,13 @@ Item {
     readonly property var face: holder.item
     readonly property var daemon: shelf
     readonly property var ocr: daemon.ocr
+    // Only for its event helpers: a real click beside the text of a zoomed picture
+    TestCase {
+        id: qt
+
+        name: "clicks"
+        when: false
+    }
     Tally {
         id: tally
     }
@@ -299,7 +307,7 @@ Item {
             under.clicked(null);
             tally.check("zoomed in: a drag beside the text moves the picture and keeps the selection", ocr.picked, true);
             under.moved = false;
-            under.clicked(null);
+            qt.mouseClick(under, 10, 10);
             tally.check("zoomed in: a click beside the text lets it go", ocr.picked, false);
             stage.zoomBy(-9, aim.x, aim.y);
             tally.check("the wheel back: the whole picture again, where it was", [stage.zoom, stage.ox, stage.oy, pill.visible], [1, 0, 0, false]);

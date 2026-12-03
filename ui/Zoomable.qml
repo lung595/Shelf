@@ -5,10 +5,14 @@ import qs.DCommon.Widgets
 import "../core/Zoom.js" as Zoom
 
 // A picture, fitted, that zooms where it is shown: a copied or shelved picture (ui/Preview.qml)
-// and a PDF's page (ui/FilePreview.qml). The wheel (or two fingers) zooms in and out about the
-// pointer, up to the picture's own pixels. Zoomed
-// in, a drag moves the picture (the middle button always, the left one beside its text), and a
-// pill says how large it is shown: a click on it fits the picture again. With Alt held, a round
+// and a PDF's page (ui/FilePreview.qml). A pinch (touchpad or touchscreen), Ctrl and the wheel,
+// or +, - and 0 in the wide preview zoom in and out about the fingers or the pointer, up to the
+// picture's own pixels; a double click or tap goes from the fit to those pixels and back. Zoomed
+// in, two fingers or a drag move the picture (the middle button always, the left one beside its
+// text), it glides on after the fingers and springs back past its edges, and a pill says how
+// large it is shown: a click on it fits the picture again. Fitted, two fingers slide a PDF's
+// page, which turns once they let go far enough (pulled on past a zoomed page's edge too), and
+// leave a picture still. With Alt held, a round
 // loupe shows twice as large what its own pointer is on, and that pointer goes half as far as
 // the real one, so a small thing is easy to aim at. A new picture starts fitted.
 Item {
@@ -40,29 +44,81 @@ Item {
     property real zoom: 1
     property real ox: 0
     property real oy: 0
-    // The next change glides (the pill); the wheel and a drag do not
+    // The next change glides (the pill, the keys); the wheel and a drag do not. While it glides,
+    // the zoom it goes to: a key pressed again steps on from there, not from midway
     property bool glide: false
+    property real goal: 1
     readonly property real most: Zoom.most(stage.photo.sourceSize.width, frame.width)
     readonly property bool zoomed: zoom > 1
     // The loupe: out, where the real pointer was when it came out, and its own pointer
     property bool peering: false
     property point start: Qt.point(0, 0)
     property point eye: Qt.point(0, 0)
+    // Two fingers turn the page when it is fitted (a PDF): the way, 1 the next one
+    property bool paged: false
+    // Its own pill shows the zoom; the wide preview's bar (ui/WideBar.qml) says it instead
+    property bool pill: true
+    // The wide preview's fit (ui/WideBar.qml sets them): a page taller than the room between
+    // its bars fills the stage's width and scrolls under them (sy, from -roomTop); a picture
+    // fits whole between the bars, and is never blown up past its own pixels without upscale
+    property bool fill: false
+    property bool upscale: true
+    property real roomTop: 0
+    property real roomBottom: 0
+    property real sy: -roomTop
+    readonly property real aspect: photo.sourceSize.height / Math.max(1, photo.sourceSize.width)
+    readonly property bool tall: fill && photo.sourceSize.width > 0 && width * aspect > height - roomTop - roomBottom + 1
+    // The page's height at the stage's width, and how far it scrolls
+    readonly property real pageHeight: tall ? width * aspect : frame.height
+    readonly property real syMax: pageHeight - height + roomBottom
+    // Where the picture is fitted (the wide preview's bar reads its size)
+    readonly property Item fitFrame: frame
+    // Each side of the frame for core/Zoom.js: zoomed in, the picture fills the whole stage
+    readonly property var ax: ({
+            "size": frame.width,
+            "view": width,
+            "at": frame.x
+        })
+    readonly property var ay: ({
+            "size": frame.height,
+            "view": height,
+            "at": frame.y
+        })
+    signal turnPage(int way)
+    // A gesture under way: where a pinch began, the offsets the fingers ask for (before the
+    // rubber), the last steps of the move for its glide, the glide's speed, the page swipe
+    property var from: null
+    property real rx: 0
+    property real ry: 0
+    property var trail: []
+    property real vx: 0
+    property real vy: 0
+    property point last: Qt.point(0, 0)
+    // The last tap or click beside the words, { t, x, y }: the next one may make it double
+    property var tapped: null
+    // The wheel's turn toward the next page (a fine wheel sends a notch in eighths)
+    property real notched: 0
+    // The next glide lands on the fit: it eases in without overshoot, so the picture neither
+    // dips under the fit off centre nor shows the pill for a blink past it
+    property bool fitting: false
 
     function zoomTo(next, px, py, smooth) {
-        const o = Zoom.about(zoom, next, px, py, ox, oy, frame.width, frame.height);
+        stop();
+        fitting = next === 1;
+        const o = Zoom.about(zoom, next, px, py, ox, oy, ax, ay);
         glide = smooth && stage.moving;
+        goal = next;
         zoom = next;
         ox = o.x;
         oy = o.y;
     }
-    function zoomBy(notches, px, py) {
-        zoomTo(Zoom.step(zoom, notches, most), px, py, false);
+    function zoomBy(notches, px, py, smooth) {
+        zoomTo(Zoom.step(smooth && glide ? goal : zoom, notches, most), px, py, smooth === true);
     }
     function drag(dx, dy) {
         glide = false;
-        ox = Zoom.hold(ox + dx, zoom, frame.width);
-        oy = Zoom.hold(oy + dy, zoom, frame.height);
+        ox = Zoom.hold(ox + dx, zoom, ax);
+        oy = Zoom.hold(oy + dy, zoom, ay);
     }
     function fit() {
         zoomTo(1, frame.width / 2, frame.height / 2, true);
@@ -75,6 +131,236 @@ Item {
             start = Qt.point(px, py);
         peering = true;
         eye = Qt.point(Zoom.slow(start.x, px), Zoom.slow(start.y, py));
+    }
+
+    // +, - and 0 (the face's keys in the wide preview): zoom about the middle, or fit
+    function key(k) {
+        if (k === Qt.Key_0 || k === Qt.Key_Agrave)
+            return fit();
+        zoomBy(k === Qt.Key_Minus ? -1 : 1, frame.width / 2, frame.height / 2, true);
+    }
+    // A tap or click beside the words at (px, py) of the frame: the second of a double one
+    // toggles the zoom there. Counted here: Qt takes two taps of a finger a few px apart for two
+    function tap(px, py) {
+        const now = {
+            "t": Date.now(),
+            "x": px,
+            "y": py
+        };
+        if (!Zoom.twice(tapped, now, Qt.styleHints.mouseDoubleClickInterval))
+            return tapped = now;
+        tapped = null;
+        toggleAt(px, py);
+    }
+    // A double click or tap beside the words: fit, or the picture's own pixels about that point
+    function toggleAt(px, py) {
+        stop();
+        zoomTo(Zoom.toggle(zoom, photo.sourceSize.width / Math.max(1, frame.width), most), px, py, true);
+    }
+    // The wheel, or two fingers on a touchpad (a phase): Ctrl zooms; zoomed, they move the
+    // picture; fitted, they slide a PDF's page (the wheel turns it). Always taken: the list
+    // behind does not scroll.
+    function scroll(w, px, py) {
+        const gesture = w.phase !== Qt.NoScrollPhase;
+        const precise = gesture || w.pixelDelta.x !== 0 || w.pixelDelta.y !== 0;
+        // The end first, Ctrl held or not, so no gesture stays open
+        if (w.phase === Qt.ScrollEnd)
+            return release(px, py);
+        if (gesture)
+            lapse.restart();
+        if (w.modifiers & Qt.ControlModifier) {
+            const n = w.angleDelta.y / 120;
+            return precise ? zoomTo(Zoom.scaled(zoom, Math.pow(Zoom.notch, n / 4), most), px, py, false) : zoomBy(n, px, py);
+        }
+        const dx = Zoom.wheelPan(w.angleDelta.x, precise, w.inverted), dy = Zoom.wheelPan(w.angleDelta.y, precise, w.inverted);
+        // A tall page scrolls first; at its end the wheel or the fingers turn it as before
+        if (!zoomed && tall && from === null && slide(dy))
+            return;
+        if (!zoomed && !gesture)
+            return notch(w.angleDelta.y);
+        if (!zoomed && !paged)
+            return;
+        // The system's own glide, where it sends one, in place of ours; a wheel without phases
+        // has no end to spring back from
+        if (w.phase === Qt.ScrollMomentum || !gesture) {
+            stop();
+            return drag(dx, dy);
+        }
+        pan(dx, dy);
+    }
+    // A tall page scrolled by d px (down: negative), within its ends; false at the end it goes to
+    function slide(d) {
+        const to = Math.max(-roomTop, Math.min(syMax, sy - d));
+        if (Math.abs(to - sy) < 0.5)
+            return false;
+        sy = to;
+        return true;
+    }
+    onSyMaxChanged: sy = Math.max(-roomTop, Math.min(syMax, sy))
+    onTallChanged: sy = -roomTop
+    onRoomTopChanged: sy = -roomTop
+    // Fitted, the wheel turns the page once a notch (120), however finely it sends it
+    function notch(angle) {
+        if (!paged || angle === 0)
+            return;
+        notched += angle;
+        if (Math.abs(notched) < 120)
+            return;
+        turnPage(notched < 0 ? 1 : -1);
+        notched = 0;
+    }
+    // Two fingers on a touchpad move a zoomed picture, or slide a fitted page up and down, with
+    // rubber past the edges
+    function pan(dx, dy) {
+        if (from === null) {
+            stop();
+            rx = ox;
+            ry = oy;
+            from = {
+                "wheel": true,
+                "x0": rx,
+                "y0": ry
+            };
+            trail = [];
+        }
+        glide = false;
+        rx += dx;
+        ry += dy;
+        ox = zoomed ? Zoom.give(rx, zoom, ax) : 0;
+        oy = zoomed ? Zoom.give(ry, zoom, ay) : Zoom.swiped(ry, frame.height);
+        trail = trail.concat([{
+                "t": Date.now(),
+                "dx": dx,
+                "dy": dy
+            }]).slice(-24);
+    }
+    // A pinch began (a touchpad's, or two fingers on a touchscreen) at the centroid (cx, cy)
+    function pinchStart(cx, cy, pad) {
+        stop();
+        from = {
+            "zoom": zoom,
+            "ox": ox,
+            "oy": oy,
+            "cx": cx,
+            "cy": cy,
+            "dead": pad ? 0 : Zoom.dead,
+            "x0": ox,
+            "y0": oy
+        };
+        rx = ox;
+        ry = oy;
+        last = Qt.point(cx, cy);
+        trail = [];
+    }
+    // The pinch now: its scale since it began, its centroid
+    function pinchMove(scale, cx, cy) {
+        // Its scale and its centroid both call: once a change
+        if (from === null || from.wheel || scale === from.scale && cx === last.x && cy === last.y)
+            return;
+        from.scale = scale;
+        const p = Zoom.pinched(from, scale, cx, cy, most, ax, ay, from.dead);
+        glide = false;
+        rx = p.rx;
+        ry = p.ry;
+        zoom = p.zoom;
+        ox = p.x;
+        // A fitted page slides up and down under the fingers
+        oy = paged && p.zoom === 1 && from.zoom === 1 ? Zoom.swiped(p.ry, frame.height) : p.y;
+        trail = trail.concat([{
+                "t": Date.now(),
+                "dx": cx - last.x,
+                "dy": cy - last.y
+            }]).slice(-24);
+        last = Qt.point(cx, cy);
+    }
+    // The fingers lifted: a PDF page pulled far enough up or down past its edge turns (fitted,
+    // any slide), a moving picture glides on, and everything springs back between the fit and
+    // the top, inside the frame
+    function release(px, py) {
+        lapse.stop();
+        if (from === null)
+            return;
+        const at = from.wheel ? Qt.point(px, py) : last;
+        const v = Zoom.pace(trail, Date.now());
+        // Fitted, how far this slide went (it may start while the last one springs back);
+        // zoomed, how far past the edge. A pinch that zoomed turns nothing
+        const fitted = zoom === 1 && (from.wheel || from.zoom === 1);
+        const over = fitted ? ry - from.y0 : Zoom.past(ry, Zoom.bounds(zoom, ay));
+        const across = fitted ? rx - from.x0 : Zoom.past(rx, Zoom.bounds(zoom, ax));
+        const panned = from.wheel || Math.abs(zoom / from.zoom - 1) < 0.05;
+        const turns = paged && panned && zoom >= 1 && zoom <= most && Math.abs(over) > Math.abs(across) ? Zoom.pages(over, v.y, !fitted) : 0;
+        from = null;
+        trail = [];
+        rx = ox;
+        ry = oy;
+        if (turns !== 0) {
+            settle(at.x, at.y);
+            for (let i = 0; i < Math.abs(turns); i++)
+                turnPage(Math.sign(turns));
+            return;
+        }
+        if (stage.moving && zoom > 1 && zoom <= most && Math.hypot(v.x, v.y) > Zoom.rest) {
+            vx = v.x;
+            vy = v.y;
+            return coaster.start();
+        }
+        settle(at.x, at.y);
+    }
+    // The glide, a frame of dt seconds
+    function coastStep(dt) {
+        const bx = Zoom.bounds(zoom, ax), by = Zoom.bounds(zoom, ay);
+        rx += vx * dt;
+        ry += vy * dt;
+        vx = Zoom.coast(vx, dt, rx < bx.lo || rx > bx.hi);
+        vy = Zoom.coast(vy, dt, ry < by.lo || ry > by.hi);
+        ox = Zoom.give(rx, zoom, ax);
+        oy = Zoom.give(ry, zoom, ay);
+        if (Math.hypot(vx, vy) < Zoom.rest) {
+            coaster.stop();
+            settle(frame.width / 2, frame.height / 2);
+        }
+    }
+    // The glide stops; a two-finger move whose end never came is over, and springs back
+    function stop() {
+        coaster.stop();
+        if (!from?.wheel)
+            return;
+        from = null;
+        trail = [];
+        settle(frame.width / 2, frame.height / 2);
+    }
+    // The fingers ask for no offset past an edge: nothing would move if their move ended now
+    function inside() {
+        return Zoom.past(rx, Zoom.bounds(zoom, ax)) === 0 && Zoom.past(ry, Zoom.bounds(zoom, ay)) === 0;
+    }
+    // Back between the fit and the top about (px, py), inside the frame, on a spring
+    function settle(px, py) {
+        const to = Zoom.settle(zoom, ox, oy, px, py, most, ax, ay);
+        fitting = to.zoom === 1;
+        glide = stage.moving;
+        goal = to.zoom;
+        zoom = to.zoom;
+        ox = to.x;
+        oy = to.y;
+    }
+
+    FrameAnimation {
+        id: coaster
+
+        onTriggered: stage.coastStep(frameTime)
+    }
+    // Two fingers on a pad went quiet and no end came (it went elsewhere): they are done, unless
+    // they hold the picture past an edge, or a page slid: resting there, they wait for the end.
+    // shortcut: an end that never comes leaves that pull until the next wheel, key or press
+    // (stop()); a hover exit could end it too if that ever shows up
+    Timer {
+        id: lapse
+
+        interval: Zoom.lapse
+        onTriggered: {
+            if (stage.from?.wheel && stage.inside())
+                stage.release(frame.width / 2, frame.height / 2);
+        }
     }
 
     function load() {
@@ -100,87 +386,123 @@ Item {
     }
 
     onSourceChanged: {
+        stop();
+        from = null;
         glide = peering = false;
         zoom = 1;
         ox = oy = 0;
+        sy = -roomTop;
         load();
     }
     Component.onCompleted: load()
 
     Behavior on zoom {
         enabled: stage.glide
-        NumberAnimation {
-            duration: Theme.expressiveDurations.expressiveEffects
-            easing.type: Easing.OutCubic
+        Motion.Spatial {
+            easing.bezierCurve: stage.fitting ? Theme.expressiveCurves.expressiveEffects : Theme.expressiveCurves.expressiveDefaultSpatial
         }
     }
     Behavior on ox {
         enabled: stage.glide
-        NumberAnimation {
-            duration: Theme.expressiveDurations.expressiveEffects
-            easing.type: Easing.OutCubic
+        Motion.Spatial {
+            easing.bezierCurve: stage.fitting ? Theme.expressiveCurves.expressiveEffects : Theme.expressiveCurves.expressiveDefaultSpatial
         }
     }
     Behavior on oy {
         enabled: stage.glide
-        NumberAnimation {
-            duration: Theme.expressiveDurations.expressiveEffects
-            easing.type: Easing.OutCubic
+        Motion.Spatial {
+            easing.bezierCurve: stage.fitting ? Theme.expressiveCurves.expressiveEffects : Theme.expressiveCurves.expressiveDefaultSpatial
+        }
+    }
+
+    // Beside a picture narrower or flatter than the stage, the wheel and two fingers still reach it
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+        onWheel: wheel => {
+            const p = mapToItem(frame, wheel.x, wheel.y);
+            stage.scroll(wheel, p.x, p.y);
         }
     }
 
     Item {
         id: frame
 
-        anchors.centerIn: parent
-        width: Math.min(parent.width, parent.height * stage.photo.sourceSize.width / Math.max(1, stage.photo.sourceSize.height))
-        height: Math.min(parent.height, parent.width * stage.photo.sourceSize.height / Math.max(1, stage.photo.sourceSize.width))
+        // The room between the bars (all of the stage outside the wide preview)
+        readonly property real room: parent.height - stage.roomTop - stage.roomBottom
+
+        x: (parent.width - width) / 2
+        y: stage.tall ? 0 : stage.roomTop + (room - height) / 2
+        width: stage.tall ? parent.width : Math.min(parent.width, room * stage.photo.sourceSize.width / Math.max(1, stage.photo.sourceSize.height), stage.upscale ? Infinity : stage.photo.sourceSize.width)
+        height: stage.tall ? parent.height : width * stage.aspect
 
         // Under the picture's text: what that text leaves. A drag moves a zoomed picture,
         // the pointer without a button leads the loupe.
         MouseArea {
             property point last: Qt.point(0, 0)
-            // The press moved the picture: its release is no click
+            property point down: Qt.point(0, 0)
+            // The press moved past a finger's wobble: its release is no click
             property bool moved: false
+            // A finger pressed, not the mouse: a second one may come and pinch, which takes it
+            // (one finger's own move is the drag handler's, over the stage)
+            property bool touched: false
 
             objectName: "stageBack"
-            anchors.fill: parent
+            // Zoomed, the whole stage; its points are the frame's (+ x, y)
+            x: clip.x
+            y: clip.y
+            width: clip.width
+            height: clip.height
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton
             hoverEnabled: true
-            preventStealing: stage.zoomed
+            preventStealing: stage.zoomed && !touched
             cursorShape: stage.peering ? Qt.BlankCursor : pressed && stage.zoomed ? Qt.ClosedHandCursor : Qt.ArrowCursor
             onPressed: mouse => {
-                last = Qt.point(mouse.x, mouse.y);
+                stage.stop();
+                last = down = Qt.point(mouse.x, mouse.y);
                 moved = false;
+                touched = mouse.source !== Qt.MouseEventNotSynthesized;
             }
             onPositionChanged: mouse => {
                 if (!pressed)
-                    return stage.hover(mouse.x, mouse.y, mouse.modifiers);
-                moved = true;
-                stage.drag(mouse.x - last.x, mouse.y - last.y);
+                    return stage.hover(mouse.x + x, mouse.y + y, mouse.modifiers);
+                moved = moved || Math.hypot(mouse.x - down.x, mouse.y - down.y) > Qt.styleHints.startDragDistance;
+                // A finger's move is the drag handler's (over the stage)
+                if (!touched)
+                    stage.drag(mouse.x - last.x, mouse.y - last.y);
                 last = Qt.point(mouse.x, mouse.y);
             }
-            // A click beside the text of a zoomed picture lets the selection go, as it does fitted
-            onClicked: {
-                if (!moved && stage.live)
-                    stage.live.clear();
+            // A click beside the text of a zoomed picture lets the selection go, as it does fitted;
+            // two make a double one (Qt's own double click is left unconnected so each counts)
+            onClicked: mouse => {
+                if (moved)
+                    return;
+                stage.live?.clear();
+                stage.tap(mouse.x + x, mouse.y + y);
             }
             // The wheel is taken here and on the words above, as the shell's own areas take it: a
             // WheelHandler on the frame got nothing in the Island
-            onWheel: wheel => stage.zoomBy(wheel.angleDelta.y / 120, wheel.x, wheel.y)
+            onWheel: wheel => stage.scroll(wheel, wheel.x + x, wheel.y + y)
             onExited: stage.peering = false
         }
 
+        // The fitted picture is clipped to its frame; zoomed in, to the whole stage
         ClippingRectangle {
-            anchors.fill: parent
+            id: clip
+
+            objectName: "stageClip"
+            x: stage.zoomed ? -frame.x : 0
+            y: stage.zoomed ? -frame.y : 0
+            width: stage.zoomed ? stage.width : frame.width
+            height: stage.zoomed ? stage.height : frame.height
             radius: Theme.cornerRadiusL
             color: "transparent"
 
             Item {
                 id: sheet
 
-                x: stage.ox
-                y: stage.oy
+                x: stage.ox - clip.x
+                y: stage.oy - clip.y
                 width: frame.width
                 height: frame.height
                 scale: stage.zoom
@@ -189,7 +511,10 @@ Item {
                 Image {
                     id: first
 
-                    anchors.fill: parent
+                    // A tall page: all of it, scrolled to sy
+                    y: stage.tall ? -stage.sy : 0
+                    width: parent.width
+                    height: stage.pageHeight
                     visible: stage.photo === first
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
@@ -200,7 +525,9 @@ Item {
                 Image {
                     id: second
 
-                    anchors.fill: parent
+                    y: stage.tall ? -stage.sy : 0
+                    width: parent.width
+                    height: stage.pageHeight
                     visible: stage.photo === second
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
@@ -212,15 +539,21 @@ Item {
                 LiveText {
                     id: words
 
-                    anchors.fill: parent
+                    y: stage.tall ? -stage.sy : 0
+                    width: parent.width
+                    height: stage.pageHeight
                     live: stage.live
                     liveKey: stage.liveKey
                     moving: stage.moving
                     zoomed: stage.zoomed
                     blank: stage.peering
-                    onWheeled: (x, y, notches) => {
+                    onWheeled: (x, y, wheel) => {
                         const p = words.mapToItem(frame, x, y);
-                        stage.zoomBy(notches, p.x, p.y);
+                        stage.scroll(wheel, p.x, p.y);
+                    }
+                    onTapped: (x, y) => {
+                        const p = words.mapToItem(frame, x, y);
+                        stage.tap(p.x, p.y);
                     }
                     onHovered: (x, y, modifiers) => {
                         const p = words.mapToItem(frame, x, y);
@@ -236,7 +569,7 @@ Item {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.margins: Theme.spacingS
-            visible: stage.zoomed
+            visible: stage.zoomed && stage.pill
             width: percent.implicitWidth + Theme.spacingM * 2
             height: Theme.buttonHeightS
             radius: height / 2
@@ -280,9 +613,10 @@ Item {
 
             Image {
                 x: loupe.size / 2 - loupe.looks.x * width
-                y: loupe.size / 2 - loupe.looks.y * height
+                // A tall page's point is sy further down it
+                y: loupe.size / 2 - (loupe.looks.y * frame.height + (stage.tall ? stage.sy : 0)) * loupe.times
                 width: frame.width * loupe.times
-                height: frame.height * loupe.times
+                height: stage.pageHeight * loupe.times
                 source: loupe.visible ? stage.source : ""
                 fillMode: Image.PreserveAspectCrop
                 cache: stage.cache
@@ -312,6 +646,63 @@ Item {
                 color: "transparent"
                 border.width: 1
                 border.color: Theme.primary
+            }
+        }
+    }
+
+    // Over the picture and its words, so a pinch is seen before they take the fingers: a
+    // touchpad's (its centroid is the pointer, its translation bogus) or a touchscreen's,
+    // whose centroid also moves the picture. One finger and the mouse go through, but for one
+    // finger moving a zoomed picture. The whole stage, beside the picture too.
+    Item {
+        id: fingers
+
+        anchors.fill: parent
+
+        // One finger on a zoomed picture moves it as two do (rubber, glide): a handler, so the
+        // list behind cannot steal it (a press that keeps its grab would keep it from the pinch
+        // too), while a second finger still turns it into a pinch. A finger pressed on a word
+        // selects instead (ui/LiveText.qml)
+        DragHandler {
+            property point was: Qt.point(0, 0)
+
+            objectName: "stageDrag"
+            target: null
+            enabled: stage.zoomed && !words.held
+            acceptedDevices: PointerDevice.TouchScreen
+            maximumPointCount: 1
+            onActiveChanged: {
+                was = Qt.point(0, 0);
+                if (!active)
+                    stage.release(frame.width / 2, frame.height / 2);
+            }
+            onActiveTranslationChanged: {
+                if (!active)
+                    return;
+                stage.pan(activeTranslation.x - was.x, activeTranslation.y - was.y);
+                was = Qt.point(activeTranslation.x, activeTranslation.y);
+            }
+        }
+
+        PinchHandler {
+            objectName: "stagePinch"
+            target: null
+            // The centroid in the picture's frame
+            function at() {
+                return fingers.mapToItem(frame, centroid.position.x, centroid.position.y);
+            }
+
+            onActiveChanged: {
+                const p = at();
+                active ? stage.pinchStart(p.x, p.y, centroid.device?.type === PointerDevice.TouchPad) : stage.release(p.x, p.y);
+            }
+            onActiveScaleChanged: {
+                if (active)
+                    stage.pinchMove(activeScale, at().x, at().y);
+            }
+            onCentroidChanged: {
+                if (active)
+                    stage.pinchMove(activeScale, at().x, at().y);
             }
         }
     }

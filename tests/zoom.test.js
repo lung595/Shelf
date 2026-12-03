@@ -19,4 +19,45 @@ eq("a move is held inside the frame", [Zoom.hold(40, 2, 400), Zoom.hold(-500, 2,
 eq("the loupe's pointer goes half as far", [Zoom.slow(100, 100), Zoom.slow(100, 140), Zoom.slow(100, 60)], [100, 120, 80]);
 eq("the percent of its own pixels", [Zoom.percent(1, 1248, 390), Zoom.percent(3.2, 1248, 390), Zoom.percent(1, 0, 390)], [31, 100, 0]);
 
+// Gestures, on numbers from the recorded touchpad and touchscreen (~/.cache/shelf-gestures)
+eq("rubber: nothing inside, less and less past an edge, never more than its size", [Zoom.stretch(-50, -400, 0, 400), r(Zoom.stretch(40, -400, 0, 400)), r(Zoom.stretch(-440, -400, 0, 400)), Zoom.stretch(1e9, -400, 0, 400) < 400], [-50, 20.85, -420.85, true]);
+eq("bounds: zoomed, the picture covers the frame; under the fit it is centred", [Zoom.bounds(2, 400), Zoom.bounds(0.5, 400)], [{ "lo": -400, "hi": 0 }, { "lo": 100, "hi": 100 }]);
+eq("a pinch past the top or under the fit gives, and comes back between them", [r(Zoom.band(2, 4)), Zoom.band(8, 4) > 4 && Zoom.band(8, 4) < 4 * Math.exp(0.4), Zoom.band(0.5, 4) < 1 && Zoom.band(0.5, 4) > Math.exp(-0.4)], [2, true, true]);
+eq("the screen's dead zone: a wobble of 5 % zooms nothing, past 10 % the zoom goes on from there", [Zoom.pinchScale(1.05, Zoom.dead), Zoom.pinchScale(0.95, Zoom.dead), r(Zoom.pinchScale(1.21, Zoom.dead)), r(Zoom.pinchScale(1 / 1.21, Zoom.dead)), Zoom.pinchScale(2.6137, 0)], [1, 1, 1.1, 0.91, 2.6137]);
+eq("a pad's pinch (centroid still, 268.7 252.6, scale 1 to 2.61): the point under the pointer stays", (() => {
+    const from = { "zoom": 1, "ox": 0, "oy": 0, "cx": 268.7, "cy": 252.6 };
+    const p = Zoom.pinched(from, 2, 268.7, 252.6, 4, 600, 500, 0);
+    return [p.zoom, r(p.x), r(p.y), Zoom.under(268.7, 252.6, p.x, p.y, p.zoom, 600, 500).x === Zoom.under(268.7, 252.6, 0, 0, 1, 600, 500).x];
+})(), [2, -268.7, -252.6, true]);
+eq("a screen's pinch that moves: what was under the fingers follows them", (() => {
+    const from = { "zoom": 2, "ox": -200, "oy": -100, "cx": 300, "cy": 200 };
+    const p = Zoom.pinched(from, 1.02, 280, 170, 4, 600, 500, Zoom.dead);
+    return [p.zoom, p.x, p.y];
+})(), [2, -220, -130]);
+eq("two fingers that only move a fitted picture move nothing; where they ask stays known (a page slides)", Zoom.pinched({ "zoom": 1, "ox": 0, "oy": 0, "cx": 300, "cy": 200 }, 1.05, 150, 400, 4, 600, 500, Zoom.dead), { "zoom": 1, "x": 0, "y": 0, "rx": -150, "ry": 200 });
+eq("a pan past the edge gives, it does not go as far as the fingers", (() => {
+    const p = Zoom.pinched({ "zoom": 2, "ox": 0, "oy": 0, "cx": 300, "cy": 200 }, 1, 400, 200, 4, 600, 500, Zoom.dead);
+    return [p.x > 0 && p.x < 100, p.y];
+})(), [true, 0]);
+eq("settle: back between the fit and the top, inside the frame", [Zoom.settle(0.7, 50, 40, 300, 200, 4, 600, 500), Zoom.settle(5, -100, -100, 0, 0, 4, 600, 500), Zoom.settle(2, 30, -600, 0, 0, 4, 600, 500)],
+   [{ "zoom": 1, "x": 0, "y": 0 }, { "zoom": 4, "x": -80, "y": -80 }, { "zoom": 2, "x": 0, "y": -500 }]);
+eq("pace: the last 100 ms of a pad's swipe (an event each 7 ms, 5 px each)", (() => {
+    const trail = Array.from({ "length": 30 }, (_, i) => ({ "t": i * 7, "dx": 0, "dy": -5 }));
+    return [Math.round(Zoom.pace(trail, 203 + 20).y), Zoom.pace(trail, 203 + 61), Zoom.pace([], 0), Zoom.pace(trail.slice(0, 1), 0)];
+})(), [-714, { "x": 0, "y": 0 }, { "x": 0, "y": 0 }, { "x": 0, "y": 0 }]);
+eq("a glide fades, much faster past an edge", [r(Zoom.coast(700, 0.325, false)), r(Zoom.coast(700, 0.04, true)), Zoom.coast(-700, 0, false)], [257.52, 257.52, -700]);
+eq("the pad moves as far as the fingers (12 units a pixel), natural scrolling or not; a mouse's notch moves 60 px", [Zoom.wheelPan(-48, true, true), Zoom.wheelPan(48, true, false), Zoom.wheelPan(-120, false, false)], [-4, -4, -60]);
+eq("Ctrl and the pad zoom without snapping to the fit", [r(Zoom.scaled(1, 1.02, 4)), Zoom.scaled(3.9, 1.1, 4), Zoom.scaled(1.01, 0.9, 4)], [1.02, 4, 1]);
+eq("a double click: fitted to its own pixels, or to twice when those are about the fit; zoomed back to the fit", [Zoom.toggle(1, 3.2, 3.2), Zoom.toggle(1, 0.8, 2), Zoom.toggle(1, 1.05, 2), Zoom.toggle(2.5, 3.2, 3.2)], [3.2, 2, 2, 1]);
+
+eq("in a wider stage: zoomed past it, the picture covers the stage; narrower, it stays centred inside", [Zoom.bounds(5, { "size": 100, "view": 400, "at": 150 }), Zoom.bounds(2, { "size": 100, "view": 400, "at": 150 }), Zoom.bounds(1, { "size": 100, "view": 400, "at": 150 }), Zoom.hold(-1000, 5, { "size": 100, "view": 400, "at": 150 })], [{ "lo": -250, "hi": -150 }, { "lo": -50, "hi": -50 }, { "lo": 0, "hi": 0 }, -250]);
+eq("past: 0 inside its bounds, signed beyond", [Zoom.past(-50, { "lo": -400, "hi": 0 }), Zoom.past(30, { "lo": -400, "hi": 0 }), Zoom.past(-430, { "lo": -400, "hi": 0 })], [0, 30, -30]);
+// The recorded pad swipes, summed up to their end (units), at 1/12 px: 38, 70, 92 come with a
+// pinch; 340, -446, -879 and -835 are swipes. The screen's two-finger swipes go 60 to 120 px
+eq("pages: the recorded pad swipes turn one, the pinches' drift none, a long swipe still one", [38, 70, 92, 340, -446, -879, -835].map(u => Zoom.pages(Zoom.wheelPan(u, true, true), 300)).concat([Zoom.pages(-60, 0), Zoom.pages(-400, 0), Zoom.pages(200, 0)]), [0, 0, 0, -1, 1, 1, 1, 1, 1, -1]);
+eq("pages: a quick short flick turns one, a slow or backward one none", [Zoom.pages(-15, -900), Zoom.pages(-15, -200), Zoom.pages(-15, 900), Zoom.pages(-3, -2000)], [1, 0, 0, 0]);
+eq("pages: a zoomed page read to its edge turns only past the largest swipe, never on a flick", [Zoom.pages(-73, 0, true), Zoom.pages(-15, -900, true), Zoom.pages(-80, 0, true), Zoom.pages(120, 0, true)], [0, 0, 1, -1]);
+eq("a fitted page's slide follows the fingers for a quarter of its height, then gives", [Zoom.swiped(-30, 400), Zoom.swiped(100, 400), Zoom.swiped(200, 400) > 100 && Zoom.swiped(200, 400) < 200], [-30, 100, true]);
+eq("a double tap: within the interval and a finger's width (the recorded taps, 153 ms apart)", [Zoom.twice({ "t": 41390, "x": 100, "y": 100 }, { "t": 41543, "x": 120, "y": 125 }, 400), Zoom.twice({ "t": 0, "x": 100, "y": 100 }, { "t": 500, "x": 100, "y": 100 }, 400), Zoom.twice({ "t": 0, "x": 100, "y": 100 }, { "t": 100, "x": 200, "y": 100 }, 400), Zoom.twice(null, { "t": 0, "x": 0, "y": 0 }, 400)], [true, false, false, false]);
+
 done();

@@ -47,8 +47,14 @@ Item {
     property bool blank: false
     // The pointer moved without a button, with these keys held: the preview's loupe follows it
     signal hovered(real x, real y, int modifiers)
-    // The wheel turned over the words, so many notches: the preview zooms about that point
-    signal wheeled(real x, real y, real notches)
+    // The wheel turned over the words (its event): the preview zooms or moves about that point
+    signal wheeled(real x, real y, var wheel)
+    // A click or tap beside the words: two make a double one, which zooms the preview in or
+    // fits it again about that point
+    signal tapped(real x, real y)
+    // A finger pressed on a word: its drag selects, the zoomed preview does not move under it
+    // (ui/Zoomable.qml); a second finger still pinches
+    property bool held: false
     // Where in the text a drag began
     property var origin: null
 
@@ -301,25 +307,36 @@ Item {
     }
 
     MouseArea {
+        // A finger pressed, not the mouse: a second one may come and pinch, which takes it
+        property bool touched: false
+
         anchors.fill: parent
         hoverEnabled: true
-        preventStealing: true
+        preventStealing: !touched
         enabled: text.has
         cursorShape: text.blank ? Qt.BlankCursor : text.dragging ? Qt.IBeamCursor : text.over ? Qt.PointingHandCursor : Qt.ArrowCursor
         onPressed: mouse => {
+            touched = mouse.source !== Qt.MouseEventNotSynthesized;
             if (text.zoomed && text.wordAt(mouse.x, mouse.y) < 0)
                 mouse.accepted = false;
             else
                 text.press(mouse.x, mouse.y, (mouse.modifiers & Qt.ShiftModifier) !== 0);
+            text.held = touched && mouse.accepted;
         }
         onPositionChanged: mouse => {
             text.move(mouse.x, mouse.y, pressed);
             if (!pressed)
                 text.hovered(mouse.x, mouse.y, mouse.modifiers);
         }
-        onReleased: mouse => text.release(mouse.x, mouse.y)
-        onCanceled: text.dragging = false
-        onWheel: wheel => text.wheeled(wheel.x, wheel.y, wheel.angleDelta.y / 120)
+        onReleased: mouse => {
+            text.held = false;
+            const beside = !text.dragging && !text.stretch && text.wordAt(mouse.x, mouse.y) < 0;
+            text.release(mouse.x, mouse.y);
+            if (beside)
+                text.tapped(mouse.x, mouse.y);
+        }
+        onCanceled: text.dragging = text.held = false
+        onWheel: wheel => text.wheeled(wheel.x, wheel.y, wheel)
         onExited: {
             text.over = false;
             text.hot = null;
