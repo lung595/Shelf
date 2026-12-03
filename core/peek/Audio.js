@@ -2,7 +2,7 @@
 .import "../Catalogue.js" as Catalogue
 
 // The Audio family's programs and what they say (ui/peek/AudioPeek.qml): ffprobe for the tags
-// and facts, ffmpeg for the cover and the waveform into the row's cache folder, ffplay to play.
+// and facts, ffmpeg for the cover and the waveform into the row's cache folder (ui/peek/Player.qml plays).
 // Fixed words; the path after "--" where the program takes it, after "-i" for ffmpeg (whose
 // output comes last), always through Catalogue.safe so it never reads as an option or protocol.
 
@@ -51,12 +51,6 @@ function ticks(duration, slots) {
     for (let t = 0; t <= duration; t += step)
         out.push(t);
     return out;
-}
-
-// From at seconds, no window, gone at the end; quiet so nothing it says matters
-function playArgv(path, at) {
-    const from = at > 0 ? ["-ss", (Math.floor(at * 100) / 100).toFixed(2)] : [];
-    return ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet"].concat(from, ["--", Catalogue.safe(path)]);
 }
 
 // "0xrrggbb" for ffmpeg; anything else (a name, a bad string) is white

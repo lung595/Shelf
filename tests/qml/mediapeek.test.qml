@@ -191,8 +191,8 @@ Item {
             tally.check("a frame drawn already: shown at once, nothing drawn", [media().shot, take().length], ["file://" + frame("clip.mkv", 4), 0]);
         }, () => {
             tally.check("nothing drawn again, not even the step the bar only passed", [take().length, kills()], [0, []]);
-            button("Play in its app").clicked();
-            tally.check("Play opens it in its app", h.opened, [["gio", "open", "file://" + path("clip.mkv")]]);
+            button("Play").clicked();
+            tally.check("Play plays it here: Qt's player for the file, nothing opened elsewhere", [media().film?.path, media().film?.video, h.opened], [path("clip.mkv"), true, []]);
             pick("photo.jpg");
         }, () => {
             tally.check("moving on kills the frames still drawn", kills().filter(k => k === "ffmpeg").length, 2);

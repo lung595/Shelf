@@ -2754,9 +2754,6 @@
   "ffprobe cannot read this file": {
     "ffprobe cannot read this file": "ffprobe ne peut pas lire ce fichier"
   },
-  "ffplay cannot play this file": {
-    "ffplay cannot play this file": "ffplay ne peut pas lire ce fichier"
-  },
   "Track %1": {
     "Track %1": "Piste %1"
   },
@@ -2795,9 +2792,6 @@
   },
   "ffmpeg cannot draw this video": {
     "ffmpeg cannot draw this video": "ffmpeg ne peut pas afficher cette vidéo"
-  },
-  "Play in its app": {
-    "Play in its app": "Lire dans son application"
   },
   "7z cannot read this archive": {
     "7z cannot read this archive": "7z ne peut pas lire cette archive"
@@ -2915,5 +2909,11 @@
   },
   "What an unknown file holds, in previews": {
     "What an unknown file holds, in previews": "Ce que contient un fichier inconnu, dans les aperçus"
+  },
+  "This sound cannot be played": {
+    "This sound cannot be played": "Ce son ne peut pas être lu"
+  },
+  "This video cannot be played": {
+    "This video cannot be played": "Cette vidéo ne peut pas être lue"
   }
 }

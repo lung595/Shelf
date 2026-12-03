@@ -6,11 +6,11 @@ import "core/Peek.js" as Peek
 import "core/peek/Audio.js" as Audio
 
 // The Audio family's preview (ui/peek/AudioPeek.qml) on a real store row, with a fake runner in
-// place of ffprobe, mkdir, ffmpeg and ffplay: without ffprobe the plain preview keeps its Install;
-// with it the tags are read and cover the plain preview, the cover is drawn into the row's
-// cache folder; wide (Space) the waveform too, Play starts ffplay with the path after "--", a
-// click on the waveform restarts it there, and it is killed when the selection moves and when
-// the wide preview closes. Every file is made up and nothing is read. Run with tests/qml/run.sh.
+// place of ffprobe, mkdir and ffmpeg: without ffprobe the plain preview keeps its Install; with
+// it the tags are read and cover the plain preview, the cover is drawn into the row's cache
+// folder; wide (Space) the waveform and the spectrogram too. Play makes Qt's player for the file
+// (ui/peek/Player.qml; a made-up file never plays), a seek moves the playhead, the player goes
+// when the selection moves and stays when the wide preview closes. Every file is made up and nothing is read. Run with tests/qml/run.sh.
 Item {
     id: h
     width: 650
@@ -113,7 +113,7 @@ Item {
             pick("song.flac");
         }, () => {
             tally.check("without ffprobe nothing runs, the Install is greyed", [take().length, view(), button("Install ffmpeg-free")?.iconColor === Theme.onSurface_38], [0, null, true]);
-            daemon.tools.present = { "dnf": true, "ffprobe": true, "ffmpeg": true, "ffplay": true };
+            daemon.tools.present = { "dnf": true, "ffprobe": true, "ffmpeg": true };
         }, () => {
             const probe = take();
             tally.check("ffprobe reads its tags, the path after --", probe.map(r => r.argv), [Audio.probeArgv(song)]);
@@ -141,14 +141,12 @@ Item {
             answer(spectrum[0], "");
             tally.check("and shown under it", view().spectrum, "file://" + h.file + "-spectrum.png");
             button("Play").clicked();
-            const play = take();
-            tally.check("Play: ffplay from the start, the path after --", play.map(r => r.argv), [Audio.playArgv(song, 0)]);
-            tally.check("Pause is offered", button("Pause") !== null, true);
+            tally.check("Play: Qt's player for this file, no program run", [view().player?.path, take().length], [song, 0]);
             view().seek(30);
-            tally.check("a seek kills the player and starts it there", [kills(), take().map(r => r.argv)], [["ffplay"], [Audio.playArgv(song, 30)]]);
+            tally.check("a seek moves the playhead", view().at, 30);
             pick("other.mp3");
         }, () => {
-            tally.check("moving on kills the player", kills().includes("ffplay"), true);
+            tally.check("moving on lets the player go", view().player, null);
             const probe = take();
             tally.check("the next file is read", probe.map(r => r.argv), [Audio.probeArgv("/made/up/other.mp3")]);
             answer(probe[0], JSON.stringify({ "streams": [{ "codec_type": "audio", "codec_name": "mp3" }], "format": { "duration": "10" } }));
@@ -161,9 +159,7 @@ Item {
             take();
             face.previewing = false;
         }, () => {
-            tally.check("closing the wide preview: the song plays on in the pane, its Pause there", [kills(), view().playing, button("Pause") !== null], [[], true, true]);
-            button("Pause").clicked();
-            tally.check("Pause in the pane stops it", [kills(), view().playing], [["ffplay"], false]);
+            tally.check("closing the wide preview: the player stays for the pane, nothing killed", [kills(), view().player?.path], [[], "/made/up/other.mp3"]);
             pick("song.flac");
         }, () => {
             const probe = take();

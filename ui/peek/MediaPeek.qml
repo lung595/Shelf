@@ -2,7 +2,6 @@ import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
 import ".."
-import "../../core/Drag.js" as Outgoing
 import "../../core/Parse.js" as Parse
 import "../../core/Peek.js" as Peek
 import "../../core/peek/Media.js" as Media
@@ -14,7 +13,8 @@ import "../../core/peek/Media.js" as Media
 // exiftool its pixels come from the picture itself. A video is drawn here: ffprobe's facts, a
 // poster frame by ffmpeg, which zooms too, and a bar that scrubs it, Left and Right too (key()),
 // each frame drawn once into the row's cache folder (Peek.pagesDir), which goes with the row.
-// Play opens it in its own app. Every program goes through Runs, its path read as
+// Play plays it right here, sound and picture, by Qt's own player (ui/peek/Player.qml), on M3's
+// wave bar; it stops when the selection moves or the panel hides. Every program goes through Runs, its path read as
 // core/peek/Media.js builds it. The contract is ui/FilePreview.qml's (its kin Loader).
 Item {
     id: view
@@ -28,6 +28,11 @@ Item {
     readonly property string path: host?.path ?? ""
     readonly property bool video: host?.form === "video"
     readonly property bool wide: host?.face.previewing ?? false
+    // Seen: the panel is on screen. Hidden, the video stops
+    readonly property bool seen: visible && Window.visibility !== Window.Hidden
+    // Playing here: made on the first Play, gone with the file
+    readonly property var film: reel.item
+    readonly property bool playing: film?.playing ?? false
     // Media.probed (a video) or Media.exif (an image), null until its program answered
     property var info: null
     // The step of the video shown and asked for (Media.most.steps of them), the file:// of the
@@ -69,6 +74,11 @@ Item {
     // Left or Right in the wide preview (ShelfFace's keys): a step back or on; false when there
     // is nothing to scrub
     function key(k) {
+        // Played: 5 s back or on, as a player does
+        if (film && (k === Qt.Key_Left || k === Qt.Key_Right)) {
+            film.seek(film.position + (k === Qt.Key_Right ? 5 : -5));
+            return true;
+        }
         if (!scrubbing || k !== Qt.Key_Left && k !== Qt.Key_Right)
             return false;
         step = Math.max(0, Math.min(Media.most.steps - 1, step + (k === Qt.Key_Right ? 1 : -1)));
@@ -82,6 +92,7 @@ Item {
             return;
         runs.stop();
         scrub.stop();
+        reel.active = false;
         info = null;
         fault = "";
         shot = "";
@@ -236,6 +247,30 @@ Item {
         hold: true
     }
 
+    // The video played, over its poster, in the same place
+    Loader {
+        id: reel
+
+        anchors.fill: stage
+        active: false
+        sourceComponent: Player {
+            path: view.path
+            video: true
+            onErrorChanged: error !== "" && (view.fault = I18n.trFor("shelf", "This video cannot be played"))
+        }
+    }
+
+    // From the frame scrubbed to the first time, then from where it is
+    function play() {
+        if (!reel.active) {
+            reel.active = true;
+            film.play(scrubbing ? Media.at(step, info.duration) : 0);
+        } else
+            film.play();
+    }
+
+    onSeenChanged: seen || film?.pause()
+
     // The facts, laid over the picture's corner; plain text, as a file's tags may say anything
     Rectangle {
         anchors.top: parent.top
@@ -290,13 +325,10 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             buttonSize: Theme.buttonHeightS - Theme.spacingXS
             iconSize: Theme.iconSize - 4
-            iconName: "play_arrow"
+            iconName: view.playing ? "pause" : "play_arrow"
             iconColor: Theme.surfaceText
-            tooltipText: I18n.trFor("shelf", "Play in its app")
-            onClicked: {
-                view.host.daemon.close();
-                view.host.daemon.files.open(Outgoing.uri(view.path));
-            }
+            tooltipText: view.playing ? I18n.trFor("shelf", "Pause") : I18n.trFor("shelf", "Play")
+            onClicked: view.playing ? view.film.pause() : view.play()
         }
 
         StyledText {
@@ -305,8 +337,9 @@ Item {
             anchors.right: parent.right
             anchors.rightMargin: Theme.spacingS
             anchors.verticalCenter: parent.verticalCenter
-            visible: view.scrubbing
-            text: view.scrubbing ? Parse.duration(Media.at(view.step, view.info.duration)) + " / " + Parse.duration(view.info.duration) : ""
+            visible: view.scrubbing || view.film !== null
+            text: view.film ? Parse.duration(view.film.position) + " / " + Parse.duration(view.film.duration)
+                  : view.scrubbing ? Parse.duration(Media.at(view.step, view.info.duration)) + " / " + Parse.duration(view.info.duration) : ""
             font.pixelSize: Theme.fontSizeSmall
             color: Theme.surfaceVariantText
         }
@@ -320,7 +353,7 @@ Item {
             anchors.margins: Theme.spacingS
             anchors.verticalCenter: parent.verticalCenter
             height: parent.height
-            visible: view.scrubbing
+            visible: view.scrubbing && view.film === null
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
@@ -355,6 +388,30 @@ Item {
                     if (pressed)
                         view.step = Media.stepAt(mouse.x / width);
                 }
+            }
+        }
+
+        // Played: M3's wave bar, which waves while it plays; a press or a drag seeks
+        M3WaveProgress {
+            anchors.left: play.right
+            anchors.right: time.left
+            anchors.margins: Theme.spacingS
+            anchors.verticalCenter: parent.verticalCenter
+            height: Theme.spacingL
+            visible: view.film !== null
+            value: view.film && view.film.duration > 0 ? Math.min(1, view.film.position / view.film.duration) : 0
+            isPlaying: view.playing && Theme.currentAnimationBaseDuration > 0
+            fillColor: Theme.primary
+            playheadColor: Theme.primary
+            trackColor: Theme.withAlpha(Theme.primary, 0.24)
+
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -Theme.spacingS
+                preventStealing: true
+                cursorShape: Qt.PointingHandCursor
+                onPressed: mouse => view.film.seek(mouse.x / width * view.film.duration)
+                onPositionChanged: mouse => pressed && view.film.seek(Math.max(0, Math.min(1, mouse.x / width)) * view.film.duration)
             }
         }
     }

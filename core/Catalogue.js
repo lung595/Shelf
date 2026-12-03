@@ -20,8 +20,8 @@ const pkgs = {
     "qpdf": "qpdf", "exiftool": "perl-Image-ExifTool", "soffice": "libreoffice-writer", "pandoc": "pandoc-cli",
     "udisksctl": "udisks2", "gdbus": "glib2", "xdg-open": "xdg-utils", "rclone": "rclone",
     "kdeconnect-cli": "kde-connect", "bat": "bat", "lp": "cups-client",
-    // The Space preview's (core/Peek.js needs): a font's sample, what an unknown file is, a song played
-    "fc-scan": "fontconfig", "file": "file", "ffplay": "ffmpeg-free",
+    // The Space preview's (core/Peek.js needs): a font's sample, what an unknown file is
+    "fc-scan": "fontconfig", "file": "file",
     // The file systems "Format…" offers on a USB drive (core/Format.js): UDisks runs these
     "mkfs.exfat": "exfatprogs", "mkfs.vfat": "dosfstools", "mkfs.ntfs": "ntfsprogs", "mkfs.ext4": "e2fsprogs", "mkfs.btrfs": "btrfs-progs"
 };

@@ -10,8 +10,9 @@ import "../../core/peek/Audio.js" as Audio
 // or a drag on it to seek. Wide (Space), a studio's view over it: the waveform a lane per
 // channel, the spectrogram, a ruler of time, the playhead across them and the time under the
 // pointer; a click or a drag there seeks too. The cover and the pictures are drawn by ffmpeg
-// into the row's cache folder (Peek.pagesDir), which goes with the row. One ffplay plays,
-// without a window; it stops when the selection moves, the panel hides or this view goes. Every program goes through Runs, its path
+// into the row's cache folder (Peek.pagesDir), which goes with the row. Qt's own player plays
+// it in the panel (ui/peek/Player.qml); it stops when the selection moves, the panel hides or
+// this view goes. Every program goes through Runs, its path
 // read as core/peek/Audio.js builds it. The contract is ui/FilePreview.qml's (its kin Loader).
 Item {
     id: view
@@ -35,11 +36,12 @@ Item {
     property bool waving: false
     // Seen: the panel is on screen. Hidden, the sound stops
     readonly property bool seen: visible && Window.visibility !== Window.Hidden
-    // Where the playhead is, in seconds; while playing, where the player started and when (ms)
+    // Where the playhead is, in seconds: the player's while it plays, unless a drag picks one
     property real at: 0
-    property real from: 0
-    property real began: 0
-    readonly property bool playing: began > 0
+    // Qt's player, null until the first Play
+    readonly property var player: sound.item
+    readonly property bool playing: sound.item?.playing ?? false
+    readonly property bool dragging: aim.pressed || barArea.pressed
 
     clip: true
 
@@ -49,11 +51,30 @@ Item {
         tools: view.host ? view.host.tools : null
     }
 
-    // The player alone: a seek restarts it without killing a waveform still being drawn
-    Runs {
-        id: player
+    // Made on the first Play, gone with the file
+    Loader {
+        id: sound
 
-        tools: view.host ? view.host.tools : null
+        active: false
+        sourceComponent: Player {
+            path: view.path
+        }
+    }
+
+    Connections {
+        target: sound.item
+
+        function onPositionChanged() {
+            if (!view.dragging)
+                view.at = sound.item.position;
+        }
+        function onEnded() {
+            view.at = 0;
+        }
+        function onErrorChanged() {
+            if (sound.item.error !== "")
+                view.fault = I18n.trFor("shelf", "This sound cannot be played");
+        }
     }
 
     // The row's folder and this file's name in it: per file, so two files of a folder row differ
@@ -63,8 +84,7 @@ Item {
 
     function load() {
         runs.stop();
-        player.stop();
-        began = 0;
+        sound.active = false;
         at = 0;
         info = null;
         cover = "";
@@ -132,49 +152,26 @@ Item {
 
     // From where the playhead is; from the start again once it reached the end
     function play() {
-        if (info === null || !host.tools.has("ffplay"))
+        if (info === null)
             return;
-        player.stop();
-        from = at >= info.duration - 0.1 ? 0 : at;
-        at = from;
-        began = Date.now();
-        player.start(Audio.playArgv(path, from), {
-            "exit": code => {
-                began = 0;
-                if (code === 0)
-                    at = 0;
-                else
-                    fault = I18n.trFor("shelf", "ffplay cannot play this file");
-            }
-        });
+        sound.active = true;
+        sound.item.play(at >= info.duration - 0.1 ? 0 : at);
     }
 
     function pause() {
-        if (playing && info !== null)
-            at = Math.min(info.duration, from + (Date.now() - began) / 1000);
-        player.stop();
-        began = 0;
+        sound.item?.pause();
     }
 
-    // A click on the waveform: the playhead goes there, and the sound with it when playing
+    // A click or a drag let go on the bar or the studio: the playhead goes there, the sound too
     function seek(t) {
         at = t;
-        if (playing)
-            play();
+        sound.item?.seek(t);
     }
 
     onPathChanged: load()
     // Wide, the studio's pictures are drawn; the sound plays on in the narrow pane
     onWideChanged: wide && info !== null && draw(false)
     onSeenChanged: seen || pause()
-
-    Timer {
-        interval: 200
-        // Held still while a drag picks the place to seek to
-        running: view.playing && !aim.pressed && !barArea.pressed
-        repeat: true
-        onTriggered: view.at = Math.min(view.info.duration, view.from + (Date.now() - view.began) / 1000)
-    }
 
     Column {
         id: body
@@ -361,7 +358,6 @@ Item {
 
             width: parent.width
             height: Theme.buttonHeightS
-            visible: view.host?.tools.has("ffplay") ?? false
 
             DActionButton {
                 id: playing
