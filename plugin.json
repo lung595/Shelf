@@ -3,7 +3,7 @@
     "id": "shelf",
     "name": "Shelf",
     "description": "A shelf for dropped files and a better clipboard, inside the Island.",
-    "version": "1.5.1",
+    "version": "1.6.0",
     "author": "lung595",
     "license": "MIT",
     "icon": "inventory_2",

@@ -5,7 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+## 1.6.0 - 2026-12-03
+
 ### Added
+
+- **A preview for every kind of file (Space).** Select a file and its pane shows what it holds; <kbd>Space</kbd> shows more. A JSON file comes tidied and coloured, a log opens at its end with its real line numbers. A picture tells its pixels and, wide, its camera, lens, exposure, ISO, focal length and date, and whether it holds a GPS position (never where). A video shows its length, size and frame rate, a poster frame, and a bar to look through its frames. An ISO tells its label, its system and whether it boots, with a button for its SHA-256. A ZIP, TAR or 7z shows its tree, an RPM, a DEB or a Flatpak reference what it installs. A font shows a sample at several sizes, a folder its size and count, any other file its type and its first bytes in hex. A DOCX or ODT shows its real pages when LibreOffice is installed, turned as a PDF's. Nothing is read until you select the row, and nothing it reads is ever run.
+- **Songs and videos play in the panel.** Play a song or a video right in the pane or in the wide preview, on DMS's wave bar, which waves while it plays: click or drag it to go elsewhere, <kbd>←</kbd> and <kbd>→</kbd> go 5 s back or on in the wide preview. A song shows its tags and cover; wide, a studio's view: the waveform a lane per channel, the spectrogram, a ruler of time and the time under the pointer. The sound stops when you select another row or the panel hides.
+- **Arrows in places, as in Finder.** In Downloads, a USB drive or Proton, <kbd>←</kbd> or <kbd>Backspace</kbd> goes up a folder, onto the one you came from, and out of the place from its root; <kbd>→</kbd> opens a folder, or widens a file's preview. <kbd>Alt</kbd>+<kbd>←</kbd> and <kbd>Alt</kbd>+<kbd>→</kbd> keep going back and forward.
+- **A pill for Flash to USB.** While a stick is written, the Island shows its pill, as for **Format…**.
+- **Close the card of an action.** The card of the last action on a file (a checksum, a conversion…) has a close button.
 
 - **The system's logo on an ISO and on Format… ([#1](https://github.com/lung595/Shelf/issues/1)).** An ISO now shows the logo of the system it holds: on its row, large in the pane, at the head of **Flash to USB…** and on the card while the stick is written. Shelf reads the image's volume label and the small files that name it, without mounting it, and falls back to the file's name. **Format…** shows the logo of the system you run, on its sheet, on the drive's card and on the Island's pill. The logos come from your icon theme, in your theme's colour; nothing is bundled, and a system your icon theme has no logo for keeps the disc.
 
@@ -20,6 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **The copy of a command's terminal card.** Its check mark showed on the click, before the copy was made; it now waits until DMS took it, with <kbd>Ctrl</kbd>+<kbd>C</kbd> too.
 - **Space after a click.** Since DMS 2.1.2 a button keeps the keyboard once clicked, so <kbd>Space</kbd> pressed that button again instead of widening the preview, on the shelf, in a place and on the clipboard. A button of the panel now gives the keys back once the click is done: to the search, so <kbd>Enter</kbd> then opens the current row and no longer clicks the button again; or to the field that had them, the editor's text or its find bar.
 - **Actions palette with the mouse.** A click on an action of the Ctrl+K palette now runs it, and the row under the pointer lights up. Before, only the keyboard worked.
 - **Overlapping icons and pills in a place's pane.** While a folder such as Downloads was browsed, the shelf's own pane was drawn under the place's pane, so pills (PART over ISO), the big icon and the action buttons showed two glyphs at once.
