@@ -149,6 +149,7 @@ Item {
     readonly property alias secrets: secrets
     readonly property alias jobs: jobs
     readonly property alias usb: usb
+    readonly property alias os: os
     readonly property alias formatter: formatter
     readonly property alias formatSheet: formatSheet
     readonly property alias confirm: confirm
@@ -355,6 +356,13 @@ Item {
 
         tools: tools
         jobs: jobs
+    }
+
+    // Which system an ISO holds and which one runs here, for their logos (ui/OsLogo.qml)
+    Os {
+        id: os
+
+        tools: tools
     }
 
     // "Format…" on the plugged drive: the look at it for the sheet, then the format itself

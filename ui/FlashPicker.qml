@@ -34,16 +34,19 @@ Rectangle {
         height: picker.button
         spacing: Theme.spacingS
 
-        DIcon {
+        // The system the image holds, when its logo is known (ui/OsBadge.qml)
+        OsBadge {
+            objectName: "flashOs"
             anchors.verticalCenter: parent.verticalCenter
-            name: "usb"
-            size: Theme.iconSize
+            size: picker.button
             color: picker.face.accent
+            glyph: "usb"
+            os: picker.shows ? picker.face.daemon.os?.of(picker.face.it?.path ?? "") ?? "" : ""
         }
 
         StyledText {
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - Theme.iconSize - picker.button * 2 - parent.spacing * 3
+            width: parent.width - picker.button * 3 - parent.spacing * 3
             elide: Text.ElideRight
             text: I18n.trFor("shelf", "Flash to USB")
             font.pixelSize: Theme.fontSizeMedium
@@ -116,8 +119,7 @@ Rectangle {
                 visible: picker.flash.scanning
                 spacing: Theme.spacingS
 
-                DCircularWavyProgress {
-                    strokeWidth: 2
+                WavyRing {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Theme.iconSize - 4
                     height: width

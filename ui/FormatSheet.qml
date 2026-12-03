@@ -118,16 +118,22 @@ DModal {
                         width: parent.width
                         spacing: Theme.spacingM
 
-                        DIcon {
+                        // The system doing the formatting: this one (ui/OsBadge.qml)
+                        OsBadge {
+                            id: host
+
+                            objectName: "formatOs"
                             anchors.verticalCenter: parent.verticalCenter
-                            name: "usb"
-                            size: Theme.iconSize
-                            color: Theme.primary
+                            size: Theme.buttonHeightS
+                            glyph: "usb"
+                            os: sheet.daemon.os?.host.id ?? ""
+                            hint: sheet.daemon.os?.host.logo ?? ""
+                            like: sheet.daemon.os?.host.like ?? []
                         }
 
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - Theme.iconSize - parent.spacing
+                            width: parent.width - host.width - parent.spacing
 
                             StyledText {
                                 objectName: "formatTitle"
@@ -158,9 +164,8 @@ DModal {
                         visible: sheet.run.scanning
                         spacing: Theme.spacingS
 
-                        DCircularWavyProgress {
+                        WavyRing {
                             anchors.verticalCenter: parent.verticalCenter
-                            strokeWidth: 2
                             width: Theme.iconSize - 4
                             height: width
                             indeterminate: true

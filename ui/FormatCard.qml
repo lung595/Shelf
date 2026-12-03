@@ -33,9 +33,13 @@ Rectangle {
             width: parent.width
             spacing: Theme.spacingM
 
-            DIcon {
+            OsLogo {
+                objectName: "placeFormatOs"
                 anchors.verticalCenter: parent.verticalCenter
-                name: "usb"
+                glyph: "usb"
+                os: card.face.daemon.os?.host.id ?? ""
+                hint: card.face.daemon.os?.host.logo ?? ""
+                like: card.face.daemon.os?.host.like ?? []
                 size: Theme.iconSize
                 color: card.run.working ? Theme.primary : Theme.error
             }

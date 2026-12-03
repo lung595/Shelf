@@ -5,6 +5,8 @@
 #   sh scripts/preview/face.sh OUTDIR [--sizes 650x550,...] [--states shelf-rest,...]
 #                                     [--themes dark,light] [--motion on,off]
 # SHELF_LANG=fr pictures the plugin's French (translations/fr.json).
+# SHELF_ICONS=DIR pictures the systems' logos from that folder of SVGs (an icon theme's
+# scalable/apps); without it an ISO keeps its glyph, as with a theme that has no logo.
 # Defaults: every size of DMS's clipboardSize setting, both themes, motion on and
 # off, all nine states. Motion off sets the stub Theme's animation speed to 0.
 set -eu
@@ -48,7 +50,11 @@ for size in $(list "$sizes"); do
                 [ "$m" = off ] && set -- "$@" still
                 [ "${SHELF_LANG:-}" = fr ] && set -- "$@" fr
                 set -- "$@" "pics=$pics"
-                if ! (cd "$here" && QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 timeout 60 qml-qt6 -I imports face.qml -- "$@") >"$log" 2>&1 || [ ! -s "$png" ]; then
+                # A folder of SVGs (an icon theme's scalable/apps) the systems' logos are found in
+                [ -n "${SHELF_ICONS:-}" ] && set -- "$@" "icons=$SHELF_ICONS"
+                # On the GPU, as demo.sh: the software renderer draws no MultiEffect, so the wide
+                # preview's frosted glass (ui/Glass.qml, ui/Ambient.qml) would picture as bare veils
+                if ! (cd "$here" && QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=rhi QSG_RHI_BACKEND=opengl QT_FORCE_STDERR_LOGGING=1 timeout 60 qml-qt6 -I imports face.qml -- "$@") >"$log" 2>&1 || [ ! -s "$png" ]; then
                     echo "FAIL ${png##*/}" >&2
                     cat "$log" >&2
                     failed=1

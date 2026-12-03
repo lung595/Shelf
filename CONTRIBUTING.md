@@ -48,13 +48,14 @@ Shelf is a composite plugin with a single daemon. The daemon holds every bit of 
 | Face | `ui/ShelfFace.qml` | The panel: header, list, pane, tiles, keys; reads and writes only the daemon |
 | Header | `ui/Head.qml` | Tab pill, search that unfolds, **+** |
 | Row | `ui/Row.qml` | One row of the list, drawn as one surface with the pane |
-| Pane | `ui/Pane.qml` | The current row's actions, preview and figures |
+| Pane | `ui/Pane.qml` | The current row's actions, preview and figures; seen wide (Space), the preview fills it between two floating bars, the foot's in `ui/WideBar.qml`, both on the dark glass of `ui/Glass.qml`, over the frosted margin of `ui/Ambient.qml`; a PDF page fills the stage's width and scrolls (`Zoomable.fill`), and the face asks its host to grow (`wantWidth`, `wantHeight`: `window/ShelfWindow.qml` follows, the Island cannot) |
 | Preview | `ui/Preview.qml` | Picture, page, terminal, link card, code, swatch, shape |
 | Zoom | `ui/Zoomable.qml` | The zooming stage of a picture and of a PDF page, with the Live Text overlay |
 | Tiles | `ui/Tiles.qml` | The four tiles while dragging, and the second row of choices |
 | Places | `ui/Places.qml`, `ui/Crumbs.qml`, `ui/PlacePane.qml`, `ui/Loading.qml`, `ui/Stow.qml` | The row of places under the header, and a place browsed in the face: its breadcrumb, its pane, its first listing; the bar of a file that waits for its folder on the drive |
 | USB card | `ui/UsbCard.qml` | A drive just plugged, in the Island's own sheet: its name, make, size and state, *Mount read-only*, *Trust and mount*, *Ignore*, then *Open* and *Eject*, and *Format…* for a drive on USB. The daemon (`showUsb`) lends it the power menu's slot and gives the slot back. `sh scripts/preview/usb.sh OUTDIR` pictures it |
 | Format | `ui/FormatSheet.qml`, `ui/FormatCard.qml`, `ui/FormatPill.qml`, `run/Format.qml`, `core/Format.js`, `scripts/format.py` | *Format…* on the places' USB drive: its sheet (a DModal of its own), the runner, the rules (which drive may be formatted, the formats, a name as each keeps it, UDisks' options) and the script that asks UDisks2 over D-Bus, its job on stdin. The daemon's `formatAsk` opens the sheet, `formatConfirm` asks before anything runs; `formatPill` lends the closed Island's clipboard pill to the format's step and wave while it runs, and gives it back after. With the sheet closed, the drive's tile and the card inside the drive show the step |
+| System logos | `ui/OsLogo.qml`, `ui/OsBadge.qml`, `run/Os.qml`, `core/Os.js` | The logo of the system an ISO holds (its row, the pane, Flash to USB…) and of the running one (Format…): the image's label and telling files read without a mount, an id as os-release writes one, the icon theme's logo turned into a one-colour mark on a canvas. Nothing is bundled; without a logo the glyph stays |
 | Places rules | `core/Places.js` | The tiles and what each says, their widths in a narrow row, the breadcrumb and its fold, the order of a folder's rows, what a row's state allows |
 | Places commands | `core/Drive.js` | Every command of the places as an argument array, and each answer read back: `find`, `recently-used.xbel`, `rclone lsjson`, `about` and `copyto`, `lsblk`, `udisksctl`, `kdeconnect-cli` |
 | Places source | `store/PlaceStore.qml` | What the tiles say, the folder being browsed, downloads from the drive into the cache's `drive/`, drops copied or sent; listings in memory only. `scripts/preview/FakePlaces.qml` plays its programs for the tests and the previews |
@@ -108,6 +109,8 @@ sh scripts/preview/face.sh OUTDIR --sizes 650x550 --states shelf-rest,drag --the
 | `--states` | `shelf-rest`, `clip-rest`, `drag`, `choices`, `running`, and every state listed at the top of `scripts/preview/face.qml` (the places: `places-all`, `proton-folder`, `proton-cold`…) | the nine of `face.sh` |
 | `--themes` | `dark`, `light` | both |
 | `--motion` | `on`, `off` | both |
+
+The previews have no icon theme, so an ISO shows its glyph. `SHELF_ICONS=DIR` (a folder of SVGs, such as an icon theme's `scalable/apps`) shows the systems' logos; `sh scripts/preview/format.sh OUTDIR` pictures Format…'s sheet and pill the same way.
 
 Each render is written as `<state>-<W>x<H>-<theme>-<motion>.png` in `OUTDIR`, created 0700. Any engine warning fails the run. Look at every size and both themes after a change to the face.
 

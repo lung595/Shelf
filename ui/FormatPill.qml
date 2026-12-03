@@ -6,7 +6,7 @@ import "../core/Format.js" as Rules
 // A format running, as the closed Island shows it: ShelfDaemon.qml formatPill lends it the
 // clipboard's compact slot. A click on it opens the format's sheet, which shows the format running,
 // not the shelf the slot leads to: the pill lies over the Island's own click, which would.
-// The drive, the step and its share, then the wave bar: it fills to the share, or the whole line
+// The running system's logo (the drive's glyph without one), the step and its share, then the wave bar: it fills to the share, or the whole line
 // waves while UDisks tells none (WaveBar, still with DMS's animations off). The Island sizes the
 // pill from the length it is told, as DMS's own compact faces tell theirs. On a side edge the
 // pill is as wide as the strip: the drive over the bar, no words.
@@ -18,6 +18,12 @@ Item {
     property var controller: null
     readonly property var run: daemon.formatter
     readonly property bool vertical: controller?.isVertical === true
+    // The running system, whose logo leads the pill; no logo for it in the icon theme, the drive
+    readonly property var host: daemon.os?.host ?? ({
+            "id": "",
+            "logo": "",
+            "like": []
+        })
     readonly property string says: I18n.trFor("shelf", Rules.steps[run.step] ?? Rules.steps.format) + (run.progress >= 0 ? "  " + Math.round(run.progress * 100) + " %" : "")
 
     function report() {
@@ -45,11 +51,14 @@ Item {
         spacing: Theme.spacingS
         onImplicitWidthChanged: pill.report()
 
-        DIcon {
+        OsLogo {
+            objectName: "pillOs"
             anchors.verticalCenter: parent.verticalCenter
-            name: "usb"
+            glyph: "usb"
+            os: pill.host.id
+            hint: pill.host.logo
+            like: pill.host.like
             size: Theme.iconSizeSmall
-            color: Theme.primary
         }
 
         StyledText {
@@ -78,11 +87,13 @@ Item {
         spacing: Theme.spacingXS
         onImplicitHeightChanged: pill.report()
 
-        DIcon {
+        OsLogo {
             anchors.horizontalCenter: parent.horizontalCenter
-            name: "usb"
+            glyph: "usb"
+            os: pill.host.id
+            hint: pill.host.logo
+            like: pill.host.like
             size: Theme.iconSizeSmall
-            color: Theme.primary
         }
 
         WaveBar {
