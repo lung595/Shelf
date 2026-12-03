@@ -43,6 +43,8 @@ Item {
     // The longest the tab was since it was last reset
     property real longest: 0
     property bool stopped: false
+    // How many times a step asked to look again later
+    property int waits: 0
     readonly property real row: Theme.listItemHeight
     // A picture of one pixel, to follow the made-up wallpaper
     readonly property string dot: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
@@ -103,6 +105,9 @@ Item {
             face.key(h.ev(Qt.Key_Space));
             h.longest = 0;
         }, () => {
+            // The spring comes to rest in about 750 ms, more on a loaded machine: wait for it, 3.5 s at most
+            if (body.live && ++h.waits < 5)
+                return "wait";
             tally.check("at rest the pane shows that row and the tab is exactly on it", [face.lead, face.it.id, body.tab, body.tabEnd, body.live], [-1, id(4), row * 4, row * 5, false]);
             tally.check("on its way the tab was longer than a row, 2.4 rows at most", [h.longest > row + 4, h.longest <= row * 2.4 + 0.01], [true, true]);
             face.rest(2);
@@ -233,11 +238,13 @@ Item {
             SettingsData.reduceMotion = false;
         }]
 
+    // Armed again once a step is done: a repeating Timer catches up after a slow step and fires
+    // the next one before the spring it checks came to rest
     Timer {
         property int step: 0
         interval: 700
         running: true
-        repeat: true
-        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+        // A step that says "wait" runs again at the next tick
+        onTriggered: step < h.steps.length ? (h.steps[step]() !== "wait" && step++, restart()) : tally.finish()
     }
 }
