@@ -19,7 +19,7 @@ Item {
     required property var face
     readonly property bool inPane: width - kp.face.paneEdge >= Theme.buttonHeightS * 8
     property bool shown: false
-    // "" for every command, else one family ("move", "copyto")
+    // "" for every command, else one family ("move", "copyto", a row menu's "Open with")
     property string scope: ""
     // "Open with"'s apps for the current row, asked on each open (daemon.appsFor)
     property var apps: null
@@ -31,6 +31,8 @@ Item {
     // The clipboard entries a typed search found, which "Clear N matching" takes (ClipFeed.matching)
     readonly property var matches: kp.shown && !kp.face.onShelf ? kp.face.daemon.feed?.matching?.() ?? [] : []
     readonly property var results: kp.shown ? Palette.sectioned(Palette.find(Palette.withMatching(kp.face.commands(), matches.length), scope, field.text, said)) : []
+    // Where Danger starts in results: the list scrolls what is above, Danger stays under it
+    readonly property int split: results.some(c => Palette.section(c) === "danger") ? results.findIndex(c => Palette.section(c) === "danger") : results.length
     // Compact, so the common case fits with no scrolling
     readonly property real rowHeight: Theme.buttonHeightS - Theme.spacingS
     // The families that need no name of their own under the section's title
@@ -90,8 +92,15 @@ Item {
         kp.face.focusFace();
     }
 
-    // Runs a command; the palette closes first
+    // Runs a command; the palette closes first. "Move to…", "Open with…" and the like open their
+    // list in it instead, the chip in the field naming it
     function run(c) {
+        if (c.id === "scope") {
+            scope = c.what;
+            field.text = "";
+            at = 0;
+            return;
+        }
         const ids = kp.matches;
         close();
         if (c.what !== "clearMatching")
@@ -180,8 +189,10 @@ Item {
         Rectangle {
             id: who
 
-            readonly property var row: kp.about.count > 1 ? null : kp.face.it
-            readonly property string src: who.row?.src ?? ""
+            // The one ticked row, else the current one: the same as about's title
+            readonly property var row: kp.about.count > 1 ? null : kp.about.count === 1 ? kp.face.daemon.picked[0] : kp.face.it
+            // Read only while it shows, and never the picture of a file that is gone
+            readonly property string src: kp.shown && who.row?.missing !== true ? who.row?.src ?? "" : ""
             // A clipboard text by its first line; a held secret, which has none, by its kind
             readonly property string name: kp.about.count > 1 ? I18n.trFor("shelf", "%1 ticked items").arg(kp.about.count) : kp.about.kind === "" ? I18n.trFor("shelf", "Shelf") : kp.about.title.trim().split("\n")[0] || I18n.trFor("shelf", Actions.named[kp.about.kind] ?? "Text")
 
@@ -262,11 +273,11 @@ Item {
             anchors.margins: Theme.spacingS
             y: who.y + who.height + Theme.spacingS
             fieldHeight: Theme.buttonHeightS
-            placeholderText: kp.scope === "" ? I18n.trFor("shelf", "What to do with it?") : I18n.trFor("shelf", "Where to?")
+            placeholderText: kp.scope === "move" || kp.scope === "copyto" ? I18n.trFor("shelf", "Where to?") : I18n.trFor("shelf", "What to do with it?")
             keyForwardTargets: [keys]
         }
 
-        // Ctrl+M: only "Move to", said in the field as a chip
+        // Ctrl+M: only "Move to", said in the field as a chip; so is a family opened from its line
         Rectangle {
             id: chip
 
@@ -283,7 +294,7 @@ Item {
                 id: chipText
 
                 anchors.centerIn: parent
-                text: kp.scope === "copyto" ? I18n.trFor("shelf", "Copy to") : I18n.trFor("shelf", "Move to")
+                text: I18n.trFor("shelf", kp.scope === "copyto" ? "Copy to" : kp.scope === "move" ? "Move to" : kp.scope)
                 font.pixelSize: Theme.fontSizeMedium
                 font.weight: Font.Medium
                 color: Theme.primary
@@ -313,24 +324,48 @@ Item {
             anchors.right: parent.right
             anchors.margins: Theme.spacingS
             y: field.y + field.height + Theme.spacingS
-            height: parent.height - y - Theme.spacingS
+            // As tall as its rows, Danger right under them; it scrolls only when they do not fit
+            height: Math.min(contentHeight, parent.height - y - Theme.spacingS - tail.height)
             clip: true
-            model: kp.results
-            currentIndex: kp.at
-            delegate: Item {
+            model: kp.results.slice(0, kp.split)
+            currentIndex: kp.at < kp.split ? kp.at : -1
+            delegate: entryRow
+        }
+
+        // Danger stays in sight under the list, never scrolled away: still last, as the keys walk it
+        Column {
+            id: tail
+
+            anchors.left: list.left
+            anchors.right: list.right
+            y: list.y + list.height
+
+            Repeater {
+                model: kp.results.slice(kp.split)
+                delegate: entryRow
+            }
+        }
+
+        // One command's row, in the list or in Danger under it
+        Component {
+            id: entryRow
+
+            Item {
                 id: entry
 
                 required property var modelData
                 required property int index
-                readonly property bool lit: index === kp.at
+                // Its place in kp.results, which the keys walk: the list's and Danger's rows count as one
+                readonly property int spot: index + (ListView.view ? 0 : kp.split)
+                readonly property bool lit: spot === kp.at
                 readonly property bool danger: modelData.danger === true
                 readonly property color ink: danger ? Theme.error : Theme.surfaceText
                 readonly property string part: Palette.section(modelData)
                 // The section's title over its first command; Move to alone has its chip instead
-                readonly property bool heads: kp.scope === "" && (index === 0 || Palette.section(kp.results[index - 1]) !== part)
+                readonly property bool heads: kp.scope === "" && (spot <= 0 || Palette.section(kp.results[spot - 1]) !== part)
                 // Inside the row's section, a family's name over its first command ("Open with",
                 // "Move to"), while nothing is typed
-                readonly property bool names: part === "item" && kp.scope === "" && kp.field.text === "" && !kp.plain.includes(modelData.group) && (index === 0 || kp.results[index - 1].group !== modelData.group)
+                readonly property bool names: part === "item" && kp.scope === "" && kp.field.text === "" && !kp.plain.includes(modelData.group) && (spot <= 0 || kp.results[spot - 1].group !== modelData.group)
 
                 width: list.width
                 height: head.height + family.height + kp.rowHeight
@@ -341,7 +376,7 @@ Item {
 
                     width: parent.width
                     visible: entry.heads
-                    height: visible ? Theme.fontSizeSmall * 2 + (entry.index > 0 ? Theme.spacingS : 0) : 0
+                    height: visible ? Theme.fontSizeSmall * 1.6 + (entry.spot > 0 ? Theme.spacingXS : 0) : 0
 
                     StyledText {
                         id: headText
@@ -412,7 +447,7 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            kp.at = entry.index;
+                            kp.at = entry.spot;
                             kp.run(entry.modelData);
                         }
                     }

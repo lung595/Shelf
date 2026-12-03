@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
-- **A clearer actions palette (Ctrl+K).** A card on top shows what the actions apply to: the item's picture or icon, its name, its kind and size. Under the search, the actions come in sections: the item's own first, then the panel's, then a red **Danger** section with Remove, Format… and Clear. The rows are lower, so more of them fit.
+- **A clearer actions palette (Ctrl+K).** A card on top shows what the actions apply to: the item's picture or icon, its name, its kind and size. Under the search, the actions come in sections: the item's own first, then the panel's, then a red **Danger** section with Remove, Format… and Clear. The rows are lower, and the places to move or copy a file to sit behind one **Move to…** and one **Copy to…** line (or <kbd>Ctrl</kbd>+<kbd>M</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>), so a file's palette fits without scrolling in a large panel; typing still finds every place. **Copy path** is listed once. The **Danger** section stays in sight under the list, even while the list scrolls.
 
 ### Fixed
 

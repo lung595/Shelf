@@ -39,6 +39,9 @@ const groups = {
     "sensitive": tr("Row"), "compare": tr("Actions")
 };
 
+// The row menu's families a palette line opens, with that line's icon
+const folds = { [tr("Open with")]: "apps", [tr("Copy as")]: "content_copy", [tr("Actions")]: "bolt", [tr("Share")]: "share" };
+
 // The row menu's entries as commands, those of its submenus too ("Convert › JPG"): what the
 // palette shares with the menu runs through the same daemon.menuDo. Left out: what the palette
 // says with its own key (pin, rename, reveal, remove), the favourite folders (they are places
@@ -101,9 +104,21 @@ function commands(s) {
     }
     if (s.shelf && (s.link ?? "") !== "" && !many)
         out.push(command("link", tr("Share"), "link", tr("Copy the link again"), { "text": s.link }));
-    out.push(...fromMenu(s.menu ?? []));
-    // The places after the kind's own actions: Ctrl+M and Ctrl+Shift+M list them alone
+    // A menu entry the keys already say ("Copy path" of Copy as) comes once, with its key
+    const menu = fromMenu(s.menu ?? []).filter(m => m.choice !== "" || !out.some(c => c.label === m.label));
+    // A family of several (Open with, Copy as, Actions, Share) is one line while nothing is
+    // typed, that opens it alone (find); a typed word finds its entries
+    for (const m of menu) {
+        m.folded = folds[m.group] !== undefined && menu.filter(o => o.group === m.group).length > 1;
+        if (m.folded && !out.some(c => c.id === "scope" && c.what === m.group))
+            out.push(command("scope", tr("File"), folds[m.group], tr("%1…"), { "arg": m.group, "what": m.group }));
+        out.push(m);
+    }
+    // The places after the kind's own actions: Ctrl+M and Ctrl+Shift+M list them alone. With
+    // nothing typed, the list has one line each for them instead, that opens that list (find)
     if (s.shelf && s.file) {
+        out.push(command("scope", tr("File"), "drive_file_move", tr("Move to…"), { "what": "move", "keys": "Ctrl+M" }));
+        out.push(command("scope", tr("File"), "file_copy", tr("Copy to…"), { "what": "copyto", "keys": tr("Ctrl+Shift+M") }));
         s.places.forEach((p, i) => out.push(command("move", tr("Move to"), p.icon, tr("Move to %1"), { "arg": p.name, "place": p, "keys": i === 0 ? "Ctrl+M" : "" })));
         out.push(command("move", tr("Move to"), "folder_open", tr("Move to %1"), { "arg": tr("another folder…"), "pick": true }));
         s.places.forEach((p, i) => out.push(command("copyto", tr("Copy to"), p.icon, tr("Copy to %1"), { "arg": p.name, "place": p, "keys": i === 0 ? tr("Ctrl+Shift+M") : "" })));
@@ -193,9 +208,13 @@ function map(s) {
 
 // The commands a typed text keeps, best first; an empty text keeps them all in their order.
 // scope: "" for all, else only that command id ("move" after Ctrl+M, "copyto" after Ctrl+Shift+M).
-// said(command) is everything its row shows, already in the user's language: the search reads that.
+// scope may also be a row menu family ("Open with"). Unscoped with nothing typed, the places and
+// the folded families are behind their own line ("Move to…", "Open with…"), so the list is
+// short; a typed word finds them. said(command) is everything its row shows, already in the
+// user's language: the search reads that.
 function find(list, scope, query, said) {
-    return list.filter(c => scope === "" || c.id === scope)
+    const typed = String(query).trim() !== "";
+    return list.filter(c => scope === "" ? typed || c.id !== "move" && c.id !== "copyto" && !c.folded : c.id === scope || c.id === "menu" && c.group === scope)
                .map((c, i) => ({ c, i, "s": score(said(c), query) }))
                .filter(r => r.s >= 0).sort((a, b) => a.s - b.s || a.i - b.i).map(r => r.c);
 }

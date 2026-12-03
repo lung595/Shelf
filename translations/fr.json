@@ -1883,6 +1883,12 @@
   "Copy to %1": {
     "Copy to %1": "Copier dans %1"
   },
+  "Copy to…": {
+    "Copy to…": "Copier vers…"
+  },
+  "%1…": {
+    "%1…": "%1…"
+  },
   "Download and open (Enter)": {
     "Download and open (Enter)": "Télécharger et ouvrir (Entrée)"
   },
@@ -2257,6 +2263,9 @@
   },
   "Move to %1": {
     "Move to %1": "Déplacer vers %1"
+  },
+  "Move to…": {
+    "Move to…": "Déplacer vers…"
   },
   "No action of that name": {
     "No action of that name": "Aucune action de ce nom"

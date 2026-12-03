@@ -1,4 +1,5 @@
 import QtQuick
+import QtTest
 import qs.Common
 import "ui"
 import "core/Palette.js" as Palette
@@ -26,6 +27,7 @@ Item {
         readonly property var it: null
         readonly property var items: null
         readonly property QtObject daemon: QtObject {
+            readonly property var picked: []
             readonly property QtObject cloud: QtObject {
                 readonly property bool loaded: true
             }
@@ -88,6 +90,9 @@ Item {
     Tally {
         id: tally
     }
+    TestEvent {
+        id: ev
+    }
 
     function press(k, modifiers) {
         return kp.key({
@@ -117,7 +122,13 @@ Item {
         press(Qt.Key_M, ctrl);
         kp.open("");
         tally.check("Ctrl+M runs nothing on Copy to nor unscoped", [press(Qt.Key_M, ctrl), h.ran.length], [false, 2]);
+        tally.check("unscoped with nothing typed: one Move to… and one Copy to…, no place", kp.results.filter(c => ["scope", "move", "copyto"].includes(c.id)).map(kp.label), ["Move to…", "Copy to…"]);
+        kp.field.text = "another";
         tally.check("unscoped, another folder stays mid-sentence", kp.label(kp.results.find(c => c.pick)), "Move to another folder…");
+        kp.field.text = "";
+        kp.at = kp.results.findIndex(c => c.label === "Copy to…");
+        press(Qt.Key_Return);
+        tally.check("Enter on Copy to… opens Copy to's places, runs nothing", [kp.shown, kp.scope, kp.results.map(c => c.id).every(id => id === "copyto"), h.ran.length], [true, "copyto", true, 2]);
         kp.close();
         kp.open("move");
         tally.check("← with nothing typed goes back to the rows", [press(Qt.Key_Left), kp.shown], [true, false]);
@@ -179,9 +190,31 @@ Item {
             const expand = all.find(r => r.parent.parent.modelData.label === "Expand");
             const at = expand.mapToItem(kp, expand.width / 2, expand.height / 2);
             tally.check("nothing covers a row: a click there reaches its pointer area", h.hitAt(kp, at.x, at.y) === expand, true);
-            tally.check("the rows the list shows follow the keys' order", all.map(r => r.parent.parent.index), all.map((r, i) => i));
-            expand.clicked(null);
+            tally.check("the rows the list shows follow the keys' order", all.map(r => r.parent.parent.spot), all.map((r, i) => i));
+            // A real press and release at that spot, through the window and the list
+            const p = expand.mapToItem(h, expand.width / 2, expand.height / 2);
+            ev.mouseMove(h, p.x, p.y, 0, Qt.NoButton, Qt.NoModifier);
+            tally.check("the row under the pointer lights up", expand.containsMouse, true);
+            ev.mouseClick(h, p.x, p.y, Qt.LeftButton, Qt.NoModifier, 0);
             tally.check("a click on a row runs it and closes the palette", [kp.shown, h.ran[h.ran.length - 1]], [false, "key:Expand"]);
+            kp.open("");
+            danger.start();
+        }
+    }
+
+    // Danger sits under the list, outside what scrolls, and takes a click as well
+    Timer {
+        id: danger
+
+        interval: 300
+        onTriggered: {
+            const all = h.rows(kp, []);
+            const last = all[all.length - 1];
+            tally.check("Danger's rows are the last ones, under the list, not inside it", [last.parent.parent.danger, last.parent.parent.spot, last.parent.parent.ListView.view], [true, kp.results.length - 1, null]);
+            const p = last.mapToItem(h, last.width / 2, last.height / 2);
+            const what = kp.results[kp.results.length - 1];
+            ev.mouseClick(h, p.x, p.y, Qt.LeftButton, Qt.NoModifier, 0);
+            tally.check("a click on a Danger row runs that one", [kp.shown, h.ran[h.ran.length - 1]], [false, what.id + ":" + (what.what ?? what.label)]);
             tally.finish();
         }
     }

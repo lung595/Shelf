@@ -29,7 +29,15 @@ eq("the Trash stays marked as a danger", Palette.fromMenu(menu).pop().danger, tr
 eq("a clipboard text: no move or copy to; private mode and the queue", Palette.commands(at({ shelf: false, file: false, kind: "text", places: [], menu: [] })).filter(c => c.id !== "key" && c.id !== "copy").map(c => c.what), ["private", "queue", "clear", "settings"]);
 eq("no row: only the panel's own", Palette.commands(at({ kind: "", file: false, places: [], menu: [] })).map(c => c.id), ["do", "do"]);
 eq("a sent file copies its link again; ticked rows do not", [Palette.commands(at({ link: "proton" })).some(c => c.id === "link"), Palette.commands(at({ link: "proton", many: true })).some(c => c.id === "link")], [true, false]);
-eq("unscoped: the keys first, then the file's own actions, then Move to and Copy to", [...new Set(Palette.commands(image).map(c => c.id))], ["copy", "key", "menu", "move", "copyto", "do"]);
+eq("unscoped: the keys first, then the file's own actions, then Move to and Copy to", [...new Set(Palette.commands(image).map(c => c.id))], ["copy", "key", "menu", "scope", "move", "copyto", "do"]);
+eq("nothing typed: one Move to… and one Copy to… line with their keys, each opening its list, no place", Palette.find(Palette.commands(image), "", "", said).filter(c => c.id === "scope" || c.id === "move" || c.id === "copyto").map(c => [c.label, c.what, c.keys]),
+   [["Move to…", "move", "Ctrl+M"], ["Copy to…", "copyto", "Ctrl+Shift+M"]]);
+const fam = [{ id: "sub", label: "Open with", items: [{ id: "with", label: "Firefox", icon: "web" }, { id: "with", label: "GIMP", icon: "brush" }] }, { id: "save", label: "Save a copy…", icon: "save" }];
+eq("a family of several is one Open with… line while nothing is typed; a lone entry stays", labels(at({ menu: fam }), "", "").filter(l => /Firefox|GIMP|Open with|Save/.test(l)), ["Open with…", "Save a copy…"]);
+eq("that line opens the family alone; a typed word finds its entries", [labels(at({ menu: fam }), "Open with", ""), labels(at({ menu: fam }), "", "gimp")], [["Firefox", "GIMP"], ["GIMP"]]);
+eq("Ctrl+M's list has the places, not its own Move to… line", labels(image, "move", "").includes("Move to…"), false);
+const pathMenu = [{ id: "sub", label: "Copy as", items: [{ id: "copy", label: "Copy path", icon: "route" }, { id: "copy", label: "Copy name", icon: "label" }] }];
+eq("Copy path comes once, with its key; Copy name stays in Copy as", Palette.commands(at({ menu: pathMenu })).filter(c => c.label === "Copy path" || c.label === "Copy name").map(c => [c.id, c.keys]), [["key", "Ctrl+Alt+C"], ["menu", ""]]);
 // The sections (Palette.sectioned): the row's, the panel's, then the dangerous ones, apart
 const sec = list => Palette.sectioned(list).map(c => Palette.section(c) + ":" + (c.what ?? label(c)));
 eq("sections: the row's, the panel's, then Remove, the Trash, Format and the clear last", sec(Palette.commands(at({ usb: "KEY", format: true }))).filter(s => !s.startsWith("item:")),
