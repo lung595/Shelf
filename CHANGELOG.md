@@ -3,6 +3,12 @@
 All notable changes to Shelf are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- **The new file's card answers the keys under the pointer.** Move the pointer onto the card in the Island and <kbd>F2</kbd> renames the file, <kbd>Delete</kbd> moves it to the Trash and <kbd>Esc</kbd> folds the card, with no click first. The keys go back to your app as soon as the pointer leaves, unless you are typing a name or the card's menu is open; a click on the card still keeps them until it folds. A card that opens under a pointer at rest takes nothing: what you type in the app under it goes on.
+
 ## 2.0.0 - 2026-12-04
 
 ### Added
