@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Added
+
+- **A music player in the preview.** Select a song and its card shows on the pane's glass: the cover on a soft glow of its own colour, the title, artist, album and year, a wavy progress bar with the time on both sides, and the buttons: previous, play, next, shuffle, repeat (off, all, one) and the volume. The cover grows while the song plays and steps back when it pauses, and the glow breathes with the music's loudness. A song without a cover gets a wash of two hues made from its title. <kbd>Space</kbd> gives the lyrics a column of their own.
+- **The whole album queues, and the music plays on.** Play queues every song of the same folder, by disc and track number when the tags say them, else by name, from the song you played. The music is `mpv`'s, kept by Shelf's daemon: it plays on when Shelf closes. Selecting another file never interrupts it: the card shows that file with a Play button and a *Now playing* line for the song that plays. A video's Play pauses the music.
+- **Media keys and DMS's media widget.** With `mpv-mpris` installed, the song shows in DMS's media widget and bar and answers the media keys. Without `mpv`, the card still shows the tags, cover and lyrics, with an **Install** button that brings `mpv` and `mpv-mpris` in one password prompt. With `mpv` alone the music plays and a warning in the card's corner says the media keys are off; a click on it installs `mpv-mpris`.
+- **Lyrics that follow the song.** Timed lyrics scroll under the player: the sung line large and bright, its words lighting up one by one, the others small and dim; a click on a line goes there. They come from the song's own tag, else from a `.lrc` file of the same name beside it, else from [LRCLIB](https://lrclib.net) online, which gets the title, artist, album and length only, never the file or its name. An answer is kept under `~/.cache/dms-shelf/lyrics/`. *Online lyrics* (Settings, Actions; on by default) turns the online part off.
+- **A technical sheet for a song.** The chip between the two times (*FLAC · 44.1 kHz · 24 bit*) opens a sheet: format, codec, bitrate, sample rate, bit depth, channels, length, track, disc, genre, year, ReplayGain, size, where the lyrics came from, and the path, which a click copies. In the wide preview the waveform and the spectrogram sit at its foot.
+- **Music volume** (Settings, Actions): how loud the player starts.
+
+### Changed
+
+- **A song's waveform and spectrogram moved** from the wide preview itself to the foot of its technical sheet. Songs no longer play through Qt's own player, and no longer stop when the panel hides.
+
 ### Fixed
 
 - **A password prompt is no longer hidden behind Shelf.** When an action asks for your password (Flash to USB, installing a missing tool), Shelf steps aside while DMS's prompt shows, then comes back on the same tab.
