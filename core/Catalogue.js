@@ -22,6 +22,8 @@ const pkgs = {
     "kdeconnect-cli": "kde-connect", "bat": "bat", "lp": "cups-client",
     // The Space preview's (core/Peek.js needs): a font's sample, what an unknown file is
     "fc-scan": "fontconfig", "file": "file",
+    // The QR codes in a picture, for Live Text (core/Ocr.js codes)
+    "zbarimg": "zbar",
     // The file systems "Format…" offers on a USB drive (core/Format.js): UDisks runs these
     "mkfs.exfat": "exfatprogs", "mkfs.vfat": "dosfstools", "mkfs.ntfs": "ntfsprogs", "mkfs.ext4": "e2fsprogs", "mkfs.btrfs": "btrfs-progs"
 };
@@ -42,7 +44,9 @@ const renames = {
     "apt-get": {
         // Debian's bat installs batcat, which the probe would never find
         "ffmpeg-free": "ffmpeg", "7zip": "p7zip-full", "tesseract": "tesseract-ocr", "perl-Image-ExifTool": "libimage-exiftool-perl",
-        "pandoc-cli": "pandoc", "glib2": "libglib2.0-bin", "kde-connect": "kdeconnect", "bat": null, "ntfsprogs": "ntfs-3g"
+        "pandoc-cli": "pandoc", "glib2": "libglib2.0-bin", "kde-connect": "kdeconnect", "bat": null, "ntfsprogs": "ntfs-3g",
+        // Debian keeps zbarimg out of its zbar library's package
+        "zbar": "zbar-tools"
     },
     "pacman": {
         "ffmpeg-free": "ffmpeg", "python3": "python", "poppler-utils": "poppler", "perl-Image-ExifTool": "perl-image-exiftool",
