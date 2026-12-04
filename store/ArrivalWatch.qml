@@ -60,6 +60,27 @@ QtObject {
     function drop(path) {
         list = Rules.drop(list, path);
     }
+    // The Island's card gave an offered file a new name: its offer follows, and is not said
+    // again. known: the file is on the shelf, which has it under its new name; no offer then
+    function renamed(from, to, size, known) {
+        _told[to] = true;
+        list = known ? Rules.drop(list, from) : Rules.renamed(list, from, to, Date.now(), size);
+    }
+    // The card is about to give its file that name (on), or could not (off): the watcher may
+    // see it first, and must not say it as a new file
+    function expect(path, on) {
+        if (on)
+            _told[path] = true;
+        else
+            delete _told[path];
+    }
+    // A file the card took back from the Trash: offered again, never said again
+    function back(path, size) {
+        _told[path] = true;
+        list = Rules.add(list, [path], Date.now(), {
+            [path]: size
+        });
+    }
 
     function _stop() {
         if (_watcher.running)

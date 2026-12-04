@@ -103,12 +103,7 @@ function entries(row, on) {
     if (on.shelf && file)
         Catalogue.menu(row.kind).filter(a => a.id !== "merge").forEach(a => add(a, a.choices.length > 1 ? a.choices.map(c => c.label) : [""]));
     const installs = installsFor(acts, on);
-    const sends = devices.length > 1 ? [sub("send", "phonelink", tr("Send to"), devices.map(d => item("send", "phonelink", tr("Send to %1"), {
-                "device": d,
-                "text": d.name
-            })))] : devices.map(d => item("send", "phonelink", tr("Send to %1"), {
-            "device": d
-        }));
+    const sends = sendsTo(devices);
     if (devices.length === 0 && !file)
         sends.push(item("qr", "qr_code_2", tr("QR code")));
 
@@ -136,6 +131,34 @@ function entries(row, on) {
     if (row.missing)
         walk(out, e => e.enabled = e.id === "delete");
     return settle(out.filter((e, i) => e.id !== "" || i > 0));
+}
+
+// "Send to Pixel 8", or with several devices a "Send to" submenu of them
+function sendsTo(devices) {
+    return devices.length > 1 ? [sub("send", "phonelink", tr("Send to"), devices.map(d => item("send", "phonelink", tr("Send to %1"), {
+        "device": d,
+        "text": d.name
+    })))] : devices.map(d => item("send", "phonelink", tr("Send to %1"), {
+        "device": d
+    }));
+}
+
+// The three dots of a new file's card on the Island (ui/NewCard.qml): Rename, the plain verbs
+// its buttons do not already say (row.buttons, their ids), the kind's own Shelf actions as a
+// shelf row has them (the Cloud among them; Install where a tool is missing), and the devices.
+// No Trash: the card's bin is beside the dots. row: { kind, buttons }, on: { clouds, devices,
+// lacks, installing }
+function cardEntries(row, on) {
+    const plain = [item("open", "open_in_new", tr("Open")), item("copy", "content_copy", tr("Copy")), item("reveal", "folder_open", tr("Show in folder"))].filter(e => !(row.buttons ?? []).includes(e.id));
+    const acts = [];
+    // (a kind's Open or Folder tile would say a plain verb twice)
+    Actions.tiles(row.kind, false, on.clouds).filter(a => a.icon !== "open_in_new" && a.icon !== "folder_open").forEach(a => acts.push(act(a, a.choices)));
+    Catalogue.menu(row.kind).filter(a => a.id !== "merge").forEach(a => acts.push(act(a, a.choices.length > 1 ? a.choices.map(c => c.label) : [""])));
+    const out = [item("rename", "edit", tr("Rename"))].concat(plain);
+    for (const group of [acts, installsFor(acts, on), sendsTo(on.devices ?? [])])
+        if (group.length > 0)
+            out.push(item("", "", ""), ...group);
+    return settle(out);
 }
 
 // One action: one line, or a submenu of its choices; each choice's line acts with it

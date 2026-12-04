@@ -2932,7 +2932,7 @@
     "Remove from shelf": "Retirer du shelf"
   },
   "Keep on shelf": {
-    "Keep on shelf": "Garder sur le shelf"
+    "Keep on shelf": "Garder"
   },
   "Show new files above the shelf": {
     "Show new files above the shelf": "Afficher les nouveaux fichiers au-dessus du shelf"
@@ -2963,5 +2963,20 @@
   },
   "Up to five more folders to watch, each without the folders in it": {
     "Up to five more folders to watch, each without the folders in it": "Jusqu'à cinq autres dossiers à surveiller, sans leurs sous-dossiers"
+  },
+  "Move to Trash": {
+    "Move to Trash": "Mettre à la corbeille"
+  },
+  "Moved to Trash": {
+    "Moved to Trash": "Mis à la corbeille"
+  },
+  "Undo": {
+    "Undo": "Annuler"
+  },
+  "Drag into an app": {
+    "Drag into an app": "Glisser dans une application"
+  },
+  "On the shelf: %1": {
+    "On the shelf: %1": "Sur le shelf : %1"
   }
 }
