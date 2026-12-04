@@ -211,6 +211,20 @@ QtObject {
                     }], [700, () => shift(true)], [2500, () => shift(false)], [3300, () => mod(Qt.Key_Control, true)], [5100, () => mod(Qt.Key_Alt, true)], [6500, () => mod(Qt.Key_Alt, false)], [7300, () => mod(Qt.Key_Control, false)], [8200]],
             // The same on the Clipboard tab: Shift, then Ctrl
             "hold-clip": [[0, () => daemon.tab = "clipboard"], [700, () => shift(true)], [2500, () => shift(false)], [3300, () => mod(Qt.Key_Control, true)], [5100, () => mod(Qt.Key_Control, false)], [6000]],
+            // Ctrl+V on the Shelf tab: a copied picture lands on top as a drop of it would, and
+            // becomes the current row; pasted again, nothing is added and its row says so. Then
+            // Ctrl held: the foot names the key. The row is set as the store lands it: no
+            // clipboard is read. The picture's words are read as in "ocr": a pasted note full of
+            // text must not sit over "cannot read this picture".
+            "paste": [[0, () => {
+                        win.kept();
+                        win.reads(win.shot().tsv, true);
+                    }], [700, () => {
+                        daemon.store.items.insert(0, Object.assign(daemon.store.row("p1", "image", "image-20261204-141502.png", daemon.store.cacheRoot + "/p1-image-20261204-141502.png", 482133, Date.now(), false, ""), {
+                            "src": win.shot(true).src
+                        }));
+                        face.select(0);
+                    }], [3000, () => daemon.point(["p1"], true)], [5200, () => mod(Qt.Key_Control, true)], [7000, () => mod(Qt.Key_Control, false)], [7600]],
             // Two files dropped again: no second row, the list goes to the first and both say so for 1.5 s
             "here": (() => {
                     const from = Qt.point(win.width * 0.75, win.height * 0.9);

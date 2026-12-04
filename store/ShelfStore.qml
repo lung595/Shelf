@@ -125,6 +125,15 @@ QtObject {
         return id;
     }
 
+    // A file a program writes itself (argvFor(dest)), such as a pasted picture streamed from
+    // wl-paste: its bytes never cross QML. id: one from newId(), for a caller that must know
+    // the row before a save that may fail at once. Returns the id the row will have
+    function addFrom(name, argvFor, id) {
+        id = id ?? newId();
+        copyIn(id, name, Actions.kindOf(name), argvFor, null);
+        return id;
+    }
+
     function remove(id) {
         const held = take(id);
         if (held)

@@ -241,9 +241,7 @@ Item {
                 }, null, "Copied"]);
             h.old = true;
             daemon.copyAs(daemon.store.items, h.at("photo.png"), "image");
-            tally.check("without copyFileContents: the file itself, which offers its picture", [h.last("clipboard.copyFile"), h.toast()], [{
-                    "filePath": "/made/up/photo.png"
-                }, "Copied"]);
+            tally.check("without copyFileContents: the file itself through the copy helper, which offers its picture", [h.ran.slice(-1)[0].slice(0, 2), h.last("clipboard.copyFile"), h.toast()], [["python3", "-I"], null, "Copied"]);
 
             // Ctrl+Alt+C: the path as text, never the file Ctrl+C copies
             face.select(h.at("report.pdf"));

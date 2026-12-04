@@ -4,11 +4,12 @@ import qs.Services
 import "ui"
 import "core/Actions.js" as Actions
 
-// Ctrl+V on the Shelf tab puts DMS's newest history entry on the shelf, as a drop of it would:
-// a text or a picture lands in the cache, a secret is held in memory and never written, a held
-// secret coming back is not added twice, an entry deleted and held for undo is skipped, and the
-// history is only read. On the Clipboard tab, or with words in the search, the key is left to the
-// search field. Made-up entries only.
+// Ctrl+V where wl-paste is missing (the fake runner answers -1): DMS's newest history entry lands
+// on the shelf, as a drop of it would: a text or a picture lands in the cache, a secret is held
+// in memory and never written, a held secret coming back is not added twice, an entry deleted
+// and held for undo is skipped, and the history is only read. With words in the search, the key
+// is left to the search field. The live clipboard's own path is clippaste.test.qml's.
+// Made-up entries only.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -103,10 +104,22 @@ Item {
                     h.written.push(input);
                 done(0, argv[0] === "stat" ? "30 regular file" : "");
             };
+            // No wl-paste on this machine
+            daemon.files.runner = (argv, done) => done(-1, "");
             dms.sent();
             tally.check("Ctrl+V on the Shelf tab is taken", paste(), true);
             tally.check("the history is only read", dms.sent().filter(m => !["clipboard.search", "clipboard.getEntry"].includes(m)), []);
             tally.check("the newest text lands on the shelf, written to the cache", [daemon.store.items.count, h.written], [1, ["made up note for the shelf"]]);
+            // wl-paste is there but cannot work here: the watcher gave up, the list fails
+            h.newest = text(7, "made up second note");
+            daemon.selection._fails = 99;
+            daemon.files.runner = (argv, done) => done(1, "");
+            const toasts = ToastService.shown;
+            paste();
+            tally.check("a wl-paste that cannot work here: DMS's newest entry lands, nothing says the clipboard is empty", [daemon.selection.available, daemon.store.items.count, h.written.slice(-1), ToastService.shown - toasts], [false, 2, ["made up second note"], 0]);
+            daemon.store.remove(daemon.store.items.get(0).id);
+            h.written.pop();
+            daemon.files.runner = (argv, done) => done(-1, "");
         }, () => {
             h.newest = text(8, h.token);
             paste();
@@ -151,7 +164,7 @@ Item {
             daemon.tab = "clipboard";
         }, () => {
             dms.sent();
-            tally.check("on the Clipboard tab: the key is the search field's", [paste(), dms.sent().filter(m => m === "clipboard.getEntry"), daemon.store.items.count], [false, [], 3]);
+            tally.check("on the Clipboard tab the key is taken too: the files already there are not added twice", [paste(), dms.sent().filter(m => m === "clipboard.getEntry"), daemon.store.items.count], [true, ["clipboard.getEntry"], 3]);
         }, () => {
             // The newest entry was just deleted and waits for undo: the next one lands, not it
             daemon.tab = "shelf";

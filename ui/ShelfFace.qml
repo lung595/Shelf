@@ -156,6 +156,7 @@ FocusScope {
         "own": onShelf && it !== null && it.missing !== true && daemon.own(items, list.currentIndex),
         "path": !onShelf && kind === "path",
         "typed": search.text !== "",
+        "searching": searching,
         "undo": undoing,
         "queue": onShelf ? null : Queue.counter(daemon.queue),
         "copyFirst": daemon.copyFirst,
@@ -1394,6 +1395,10 @@ FocusScope {
             found > 0 && places.cutRow(list.currentIndex);
         else if (k === Qt.Key_V && ctrl && quiet && places.cut)
             places.pasteCut();
+        // Nothing cut: the clipboard goes on the shelf from the two tabs only, never into a
+        // folder of a place. The key says so, where it used to do nothing at all.
+        else if (k === Qt.Key_V && ctrl && quiet)
+            event.isAutoRepeat || places.said(I18n.trFor("shelf", "Nothing is cut: here Ctrl+V only moves a cut file"));
         else if (k === Qt.Key_F5 && !formatting)
             places.refresh();
         else if (k === Qt.Key_H && ctrl)
@@ -1407,14 +1412,14 @@ FocusScope {
         else if (k === Qt.Key_Escape && !previewing && !searching)
             closePlace();
         else
-            // The shelf's own keys have no row to act on here: the menu, Ctrl+V, Ctrl+Z
-            return k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier) !== 0 || ctrl && (k === Qt.Key_V && quiet || k === Qt.Key_Z);
+            // The shelf's own keys have no row to act on here: the menu, Ctrl+Z
+            return k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier) !== 0 || ctrl && k === Qt.Key_Z;
         return true;
     }
 
     // The search field keeps the keyboard; it hands every key here first. On the shelf, Enter
     // opens the file, Ctrl+Enter shows it in its folder, Ctrl+C copies it, Ctrl+Alt+C its path, Ctrl+V puts
-    // the clipboard there (search empty), F2 renames it (the
+    // the clipboard on the shelf (from either tab, search folded), F2 renames it (the
     // ticked files together when several are). On the clipboard, Enter gives the paste queue's
     // next entry while one waits, F2 names a pinned entry. Ctrl+Space ticks the
     // current row into the stack (as in GNOME's Files), Esc lets the stack go before the Island.
@@ -1581,8 +1586,12 @@ FocusScope {
             const id = root.items.get(list.currentIndex).id;
             root.daemon.paste(root.items, list.currentIndex, true, true, () => pane.confirmCopy(id));
         }
-        else if (k === Qt.Key_V && ctrl && root.onShelf && search.text === "")
-            root.daemon.shelveNewest();
+        // Ctrl+V on either tab, the search folded: the clipboard lands on the shelf. An opened
+        // search, even empty, keeps the key: it pastes into the field. A held key pastes once.
+        else if (k === Qt.Key_V && ctrl && !root.searching) {
+            if (!event.isAutoRepeat)
+                root.daemon.pasteHere();
+        }
         else if (k === Qt.Key_Delete && shift && root.onShelf && !typed && ticked.length > 0)
             root.daemon.discardAll(root.items, ticked);
         else if (k === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier) && root.onShelf && search.text === "" && root.found > 0)
@@ -2114,8 +2123,23 @@ FocusScope {
         }
     }
 
+    // Ctrl+V still at work past a moment (a large picture streamed from the clipboard): the
+    // thin line below says the key was heard. A paste that lands at once never flashes it.
+    property bool pasteSlow: false
+    readonly property bool pasteBusy: root.daemon.pasting
+    onPasteBusyChanged: {
+        pasteSlow = false;
+        pasteBusy ? pasteWait.restart() : pasteWait.stop();
+    }
+    Timer {
+        id: pasteWait
+
+        interval: 200
+        onTriggered: root.pasteSlow = true
+    }
+
     // A folder listed before is shown at once and read again behind: a thin line says so, just
-    // above the list. Its light travels only while the face moves.
+    // above the list. Its light travels only while the face moves. A slow Ctrl+V wears it too.
     Item {
         id: reading
 
@@ -2130,7 +2154,7 @@ FocusScope {
         anchors.bottomMargin: Theme.spacingXXS
         height: Theme.spacingXXS
         clip: true
-        opacity: root.browsing && root.places.refreshing ? 1 : 0
+        opacity: root.browsing && root.places.refreshing || root.pasteSlow ? 1 : 0
         visible: opacity > 0
 
         Behavior on opacity {
@@ -2391,12 +2415,23 @@ FocusScope {
             add: Theme.currentAnimationBaseDuration > 0 ? addIn : null
             remove: Theme.currentAnimationBaseDuration > 0 ? removeOut : null
             displaced: Theme.currentAnimationBaseDuration > 0 ? displacedBy : null
+            // The new row waits, unseen, until the rows it pushes have left its place (they
+            // slide over the spatial time, most of the way in its first third), then fades in:
+            // two names are never drawn on top of each other
             Transition {
                 id: addIn
-                Motion.Effect {
-                    property: "opacity"
-                    from: 0
-                    to: 1
+                SequentialAnimation {
+                    PropertyAction {
+                        property: "opacity"
+                        value: 0
+                    }
+                    PauseAnimation {
+                        duration: Theme.expressiveDurations.expressiveDefaultSpatial / 3
+                    }
+                    Motion.Effect {
+                        property: "opacity"
+                        to: 1
+                    }
                 }
                 Motion.Spatial {
                     property: "scale"

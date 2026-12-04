@@ -91,6 +91,13 @@ Item {
                 "isAutoRepeat": true
             });
             tally.check("a held ← goes nowhere, as ⌫", face.browsing, true);
+            // Ctrl+V with nothing cut: the clipboard goes on the shelf from the tabs only
+            const words = [];
+            const hear = w => words.push(w);
+            places.said.connect(hear);
+            const rows = daemon.store.items.count;
+            tally.check("Ctrl+V with nothing cut is taken, lands nothing and says what the key does here", [h.press(Qt.Key_V, Qt.ControlModifier), daemon.pasting, daemon.store.items.count - rows, words], [true, false, 0, ["Nothing is cut: here Ctrl+V only moves a cut file"]]);
+            places.said.disconnect(hear);
             h.press(Qt.Key_Left);
             tally.check("← at the place's root goes back to the shelf", face.browsing, false);
         }]

@@ -1490,8 +1490,8 @@
   "Shelf: copy the file's path as text": {
     "Shelf: copy the file's path as text": "Shelf : copier le chemin du fichier en texte"
   },
-  "Shelf, search empty: put the newest clipboard entry on the shelf": {
-    "Shelf, search empty: put the newest clipboard entry on the shelf": "Shelf, recherche vide : poser la dernière entrée du presse-papiers sur le shelf"
+  "Search closed: put the clipboard on the shelf (files, a picture or a text)": {
+    "Search closed: put the clipboard on the shelf (files, a picture or a text)": "Recherche fermée : poser le presse-papiers sur le shelf (fichiers, image ou texte)"
   },
   "Copied to %1": {
     "Copied to %1": "Copié dans %1"
@@ -2103,7 +2103,7 @@
     "Install %1 with your package manager": "Installez %1 avec votre gestionnaire de paquets"
   },
   "Already on the shelf": {
-    "Already on the shelf": "Déjà sur l'étagère"
+    "Already on the shelf": "Déjà sur le shelf"
   },
   "Cannot be undone": {
     "Cannot be undone": "Irréversible"
@@ -2165,8 +2165,8 @@
   "untick": {
     "untick": "décocher"
   },
-  "add the clipboard": {
-    "add the clipboard": "ajouter le presse-papiers"
+  "paste here": {
+    "paste here": "coller ici"
   },
   "%1 duplicated": {
     "%1 duplicated": "%1 dupliqué"
@@ -2966,5 +2966,59 @@
   },
   "The file is gone": {
     "The file is gone": "Le fichier n'existe plus"
+  },
+  "%1 files are gone": {
+    "%1 files are gone": "%1 fichiers n'existent plus"
+  },
+  "The clipboard is empty": {
+    "The clipboard is empty": "Le presse-papiers est vide"
+  },
+  "A secret is never put on the shelf": {
+    "A secret is never put on the shelf": "Un secret n'est jamais posé sur le shelf"
+  },
+  "File put on the shelf": {
+    "File put on the shelf": "Fichier posé sur le shelf"
+  },
+  "%1 files put on the shelf": {
+    "%1 files put on the shelf": "%1 fichiers posés sur le shelf"
+  },
+  "Picture put on the shelf": {
+    "Picture put on the shelf": "Image posée sur le shelf"
+  },
+  "Text put on the shelf": {
+    "Text put on the shelf": "Texte posé sur le shelf"
+  },
+  "No permission to read this file": {
+    "No permission to read this file": "Pas la permission de lire ce fichier"
+  },
+  "No permission to read %1 files": {
+    "No permission to read %1 files": "Pas la permission de lire %1 fichiers"
+  },
+  "1 gone": {
+    "1 gone": "1 disparu"
+  },
+  "%1 gone": {
+    "%1 gone": "%1 disparus"
+  },
+  "1 unreadable": {
+    "1 unreadable": "1 illisible"
+  },
+  "%1 unreadable": {
+    "%1 unreadable": "%1 illisibles"
+  },
+  "Too many files copied at once for the shelf": {
+    "Too many files copied at once for the shelf": "Trop de fichiers copiés d’un coup pour le shelf"
+  },
+  "Nothing is cut: here Ctrl+V only moves a cut file": {
+    "Nothing is cut: here Ctrl+V only moves a cut file": "Rien n’est coupé : ici Ctrl+V ne fait que déplacer un fichier coupé"
+  },
+  "This text is too long for the shelf": {
+    "This text is too long for the shelf": "Ce texte est trop long pour le shelf"
+  },
+  "Could not read the clipboard": {
+    "Could not read the clipboard": "Impossible de lire le presse-papiers"
+  },
+  "to the shelf": {
+    "to the shelf": "vers le shelf"
   }
 }

@@ -256,14 +256,19 @@ Window {
     }
 
     // The picture on the real shelf (made-up rows are never read), tesseract played by `reader`
-    function scanned(tsv, found, dark) {
-        daemon.mock = false;
-        daemon.tab = "shelf";
+    // tesseract is there, or not, and reads these words on any picture
+    function reads(tsv, found) {
         daemon.tools.runner = reader;
         daemon.tools.present = found ? {
             "tesseract": true
         } : {};
         reader.tsv = tsv;
+    }
+
+    function scanned(tsv, found, dark) {
+        daemon.mock = false;
+        daemon.tab = "shelf";
+        reads(tsv, found);
         daemon.store.items.insert(0, Object.assign(daemon.store.row("i1", "image", "note-reunion.png", "/made/up/note-reunion.png", 48211, Date.now(), false, ""), {
             "src": shot(dark).src
         }));
