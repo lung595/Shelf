@@ -28,7 +28,7 @@ Item {
     readonly property var store: daemon.store
     // A code file's card asks for the editor with a click (ui/Editor.qml begin): the pane wires both
     property bool editable: false
-    signal asked
+    signal asked(point at)
     // The place pane's own (ui/PlacePane.qml): it previews the rows of a place being browsed
     property bool place: false
     // Only a file of the real shelf, or of a place being browsed that is on this computer (a
@@ -117,6 +117,11 @@ Item {
     function keep(value) {
         Peek.put(cache, value.key, value).forEach(old => old.file && !Object.values(cache.values).some(v => v.file === old.file) && store.erase(old.file, () => {}));
         done = value;
+    }
+
+    // The file read again (ui/Editor.qml saved it): its new mtime is a new key, nothing kept shows
+    function reread() {
+        family !== "" ? kin.item?.load?.() : load();
     }
 
     function load() {
@@ -356,7 +361,7 @@ Item {
             current: peek.current
             file: peek.ready && peek.form === "code" ? peek.done : null
             editable: peek.editable
-            onAsked: peek.asked()
+            onAsked: at => peek.asked(at)
             // Wide (Space), its counts stand down: the bars name the file and its size
             wide: peek.face.previewing
         }

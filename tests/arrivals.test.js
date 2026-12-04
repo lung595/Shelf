@@ -18,11 +18,14 @@ eq("a folder off leaves the others; the user's own are flat, each once", A.roots
 eq("no hidden, build or system folder is watched", ["/home/u/.cache/x", "/home/u/app/build", "/home/u/app/.git", "/tmp/x", "/", "relative", "/home/u/a/../b", "/usr/share"].filter(A.watchable), []);
 eq("a plain folder is", ["/home/u", "/home/u/Videos/Desktop", "/mnt/data/Exports"].filter(A.watchable).length, 3);
 const roots = A.roots(Keys.DEFAULTS, std);
-eq("one find lists the roots that exist and their folders", A.listArgv(roots), ["find", "-H", P, V, D, "-maxdepth", "1", "-type", "d", "-printf", "%d\\t%p\\n"]);
-const dirs = A.dirsOf("0\t" + P + "\n1\t" + P + "/Screenshots\n1\t" + P + "/.thumbs\n0\t" + D + "\n1\t" + D + "/clone\n1\t" + P + "/build\n", roots);
+eq("one find lists the roots that exist and their folders", A.listArgv(roots), ["find", "-H", P, V, D, "-maxdepth", "1", "-type", "d", "-printf", "%d\\t%T@\\t%p\\n"]);
+const dirs = A.dirsOf("0\t9\t" + P + "\n1\t9\t" + P + "/Screenshots\n1\t9\t" + P + "/.thumbs\n0\t9\t" + D + "\n1\t9\t" + D + "/clone\n1\t9\t" + P + "/build\n", roots);
 eq("the roots there, a deep root's folders, never Downloads' own nor a hidden or build one", dirs, [P, D, P + "/Screenshots"]);
 eq("a missing root is not watched", dirs.includes(V), false);
-eq("at most 32 folders", A.dirsOf("0\t" + V + "\n" + Array.from({ "length": 50 }, (_, i) => "1\t" + V + "/d" + i + "\n").join(""), roots).length, 32);
+eq("at most 32 folders", A.dirsOf("0\t9\t" + V + "\n" + Array.from({ "length": 50 }, (_, i) => "1\t9\t" + V + "/d" + i + "\n").join(""), roots).length, 32);
+const albums = Array.from({ "length": 40 }, (_, i) => "1\t" + (1000 + i) + ".5\t" + P + "/album" + i + "\n").join("");
+const many = A.dirsOf("0\t9\t" + P + "\n0\t9\t" + V + "\n" + albums + "1\t5\t" + P + "/Screenshots\n1\t2000\t" + V + "/Game\n", roots);
+eq("past 32: Screenshots and the last changed folders stay, the oldest albums go", [many.length, many.slice(0, 4), many.includes(P + "/album0")], [32, [P, V, P + "/Screenshots", V + "/Game"], false]);
 eq("the watcher, folders after --", A.watchArgv([P, D]), ["gio", "monitor", "--", P, D]);
 
 // --- Names ---------------------------------------------------------------------
@@ -44,6 +47,26 @@ eq("a name that ends in brackets is still its name", A.parse(line(D, "p (to q).m
 let s = A.fresh();
 eq("a file from before, written again: never waits", [A.step(s, line(D, "old.pdf", "changes done"), W), s.pending], [false, {}]);
 eq("a file from before, renamed by hand: never waits", A.step(s, line(D, "old.pdf", "renamed to " + D + "/new.pdf"), W), false);
+// An editor saves an older file: a temporary file made, then renamed over it (gedit, Qt's
+// QSaveFile as Shelf's own editor, LibreOffice), or the file renamed away and made again (vim)
+A.step(s, line(D, ".goutputstream-AB12", "created"), W);
+A.step(s, line(D, ".goutputstream-AB12", "changes done"), W);
+eq("a hidden temporary file renamed over an older one: never waits", [A.step(s, line(D, ".goutputstream-AB12", "renamed to " + D + "/notes.txt"), W), s.pending], [false, {}]);
+A.step(s, line(D, "notes.txt.Xy12Ab", "created"), W);
+eq("nor a named one", A.step(s, line(D, "notes.txt.Xy12Ab", "renamed to " + D + "/notes.txt"), W), false);
+A.step(s, line(D, "lu123.tmp", "created"), W);
+eq("nor an office one", A.step(s, line(D, "lu123.tmp", "renamed to " + D + "/report.odt"), W), false);
+A.step(s, line(D, "todo.md", "renamed to " + D + "/todo.md~"), W);
+A.step(s, line(D, "todo.md", "created"), W);
+eq("an older file renamed away, then written again under its name: never waits", [A.step(s, line(D, "todo.md", "changes done"), W), s.pending], [false, {}]);
+A.step(s, line(D, "got.zip", "created"), W);
+A.step(s, line(D, "got.zip", "changes done"), W);
+A.settle(s, found([[D + "/got.zip", 9]]), roots, 0);
+A.settle(s, found([[D + "/got.zip", 9]]), roots, 0);
+eq("a file made since, then given another name by hand: not offered again", A.step(s, line(D, "got.zip", "renamed to " + D + "/kept.zip"), W), false);
+A.step(s, line(D, "a.iso.crdownload", "created"), W);
+eq("a download's temporary name renamed to the real one: it waits", A.step(s, line(D, "a.iso.crdownload", "renamed to " + D + "/a.iso"), W), true);
+s = A.fresh();
 eq("created: not yet", A.step(s, line(V, "rec.mp4", "created"), W), false);
 eq("written before it ever waited: not yet", A.step(s, line(V, "rec.mp4", "changed"), W), false);
 eq("changes done: it waits", [A.step(s, line(V, "rec.mp4", "changes done"), W), s.pending], [true, { [V + "/rec.mp4"]: -1 }]);
@@ -92,6 +115,18 @@ A.settle(s, found([[take, 1006639]]), roots, 1000);
 r = A.settle(s, found([[take, 1006639]]), roots, 3000);
 eq("and is offered once whole, with its size", [r.ready, r.sizes[take]], [[take], 1006639]);
 
+// A file that begins to wait while find looks at others waits for the next look
+s = A.fresh();
+A.step(s, line(D, "x.png", "created"), W);
+A.step(s, line(D, "x.png", "changes done"), W);
+const looked = A.paths(s, 0);
+A.step(s, line(D, "y.png", "created"), W);
+A.step(s, line(D, "y.png", "changes done"), W);
+r = A.settle(s, found([[D + "/x.png", 5]]), roots, 0, looked);
+eq("a file that began to wait while find ran still waits", [Object.keys(s.pending), r.more], [[D + "/x.png", D + "/y.png"], true]);
+A.step(s, line(D, "x.png", "deleted"), W);
+eq("one gone while find ran is not looked for", A.settle(s, found([[D + "/x.png", 5]]), roots, 0, looked).ready, []);
+
 // A folder is never offered; one born under a deep root joins the watch, its first file counts
 s = A.fresh();
 A.step(s, line(V, "Desktop", "created"), W);
@@ -102,6 +137,12 @@ r = A.settle(s, found([[V + "/Desktop", 0, true], [D + "/clone", 0, true]]), roo
 eq("a recorder's new folder is watched from now on; a folder in Downloads is not", [r.ready, r.dirs, r.more], [[], [V + "/Desktop"], false]);
 const W2 = W.concat(r.dirs);
 eq("its first file, made before the folder was watched, counts when it closes", A.step(s, line(V + "/Desktop", "first.mp4", "changes done"), W2), true);
+eq("the files written in it before it was watched: those of the last minute", A.bornArgv([V + "/Desktop"]), ["find", V + "/Desktop", "-mindepth", "1", "-maxdepth", "1", "-type", "f", "-mmin", "-1", "-printf", "%p\\n"]);
+s = A.fresh();
+eq("they wait as any other; a temporary or hidden one does not", [A.adopt(s, V + "/Desktop/first.mp4\n" + V + "/Desktop/.x.mp4\n" + V + "/Desktop/y.part\n", [V + "/Desktop"]), Object.keys(s.pending)], [true, [V + "/Desktop/first.mp4"]]);
+eq("none there: nothing waits", A.adopt(A.fresh(), "", [V + "/Desktop"]), false);
+A.settle(s, found([[V + "/Desktop/first.mp4", 8]]), roots, 0);
+eq("and are offered once whole", A.settle(s, found([[V + "/Desktop/first.mp4", 8]]), roots, 1000).ready, [V + "/Desktop/first.mp4"]);
 eq("a file under a watched folder's own folder is no line of ours", A.parse(V + "/Desktop/sub: " + V + "/Desktop/sub/x.mp4: created", W2), null);
 
 // --- Bursts --------------------------------------------------------------------
@@ -133,6 +174,17 @@ Array.from({ "length": 300 }, (_, i) => "out" + i + ".o.txt").forEach(n => {
 eq("a script's 300 files: dropped before any is looked at", [A.paths(s, 1000), s.pending], [[], {}]);
 sizes = make(s, D, ["after.txt"]);
 eq("and the next file of that folder is still part of the burst", A.settle(s, sizes, roots, 2000).ready, []);
+
+// --- Other folders ---------------------------------------------------------------
+s = A.fresh();
+A.step(s, line(D, "film.mkv.part", "created"), W);
+A.step(s, line(V, "rec.mp4", "created"), W);
+A.step(s, line(V, "rec.mp4", "changes done"), W);
+s.born[V + "/Desktop"] = true;
+const kept = A.keep(s, [{ "dir": D, "deep": false }]);
+eq("folders changed: what is known of those still watched stays, of the others goes", [Object.keys(kept.seen), kept.pending, kept.born], [[D + "/film.mkv.part"], {}, {}]);
+eq("a download under way when the folders changed still counts when it ends", A.step(kept, line(D, "film.mkv.part", "renamed to " + D + "/film.mkv"), W), true);
+eq("a file right in a root, or in a deep root's folder", [A.within(D + "/a", roots), A.within(V + "/Desktop/a", roots), A.within(D + "/clone/a", roots), A.within("/x/a", roots)], [true, true, false, false]);
 
 // --- Offers --------------------------------------------------------------------
 let list = A.add([], ["/d/a.png", "/d/b.mp4"], 1000);

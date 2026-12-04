@@ -263,6 +263,25 @@ Item {
             tally.check("every row in, then done", [feed.rows.count, feed.hasMore, all], [250, false, true]);
             feed.loadAll(() => all = "again");
             tally.check("nothing more to load: done at once, nothing sent", [fake.sent(), all], [[], "again"]);
+            feed.active = false;
+            feed.active = true;
+        }, () => {
+            // Opened again on its first page only
+            while (fake.pending.some(p => p.method === "clipboard.search"))
+                fake.answer("clipboard.search", {
+                    "result": {
+                        "entries": h.entries.slice(0, 100),
+                        "total": 250,
+                        "hasMore": true
+                    }
+                });
+            fake.sent();
+            let all = false;
+            feed.loadAll(() => all = true);
+            // The face closed before the rest came: its Ctrl+A ticks nothing
+            feed.active = false;
+            fake.answer("clipboard.search");
+            tally.check("closed before the rest came: done never runs", all, false);
         }]
 
     Timer {

@@ -385,7 +385,7 @@ Item {
         face: pane.face
         current: pane.current
         editable: editing.item?.can ?? false
-        onAsked: editing.item?.begin()
+        onAsked: at => editing.item?.begin(at)
     }
 
     // A text or code file of this computer edited in the preview's place, as on the shelf

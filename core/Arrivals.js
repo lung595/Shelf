@@ -25,6 +25,11 @@ const dirsMax = 32;
 
 // Names a program writes on its way to the real one, or beside it
 const TEMP = /(?:\.(?:part|partial|crdownload|download|opdownload|filepart|unconfirmed|tmp|temp|swp|swx|lock|aria2|!qb)|~)$/i;
+// A download's own temporary names: renamed to the real one when it ends. An editor's (a hidden
+// ".goutputstream-…", "notes.txt.Ab12Cd", "lu123.tmp") renamed over a file saves an older one.
+const LOADING = /\.(?:part|partial|crdownload|download|opdownload|filepart|unconfirmed|aria2|!qb)$/i;
+// Folders a screenshot or a recording tool files its takes in: watched first
+const CAPTURE = /^(?:Screenshots?|Screencasts?|Recordings?|Captures?)$/i;
 // Folders that hold what tools make, not what the user made
 const JUNK = /^(?:node_modules|build|dist|target|out|bin|obj|vendor|venv|__pycache__|CMakeFiles)$/;
 
@@ -66,23 +71,24 @@ function roots(values, std) {
 
 // Which of the roots exist, and the folders of the deep ones: gio monitor dies on a missing folder
 function listArgv(roots) {
-    return ["find", "-H"].concat(roots.map(r => r.dir), ["-maxdepth", "1", "-type", "d", "-printf", "%d\\t%p\\n"]);
+    return ["find", "-H"].concat(roots.map(r => r.dir), ["-maxdepth", "1", "-type", "d", "-printf", "%d\\t%T@\\t%p\\n"]);
 }
 
-// Its answer as the folders to watch: the roots first, then the deep ones' folders
+// Its answer as the folders to watch: the roots first, then the deep ones' folders, a capture
+// folder first, then the last changed: past dirsMax, Pictures' old albums go, not Screenshots
 function dirsOf(out, roots) {
     const top = [], under = [];
     for (const line of String(out).split("\n")) {
-        const tab = line.indexOf("\t");
-        const dir = line.slice(tab + 1);
-        if (tab < 0)
+        const cut = line.split("\t");
+        const dir = cut.slice(2).join("\t");
+        if (cut.length < 3)
             continue;
-        if (line.slice(0, tab) === "0")
+        if (cut[0] === "0")
             top.push(dir);
         else if (roots.some(r => r.deep && dirOf(dir) === r.dir) && watchable(dir))
-            under.push(dir);
+            under.push({ "dir": dir, "at": CAPTURE.test(nameOf(dir)) ? Infinity : Number(cut[1]) || 0 });
     }
-    return top.concat(under).slice(0, dirsMax);
+    return top.concat(under.sort((a, b) => b.at - a.at).map(u => u.dir)).slice(0, dirsMax);
 }
 
 // The watcher, as argv: no shell, the folders after "--"
@@ -121,9 +127,32 @@ function left(line, dirs) {
 
 // What the watch remembers: the files made since it started (seen), those waiting to be whole
 // with their size when last looked at (-1: not yet), the folders born while watching, whose
-// first file was made before they were watched, and when each folder's last files showed
+// first file was made before they were watched, when each folder's last files showed, and the
+// older files renamed away (old), whose name a new file then takes
 function fresh() {
-    return { "seen": {}, "pending": {}, "born": {}, "recent": {} };
+    return { "seen": {}, "pending": {}, "born": {}, "recent": {}, "old": {} };
+}
+
+// A root, or a deep root's folder
+function under(dir, roots) {
+    return roots.some(r => dir === r.dir || r.deep && dirOf(dir) === r.dir);
+}
+
+// A file right in one of them
+function within(path, roots) {
+    return under(dirOf(path), roots);
+}
+
+// What the watch keeps when the folders change: what it knows of those still watched (a
+// download under way there still counts when it ends)
+function keep(state, roots) {
+    const out = fresh();
+    for (const k of Object.keys(out))
+        for (const key of Object.keys(state[k] ?? {}))
+            // born and recent are by folder, the others by file
+            if (under(k === "born" || k === "recent" ? key : dirOf(key), roots))
+                out[k][key] = state[k][key];
+    return out;
 }
 
 // Reads one line; `state` is updated. True when a file waits (again): the quiet time restarts.
@@ -140,9 +169,12 @@ function step(state, line, dirs) {
     };
     if (e.event === "created") {
         // shortcut: the names of a huge run are forgotten whole, with any file still being written then; count per folder if that shows
-        if (Object.keys(state.seen).length > 5000)
+        if (Object.keys(state.seen).length > 5000) {
             state.seen = {};
-        state.seen[e.path] = true;
+            state.old = {};
+        }
+        if (!state.old[e.path])
+            state.seen[e.path] = true;
         return false;
     }
     if (e.event === "gone") {
@@ -157,15 +189,24 @@ function step(state, line, dirs) {
         state.seen[e.path] = true;
         return wait(e.path);
     }
-    if (!state.seen[e.path] && !state.born[dirOf(e.path)])
+    if (!state.seen[e.path] && !state.born[dirOf(e.path)]) {
+        // An older file renamed away (vim keeps it as file~): the file then made under its name saves it
+        if (e.event === "renamed")
+            state.old[e.path] = true;
         return false;
+    }
     if (e.event === "done") {
         state.seen[e.path] = true;
         return wait(e.path);
     }
-    // Renamed: a temporary name becomes the real one, which stays known for a later write
+    // Renamed: a download's temporary name becomes the real one (or a name made since, a
+    // browser's empty placeholder), which stays known for a later write. Anything else renamed
+    // is a file saved over an older one, or one given a new name by hand: no new file.
+    const made = state.seen[e.to] || LOADING.test(nameOf(e.path));
     delete state.seen[e.path];
     delete state.pending[e.path];
+    if (!made)
+        return false;
     state.seen[e.to] = true;
     return wait(e.to);
 }
@@ -188,13 +229,14 @@ function checkArgv(paths) {
     return ["find"].concat(paths, ["-maxdepth", "0", "(", "-type", "d", "-o", "-type", "f", "-size", "+0", ")", "-printf", "%y\\t%s\\t%p\\n"]);
 }
 
-// Reads its answer `out`; `state` is updated. A file is whole once two looks in a row find the
+// Reads its answer `out` for `checked` (paths' answer; every file waiting when not given);
+// `state` is updated. A file that began to wait while find ran is left for the next look. A file is whole once two looks in a row find the
 // same size: GLib says "changes done" two seconds after any write, also for a recording still
 // running or a download that stalls, so the line alone proves nothing. Gives
 // { ready: the files to offer, sizes: their sizes by path, dirs: folders born under a deep root
 //   (to watch from now on), flood: folders whose files came as a burst (their offers go),
 //   more: files still wait }
-function settle(state, out, roots, now) {
+function settle(state, out, roots, now, checked) {
     const found = {};
     for (const line of String(out).split("\n")) {
         const cut = line.split("\t");
@@ -202,7 +244,10 @@ function settle(state, out, roots, now) {
             found[cut.slice(2).join("\t")] = { "dir": cut[0] === "d", "size": Number(cut[1]) };
     }
     const whole = [], dirs = [], sizes = {};
-    for (const path of Object.keys(state.pending)) {
+    for (const path of checked ?? Object.keys(state.pending)) {
+        // Gone while find ran
+        if (!(path in state.pending))
+            continue;
         const f = found[path];
         if (f && !f.dir && state.pending[path] !== f.size) {
             state.pending[path] = f.size;
@@ -228,6 +273,25 @@ function settle(state, out, roots, now) {
             mine.forEach(p => ready.push(p));
     }
     return { "ready": ready, "sizes": sizes, "dirs": dirs, "flood": flood, "more": Object.keys(state.pending).length > 0 };
+}
+
+// The files already in folders just born (settle's dirs): a first screenshot is written with
+// its folder, before the folder is watched. Only those of the last minute: an older folder
+// moved in brings no new file.
+function bornArgv(dirs) {
+    return ["find"].concat(dirs, ["-mindepth", "1", "-maxdepth", "1", "-type", "f", "-mmin", "-1", "-printf", "%p\\n"]);
+}
+
+// Its answer: those files wait as any other. True when one does.
+function adopt(state, out, dirs) {
+    let any = false;
+    for (const path of String(out).split("\n"))
+        if (dirs.includes(dirOf(path)) && named(nameOf(path))) {
+            state.seen[path] = true;
+            state.pending[path] = -1;
+            any = true;
+        }
+    return any;
 }
 
 // The offers, newest first: [{ path, name, at, size }]. A file offered again moves to the top.

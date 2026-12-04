@@ -71,7 +71,10 @@ QtObject {
         _settle.stop();
         _stop();
         _dirs = [];
-        _state = Rules.fresh();
+        // Other folders: what is known of those still watched stays (a download under way), the
+        // offers of a folder no longer watched go
+        _state = Rules.keep(_state, roots);
+        list = list.filter(e => Rules.within(e.path, roots));
         const mine = ++_run;
         if (roots.length === 0 || _dead || _fails > Retry.maxFails || !run) {
             list = [];
@@ -79,8 +82,12 @@ QtObject {
         }
         // shortcut: a root that does not exist yet is watched from the next start, or the next change of the settings
         run(Rules.listArgv(roots), null, (code, out) => {
-            if (mine === _run)
-                _watch(Rules.dirsOf(out, roots));
+            if (mine !== _run)
+                return;
+            _watch(Rules.dirsOf(out, roots));
+            // Files kept waiting: looked at again
+            if (Object.keys(_state.pending).length > 0)
+                _settle.restart();
         });
     }
     function _watch(dirs) {
@@ -97,10 +104,17 @@ QtObject {
             if (mine !== _run)
                 return;
             const now = Date.now();
-            const r = Rules.settle(_state, out, roots, now);
-            // A folder made under Pictures or Videos (a recorder's first run) joins the watch
-            if (r.dirs.length > 0)
+            // Only the paths find looked at: one that began to wait meanwhile waits for the next look
+            const r = Rules.settle(_state, out, roots, now, paths);
+            // A folder made under Pictures or Videos (a recorder's first run, the first screenshot)
+            // joins the watch; the files written in it before that wait as any other
+            if (r.dirs.length > 0) {
                 _watch(_dirs.concat(r.dirs).slice(0, Rules.dirsMax));
+                run(Rules.bornArgv(r.dirs), null, (code, out) => {
+                    if (mine === _run && Rules.adopt(_state, out, r.dirs))
+                        _settle.restart();
+                });
+            }
             const ready = r.ready.filter(p => !_mine[p] && !known(p));
             if (ready.length > 0 || r.flood.length > 0)
                 list = Rules.add(Rules.unflood(list, r.flood, now), ready, now, r.sizes);

@@ -371,12 +371,12 @@ Item {
                 onClicked: view.playing ? view.pause() : view.play()
             }
 
-            // The wave draws its track too faint to see at rest: a plain line under it says where to click
+            // The wave draws its track too faint to see at rest: a plain line under it says where to
+            // click. From the playhead on only: under the played part it shows between the waves
             Rectangle {
-                anchors.left: playing.right
-                anchors.right: clock.left
-                anchors.leftMargin: Theme.spacingS
-                anchors.rightMargin: Theme.spacingM
+                objectName: "track"
+                x: bar.x + bar.width * bar.value
+                width: bar.width * (1 - bar.value)
                 anchors.verticalCenter: parent.verticalCenter
                 height: 2
                 radius: 1

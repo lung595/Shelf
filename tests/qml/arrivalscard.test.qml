@@ -103,6 +103,8 @@ Item {
 
         property bool expanded: false
         property string activeActivity: "home"
+        // A notification or an OSD shown, folded
+        property bool transientActive: false
         property int destinationRevision: 0
         property var destinationState: ({
                 "clipboard": {
@@ -156,7 +158,7 @@ Item {
             w.enabled = true;
             const [, listed] = h.asked.pop();
             h.asked = [];
-            listed(0, [h.pic, h.vid, h.dl].map(d => "0\t" + d + "\n").join("") + "1\t" + h.pic + "/Screenshots\n");
+            listed(0, [h.pic, h.vid, h.dl].map(d => "0\t9\t" + d + "\n").join("") + "1\t9\t" + h.pic + "/Screenshots\n");
             w._watcher.started();
 
             made(h.vid, "rec.mp4");
@@ -212,6 +214,28 @@ Item {
             tally.check("an Island in use (the shelf open, DMS's own notification) is left alone", [daemon.newCard, ctl.activeActivity, w.list[0].name], [null, "launcher", "late.png"]);
             ctl.expanded = false;
             ctl.activeActivity = "home";
+            const asks = ctl.asked.length;
+            ctl.transientActive = true;
+            w._state.recent = {};
+            land(h.pic, "noted.png");
+            tally.check("nor over a notification the Island shows folded: the card would replace it", [daemon.newCard, ctl.asked.length - asks, w.list[0].name], [null, 0, "noted.png"]);
+            ctl.transientActive = false;
+            const islands = daemon.taken;
+            daemon.taken = islands.concat([{
+                    "host": {
+                        "screen": {
+                            "name": "other"
+                        }
+                    },
+                    "content": {},
+                    "controller": {
+                        "expanded": true,
+                        "activeActivity": "clipboard"
+                    }
+                }]);
+            land(h.pic, "seen.png");
+            tally.check("nor on a free Island while the shelf is open on another screen", [daemon.newCard, ctl.asked.length - asks, w.list[0].name], [null, 0, "seen.png"]);
+            daemon.taken = islands;
 
             // --- Screenshots, "Put new screenshots on the shelf" on: the row is the sign ---
             h.before = Object.keys(daemon.store._probing).length;
@@ -266,6 +290,8 @@ Item {
             const [argv, done] = h.asked[0];
             h.asked = [];
             done(0, "d\t0\t" + h.vid + "/Screencasts\n");
+            // The files already in it: none
+            h.asked.pop()[1](0, "");
             w._watcher.stdout.read(h.vid + "/Screencasts: " + h.vid + "/Screencasts/first.mp4: changes done");
             settle(700);
             tally.check("a folder missing at start joins the watch when made: its first file shows", [w._watcher.command.slice(-1)[0], daemon.newCard.name], [h.vid + "/Screencasts", "first.mp4"]);

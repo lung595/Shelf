@@ -144,6 +144,9 @@ Item {
             tally.check("Play: Qt's player for this file, no program run", [view().player?.path, take().length], [song, 0]);
             view().seek(30);
             tally.check("a seek moves the playhead", view().at, 30);
+            const track = find(view(), o => o.objectName === "track" && o.visible);
+            const played = Array.from(track.parent.children).find(o => o.isPlaying !== undefined);
+            tally.check("the plain line starts at the playhead: never under the played wave", [track.x, track.x + track.width], [played.x + played.width * 0.25, played.x + played.width]);
             pick("other.mp3");
         }, () => {
             tally.check("moving on lets the player go", view().player, null);

@@ -25,7 +25,8 @@ Item {
     readonly property bool bat: tools.has("bat")
     // A click on the card asks for the file's editor (ui/Editor.qml), as the clipboard's terminal card edits in place
     property bool editable: false
-    signal asked
+    // at: the point clicked in the card's text, for the editor's caret
+    signal asked(point at)
     // A shelf file instead of the copied text: { path, name, text (its first 64 KiB), cut, key }
     property var file: null
     readonly property string text: file ? file.text : !it ? "" : face.remote ? face.full : it.title ?? ""
@@ -287,6 +288,7 @@ Item {
         DFlickable {
             fadeEdges: false
             id: card
+            objectName: "sourceCard"
             // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
             layer.enabled: cardEdges.needed
             layer.effect: cardEdges.effect
@@ -304,7 +306,7 @@ Item {
                 width: Math.max(card.width, body.width)
                 height: Math.max(card.height, body.height)
                 enabled: view.editable
-                onClicked: view.asked()
+                onClicked: mouse => view.asked(Qt.point(mouse.x, mouse.y))
             }
 
             Row {

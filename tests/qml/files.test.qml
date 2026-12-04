@@ -25,6 +25,7 @@ Item {
     property string listed: ""
     property var sent: []
     property var said: []
+    property var wrote: []
 
     function fake(argv, done) {
         ran.push(argv);
@@ -90,6 +91,7 @@ Item {
             }
         }
         onFailed: reason => h.said.push(reason)
+        onWrote: path => h.wrote.push(path)
     }
 
     Component {
@@ -133,6 +135,7 @@ Item {
                         "path": "/d/x.txt",
                         "error": "A file with that name already exists"
                     }, ["/d/x.txt", "/d/y.txt"]]);
+            tally.check("the file renamed is Shelf's own, never offered back as new; one not moved is not", h.wrote, ["/d/b\tc.txt"]);
             disk = {
                 "/d/notes.pdf": 2
             };

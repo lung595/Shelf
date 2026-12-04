@@ -425,6 +425,9 @@ QtObject {
     onActiveChanged: {
         if (active)
             return refetch();
+        // An answer still on its way is for a face gone: dropped (a Ctrl+A's ticks)
+        ++_seq;
+        loading = false;
         _thumbs.queue.concat(_thumbs.flying).forEach(id => cancel(id));
         _text = {
             "id": -1,

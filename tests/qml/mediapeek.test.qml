@@ -193,6 +193,9 @@ Item {
             tally.check("nothing drawn again, not even the step the bar only passed", [take().length, kills()], [0, []]);
             button("Play").clicked();
             tally.check("Play plays it here: Qt's player for the file, nothing opened elsewhere", [media().film?.path, media().film?.video, h.opened], [path("clip.mkv"), true, []]);
+            const track = find(media(), o => o.objectName === "track" && o.visible);
+            const played = Array.from(track.parent.children).find(o => o.isPlaying !== undefined);
+            tally.check("the plain line runs from the playhead to the bar's end", [track.x, track.x + track.width], [played.x + played.width * played.value, played.x + played.width]);
             pick("photo.jpg");
         }, () => {
             tally.check("moving on kills the frames still drawn", kills().filter(k => k === "ffmpeg").length, 2);

@@ -67,7 +67,7 @@ Item {
         if (h.asked.length === 0)
             return [];
         const paths = h.asked[0][0].slice(1, h.asked[0][0].indexOf("-maxdepth"));
-        answer(paths.map(p => (p === h.vid + "/Desktop" ? "d" : "f") + "\t" + size + "\t" + p + "\n").join(""));
+        answer(paths.map(p => (p === h.vid + "/Desktop" || p === h.vid + "/Clips" ? "d" : "f") + "\t" + size + "\t" + p + "\n").join(""));
         return paths;
     }
     function names() {
@@ -100,7 +100,7 @@ Item {
         w.enabled = true;
         tally.check("on: one find lists the folders", [h.asked.length, h.asked[0][0]], [1, Rules.listArgv(w.roots)]);
         tally.check("no watcher before it answers", w._watcher.running, false);
-        answer("0\t" + h.dl + "\n0\t" + h.vid + "\n1\t" + h.vid + "/Screencasts\n1\t" + h.dl + "/clone\n");
+        answer("0\t9\t" + h.dl + "\n0\t9\t" + h.vid + "\n1\t9\t" + h.vid + "/Screencasts\n1\t9\t" + h.dl + "/clone\n");
         tally.check("then gio monitor on those that exist, and Videos' own folders", [w._watcher.running, w._watcher.command], [true, ["gio", "monitor", "--", h.dl, h.vid, h.vid + "/Screencasts"]]);
         w._watcher.started();
 
@@ -154,6 +154,7 @@ Item {
         made(h.vid, "Desktop");
         look(0);
         tally.check("a recorder's new folder joins the watch, and is no offer", [w._watcher.running, w._watcher.command.slice(-1), names()], [true, [h.vid + "/Desktop"], ["rec.mp4"]]);
+        tally.check("the files already in it are asked for: none", answer(""), Rules.bornArgv([h.vid + "/Desktop"]));
         w._watcher.exited(15, 0);
         tally.check("the exit of the watcher stopped to start this one is no death", [w._watcher.running, w._retry.running, w._fails], [true, false, 0]);
         say(h.vid + "/Desktop", "first.mp4", "changes done");
@@ -162,6 +163,18 @@ Item {
         tally.check("its first file, begun before, is offered when it closes", names(), ["first.mp4", "rec.mp4"]);
 
         w.drop(h.vid + "/Desktop/first.mp4");
+
+        // A tool that makes its folder and writes its first file at once (the first screenshot
+        // ever, a recorder's first take for a new game): no line for the file
+        made(h.vid, "Clips");
+        look(0);
+        answer(h.vid + "/Clips/take.mp4\n");
+        tally.check("a folder born with a file in it: the file waits", [w._settle.running, Object.keys(w._state.pending)], [true, [h.vid + "/Clips/take.mp4"]]);
+        look(70);
+        look(70);
+        tally.check("and is offered once whole", names(), ["take.mp4", "rec.mp4"]);
+        w._watcher.exited(15, 0);
+        w.drop(h.vid + "/Clips/take.mp4");
         tally.check("taken or dismissed: gone; the timer aims at the last offer's end", [names(), w._expire.running, w._expire.interval > 0 && w._expire.interval <= Rules.keepMs], [["rec.mp4"], true, true]);
         w.list = w.list.map(e => Object.assign({}, e, {
             "at": Date.now() - Rules.keepMs - 1
@@ -177,6 +190,12 @@ Item {
         tally.check("a quick death retries after 2 s", [w._retry.running, w._retry.interval], [true, 2000]);
         w._retry.stop();
         made(h.vid, "late.mp4");
+        w.list = Rules.add([], [h.vid + "/a.mp4", h.dl + "/b.pdf"], Date.now());
+        h.asked = [];
+        w.settings = Object.assign({}, Keys.DEFAULTS, {
+            "newVideos": false
+        });
+        tally.check("Videos no longer watched: its offers go, those of Downloads stay, the folders asked again", [names(), h.asked.length], [["b.pdf"], 1]);
         w.enabled = false;
         tally.check("off: no watcher, no timer, nothing waits", [w._watcher.running, w._settle.running, w._retry.running, w._state.pending, w.list], [false, false, false, {}, []]);
 
@@ -201,7 +220,6 @@ Item {
         press(Qt.Key_Up);
         press(Qt.Key_A);
         tally.check("any other key is the list's or the search's again", news.at, -1);
-
         news.pointed = true;
         news.stirred();
         daemon.arrivals.list = Rules.add(daemon.arrivals.list, ["/d/Videos/new.mp4"], Date.now());
@@ -224,7 +242,33 @@ Item {
         news.pointed = false;
         daemon.arrivals.list = [];
         tally.check("the pointer away, the last offer gone: the line closes", news.shown, false);
-        tally.finish();
+        // Focus needs the window shown
+        later.start();
+    }
+
+    Timer {
+        id: later
+
+        interval: 500
+        onTriggered: {
+            const news = h.named("arrivals");
+            daemon.arrivals.list = Rules.add([], ["/d/Videos/rec.mp4"], Date.now());
+            const area = h.named("editorArea");
+            let ed = area;
+            while (ed.undos === undefined)
+                ed = ed.parent;
+            ed.visible = true;
+            area.forceActiveFocus();
+            news.stirredAt = 0;
+            h.calmOf(news).stop();
+            h.calmOf(news).triggered();
+            tally.check("an offer shown, the first row current", [news.shown, news.reachable], [true, true]);
+            h.press(Qt.Key_Up);
+            tally.check("an ↑ the pane's editor let pass stays the text's: the line does not take the keys", [face.focused === area, news.at], [true, -1]);
+            face.focusFace();
+            tally.check("from the search it still does", [h.press(Qt.Key_Up), news.at], [true, 0]);
+            tally.finish();
+        }
     }
 
     function calmOf(news) {

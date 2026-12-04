@@ -90,10 +90,10 @@ Item {
             };
         }
     }
-    function peeked(size, head) {
+    function peeked(size, head, stamp) {
         const stat = h.runs.find(r => r.argv[0] === "stat");
         h.runs = [];
-        stat.on.stdout("1700000000 " + size);
+        stat.on.stdout((stamp ?? "1700000000") + " " + size);
         stat.on.exit(0);
         const read = h.runs.find(r => r.argv[0] === "head");
         h.runs = [];
@@ -133,6 +133,9 @@ Item {
     TestEvent {
         id: ev
     }
+    readonly property string long: Array.from({
+            "length": 400
+        }, (_, i) => "echo " + (i + 1)).join("\n") + "\n"
     readonly property string py: "def add(a, b):\n    return a + b\n\nprint(add(1, 2))\n"
     // bat's run for a path, its argv; null when none
     function bat(path) {
@@ -174,7 +177,8 @@ Item {
             Disk.files["/made/up/huge.txt"] = "x";
             Disk.files["/made/up/add.py"] = h.py;
             Disk.files["/made/up/helper.cfg"] = h.py;
-            ["notes.md", "todo.txt", "blob.txt", "huge.txt", "photo.jpg", "add.py", "helper.cfg"].forEach(n => h.add(n));
+            Disk.files["/made/up/long.sh"] = h.long;
+            ["notes.md", "todo.txt", "blob.txt", "huge.txt", "photo.jpg", "add.py", "helper.cfg", "long.sh"].forEach(n => h.add(n));
             pick("notes.md");
         }, () => {
             h.peeked(h.md.length, h.md);
@@ -189,6 +193,7 @@ Item {
             tally.check("a key changes the source, nothing written yet", [ed.src, Disk.writes], [h.edited, 0]);
         }, () => {
             tally.check("600 ms later the file holds it, written once", [Disk.files["/made/up/notes.md"], Disk.writes], [h.edited, 1]);
+            tally.check("Shelf's own write: never offered back as a new file", daemon.arrivals._mine["/made/up/notes.md"], true);
             ed.save();
             tally.check("an unchanged text is not written again", Disk.writes, 1);
             ed.step(true);
@@ -233,13 +238,19 @@ Item {
             const argv = h.bat("/made/up/add.py");
             tally.check("a .py shows first in the coloured card, bat reading its path in Python", [ed.carded, ed.shows, peek.visible, argv !== null && argv.join(" ").includes("--language py --")], [true, false, true, true]);
             const card = find(face, o => o.objectName === "sourceEdit" && o.enabled);
-            ev.mouseClick(card, 30, 30, Qt.LeftButton, Qt.NoModifier, 0);
+            // On the third line: the caret lands there
+            const line = area.positionToRectangle(0).height;
+            ev.mouseClick(card, 30, line * 2.5, Qt.LeftButton, Qt.NoModifier, 0);
         }, () => {
             tally.check("a click on the card opens the editor, the keys in it, numbered, unwrapped", [ed.shows, peek.visible, area.activeFocus, area.text, ed.numbers, area.wrapMode === TextEdit.NoWrap], [true, false, true, h.py, "1\n2\n3\n4\n5", true]);
+            tally.check("the caret where the card was clicked: its third line", area.cursorPosition >= h.py.indexOf("\n\n") + 1 && area.cursorPosition <= h.py.indexOf("print"), true);
             area.insert(0, "# hi\n");
             ev.keyClick(Qt.Key_Escape, Qt.NoModifier, 0);
         }, () => {
             tally.check("Esc saves it and gives the card back, the keys to the face", [ed.shows, peek.visible, area.activeFocus, Disk.files["/made/up/add.py"]], [false, true, false, "# hi\n" + h.py]);
+            tally.check("the card reads the file again", h.runs.some(r => r.argv[0] === "stat" && r.argv.includes("/made/up/add.py")), true);
+            h.peeked(("# hi\n" + h.py).length, "# hi\n" + h.py, "1700000100");
+            tally.check("and shows the text saved, not the one from before", peek.done.text, "# hi\n" + h.py);
             ev.keyClick(Qt.Key_E, Qt.ControlModifier, 0);
         }, () => {
             tally.check("Ctrl+E opens the editor from the keyboard", [ed.shows, area.activeFocus], [true, true]);
@@ -256,6 +267,17 @@ Item {
         }, () => {
             const argv = h.bat("/made/up/helper.cfg");
             tally.check("a name that says no language: the one Code.detect finds colours it", [ed.carded, ed.shows, argv !== null && argv.join(" ").includes("--language py --")], [true, false, true]);
+            pick("long.sh");
+        }, () => {
+            h.peeked(h.long.length, h.long);
+        }, () => {
+            const card = find(face, o => o.objectName === "sourceCard" && o.visible);
+            card.contentY = 3000;
+            ev.keyClick(Qt.Key_E, Qt.ControlModifier, 0);
+        }, () => {
+            const top = area.positionToRectangle(area.cursorPosition).y;
+            tally.check("a long file edited where its card was scrolled, the caret on its first line shown", [ed.shows, area.parent.parent.contentY, top >= 3000 && top < 3000 + area.height], [true, 3000, true]);
+            ev.keyClick(Qt.Key_Escape, Qt.NoModifier, 0);
             daemon.tab = "clipboard";
         }, () => {
             dms.answer("clipboard.search");
@@ -275,6 +297,13 @@ Item {
             while (dms.answer("clipboard.getEntry")) {}
         }, () => {
             tally.check("copied code keeps its coloured view", ed.shows, false);
+            // Ctrl+A loads the rest of the history first; the shelf's tab taken meanwhile
+            daemon.feed.hasMore = true;
+            face.focusFace();
+            ev.keyClick(Qt.Key_A, Qt.ControlModifier, 0);
+            daemon.tab = "shelf";
+            dms.answer("clipboard.search");
+            tally.check("the history's answer after a tab switch ticks none of the shelf's rows", daemon.ticks, []);
         }]
 
     Timer {

@@ -168,7 +168,7 @@ Item {
             file: view.file
             // A JSON file is edited as a code file is: a click on its card (never a log)
             editable: view.host.editable && !view.tail
-            onAsked: view.host.asked()
+            onAsked: at => view.host.asked(at)
             // Wide (Space), its counts stand down: the bars name the file and its size
             wide: view.host.face.previewing
         }

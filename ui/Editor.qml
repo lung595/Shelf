@@ -89,6 +89,8 @@ Item {
     property int match: -1
     // What a save writes, until FileView says it is written
     property string writing: ""
+    // Saved while the card was away: it reads the file again when it shows
+    property bool stale: false
 
     // Edit.kind's look; JSON and log files, the Text family's now, stay monospace code as before
     function lookOf(name) {
@@ -107,10 +109,21 @@ Item {
         };
     }
 
-    // The card's text edited (a click on it, Ctrl+E); false when there is no card to leave
-    function begin() {
+    // The card's text edited (a click on it at `at`, a point of its text; Ctrl+E none); false when
+    // there is no card to leave. Where the card was: its scroll, the caret where it was clicked
+    // or on its first line shown
+    function begin(at) {
         if (!can)
             return false;
+        const card = cardOf(peek);
+        const p = at ?? Qt.point(card?.contentX ?? 0, card?.contentY ?? 0);
+        // The card's text starts at its gutter; the editor's a margin in
+        area.cursorPosition = area.positionAt(p.x + Theme.spacingM, p.y + area.topPadding);
+        // After the caret, which scrolls to show itself
+        if (card) {
+            flick.contentX = card.contentX;
+            flick.contentY = card.contentY;
+        }
         asked = want;
         area.forceActiveFocus();
         return true;
@@ -122,13 +135,36 @@ Item {
             return;
         asked = "";
         save();
+        fresh();
         face.focusFace();
+    }
+
+    // The card shown again reads what was saved: it still holds the text from before the edit
+    // shortcut: a save in the same second as the card's last read keeps its key (mtime in seconds), and the old text; nanoseconds in Peek.key if that shows
+    function fresh() {
+        if (!stale || asked !== "" || !carded)
+            return;
+        stale = false;
+        peek.reread();
+    }
+
+    // Source's card (ui/Source.qml) shown in the preview now, null when none is
+    function cardOf(node) {
+        for (const kid of node.children) {
+            if (kid.objectName === "sourceCard" && kid.visible)
+                return kid;
+            const found = cardOf(kid);
+            if (found)
+                return found;
+        }
+        return null;
     }
 
     // --- load and save --------------------------------------------------------------------
     function load() {
         save();
         doc = null;
+        stale = false;
         undos = Edit.history();
         file.path = "";
         finish();
@@ -167,6 +203,8 @@ Item {
         const text = src;
         if (doc.path !== "") {
             writing = text;
+            // Shelf's own write (an atomic one: a temporary file renamed over it), never a new file to offer
+            daemon.arrivals?.mine(doc.path);
             file.setText(text);
         } else {
             daemon.feed.edit(doc.id, text);
@@ -187,8 +225,11 @@ Item {
                 editor.open(key, text(), path, -1, editor.lookOf(editor.it.name || path));
         }
         onSaved: {
-            if (editor.doc && editor.doc.path === path)
+            if (editor.doc && editor.doc.path === path) {
                 editor.doc.saved = editor.writing;
+                editor.stale = true;
+                editor.fresh();
+            }
         }
         onSaveFailed: ToastService.showError(I18n.trFor("shelf", "Could not save the file"))
     }

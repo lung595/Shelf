@@ -163,6 +163,9 @@ QtObject {
                 });
             run(["mv", "-n", "-T", "--", path, to.path], () => identity(to.path, there => identity(path, left => {
                 const moved = there === before && left === "";
+                // Shelf's own move (F2 in a place): never offered back as a new file
+                if (moved)
+                    wrote(to.path);
                 done({
                     "ok": moved,
                     "path": moved ? to.path : path,

@@ -392,11 +392,12 @@ Item {
         }
 
         // Played: M3's wave bar, which waves while it plays; a press or a drag seeks
-        // The wave draws its track too faint to see at rest: a plain line under it says where to click
+        // The wave draws its track too faint to see at rest: a plain line under it says where to
+        // click. From the playhead on only: under the played part it shows between the waves
         Rectangle {
-            anchors.left: play.right
-            anchors.right: time.left
-            anchors.margins: Theme.spacingS
+            objectName: "track"
+            x: wave.x + wave.width * wave.value
+            width: wave.width * (1 - wave.value)
             anchors.verticalCenter: parent.verticalCenter
             height: 2
             radius: 1
@@ -405,6 +406,8 @@ Item {
         }
 
         M3WaveProgress {
+            id: wave
+
             anchors.left: play.right
             anchors.right: time.left
             anchors.margins: Theme.spacingS

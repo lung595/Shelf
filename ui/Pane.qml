@@ -661,7 +661,7 @@ Item {
         face: pane.face
         current: pane.current
         editable: editor.can
-        onAsked: editor.begin()
+        onAsked: at => editor.begin(at)
 
         transform: Translate {
             y: pane.way * pane.off * pane.slide

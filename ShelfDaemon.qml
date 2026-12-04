@@ -508,6 +508,11 @@ Item {
     function newSay(file, count) {
         if (settings.newNotify === false || usbCard || dragging || grabbed !== null || SessionData.doNotDisturb === true)
             return false;
+        // Never beside the shelf open on another screen (its row or chip says it already), nor
+        // over a notification or an OSD an Island shows (a screenshot's "saved", a download's
+        // "complete"), which the card would replace for good
+        if (takesSideButtons || taken.some(t => t.controller.transientActive === true))
+            return false;
         const more = (newCard ? newCard.more + 1 : 0) + count - 1;
         const shown = lend(newFace, false, () => newCard = Object.assign({
                 "more": more

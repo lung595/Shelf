@@ -1495,8 +1495,10 @@ FocusScope {
                 batching ? endBatch() : finishRename(null);
             return;
         }
-        // The line of new files has the keys, or takes them on the way up to the places
-        if (news.key(event)) {
+        // The line of new files has the keys, or takes them on the way up to the places. Not an
+        // arrow the pane's editor let pass (at the text's start or end): the caret stays in the text
+        const passed = [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(k) && typable(focused) && holds(pane, focused);
+        if (!passed && news.key(event)) {
             event.accepted = true;
             return;
         }
@@ -1536,7 +1538,8 @@ FocusScope {
         } else if (k === Qt.Key_A && ctrl) {
             // The clipboard's history comes a page at a time: every page first, so all are ticked
             const all = () => root.setTicks(Stack.tickAll(root.ticks, root.kept.map(i => root.tickOf(root.items.get(i)))));
-            root.remote && !root.browsing ? root.daemon.feed.loadAll(all) : all();
+            // Answered later: not on the shelf's rows if the tab changed meanwhile
+            root.remote && !root.browsing ? root.daemon.feed.loadAll(() => root.remote && !root.browsing && all()) : all();
         }
         else if ((k === Qt.Key_F && ctrl || k === Qt.Key_Slash && !ctrl) && !root.searching)
             root.wantSearch = true;
