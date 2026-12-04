@@ -65,6 +65,8 @@ var SETTINGS = {
     "translate": { "def": true },
     "myLanguage": { "def": "auto", "choices": ["auto"].concat(Translate.langs) },
     "neverTranslate": { "def": [], "max": 20 },
+    // What "Search the web" opens for text selected in a picture (core/Ocr.js engines)
+    "webSearch": { "def": "duckduckgo", "choices": ["duckduckgo", "google", "bing", "brave", "ecosia", "qwant", "startpage"] },
     // Cloud
     "cloudShare": { "def": false },
     // Advanced: "auto" is the Island when it can host Shelf, else the window

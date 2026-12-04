@@ -7,12 +7,12 @@ import "core/Ocr.js" as Ocr
 import "core/PdfText.js" as PdfText
 
 // A shelf PDF's page (ui/FilePreview.qml) zooms as a picture does and shows the PDF's own text
-// (run/Ocr.qml with core/PdfText.js, ui/LiveText.qml, ui/LiveTextLine.qml), with a fake runner
+// (run/Ocr.qml with core/PdfText.js, ui/LiveText.qml with its button and bubble), with a fake runner
 // in place of stat, pdfinfo, mkdir, pdftoppm and pdftotext: once the page is drawn, 300 ms
 // later, one pdftotext for that page only, its argv fixed, nothing on its stdin, and never
 // tesseract; its words lie over the page, points on pixels; a click takes a block, then all,
-// Ctrl+C and the button copy through DMS; the wheel zooms about the pointer, the words with the
-// page; another page is read in its turn and starts fitted; a page without text says so; a
+// Ctrl+C and the bubble copy through DMS; the wheel zooms about the pointer, the words with the
+// page; another page is read in its turn and starts fitted; a page without text has no Text button; a
 // page seen again is not read again; a PDF pdftotext cannot read says so; a gone file, a
 // machine without pdftotext and Live Text off read nothing; a removed row's words go.
 // The XHTML is hand-made and no PDF is read. Run with tests/qml/run.sh.
@@ -133,11 +133,18 @@ Item {
     property var line: null
     property var stage: null
     property var text: null
+    // The page's Text button, what its tooltip says, and a part of the selection's bubble. The
+    // fake pdftoppm draws no page: the picture has no height, and a button hides on a picture
+    // that small, so the checks ask it what it found rather than whether it shows
     function button() {
-        return Array.from(line.children).find(o => o.iconName !== undefined && o.visible) ?? null;
+        return find(stage, o => o.objectName === "liveButton");
     }
     function said() {
-        return Array.from(line.children).find(o => o.iconName === undefined && o.text !== undefined)?.text ?? "";
+        return find(stage, o => o.objectName === "liveButtonAct")?.tooltipText ?? "";
+    }
+    function part(name) {
+        const o = find(stage, o => o.objectName === name);
+        return o && o.visible ? o : null;
     }
     function arrow(tip) {
         return find(peek, o => o.iconName !== undefined && o.tooltipText === tip && o.visible);
@@ -175,18 +182,18 @@ Item {
         }, () => {
             draw(true);
             tally.check("the page is drawn in the zooming stage, fitted", [peek.shows, stage.visible, stage.source === peek.done.png, stage.zoom], [true, true, true, 1]);
-            tally.check("without pdftotext the page is not aimed at, and nothing asks to install", [peek.words !== null, ocr.target, button()], [true, null, null]);
+            tally.check("without pdftotext the page is not aimed at, and nothing asks to install", [peek.words !== null, ocr.target, button().shows], [true, null, false]);
             daemon.tools.present = Object.assign({}, daemon.tools.present, {
                 "pdftotext": true
             });
-            tally.check("with it, the page shown is aimed at, and nothing is read at once", [ocr.target?.key === peek.words.key, ocr.target?.page, take().length, line.visible], [true, 1, 0, true]);
+            tally.check("with it, the page shown is aimed at, and nothing is read at once", [ocr.target?.key === peek.words.key, ocr.target?.page, take().length, line.want !== null], [true, 1, 0, true]);
         }, () => {
             const run = take();
             tally.check("300 ms on the page: one pdftotext, that page only, to stdout", run.map(r => r.argv), [PdfText.argv(path("report.pdf"), 1)]);
             tally.check("the PDF by its path, nothing on its stdin, a band sweeps the page", [run[0]?.argv[6], run[0]?.on.input, said(), text.seeking], [path("report.pdf"), undefined, "Reading the text…", true]);
             answer(run[0], h.xhtml);
             tally.check("its words are held, entities decoded", [ocr.reading, ocr.done?.scan.words.map(w => w.text)], [false, ["Hello", "world", "R&D", "here", "Total:", "42"]]);
-            tally.check("the line counts them, with a button that copies it all", [said(), button()?.tooltipText], ["2 blocks · 6 words", "Copy all text"]);
+            tally.check("the page gets the picture's Text button, which counts them; nothing is drawn at rest", [button().found, said(), text.shown, text.chosenRows.length], [true, "Show text · 2 blocks · 6 words", false, 0]);
             // Same page, same key: only its picture changes, so nothing is read again
             peek.done = Object.assign({}, peek.done, {
                 "png": h.svg
@@ -207,10 +214,10 @@ Item {
             face.key(event);
             tally.check("Ctrl+C copies the selection through DMS, the toast never shows it", [event.accepted, copies(), ToastService.said.slice(toasts).map(s => s.trim())], [true, ["Hello world\nR&D here"], ["Text copied"]]);
             click(3);
-            tally.check("a click on the block already taken takes all the text", [ocr.anchor, ocr.head, said()], [0, 5, "Hello world R&D here Total: 42"]);
+            tally.check("a click on the block already taken takes all the text; the bubble counts it and offers to copy it", [ocr.anchor, ocr.head, part("liveBubble") !== null, part("liveBubbleSize")?.text, part("liveBubbleAll")], [0, 5, true, "31 characters", null]);
+            part("liveBubbleCopy").clicked();
             ocr.clear();
-            button().clicked();
-            tally.check("the button copies all the text, an empty line between blocks", copies(), ["Hello world\nR&D here\n\nTotal: 42"]);
+            tally.check("the bubble copies all the text, an empty line between blocks", copies(), ["Hello world\nR&D here\n\nTotal: 42"]);
             // --- zoom, as on a picture
             const frame = text.parent.parent.parent;
             const pill = find(stage, o => o.objectName === "zoomPill");
@@ -233,11 +240,11 @@ Item {
             const run = take();
             tally.check("page 2 is read in its turn", run.map(r => r.argv), [PdfText.argv(path("report.pdf"), 2)]);
             answer(run[0], doc(""));
-            tally.check("a page without text (a scan): said, nothing over it, no button", [said(), text.has, button()], ["No text on this page", false, null]);
+            tally.check("a page without text (a scan): nothing over it, no button", [text.has, button().shows], [false, false]);
             arrow("Previous page").clicked();
         }, () => {
             answer(take()[0], "1700000003 9000");
-            tally.check("a page seen again shows its words at once and is not read again", [peek.done.page, text.has, said(), take().length], [1, true, "2 blocks · 6 words", 0]);
+            tally.check("a page seen again has its words at once and is not read again", [peek.done.page, text.has, said(), take().length], [1, true, "Show text · 2 blocks · 6 words", 0]);
             pick("locked.pdf");
         }, () => {
             draw(true);
@@ -245,15 +252,15 @@ Item {
             const run = take();
             tally.check("another PDF: its own page 1", run.map(r => r.argv), [PdfText.argv(path("locked.pdf"), 1)]);
             answer(run[0], "", 1);
-            tally.check("pdftotext cannot read it: said, the page stays", [said(), ocr.failed, peek.shows], ["pdftotext cannot read this page", true, true]);
+            tally.check("pdftotext cannot read it: the button says so, the page stays", [said(), button().failed, ocr.failed, peek.shows], ["pdftotext cannot read this page", true, true, true]);
             pick("gone.pdf");
         }, () => {
-            tally.check("a file gone missing: nothing runs, nothing aimed at", [take().length, ocr.target, peek.words, line.visible], [0, null, null, false]);
+            tally.check("a file gone missing: nothing runs, nothing aimed at", [take().length, ocr.target, peek.words, line.subject], [0, null, null, null]);
             ocr.on = false;
             pick("report.pdf");
         }, () => {
             answer(take()[0], "1700000003 9000");
-            tally.check("Live Text off: the page shows, its text is not read, its line stays away", [peek.shows, ocr.target, line.visible, text.visible], [true, null, false, false]);
+            tally.check("Live Text off: the page shows, its text is not read", [peek.shows, ocr.target, line.want, text.visible], [true, null, null, false]);
             ocr.on = true;
             daemon.store.remove(h.ids["report.pdf"]);
             tally.check("a removed row's words go with it", ocr.kept.keys.filter(k => Ocr.owner(k)[1] === String(h.ids["report.pdf"])), []);

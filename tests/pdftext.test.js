@@ -38,8 +38,8 @@ const scan = Pdf.parse(a4);
 eq("the page's size, in points", [scan.width, scan.height], [595.276, 841.89]);
 eq("its words in reading order, entities decoded, an empty word left out", scan.words.map(w => w.text), ["Hello", "world", "second", "line", "R&D", "<b>", "\"café\"", "&lt;"]);
 eq("a word's box, from its two corners", [scan.words[0].x, scan.words[0].y, Math.round(scan.words[0].w * 10) / 10, Math.round(scan.words[0].h * 10) / 10], [56.8, 57.2, 31.3, 13.3]);
-eq("each line's first and last word, its box around its words, its block", scan.lines.map(l => [l.from, l.to, l.x, l.y, Math.round(l.w * 10) / 10, l.block]),
-   [[0, 1, 56.8, 57.2, 64.6, "1"], [2, 3, 56.8, 73.2, 73.2, "1"], [4, 7, 56.8, 120, 173.2, "2"]]);
+eq("each line's first and last word, its box around its words, its block", scan.lines.map(l => [l.from, l.to, l.x, Math.round(l.y * 10) / 10, Math.round(l.w * 10) / 10, l.block]),
+   [[0, 1, 56.8, 57.2, 64.6, "0"], [2, 3, 56.8, 73.2, 73.2, "0"], [4, 7, 56.8, 120, 173.2, "1"]]);
 eq("every word knows its line", scan.words.map(w => w.line), [0, 0, 1, 1, 2, 2, 2, 2]);
 eq("Ocr's own selection works on it: a block, its text, all of it", [Ocr.blockOf(scan, 2), Ocr.blocks(scan), Ocr.text(scan, 0, 3), Ocr.all(scan).split("\n\n").length], [[0, 3], 2, "Hello world\nsecond line", 2]);
 eq("a word lands on the page as drawn: half the size, half the place", (() => {
@@ -47,7 +47,7 @@ eq("a word lands on the page as drawn: half the size, half the place", (() => {
     return [Math.round(at.x * 10) / 10, Math.round(at.y * 10) / 10, Ocr.wordAt(scan, 60, 60, 0)];
 })(), [28.4, 28.6, 0]);
 
-eq("a page with no words (a scan): its size, nothing to select", Pdf.parse(doc(page(612, 792))), { "width": 612, "height": 792, "words": [], "lines": [] });
+eq("a page with no words (a scan): its size, nothing to select", Pdf.parse(doc(page(612, 792))), { "width": 612, "height": 792, "words": [], "lines": [], "blocks": [] });
 eq("only the first page of an answer", Pdf.parse(doc(page(612, 792, block(line(word(10, 10, 40, 20, "one")))), page(100, 100, block(line(word(1, 1, 4, 2, "two")))))).words.map(w => w.text), ["one"]);
 eq("not an answer, nothing: an empty scan", [Pdf.parse("Syntax Error: no"), Pdf.parse(""), Pdf.parse(undefined)].map(s => [s.width, s.height, s.words.length]), [[0, 0, 0], [0, 0, 0], [0, 0, 0]]);
 eq("a word without a box or turned inside out is left out", Pdf.parse(doc(page(612, 792, block(line("          <word>bare</word>\n", word(50, 10, 40, 20, "back"), word(10, 10, 40, 20, "kept")))))).words.map(w => w.text), ["kept"]);

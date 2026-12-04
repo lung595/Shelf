@@ -87,6 +87,15 @@ QtObject {
     property real cornerRadiusL: 16
     property real cornerRadiusFull: 9999
     readonly property real cornerRadius: cornerRadiusM
+    // DMS's shadow under what floats (qs.Common ElevationShadow)
+    readonly property bool elevationEnabled: true
+    readonly property var elevationLevel2: ({
+            "blurPx": 8,
+            "offsetX": 0,
+            "offsetY": 4,
+            "spreadPx": 0,
+            "alpha": 0.25
+        })
     property string fontFamily: Qt.application.font.family
     readonly property int fontWeightMedium: Font.Medium
     property real buttonHeightXS: 32

@@ -1,17 +1,22 @@
 import QtQuick
 import "../core/Catalogue.js" as Catalogue
+import "../core/Detect.js" as Detect
 import "../core/Ocr.js" as Rules
 import "../core/Peek.js" as Peek
 import "../core/PdfText.js" as PdfText
 
-// Reads the text of the selected picture with tesseract, for ui/LiveText.qml to lay over it.
-// The face aims it at the current row (aim); 300 ms later, if the row is still the one, one
-// tesseract runs on the shelf file itself, or on a private copy of a copied picture (written
-// under ~/.cache/dms-shelf/ and deleted as soon as tesseract ends). Aiming elsewhere, closing
+// Reads the text of the selected picture with tesseract, and its QR codes with zbarimg, for
+// ui/LiveText.qml to lay over it. The face aims it at the current row (aim); 300 ms later, if
+// the row is still the one, zbarimg (it answers in tens of milliseconds) then tesseract run on
+// the shelf file itself, or on a private copy of a copied picture (written under
+// ~/.cache/dms-shelf/ and deleted as soon as the last of them ends). A picture whose text is
+// small (a screenshot) is read once more on a larger copy (larger). Aiming elsewhere, closing
 // the face or 20 s without an answer kills what runs. The words of the last pictures stay in
 // memory only, and go with their row; the selection (two word indices) lives here too, so the
-// face's keys reach it, with the link, address or number it may be and the words a search finds. Lives in the daemon: the face is rebuilt at each open, and a picture
-// read once is not read again. Every process starts through tools.spawn, which tests fake.
+// face's keys reach it, with whether all the text is revealed (shown), the link, address,
+// date or number the selection may be, what each opens, and the words a search finds. Lives
+// in the daemon: the face is rebuilt at each open, and a picture read once is not read again.
+// Every process starts through tools.spawn, which tests fake.
 QtObject {
     id: ocr
 
@@ -26,15 +31,32 @@ QtObject {
     // other languages are not kept
     property bool on: true
     property string langs: ""
+    // The "Web search" setting: the engine a selection is searched with (Rules.engines)
+    property string engine: ""
+    // zbarimg is there, tesseract is there: when either comes (the Text button installed it)
+    // or the languages change, what was read without it is read again (reread)
+    readonly property bool scans: tools.has("zbarimg")
+    readonly property bool reads: tools.has("tesseract")
     onOnChanged: on || aim(null)
-    onLangsChanged: kept = Peek.lru(Rules.most.kept)
+    onLangsChanged: reread()
+    onScansChanged: reread()
+    onReadsChanged: reread()
     // What the face shows now (Rules.wants), null for nothing to read
     property var target: null
-    // The target's words once read: { key, scan } (Rules.parse); null until then
+    // The target's words once read: { key, scan } (Rules.parse, cleaned and shaped, with its
+    // codes); null until then
     property var done: null
+    // Text mode: the Text button is on, every block and every code shows on the picture
+    property bool shown: false
+    // Live Text has the keys: all the text is revealed, or some of it is selected
+    readonly property bool active: done !== null && (shown || picked)
+    // The picture's QR codes (Rules.codes), [] for none
+    readonly property var codes: done?.scan.codes ?? []
     // tesseract runs; it failed or took too long on the target
     property bool reading: false
     property bool failed: false
+    // The first read is done and the picture is being read once more, larger (larger)
+    property bool again: false
     // The selection's two ends, as indices in done.scan.words; -1 for none
     property int anchor: -1
     property int head: -1
@@ -43,19 +65,29 @@ QtObject {
     // first one's start and of the last one's end; 0 for whole words
     property int lead: 0
     property int trail: 0
-    // The selection's own text, "" for none: the line under the picture shows it
+    // The end the keys move is the selection's start, not its end: it was stretched backwards
+    property bool back: false
+    // The selection's own text, "" for none: its bubble counts and translates it
     readonly property string chosen: {
         const pick = picked ? Rules.range(done.scan, anchor, head) : null;
         return pick ? Rules.text(done.scan, pick[0], pick[1], lead, trail) : "";
     }
-    // The links, addresses and phone numbers among the words (Rules.entities), and the one the
-    // selection is exactly: the line under the picture offers its action, null for none
-    readonly property var entities: done ? Rules.entities(done.scan) : []
+    // The selection is every word of the picture
+    readonly property bool whole: {
+        const pick = picked ? Rules.range(done.scan, anchor, head) : null;
+        return pick !== null && pick[0] === 0 && pick[1] === done.scan.words.length - 1 && lead === 0 && trail === 0;
+    }
+    // The selection reads as a secret (a key, a card number): it is never sent to a search
+    // engine or a translator
+    readonly property bool guarded: chosen !== "" && Detect.secret(chosen) !== null
+    // The links, addresses, dates and phone numbers among the words (Rules.entities), and the
+    // one the selection is exactly: its bubble offers its action, null for none
+    readonly property var entities: done ? Rules.entities(done.scan, new Date()) : []
     readonly property var entity: {
         const pick = done ? Rules.range(done.scan, anchor, head) : null;
         return pick && lead === 0 && trail === 0 ? Rules.entityOf(entities, pick[0], pick[1]) : null;
     }
-    // What is typed in the face's search (ui/LiveTextLine.qml sets it), and the words it finds
+    // What is typed in the face's search (ui/LiveTextAim.qml sets it), and the words it finds
     property string query: ""
     readonly property var hits: done ? Rules.matches(done.scan, query) : []
     property var kept: Peek.lru(Rules.most.kept)
@@ -65,8 +97,12 @@ QtObject {
 
     // The text to put on the clipboard; the daemon sends it and says only "Text copied"
     signal copied(string text)
-    // A link or a mailto: address to open; the daemon hands it to its app
+    // A link, a mailto: address or a place on a map to open; the daemon hands it to its app
     signal opened(string url)
+    // The address of a web search for the selection
+    signal searched(string url)
+    // A calendar file's text (Rules.ics) for a date: the daemon writes it and opens it
+    signal filed(string text)
 
     function aim(next) {
         if (!on)
@@ -77,6 +113,7 @@ QtObject {
         target = next ?? null;
         done = null;
         failed = false;
+        shown = back = false;
         lead = trail = 0;
         anchor = head = -1;
         if (!target)
@@ -88,12 +125,22 @@ QtObject {
             wait.restart();
     }
 
+    // Nothing kept stands any more: the picture on screen is read again now, not when its row
+    // is next come back to. Text mode stays as it was; the selection goes with the old words.
+    function reread() {
+        const was = target, lit = shown;
+        kept = Peek.lru(Rules.most.kept);
+        target = null;
+        aim(was);
+        shown = lit && target !== null;
+    }
+
     // Whatever runs or waits for the target ends now; an ended run deletes its own private file
     function stop() {
         wait.stop();
         guard.stop();
         ticket = null;
-        reading = false;
+        reading = again = false;
         run?.kill();
         run = null;
     }
@@ -115,7 +162,7 @@ QtObject {
 
     function read() {
         const want = target;
-        if (!want || !tools.has(want.page ? "pdftotext" : "tesseract"))
+        if (!want || !tools.has(want.page ? "pdftotext" : "tesseract") && (want.page || !scans))
             return;
         const mine = ticket = {};
         reading = true;
@@ -149,37 +196,100 @@ QtObject {
         });
     }
 
-    // temp: the private file to delete once tesseract ended, however it ended
+    // zbarimg first, on a picture when it is there: its answer never fails the read (no code
+    // found is its exit 4). Then the words: tesseract's for a picture, pdftotext's for a PDF
+    // page. temp: the private file to delete once the last program ended, however it ended
     function scan(mine, key, path, temp, page) {
-        let out = "", over = false;
-        step(page ? PdfText.argv(path, page) : Rules.argv(path, langs), {
-            "chunks": true,
-            "stdout": chunk => {
-                out += chunk;
-                if (!over && out.length > Rules.most.answer) {
-                    over = true;
-                    run?.kill();
-                }
-            }
-        }, code => {
+        const words = tools.has(page ? "pdftotext" : "tesseract");
+        const land = (read, xml) => {
             if (temp !== "")
                 store.erase(temp);
             if (ticket !== mine)
                 return;
-            if (code !== 0 || over)
+            if (read === null)
                 return fail(mine);
             guard.stop();
             ticket = null;
             reading = false;
-            const read = page ? PdfText.parse(out) : Rules.parse(out);
+            // null: zbarimg did not run
+            read.codes = xml === null ? null : Rules.codes(xml, read.width, read.height);
             Peek.put(kept, key, read);
             done = { "key": key, "scan": read };
+        };
+        const text = xml => {
+            if (!words)
+                return land(Rules.shape(Rules.parse("")), xml);
+            if (page)
+                return listen(PdfText.argv(path, page), Rules.most.answer, out => land(out === null ? null : PdfText.parse(out), xml));
+            listen(Rules.argv(path, langs), Rules.most.answer, out => {
+                if (out === null || ticket !== mine)
+                    return land(null, xml);
+                // Small text (a screenshot's labels) is read once more, larger, and the two
+                // reads make one (Rules.both). No second read (null): the first one stands
+                const first = Rules.parse(out), k = Rules.enlarge(first);
+                const keep = second => {
+                    if (ticket === mine)
+                        again = false;
+                    land(Rules.shape(second === null ? Rules.clean(first) : Rules.both(Rules.clean(first), Rules.clean(second))), xml);
+                };
+                k > 1 ? larger(mine, path, k, keep) : keep(null);
+            });
+        };
+        if (page || !scans)
+            return text(null);
+        listen(Rules.codeArgv(path, tools.present?.["zbar:nodbus"] === true), Rules.most.codeAnswer, out => ticket === mine ? text(out ?? "") : land(null, null));
+    }
+
+    // The second read of a picture whose text is small: tesseract on a copy ffmpeg draws k
+    // times larger in the cache folder (deleted as soon as it is read), its words brought
+    // back to the picture's own pixels; without ffmpeg, tesseract's sparse mode on the picture
+    // itself. keep(scan), null when the second read gave nothing.
+    function larger(mine, path, k, keep) {
+        again = true;
+        if (!tools.has("ffmpeg"))
+            return listen(Rules.argv(path, langs, true), Rules.most.answer, out => keep(out === null ? null : Rules.parse(out)));
+        const big = store.cacheRoot + "/" + Rules.tempName(Date.now(), made++, "png");
+        step(["install", "-d", "-m", "700", "--", store.cacheRoot], {}, code => {
+            if (ticket !== mine || code !== 0)
+                return keep(null);
+            step(Rules.enlargeArgv(path, big, k), {}, drew => {
+                if (ticket !== mine || drew !== 0) {
+                    store.erase(big);
+                    return keep(null);
+                }
+                listen(Rules.argv(big, langs), Rules.most.answer, out => {
+                    store.erase(big);
+                    keep(out === null ? null : Rules.shrunk(Rules.parse(out), k));
+                });
+            });
         });
+    }
+
+    // One program's whole answer: done(out), null when it failed or said more than most characters
+    function listen(argv, most, done) {
+        let out = "", over = false;
+        step(argv, {
+            "chunks": true,
+            "stdout": chunk => {
+                out += chunk;
+                if (!over && out.length > most) {
+                    over = true;
+                    run?.kill();
+                }
+            }
+        }, code => done(code !== 0 || over ? null : out));
     }
 
     function fail(mine) {
         if (ticket !== mine)
             return;
+        // Too long on the second read: only that read is killed, and as it ends the first
+        // one stands (larger's keep)
+        if (again) {
+            guard.stop();
+            run?.kill();
+            return;
+        }
         stop();
         failed = true;
     }
@@ -190,53 +300,124 @@ QtObject {
             return false;
         const pick = Rules.range(done.scan, anchor, head);
         // A link, an address or a number goes without the punctuation around it
-        const text = entity ? entity.value : pick ? chosen : Rules.all(done.scan);
+        // (a date goes as it is written, not as the calendar takes it)
+        const text = entity && entity.kind !== "date" ? entity.value : pick ? chosen : Rules.all(done.scan);
         if (text === "")
             return false;
         copied(text);
         return true;
     }
 
-    // The selected link opens, the selected address gets a new mail; a number is only copied
-    function act() {
-        if (entity?.kind === "link")
-            opened(entity.value);
-        else if (entity?.kind === "email")
-            opened("mailto:" + entity.value);
-        else if (entity)
-            copy();
+    // What an entity does (the selected one when none is given): a link opens, an e-mail
+    // address gets a new mail, a number is copied, a date becomes a calendar event named after
+    // its line, a postal address opens on a map
+    function act(item) {
+        const e = item ?? entity;
+        if (!e || !done)
+            return;
+        if (e.kind === "link")
+            opened(e.value);
+        else if (e.kind === "email")
+            opened("mailto:" + e.value);
+        else if (e.kind === "date") {
+            const line = done.scan.lines[done.scan.words[e.from].line];
+            filed(Rules.ics(e.value, Rules.text(done.scan, line.from, line.to), Date.now()));
+        } else if (e.kind === "address")
+            opened(Rules.mapUrl(e.value, tools.present?.["geo:handler"] === true));
+        else
+            copied(e.value);
+    }
+
+    // The selection searched on the web, with the engine set; never a secret
+    function search() {
+        if (chosen !== "" && !guarded)
+            searched(Rules.searchUrl(engine, chosen));
+    }
+
+    // A QR code's payload: opened when it is a link DMS may open, a mailto: or a tel: address
+    // and nothing hidden; copied otherwise, and always by copyCode
+    function canOpen(code) {
+        return !code.hidden && (code.kind === "link" ? Peek.link(code.data) !== "" : code.kind === "email" || code.kind === "phone");
+    }
+    function openCode(code) {
+        if (canOpen(code))
+            opened(code.kind === "link" ? Peek.link(code.data) : code.data);
+    }
+    function copyCode(code) {
+        copied(code.data);
+    }
+
+    // The Text button: every block shows, or the clean picture again, nothing selected
+    function toggle() {
+        shown = !shown;
+        if (!shown)
+            clear();
     }
 
     // Whole words from one to another: a click, Shift and a click, a double click's give-back
     function take(from, to) {
         lead = trail = 0;
+        back = to < from;
         anchor = from;
         head = to;
     }
 
     function selectAll() {
         lead = trail = 0;
+        back = false;
         anchor = 0;
         head = (done?.scan.words.length ?? 0) - 1;
     }
 
     function clear() {
         lead = trail = 0;
+        back = false;
         anchor = head = -1;
     }
 
-    // The face's keys while a picture shows its text: Ctrl+C copies the selection, Esc lets it
-    // go, Ctrl+A (idle: nothing typed in the search) selects every word. True when the key was taken.
-    function key(event, idle) {
-        if (!done || done.scan.words.length === 0)
+    // The selection between a caret that stays and one that moved ({ word, at } each): a
+    // drag, a handle, the keys. False, and nothing changed, when not one letter lies between them
+    function stretch(fixed, moved) {
+        const s = Rules.span(done.scan, fixed, moved);
+        if (Rules.text(done.scan, s.lo, s.hi, s.lead, s.trail) === "")
             return false;
-        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+        back = moved.word < fixed.word || (moved.word === fixed.word && moved.at < fixed.at);
+        anchor = s.lo;
+        head = s.hi;
+        lead = s.lead;
+        trail = s.trail;
+        return true;
+    }
+
+    // The selection's moving end goes one word or one line further (Rules.step)
+    function extend(way, unit) {
+        const pick = picked ? Rules.range(done.scan, anchor, head) : null;
+        if (!pick)
+            return;
+        const ends = Rules.ends(done.scan, pick[0], pick[1], lead, trail);
+        stretch(back ? ends[1] : ends[0], Rules.step(done.scan, back ? ends[0] : ends[1], way, unit));
+    }
+
+    // The face's keys while Live Text is active (text mode on, or something selected): Ctrl+C
+    // copies the selection, Ctrl+A (idle: nothing typed in the search) selects every word,
+    // Shift and an arrow stretch the selection by a word or a line, Esc lets the selection go,
+    // then leaves text mode. True when the key was taken: with nothing selected and text mode
+    // off no key is, so the face's own keys are untouched.
+    function key(event, idle) {
+        if (!active)
+            return false;
+        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0, shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+        const arrow = { [Qt.Key_Left]: [-1, "word"], [Qt.Key_Right]: [1, "word"], [Qt.Key_Up]: [-1, "line"], [Qt.Key_Down]: [1, "line"] }[event.key];
         if (ctrl && event.key === Qt.Key_C && picked)
             copy();
         else if (event.key === Qt.Key_Escape && picked)
             clear();
-        else if (ctrl && event.key === Qt.Key_A && idle)
+        else if (event.key === Qt.Key_Escape)
+            shown = false;
+        else if (ctrl && event.key === Qt.Key_A && idle && done.scan.words.length > 0)
             selectAll();
+        else if (shift && !ctrl && arrow && picked)
+            extend(arrow[0], arrow[1]);
         else
             return false;
         event.accepted = true;

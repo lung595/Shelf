@@ -1271,9 +1271,6 @@
   "Copy the selection": {
     "Copy the selection": "Copier la sélection"
   },
-  "Copy all text": {
-    "Copy all text": "Copier tout le texte"
-  },
   "Open the link": {
     "Open the link": "Ouvrir le lien"
   },
@@ -1301,14 +1298,8 @@
   "Text selection needs %1": {
     "Text selection needs %1": "La sélection de texte demande %1"
   },
-  "No text in this picture": {
-    "No text in this picture": "Aucun texte dans cette image"
-  },
   "tesseract cannot read this picture": {
     "tesseract cannot read this picture": "tesseract ne sait pas lire cette image"
-  },
-  "No text on this page": {
-    "No text on this page": "Aucun texte sur cette page"
   },
   "pdftotext cannot read this page": {
     "pdftotext cannot read this page": "pdftotext ne sait pas lire cette page"
@@ -1369,9 +1360,6 @@
   },
   "Pin or unpin the row, or the ticked rows · In a place: keep the file on the shelf": {
     "Pin or unpin the row, or the ticked rows · In a place: keep the file on the shelf": "Épingler ou désépingler la ligne, ou les lignes cochées · Dans un lieu : garder le fichier sur le shelf"
-  },
-  "Close the menu, the palette, the picture's selection, the QR code, the preview, the comparison, the search, the ticks, then the panel": {
-    "Close the menu, the palette, the picture's selection, the QR code, the preview, the comparison, the search, the ticks, then the panel": "Fermer le menu, la palette, la sélection sur l'image, le code QR, l'aperçu, la comparaison, la recherche, les coches, puis le panneau"
   },
   "Show or hide these keys": {
     "Show or hide these keys": "Afficher ou masquer ces touches"
@@ -1766,9 +1754,6 @@
   "Private mode lasts": {
     "Private mode lasts": "Durée du mode privé"
   },
-  "Reads the picture you select so its text can be selected; off, only the Text action reads": {
-    "Reads the picture you select so its text can be selected; off, only the Text action reads": "Lit l'image sélectionnée pour que son texte soit sélectionnable ; coupé, seule l'action Texte lit"
-  },
   "Spanish + English": {
     "Spanish + English": "Espagnol + anglais"
   },
@@ -1792,12 +1777,6 @@
   },
   "%1 %": {
     "%1 %": "%1 %"
-  },
-  "· 1 character": {
-    "· 1 character": "· 1 caractère"
-  },
-  "· %1 characters": {
-    "· %1 characters": "· %1 caractères"
   },
   "Keyboard shortcuts": {
     "Keyboard shortcuts": "Raccourcis clavier"
@@ -2239,9 +2218,6 @@
   },
   "They leave the shelf too. You can restore them from the Trash.": {
     "They leave the shelf too. You can restore them from the Trash.": "Ils quittent aussi l'étagère. Vous pouvez les restaurer depuis la corbeille."
-  },
-  "Tick every row shown, again to untick them · A picture's text, search empty: select it all. Click a block, again for all; drag or Shift+click for part of it": {
-    "Tick every row shown, again to untick them · A picture's text, search empty: select it all. Click a block, again for all; drag or Shift+click for part of it": "Cocher toutes les lignes affichées, à nouveau pour les décocher · Le texte d'une image, recherche vide : tout sélectionner. Clic sur un bloc, encore pour tout ; glisser ou Maj+clic pour une partie"
   },
   "Tick on from the current row": {
     "Tick on from the current row": "Cocher à partir de la ligne courante"
@@ -3398,5 +3374,86 @@
   },
   "open in app": {
     "open in app": "ouvrir dans l'app"
+  },
+  "Close the menu, the palette, the picture's selection, then its text, the QR code, the preview, the comparison, the search, the ticks, then the panel": {
+    "Close the menu, the palette, the picture's selection, then its text, the QR code, the preview, the comparison, the search, the ticks, then the panel": "Fermer le menu, la palette, la sélection sur l'image, puis son texte, le code QR, l'aperçu, la comparaison, la recherche, les coches, puis le panneau"
+  },
+  "Reads the picture you select for its text and QR codes; off, only the Text action reads": {
+    "Reads the picture you select for its text and QR codes; off, only the Text action reads": "Lit l'image sélectionnée pour son texte et ses codes QR ; coupé, seule l'action Texte lit"
+  },
+  "Tick every row shown, again to untick them · A picture's text shown or selected, search empty: select it all. Click a block, again for all; drag, Shift+click or Shift and an arrow for part of it": {
+    "Tick every row shown, again to untick them · A picture's text shown or selected, search empty: select it all. Click a block, again for all; drag, Shift+click or Shift and an arrow for part of it": "Cocher toutes les lignes affichées, à nouveau pour les décocher · Le texte d'une image affiché ou sélectionné, recherche vide : tout sélectionner. Clic sur un bloc, encore pour tout ; glisser, Maj+clic ou Maj et une flèche pour une partie"
+  },
+  "Add to calendar": {
+    "Add to calendar": "Ajouter à l'agenda"
+  },
+  "Already in %1": {
+    "Already in %1": "Déjà en %1"
+  },
+  "Call this number": {
+    "Call this number": "Appeler ce numéro"
+  },
+  "Contact": {
+    "Contact": "Contact"
+  },
+  "Copy number": {
+    "Copy number": "Copier le numéro"
+  },
+  "E-mail address": {
+    "E-mail address": "Adresse e-mail"
+  },
+  "Hide text": {
+    "Hide text": "Masquer le texte"
+  },
+  "Hide the QR code": {
+    "Hide the QR code": "Masquer le code QR"
+  },
+  "Install %1 to read QR codes": {
+    "Install %1 to read QR codes": "Installer %1 pour lire les codes QR"
+  },
+  "Open in Maps": {
+    "Open in Maps": "Ouvrir dans Cartes"
+  },
+  "Open link": {
+    "Open link": "Ouvrir le lien"
+  },
+  "Phone number": {
+    "Phone number": "Numéro de téléphone"
+  },
+  "QR codes in pictures": {
+    "QR codes in pictures": "Codes QR dans les images"
+  },
+  "Search the web": {
+    "Search the web": "Rechercher sur le Web"
+  },
+  "Select all the text": {
+    "Select all the text": "Sélectionner tout le texte"
+  },
+  "Show text": {
+    "Show text": "Afficher le texte"
+  },
+  "Show the QR code": {
+    "Show the QR code": "Afficher le code QR"
+  },
+  "Sign-in key": {
+    "Sign-in key": "Clé de connexion"
+  },
+  "Translation failed": {
+    "Translation failed": "La traduction a échoué"
+  },
+  "Translation is not available": {
+    "Translation is not available": "La traduction n'est pas disponible"
+  },
+  "Web search": {
+    "Web search": "Recherche Web"
+  },
+  "Where text selected in a picture is searched": {
+    "Where text selected in a picture is searched": "Où chercher le texte sélectionné dans une image"
+  },
+  "Wi-Fi network": {
+    "Wi-Fi network": "Réseau Wi-Fi"
+  },
+  "Write e-mail": {
+    "Write e-mail": "Écrire un e-mail"
   }
 }

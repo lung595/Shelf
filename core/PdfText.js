@@ -30,8 +30,8 @@ function plain(s) {
 }
 
 // pdftotext's answer as Ocr.parse's scan: { width, height, words: [{ x, y, w, h, text, line }],
-// lines: [{ from, to, x, y, w, h, block }] }, sizes in points, words in pdftotext's reading
-// order. Only the first page; an empty word or one without a box is left out.
+// lines: [{ from, to, x, y, w, h, block }], blocks (Ocr.shape) }, sizes in points, words in
+// pdftotext's reading order. Only the first page; an empty word or one without a box is left out.
 function parse(xhtml) {
     const scan = { "width": 0, "height": 0, "words": [], "lines": [] };
     const attr = (tag, name) => Number((new RegExp("\\b" + name + "=\"([^\"]*)\"").exec(tag) ?? [])[1]);
@@ -77,5 +77,6 @@ function parse(xhtml) {
     const right = scan.words.reduce((most, o) => Math.max(most, o.x + o.w), 0), bottom = scan.words.reduce((most, o) => Math.max(most, o.y + o.h), 0);
     if ((right > scan.width + 1 || bottom > scan.height + 1) && right <= scan.height + 1 && bottom <= scan.width + 1)
         [scan.width, scan.height] = [scan.height, scan.width];
-    return scan;
+    // Its blocks made even silhouettes, as a picture's are; nothing is filtered: a PDF's words are exact
+    return Ocr.shape(scan);
 }

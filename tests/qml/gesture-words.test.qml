@@ -24,7 +24,7 @@ Item {
         property var target: null
         property var done: ({
                 "key": "k",
-                "scan": Ocr.parse(h.tsv)
+                "scan": Ocr.shape(Ocr.parse(h.tsv))
             })
         property bool failed: false
         property int anchor: -1
@@ -33,6 +33,21 @@ Item {
         property int trail: 0
         property var entities: []
         property var hits: []
+        // What the picture's button and bubble read (run/Ocr.qml)
+        property var entity: null
+        property var codes: []
+        property string chosen: ""
+        property string query: ""
+        property bool reading: false
+        property bool shown: false
+        property bool whole: false
+        property bool guarded: false
+        readonly property bool picked: anchor >= 0
+        function stretch(fixed, moved) {
+            anchor = Math.min(fixed.word, moved.word);
+            head = Math.max(fixed.word, moved.word);
+            return true;
+        }
         function take(from, to) {
             anchor = from;
             head = to;

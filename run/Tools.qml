@@ -52,12 +52,13 @@ QtObject {
     }
 
     // One sh for every tool and package manager: the script is fixed, the names travel as its
-    // arguments. Then tesseract's languages, one "lang:fra" line each. The mkfs tools live in
-    // sbin, which Debian keeps out of a user's PATH
+    // arguments. Then tesseract's languages, one "lang:fra" line each, "zbar:nodbus" when
+    // zbarimg knows that option (core/Ocr.js codeArgv) and "geo:handler" when an app opens
+    // geo: addresses (a map). The mkfs tools live in sbin, which Debian keeps out of a user's PATH
     function probe() {
         probing = true;
         const found = {};
-        spawn(["sh", "-c", "PATH=$PATH:/usr/sbin:/sbin; for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'", "sh"].concat(tools, Catalogue.managers), {
+        spawn(["sh", "-c", "PATH=$PATH:/usr/sbin:/sbin; for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'; zbarimg --help 2>/dev/null | grep -q -- --nodbus && echo zbar:nodbus; [ -n \"$(xdg-mime query default x-scheme-handler/geo 2>/dev/null)\" ] && echo geo:handler; true", "sh"].concat(tools, Catalogue.managers), {
             "stdout": line => found[line.trim()] = true,
             "exit": () => {
                 present = found;

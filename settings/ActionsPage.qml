@@ -172,4 +172,17 @@ CategoryPage {
         description: page.help("liveText")
         defaultValue: Keys.DEFAULTS.liveText
     }
+
+    // The engines are names, the same in every language (core/Ocr.js engines)
+    SelectionSetting {
+        settingKey: "webSearch"
+        visible: page.shown("webSearch")
+        label: page.label("webSearch")
+        description: page.help("webSearch")
+        defaultValue: Keys.DEFAULTS.webSearch
+        options: [["DuckDuckGo", "duckduckgo"], ["Google", "google"], ["Bing", "bing"], ["Brave", "brave"], ["Ecosia", "ecosia"], ["Qwant", "qwant"], ["Startpage", "startpage"]].map(o => ({
+                    "label": o[0],
+                    "value": o[1]
+                }))
+    }
 }

@@ -81,7 +81,7 @@ Item {
     function steps() {
         // --- Tools
         const first = fake.calls[0].argv;
-        tally.check("one probe at load, fixed script, names as arguments", [fake.calls.length, first.slice(0, 4), first.length - 4], [1, ["sh", "-c", "PATH=$PATH:/usr/sbin:/sbin; for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'", "sh"], Object.keys(Catalogue.pkgs).length + Catalogue.managers.length]);
+        tally.check("one probe at load, fixed script, names as arguments", [fake.calls.length, first.slice(0, 4), first.length - 4], [1, ["sh", "-c", "PATH=$PATH:/usr/sbin:/sbin; for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'; zbarimg --help 2>/dev/null | grep -q -- --nodbus && echo zbar:nodbus; [ -n \"$(xdg-mime query default x-scheme-handler/geo 2>/dev/null)\" ] && echo geo:handler; true", "sh"], Object.keys(Catalogue.pkgs).length + Catalogue.managers.length]);
         fake.play(["ffmpeg", "ffprobe", "ffplay", "7z", "python3", "udisksctl", "dnf"], 0);
         tally.check("has() follows the probe", [tools.has("ffmpeg"), tools.has("gs"), tools.probing], [true, false, false]);
         tally.check("an unknown package is not installed", [tools.install("rm -rf"), fake.calls.length], [false, 1]);

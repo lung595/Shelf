@@ -33,11 +33,19 @@ import "../../core/Queue.js" as Queue
 // terminal-lines and terminal-lines-edit (the same with a command of two indented lines),
 // batch (five made-up shelf files, four ticked, F2 and "trip 08" typed in the field at the foot),
 // named (two made-up clipboard rows given a name, as F2 gives a pinned entry).
-// ocr (a made-up screenshot on the real shelf, its words read by a stand-in for tesseract, a
-// selection over two lines), ocr-dark (the same on a dark screenshot), ocr-wide (the same after
-// Space), ocr-hint (the one glow of its
-// lines, held at its peak), ocr-none (a picture without text), ocr-missing (no tesseract: the
-// greyed Install under the picture), shelf-empty, clip-empty and search-empty (no row: how to
+// ocr-rest (a made-up screenshot on the real shelf, its words read by a stand-in for tesseract:
+// the clean picture and its Text button), ocr-reading (the sheen midway, the button's ring),
+// ocr-glint (the paragraphs lit as the words arrive, held at their peak), ocr-hover (the
+// pointer on a paragraph), ocr-on (the Text button on), ocr and ocr-select (a selection over
+// two lines, its handles and its bubble), ocr-dark (the same on a dark screenshot), ocr-entity
+// and ocr-date (an e-mail address and a date selected: what the bubble offers), ocr-translate
+// (a stand-in translator's answer in the bubble; ocr-translate-wide after Space, ocr-translate-failed when it has none), ocr-wide (the selection after Space),
+// ocr-zoom, ocr-loupe, ocr-none (a picture without text: no button), ocr-missing (no tesseract:
+// the greyed Text button), then the pictures ocr-pictures.sh draws, read with the
+// fixtures a real tesseract gave for them (tests/fixtures/ocr): ocr-desk-rest, ocr-desk-on and
+// ocr-desk-select (a desktop with blurred text behind a note), ocr-ui-on and ocr-ui-wide (a
+// real window's small labels, read a second time three times larger), ocr-doc-on (a photographed
+// page; ocr-doc-select a selection over three of its turned lines, ocr-doc-wide after Space), ocr-qr (a poster with a QR code, text mode on), shelf-empty, clip-empty and search-empty (no row: how to
 // fill the tab, or a search that found nothing), keys (the F1 sheet), undo (Delete on the first
 // shelf row: the hint offers Ctrl+Z), expiry (store rows in their last 2 hours say when they go),
 // flash-drives (Flash to USB… on a store ISO: the drives a stand-in lsblk lists, a large one
@@ -370,7 +378,9 @@ Window {
         daemon.tools.runner = reader;
         daemon.tools.present = found ? {
             "tesseract": true
-        } : {};
+        } : {
+            "dnf": true
+        };
         reader.tsv = tsv;
     }
 
@@ -382,6 +392,43 @@ Window {
             "src": shot(dark).src
         }));
         face.select(0);
+    }
+    // A file of the plugin, read whole
+    function fixture(path) {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+        xhr.send();
+        return xhr.responseText;
+    }
+    // One of the pictures ocr-pictures.sh drew in the made-up home, on the real shelf, read
+    // with what a real tesseract (and zbarimg, for the poster) said of it
+    function pictured(name) {
+        daemon.mock = false;
+        daemon.tab = "shelf";
+        daemon.tools.runner = reader;
+        daemon.tools.present = {
+            "tesseract": true,
+            "zbarimg": true,
+            "ffmpeg": true
+        };
+        reader.tsv = fixture("tests/fixtures/ocr/" + name + ".tsv");
+        reader.big = name === "ui" ? fixture("tests/fixtures/ocr/ui-big.tsv") : "";
+        reader.xml = name === "qr" ? fixture("tests/fixtures/ocr/qr.xml") : "";
+        daemon.store.items.insert(0, Object.assign(daemon.store.row("i1", "image", "capture-" + name + ".png", fake.root + "/ocr/" + name + ".png", 204510, Date.now(), false, ""), {
+            "src": "file://" + fake.root + "/ocr/" + name + ".png"
+        }));
+        face.select(0);
+    }
+    // The glint is over: the picture at rest
+    function calm() {
+        const text = find(face, "liveText");
+        finder(text, o => o.property === "beat")?.stop();
+        text.beat = 0;
+    }
+    // The selection of the first entity of that kind
+    function entity(kind) {
+        const e = daemon.ocr.entities.find(o => o.kind === kind);
+        daemon.ocr.take(e.from, e.to);
     }
 
     // The wide preview (Space) of a file of the real shelf, or of a place's (place: its name in
@@ -496,15 +543,48 @@ Window {
         }
     }
 
+    // A stand-in for the translator of the daemon (a parallel feature): it answers at once
+    QtObject {
+        id: tongue
+
+        property int revision: 0
+        property var results: ({})
+        // How it answers: "done", or "translating" and "failed" for the states on the way
+        property string reply: "done"
+
+        function ask(key, text) {
+            results[key] = {
+                "state": reply,
+                "from": "fr",
+                "to": "en",
+                "text": "Agenda: 2027 budget, recruitment and planning."
+            };
+            revision++;
+        }
+    }
+
     // A stand-in for tesseract: the stub Process runs nothing, so its answer is written here
     QtObject {
         id: reader
 
         property string tsv: ""
+        // What it says of the larger copy of a picture whose text is small (run/Ocr.qml
+        // larger: that copy is drawn in the cache folder; ffmpeg, like any other program
+        // here, just ends well)
+        property string big: ""
+        // What zbarimg says, and whether tesseract never ends (the picture is being read)
+        property string xml: ""
+        property bool slow: false
 
         function spawn(argv, on) {
+            if (argv[0] === "tesseract" && slow)
+                return {
+                    "kill": () => {}
+                };
             if (argv[0] === "tesseract")
-                on.stdout?.(tsv);
+                on.stdout?.(argv[1].startsWith(daemon.store.cacheRoot + "/") ? big : tsv);
+            if (argv[0] === "zbarimg")
+                on.stdout?.(xml);
             on.exit?.(0);
             return {
                 "kill": () => {}
@@ -905,11 +985,97 @@ Window {
             "ocr": [() => scanned(shot().tsv, true), () => {
                     daemon.ocr.anchor = 4;
                     daemon.ocr.head = 12;
+                }, () => {}],
+            "ocr-select": [() => scanned(shot().tsv, true), () => daemon.ocr.take(4, 12), () => {}],
+            "ocr-rest": [() => scanned(shot().tsv, true), () => calm(), () => {}],
+            "ocr-reading": [() => {
+                    reader.slow = true;
+                    scanned(shot().tsv, true);
+                }, () => {}, () => {
+                    const sheen = find(face, "liveSheen");
+                    // The animation is one of the band's resources, not a child
+                    Array.from(sheen.resources).find(o => o.loops !== undefined)?.stop();
+                    sheen.pos = 0.5;
+                }, () => {}],
+            "ocr-glint": [() => scanned(shot().tsv, true), () => {
+                    calm();
+                    find(face, "liveText").beat = 0.42;
                 }],
+            "ocr-hover": [() => scanned(shot().tsv, true), () => {
+                    calm();
+                    const text = find(face, "liveText");
+                    text.move(text.width * 0.3, text.height * 0.34, false);
+                }, () => {}],
+            "ocr-on": [() => scanned(shot().tsv, true), () => {
+                    calm();
+                    daemon.ocr.toggle();
+                }, () => {}],
+            "ocr-entity": [() => scanned(shot().tsv, true), () => entity("email"), () => {}],
+            "ocr-date": [() => scanned(shot().tsv, true), () => entity("date"), () => {}],
+            "ocr-translate": [() => scanned(shot().tsv, true), () => {
+                    daemon.ocr.take(13, 21);
+                    const bubble = find(face, "liveBubble");
+                    bubble.translator = tongue;
+                    bubble.translate();
+                }, () => {}, () => {}],
+            "ocr-translate-failed": [() => scanned(shot().tsv, true), () => {
+                    daemon.ocr.take(13, 21);
+                    const bubble = find(face, "liveBubble");
+                    tongue.reply = "failed";
+                    bubble.translator = tongue;
+                    bubble.translate();
+                }, () => {}, () => {}],
+            "ocr-translate-wide": [() => scanned(shot().tsv, true), () => {
+                    face.previewing = true;
+                    daemon.ocr.take(13, 21);
+                    const bubble = find(face, "liveBubble");
+                    bubble.translator = tongue;
+                    bubble.translate();
+                }, () => {}, () => {}],
+            "ocr-desk-rest": [() => pictured("desk"), () => calm(), () => {}],
+            "ocr-desk-on": [() => pictured("desk"), () => {
+                    calm();
+                    daemon.ocr.toggle();
+                }, () => {}],
+            "ocr-desk-select": [() => pictured("desk"), () => {
+                    calm();
+                    daemon.ocr.take(15, 32);
+                }, () => {}],
+            "ocr-desk-wide": [() => pictured("desk"), () => {
+                    calm();
+                    face.previewing = true;
+                    daemon.ocr.toggle();
+                }, () => {}, () => {}],
+            "ocr-ui-on": [() => pictured("ui"), () => {
+                    calm();
+                    daemon.ocr.toggle();
+                }, () => {}],
+            "ocr-ui-wide": [() => pictured("ui"), () => {
+                    calm();
+                    face.previewing = true;
+                    daemon.ocr.toggle();
+                }, () => {}, () => {}],
+            "ocr-doc-on": [() => pictured("doc"), () => {
+                    calm();
+                    daemon.ocr.toggle();
+                }, () => {}],
+            "ocr-doc-select": [() => pictured("doc"), () => {
+                    calm();
+                    daemon.ocr.take(4, 28);
+                }, () => {}],
+            "ocr-doc-wide": [() => pictured("doc"), () => {
+                    calm();
+                    face.previewing = true;
+                    daemon.ocr.toggle();
+                }, () => {}, () => {}],
+            "ocr-qr": [() => pictured("qr"), () => {
+                    calm();
+                    daemon.ocr.toggle();
+                }, () => {}],
             "ocr-dark": [() => scanned(shot().tsv, true, true), () => {
                     daemon.ocr.anchor = 4;
                     daemon.ocr.head = 12;
-                }],
+                }, () => {}],
             // The wide preview, then the size the window grows to: a portrait PDF page of the
             // shelf, the same in Downloads, a landscape picture of Downloads, a Markdown file
             "wide-pdf": [() => widened("pdf", "facture-mars.pdf"), () => face.previewing = true, () => paged(), () => {}],
@@ -931,8 +1097,6 @@ Window {
                     daemon.ocr.anchor = 4;
                     daemon.ocr.head = 12;
                 }],
-            // One more step: the glow has played before it is set at its peak
-            "ocr-hint": [() => scanned(shot().tsv, true), () => {}, () => find(face, "liveText").beat = 0.5],
             // Zoomed in about a word with the wheel; the loupe on its slowed pointer
             "ocr-zoom": [() => scanned(shot().tsv, true), () => {}, () => find(face, "stage").zoomBy(3, 90, 60)],
             "ocr-loupe": [() => scanned(shot().tsv, true), () => {}, () => find(face, "stage").hover(150, 120, Qt.AltModifier)],

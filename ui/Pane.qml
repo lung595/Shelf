@@ -7,7 +7,7 @@ import "../core/Qr.js" as Qr
 
 // The pane beside the list: the current row's title, its badge and the actions of
 // its kind on top, its preview in the middle (copied code: ui/Source.qml; a picture's text,
-// selectable on it: ui/LiveText.qml and the line of ui/LiveTextLine.qml), its figures
+// selectable on it: ui/LiveText.qml, aimed by ui/LiveTextAim.qml), its figures
 // and any running action at the bottom. Drawn over the shared surface the face paints in the row's colour.
 // The three dots open the row menu; its QR code takes the preview's place.
 Item {
@@ -560,6 +560,7 @@ Item {
         // A picture's text, selectable on it (ui/LiveText.qml)
         live: pane.face.daemon.ocr
         liveKey: words.key
+        aim: words
         onOpened: name => pane.face.daemon.launchPath(pane.face.listPath + "/" + name)
         // The terminal card: edited in place when its whole text was read (no more than `full`
         // above holds), saved as the editor saves a copied text; its Copy button is Ctrl+C
@@ -678,6 +679,7 @@ Item {
         face: pane.face
         current: pane.current
         editable: editor.can
+        aim: words
         onAsked: at => editor.begin(at)
 
         transform: Translate {
@@ -965,15 +967,6 @@ Item {
             }
         }
 
-        // Where the picture's text line lies when not wide; wide, it lies in the bar (wideBar)
-        Item {
-            id: wordsHome
-
-            width: parent.width
-            height: words.shows && words.parent === wordsHome ? words.height : 0
-            visible: height > 0
-        }
-
         // One action over several files (ui/BatchCard.qml): it takes the place of the cards below
         BatchCard {
             id: batchCard
@@ -1085,19 +1078,13 @@ Item {
         }
     }
 
-    // The text in the current picture: read, found, copied (ui/LiveTextLine.qml). Under the
-    // preview in the foot; wide, on the bar's line, once it has something to say
-    LiveTextLine {
+    // Which picture or PDF page the reader of Live Text is aimed at (ui/LiveTextAim.qml): it
+    // draws nothing and takes no room, the Text button on the picture says the rest
+    LiveTextAim {
         id: words
 
-        readonly property bool shows: subject !== null && live.on && (!pane.wide || found || lacking)
-
-        parent: pane.wide && wideBar.item ? wideBar.item.middle : wordsHome
-        y: 0
-        width: parent?.width ?? 0
         face: pane.face
         page: peek.words
-        visible: shows
     }
 
     // The wide preview's foot: pages, zoom, then the figures in one small line (ui/WideBar.qml)
@@ -1129,7 +1116,6 @@ Item {
             roomBottom: pane.low
             stage: pane.stage
             pager: peek
-            spoken: words.shows
             // Its expiry, its figures, then when its file was last changed (stat's, once the file's own
             // preview read it), else when it came (as its row says it)
             facts: {
