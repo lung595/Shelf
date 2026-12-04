@@ -31,6 +31,9 @@ spawns=yes
 codec="-c:v libx264 -preset veryfast"
 ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 || codec="-c:v libopenh264"
 ffmpeg -loglevel error -f lavfi -i testsrc=size=1280x720:rate=30 -t 10 $codec -pix_fmt yuv420p -an "$work/clip.mp4"
+# The same in VP9: FFmpeg has a native VP9 decoder, so VA-API can take it even where H.264 is libopenh264 only
+ffmpeg -loglevel error -f lavfi -i testsrc=size=1280x720:rate=30 -t 10 -c:v libvpx-vp9 -deadline realtime -cpu-used 8 \
+    -pix_fmt yuv420p -an "$work/clip.webm"
 
 # Total CPU ticks of the process, and its context switches over every thread
 ticks() { sed 's/.*) //' "/proc/$1/stat" | awk '{ print $12 + $13 }'; }
@@ -87,12 +90,17 @@ run hidden hidden
 echo "| hidden (daemon, no face) | $cpu | $wake | $(count) | $(frames) | |"
 run shown shown
 echo "| shown (face idle) | $cpu | $wake | $(count) | $(frames) | |"
-run video video "$work/clip.mp4"
 # The decoder QtMultimedia picked, and why no hardware one when it says
-note="VA-API: $vaapi; $(sed -n 's/.*found decoder \("[^"]*"\).*/decoder \1/p' "$log" | head -n 1)"
-grep -q 'No HW decoder found' "$log" && note="$note, no HW decoder found"
-grep -q 'PERF video-error' "$log" && note="$note; $(sed -n 's/.*PERF video-error //p' "$log" | head -n 1)"
-echo "| video (720p30 H.264 playing) | $cpu | $wake | $(count) | $(frames) | $note |"
+videonote() {
+    note="VA-API: $vaapi; $(sed -n 's/.*found decoder \("[^"]*"\).*/decoder \1/p' "$log" | head -n 1)"
+    grep -q 'No HW decoder found' "$log" && note="$note, no HW decoder found"
+    grep -q 'PERF video-error' "$log" && note="$note; $(sed -n 's/.*PERF video-error //p' "$log" | head -n 1)"
+    echo "$note"
+}
+run video video "$work/clip.mp4"
+echo "| video (720p30 H.264 playing) | $cpu | $wake | $(count) | $(frames) | $(videonote) |"
+run vp9 video "$work/clip.webm"
+echo "| video (720p30 VP9 playing) | $cpu | $wake | $(count) | $(frames) | $(videonote) |"
 # Time to open: the face built, to the next frame. The first build compiles the QML
 log="$work/open.log"
 (cd "$work/scripts/dev" && QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=rhi \
