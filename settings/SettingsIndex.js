@@ -91,7 +91,7 @@ var ENTRIES = [
 var TOOL_USES = {
     "ffmpeg-free": "Pictures, sound and video",
     "7zip": "ZIP and other archives",
-    "python3": "Checksums, YAML checks",
+    "python3": "Checksums, YAML checks, copying files in every format",
     "tesseract": "Text in pictures, with the language packs set in Actions",
     "ghostscript": "Shrinking a PDF",
     "poppler-utils": "PDF pages, text and previews",

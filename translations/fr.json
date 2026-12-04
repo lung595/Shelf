@@ -875,8 +875,8 @@
   "Card numbers that pass the Luhn check": {
     "Card numbers that pass the Luhn check": "Numéros de carte qui passent le contrôle de Luhn"
   },
-  "Checksums, YAML checks": {
-    "Checksums, YAML checks": "Sommes de contrôle, vérification YAML"
+  "Checksums, YAML checks, copying files in every format": {
+    "Checksums, YAML checks, copying files in every format": "Sommes de contrôle, vérification YAML, copie des fichiers dans tous les formats"
   },
   "Cleaning metadata": {
     "Cleaning metadata": "Nettoyage des métadonnées"
@@ -2963,5 +2963,8 @@
   },
   "Up to five more folders to watch, each without the folders in it": {
     "Up to five more folders to watch, each without the folders in it": "Jusqu'à cinq autres dossiers à surveiller, sans leurs sous-dossiers"
+  },
+  "The file is gone": {
+    "The file is gone": "Le fichier n'existe plus"
   }
 }
