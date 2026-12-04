@@ -293,6 +293,12 @@ QtObject {
             "compare": [[0, () => {
                         win.compared(win.trip, win.trip2, true);
                         face.select(daemon.clipItems.count - 1);
-                    }], [800, () => daemon.tick(daemon.clipItems.get(daemon.clipItems.count - 2).id)], [1400, () => daemon.tick(daemon.clipItems.get(daemon.clipItems.count - 1).id)], [2400, () => daemon.stack("compare")], [4600, () => press(Qt.Key_Space)], [7500]]
+                    }], [800, () => daemon.tick(daemon.clipItems.get(daemon.clipItems.count - 2).id)], [1400, () => daemon.tick(daemon.clipItems.get(daemon.clipItems.count - 1).id)], [2400, () => daemon.stack("compare")], [4600, () => press(Qt.Key_Space)], [7500]],
+            // A letter in English selected: the soft bars, its paragraphs landing one by one, the
+            // two blocks swapped and back, Ctrl+T choosing the translation, then its copy button
+            "translate": [[0, () => win.foreign("slow")], [900, () => face.show(2)], [4400, () => face.translation.swap()], [5600, () => face.translation.swap()], [6600, () => face.key({
+                            "key": Qt.Key_T,
+                            "modifiers": Qt.ControlModifier
+                        })], [7800, () => face.translation.copy()], [9600]]
         })
 }
