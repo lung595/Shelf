@@ -167,6 +167,10 @@ Item {
     readonly property alias cloud: cloud
     readonly property alias files: files
     readonly property alias ocr: ocr
+    // The music player and the lyrics finder (run/Player.qml, run/Lyrics.qml), for the card
+    // of a sound's preview (ui/peek/AudioPeek.qml)
+    readonly property alias player: player
+    readonly property alias lyrics: lyrics
     // What the face shows: with mock on, only made-up rows, so a grab never pictures real data
     readonly property var shelfItems: mock ? mockShelf : store.items
     readonly property var clipItems: mock ? mockClips : feed.rows
@@ -425,6 +429,24 @@ Item {
             root.close();
             files.open(url);
         }
+    }
+
+    // Music played from a sound's preview: mpv, kept here so it plays on when the face closes
+    Player {
+        id: player
+
+        tools: tools
+        store: store
+        startVolume: root.settings.musicVolume
+    }
+
+    Lyrics {
+        id: lyrics
+
+        tools: tools
+        store: store
+        online: root.settings.onlineLyrics
+        mock: root.mock
     }
 
     // The Shelf tab's file keys: open, copy as a file, rename, and the folder and archive listings

@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Common
 import "../core/Catalogue.js" as Catalogue
+import "../core/Music.js" as Music
 
 // Which of the Catalogue's tools are installed, and the install button behind a greyed tile.
 // One probe at load and one after each install, so nothing polls. Also starts every
@@ -50,13 +51,18 @@ QtObject {
         return Catalogue.nameFor(manager, pkg) ?? pkg;
     }
 
+    // mpv-mpris's bridge as the probe found it (core/Music.js scripts), "" for none: mpv loads
+    // it by its path, since Shelf's mpv reads none of the user's scripts by itself
+    readonly property string mprisScript: Object.keys(present ?? {}).find(name => name.startsWith("mpris:"))?.slice(6) ?? ""
+
     // One sh for every tool and package manager: the script is fixed, the names travel as its
-    // arguments. Then tesseract's languages, one "lang:fra" line each. The mkfs tools live in
-    // sbin, which Debian keeps out of a user's PATH
+    // arguments. Then tesseract's languages, one "lang:fra" line each, and mpv-mpris, which is a
+    // file and no command: the first place it is found at, as "mpris:<path>". The mkfs tools
+    // live in sbin, which Debian keeps out of a user's PATH
     function probe() {
         probing = true;
         const found = {};
-        spawn(["sh", "-c", "PATH=$PATH:/usr/sbin:/sbin; for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'", "sh"].concat(tools, Catalogue.managers), {
+        spawn(["sh", "-c", "PATH=$PATH:/usr/sbin:/sbin; for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'; for f in " + Music.scripts.join(" ") + "; do [ -f \"$f\" ] && echo mpv-mpris && echo \"mpris:$f\" && break; done", "sh"].concat(tools, Catalogue.managers), {
             "stdout": line => found[line.trim()] = true,
             "exit": () => {
                 present = found;

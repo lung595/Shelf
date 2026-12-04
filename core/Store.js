@@ -72,10 +72,13 @@ function keep(items, now, lifetimeMs, newSession, acrossReboots) {
 // which goes whole once no item lies in it. "jobs" itself stays; deeper names are left to
 // their top-level folder. "drive" stays too, with all it holds: the files of the cloud drive
 // downloaded from the places (core/Drive.js, drop), one of which may hold changes not sent back.
-// shortcut: those copies are never swept; sweep the unchanged ones when the folder grows
+// shortcut: those copies are never swept; sweep the unchanged ones when the folder grows.
+// "lyrics" (the answers of LRCLIB, run/Lyrics.qml) and "music" (the player's socket when the
+// session has no runtime folder, core/Music.js) stay as well.
+// shortcut: the lyrics are never trimmed (a few KiB a song); cap them by age if the folder grows
 function orphans(names, paths, root) {
     const used = n => paths.some(p => p === root + "/" + n || p.startsWith(root + "/" + n + "/"));
-    return names.filter(n => n && n !== "jobs" && n !== "drive" && (!n.includes("/") || /^jobs\/[^/]+$/.test(n)) && !used(n));
+    return names.filter(n => n && !["jobs", "drive", "lyrics", "music"].includes(n) && (!n.includes("/") || /^jobs\/[^/]+$/.test(n)) && !used(n));
 }
 
 // realRoot and real are realpath answers. Only a file strictly inside a folder named dms-shelf
