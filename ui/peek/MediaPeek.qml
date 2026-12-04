@@ -278,7 +278,16 @@ Item {
         // Wide, the bar of glass covers the card's top
         anchors.topMargin: (view.wide ? (view.video ? stage.roomTop : Theme.buttonHeightS) : 0) + Theme.spacingS
         anchors.leftMargin: Theme.spacingS
-        visible: view.lines.length > 0 && (!view.video || view.shot !== "" || view.fault !== "")
+        // It stands down while some of the picture's text is selected: the selection's bubble
+        // (ui/LiveTextBubble.qml) may float over this corner, and is built under this card
+        readonly property bool shown: view.lines.length > 0 && (!view.video || view.shot !== "" || view.fault !== "") && !(view.host?.daemon?.ocr?.picked ?? false)
+
+        visible: shown || opacity > 0
+        opacity: shown ? 1 : 0
+        Behavior on opacity {
+            enabled: view.host?.face.moving ?? false
+            Motion.Effect {}
+        }
         width: facts.width + Theme.spacingS * 2
         height: facts.height + Theme.spacingXS * 2
         radius: Theme.cornerRadiusS

@@ -419,12 +419,47 @@ Item {
         clips: feed.rows
         on: root.settings.liveText
         langs: root.settings.ocrLangs
+        engine: root.settings.webSearch
         onCopied: text => feed.put(text, () => ToastService.showInfo(I18n.trFor("shelf", "Text copied")))
         // A link or an address read in a picture, clicked there: in its app, as a dropped link
         onOpened: url => {
             root.close();
             files.open(url);
         }
+        // The selection searched on the web: the engine's page, in the browser
+        onSearched: url => {
+            root.close();
+            files.open(url);
+        }
+        // A date read in a picture: its event as a calendar file of the private cache (0600),
+        // handed to the calendar app, and deleted a minute later, once that app has read it
+        onFiled: text => {
+            const name = "event-" + Date.now() + ".ics", file = store.cacheRoot + "/" + name;
+            if (text === "")
+                return;
+            tools.spawn(["install", "-d", "-m", "700", "--", store.cacheRoot], {
+                "exit": code => code === 0 && tools.spawn(["sh", store.cacheScript, store.cacheRoot, name], {
+                        "input": text,
+                        "exit": wrote => {
+                            if (wrote !== 0)
+                                return;
+                            root.close();
+                            files.open("file://" + encodeURI(file));
+                            eventGone.files = eventGone.files.concat([file]);
+                            eventGone.restart();
+                        }
+                    })
+            });
+        }
+    }
+
+    Timer {
+        id: eventGone
+
+        property var files: []
+
+        interval: 60000
+        onTriggered: files.splice(0).forEach(file => store.erase(file))
     }
 
     // The Shelf tab's file keys: open, copy as a file, rename, and the folder and archive listings

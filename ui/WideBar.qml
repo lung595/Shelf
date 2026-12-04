@@ -5,8 +5,7 @@ import "../core/Zoom.js" as Zoom
 
 // The wide preview's foot (Space), on glass flush on the bottom of the preview's card: a PDF's
 // ‹ n / N ›, how large a picture or a page is shown (a click goes from the fit to its own pixels
-// and back), the picture's text line (middle), then the row's size and age in small type, all on
-// one slim line. The zoom's own pill stands down meanwhile. A PDF's page fills the card's width,
+// and back), then the row's size and age in small type, all on one slim line. The zoom's own pill stands down meanwhile. A PDF's page fills the card's width,
 // starts under the top bar and scrolls under both; a picture fits whole between them, running
 // half under each translucent bar (roomTop, roomBottom: what each bar covers of the stage).
 Glass {
@@ -19,10 +18,6 @@ Glass {
     property string facts: ""
     property real roomTop: 0
     property real roomBottom: 0
-    // Whether the picture's text line lies in `middle` (the pane puts it there); the figures then
-    // keep half the room, eliding first
-    property bool spoken: false
-    readonly property alias middle: middle
     // How far a picture runs under each bar: half of it, the bar being glass
     readonly property real tuck: bar.stage?.paged ? 0 : height / 2
     readonly property bool paged: pager !== null && pager.paged
@@ -59,6 +54,19 @@ Glass {
         target: bar.stage
         property: "roomBottom"
         value: Math.max(0, bar.roomBottom - bar.tuck)
+        when: bar.stage !== null && bar.visible
+    }
+    // The whole of each bar: the picture's Text button, bubble and chips stay out from under them
+    Binding {
+        target: bar.stage
+        property: "barTop"
+        value: bar.roomTop
+        when: bar.stage !== null && bar.visible
+    }
+    Binding {
+        target: bar.stage
+        property: "barBottom"
+        value: bar.roomBottom
         when: bar.stage !== null && bar.visible
     }
 
@@ -133,18 +141,6 @@ Glass {
         }
     }
 
-    // The picture's text line (ui/LiveTextLine.qml), lent by the pane
-    Item {
-        id: middle
-
-        anchors.left: lead.right
-        anchors.right: said.left
-        anchors.leftMargin: Theme.spacingS
-        anchors.rightMargin: Theme.spacingS
-        anchors.verticalCenter: parent.verticalCenter
-        height: childrenRect.height
-    }
-
     StyledText {
         id: said
 
@@ -153,7 +149,7 @@ Glass {
         anchors.right: parent.right
         anchors.rightMargin: Theme.spacingM
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.max(0, Math.min(implicitWidth, bar.spoken ? room / 2 : room))
+        width: Math.max(0, Math.min(implicitWidth, room))
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideLeft
         wrapMode: Text.NoWrap

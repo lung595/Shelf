@@ -1506,7 +1506,8 @@ FocusScope {
             event.accepted = true;
             return;
         }
-        // Text selected on a picture (run/Ocr.qml): Ctrl+C copies it, Esc lets it go, Ctrl+A takes it all
+        // Text shown or selected on a picture (run/Ocr.qml): Ctrl+C copies it, Esc lets it go, Ctrl+A
+        // takes it all, Shift and an arrow stretch it; with neither, every key stays the face's
         if (daemon.ocr.key(event, search.text === ""))
             return;
         event.accepted = true;

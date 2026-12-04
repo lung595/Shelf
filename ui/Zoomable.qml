@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
+import "../core/Ocr.js" as Ocr
 import "../core/Zoom.js" as Zoom
 
 // A picture, fitted, that zooms where it is shown: a copied or shelved picture (ui/Preview.qml)
@@ -12,7 +13,9 @@ import "../core/Zoom.js" as Zoom
 // text), it glides on after the fingers and springs back past its edges, and a pill says how
 // large it is shown: a click on it fits the picture again. Fitted, two fingers slide a PDF's
 // page, which turns once they let go far enough (pulled on past a zoomed page's edge too), and
-// leave a picture still. With Alt held, a round
+// leave a picture still. Over the picture, at their own size whatever the zoom: the Text
+// button of its Live Text, the bubble of a selection and the chips of its QR codes
+// (ui/LiveTextButton.qml, ui/LiveTextBubble.qml, ui/LiveTextChip.qml). With Alt held, a round
 // loupe shows twice as large what its own pointer is on, and that pointer goes half as far as
 // the real one, so a small thing is easy to aim at. A new picture starts fitted.
 Item {
@@ -24,6 +27,9 @@ Item {
     // What reads its text (run/Ocr.qml) and its key there; none by default
     property var live: null
     property string liveKey: ""
+    // What tells the reader which picture this is (ui/LiveTextAim.qml), for the Text button:
+    // whether tesseract is missing, what was found in figures, the daemon; none by default
+    property var aim: null
     // False for a picture not worth keeping decoded once it is left (a PDF page)
     property bool cache: true
     // The picture shown stays until the next one is read, in place of a blank while it loads
@@ -65,6 +71,10 @@ Item {
     property bool upscale: true
     property real roomTop: 0
     property real roomBottom: 0
+    // What each bar hides of the stage: more than the room it takes where a picture runs half
+    // under the glass (ui/WideBar.qml's tuck). What floats over the picture stays clear of it.
+    property real barTop: roomTop
+    property real barBottom: roomBottom
     property real sy: -roomTop
     readonly property real aspect: photo.sourceSize.height / Math.max(1, photo.sourceSize.width)
     readonly property bool tall: fill && photo.sourceSize.width > 0 && width * aspect > height - roomTop - roomBottom + 1
@@ -344,6 +354,84 @@ Item {
         oy = to.y;
     }
 
+    // A box of the words' item (ui/LiveText.qml), on the frame: the selection's bubble and the
+    // QR codes' chips float there, over the picture and never zoomed with it
+    function framed(box) {
+        return box === null ? null : {
+            "x": ox + (words.x + box.x) * zoom,
+            "y": oy + (words.y + box.y) * zoom,
+            "w": box.w * zoom,
+            "h": box.h * zoom
+        };
+    }
+    // Where they may float, on the frame: the picture as fitted (between the bars for a tall
+    // page), the whole stage once it is zoomed in. A picture narrower than a bubble lends it
+    // the stage's width, never its height: above the picture is what the pane says of it,
+    // under it the pane's own lines.
+    readonly property bool narrow: frame.width < Theme.spacingXL * 12
+    // The whole stage between its bars
+    readonly property var pane: ({
+            "x": -frame.x,
+            "y": barTop - frame.y,
+            "w": width,
+            "h": height - barTop - barBottom
+        })
+    // The part of the picture as fitted that no bar hides, top and bottom on the frame
+    readonly property real clearTop: Math.max(0, pane.y)
+    readonly property real clearBottom: Math.min(frame.height, pane.y + pane.h)
+    readonly property var floor: zoomed ? pane : {
+        "x": narrow ? -frame.x : 0,
+        "y": clearTop,
+        "w": narrow ? width : frame.width,
+        "h": clearBottom - clearTop
+    }
+    // The text's blocks on the frame, each a little grown, as the picture is drawn now: a
+    // code's chip stands clear of them.
+    readonly property var marked: (words.scan?.blocks ?? []).map(b => Ocr.place(b, words.box))
+    function grown(b) {
+        return {
+            "x": b.x - Theme.spacingXS,
+            "y": b.y - Theme.spacingXS,
+            "w": b.w + Theme.spacingXS * 2,
+            "h": b.h + Theme.spacingXS * 2
+        };
+    }
+    readonly property var taken: marked.map(b => grown(framed(b)))
+    // What shows of the picture, on the frame: the frame between the bars as fitted; zoomed
+    // in, the part of the stage the picture covers, which is larger than the frame. The Text
+    // button and the zoom's pill stand in a corner of it, so they stay in a corner of what
+    // is seen rather than float where the fitted picture's corner was.
+    readonly property var seen: {
+        const left = zoomed ? Math.max(pane.x, ox) : 0, right = zoomed ? Math.min(pane.x + pane.w, ox + frame.width * zoom) : frame.width;
+        const top = zoomed && !tall ? Math.max(pane.y, oy) : clearTop, low = zoomed && !tall ? Math.min(pane.y + pane.h, oy + frame.height * zoom) : clearBottom;
+        return {
+            "x": left,
+            "y": top,
+            "w": right - left,
+            "h": low - top
+        };
+    }
+    // What the Text button keeps clear of: the text and the QR codes as they are drawn now
+    // (a tall page scrolls under it, so it keeps the bottom right corner there). The list
+    // rests while the picture moves under the fingers, so the button never hops from corner
+    // to corner in the middle of a drag.
+    readonly property var around: tall ? [] : taken.concat(words.codes.filter(c => c.box !== null).map(c => grown(framed(Ocr.place(c.box, words.box)))))
+    property var clear: around
+    onAroundChanged: {
+        if (!busy)
+            clear = around;
+    }
+    onBusyChanged: {
+        if (!busy)
+            clear = around;
+    }
+    readonly property var nook: Ocr.corner({
+        "w": textButton.full,
+        "h": textButton.rest
+    }, seen, Theme.spacingS, clear, zoomPill.visible ? zoomPill.width + Theme.spacingXS : 0)
+    // The picture moves under the fingers or glides on
+    readonly property bool busy: from !== null || coaster.running
+
     FrameAnimation {
         id: coaster
 
@@ -545,6 +633,7 @@ Item {
                     live: stage.live
                     liveKey: stage.liveKey
                     moving: stage.moving
+                    zoom: stage.zoom
                     zoomed: stage.zoomed
                     blank: stage.peering
                     onWheeled: (x, y, wheel) => {
@@ -563,12 +652,74 @@ Item {
             }
         }
 
+        // A QR code's chip, the Text button and the selection's bubble: over the picture, at
+        // their own size whatever the zoom. The bubble is over the other two, and the button
+        // stands down while the bubble covers its corner.
+        Repeater {
+            model: words.codes
+
+            LiveTextChip {
+                required property var modelData
+
+                // The frame's parent is the stage: here "stage" alone would be the chip's own property
+                stage: frame.parent
+                code: modelData
+                box: modelData.box !== null && words.box.scale > 0 ? frame.parent.framed(Ocr.place(modelData.box, words.box)) : null
+                room: frame.parent.floor
+                // Clear of the text and of the Text button, at its widest
+                avoid: frame.parent.taken.concat([{
+                        "x": textButton.nook === 1 ? textButton.x : textButton.x + textButton.width - textButton.full,
+                        "y": textButton.y,
+                        "w": textButton.full,
+                        "h": textButton.height
+                    }])
+                dock: Qt.rect(textButton.x, textButton.y, textButton.width, textButton.height)
+                hung: frame.parent.nook.at === 2
+                aimed: words.hotCode === index
+            }
+        }
+
+        LiveTextButton {
+            id: textButton
+
+            stage: stage
+            room: Math.min(frame.width, frame.height)
+            // In the corner the text and the codes leave free (core/Ocr.js corner); it widens
+            // towards the picture's middle
+            nook: stage.nook.at
+            x: nook === 1 ? stage.nook.x : stage.nook.x + full - width
+            y: stage.nook.y
+            covered: bubble.shows && Ocr.meet({
+                "x": bubble.x,
+                "y": bubble.y,
+                "w": bubble.width,
+                "h": bubble.height
+            }, {
+                "x": x,
+                "y": y,
+                "w": width,
+                "h": height
+            })
+        }
+
+        LiveTextBubble {
+            id: bubble
+
+            stage: stage
+            box: stage.framed(words.chosenBox)
+            room: stage.floor
+            outer: stage.pane
+            busy: stage.busy || words.dragging || words.pinned !== null
+        }
+
         // How large the picture is shown, of its own pixels; a click fits it again
         Rectangle {
+            id: zoomPill
+
             objectName: "zoomPill"
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.margins: Theme.spacingS
+            // In the Text button's corner of what is seen (core/Ocr.js corner), on its outer side
+            x: stage.nook.at === 1 ? stage.seen.x + Theme.spacingS : stage.seen.x + stage.seen.w - width - Theme.spacingS
+            y: stage.nook.at === 2 ? stage.seen.y + Theme.spacingS : stage.seen.y + stage.seen.h - height - Theme.spacingS
             visible: stage.zoomed && stage.pill
             width: percent.implicitWidth + Theme.spacingM * 2
             height: Theme.buttonHeightS

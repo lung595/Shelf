@@ -57,6 +57,8 @@ var SETTINGS = {
     // Text in pictures: tesseract's languages (as its -l takes them), and reading the selected picture unasked
     "ocrLangs": { "def": "fra+eng", "choices": ["fra+eng", "eng", "fra", "deu+eng", "spa+eng", "ita+eng", "por+eng", "nld+eng"] },
     "liveText": { "def": true },
+    // What "Search the web" opens for text selected in a picture (core/Ocr.js engines)
+    "webSearch": { "def": "duckduckgo", "choices": ["duckduckgo", "google", "bing", "brave", "ecosia", "qwant", "startpage"] },
     // Cloud
     "cloudShare": { "def": false },
     // Advanced: "auto" is the Island when it can host Shelf, else the window

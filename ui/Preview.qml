@@ -33,6 +33,8 @@ Item {
     // What reads the text in pictures (run/Ocr.qml) and this picture's key there; none by default
     property var live: null
     property string liveKey: ""
+    // What aims that reader at this picture (ui/LiveTextAim.qml), for the Text button
+    property var aim: null
     // The face's fxGlide. `small`: the row's small copy of a copied picture, "" for none, shown
     // enlarged until the picture itself is read. `hold`: a picture stays until the next one is
     // read. `bare`: no glow, for the copy of the row just left that fades out over this one's.
@@ -166,6 +168,7 @@ Item {
             moving: view.moving
             live: view.live
             liveKey: view.liveKey
+            aim: view.aim
         }
     }
 

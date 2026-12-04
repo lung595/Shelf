@@ -73,6 +73,8 @@ Item {
         "path": done.pdf,
         "page": done.page
     }) : null
+    // What aims the reader at that page (ui/LiveTextAim.qml, the pane's), for the Text button
+    property var aim: null
     // The pane hides its plain preview under a made one
     readonly property bool shows: ready || family !== "" && (kin.item?.covers ?? false)
     // The height a Markdown or office document, or a text file, wants to show whole, for the
@@ -386,6 +388,7 @@ Item {
             moving: peek.face.moving
             live: peek.daemon.ocr
             liveKey: peek.words?.key ?? ""
+            aim: peek.aim
             // Two fingers or the wheel on a fitted page turn it, as its arrows do
             paged: true
             onTurnPage: way => {

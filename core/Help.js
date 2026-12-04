@@ -121,7 +121,7 @@ function sheet(tr) {
         [["Ctrl+C"], tr("Shelf: copy the file, or the ticked files · Clipboard: copy the entry again · Text selected on a picture: copy it")],
         [["Ctrl+E"], tr("Clipboard: edit a copied command in its terminal card (Ctrl+↵ keeps it, Esc puts it back, Tab reaches its Copy button)")],
         // The mouse's ways to select a picture's text ride on Ctrl+A's line: the sheet lists keys
-        [["Ctrl+A"], tr("Tick every row shown, again to untick them · A picture's text, search empty: select it all. Click a block, again for all; drag or Shift+click for part of it")],
+        [["Ctrl+A"], tr("Tick every row shown, again to untick them · A picture's text shown or selected, search empty: select it all. Click a block, again for all; drag, Shift+click or Shift and an arrow for part of it")],
         [["Ctrl+D"], tr("Shelf: duplicate the file beside it, as “name (copy)”")],
         [["Ctrl+O"], tr("Shelf: add a file")],
         [["F2"], tr("Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry")],
@@ -140,7 +140,7 @@ function sheet(tr) {
         [[tr("Shift+Del")], tr("Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation · Clipboard: as Del")],
         [["Ctrl+Z"], tr("Bring back what was just removed, moved to the Trash or moved elsewhere (5 s)")],
         [["Ctrl+S"], tr("Pin or unpin the row, or the ticked rows · In a place: keep the file on the shelf")],
-        [[tr("Esc")], tr("Close the menu, the palette, the picture's selection, the QR code, the preview, the comparison, the search, the ticks, then the panel")],
+        [[tr("Esc")], tr("Close the menu, the palette, the picture's selection, then its text, the QR code, the preview, the comparison, the search, the ticks, then the panel")],
         [["←", "→"], tr("On the row of places (↑ from the first row): the next place; ↵ opens it, ↓ or Esc leaves it")],
         [["←", "⌫"], tr("In a place: up one folder, onto the one just left; from its root, back to the shelf")],
         [["→"], tr("In a place: open the folder, or widen the file's preview as Space does")],

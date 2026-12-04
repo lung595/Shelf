@@ -73,7 +73,8 @@ var ENTRIES = [
     _entry("quality", "actions", "Quality", "Smaller files, or better pictures and sound, when converting and shrinking", ["compress", "size", "shrink", "bitrate", "crf", "smaller", "better"]),
     _entry("results", "actions", "Where results go", "On the shelf, kept in Shelf's private folder, or next to the original, never over it", ["output", "save", "folder", "cache", "location", "file", "destination"]),
     _entry("ocrLangs", "actions", "Text languages", "What tesseract reads in a picture; Install, in Tools, brings a missing language", ["ocr", "tesseract", "language", "french", "english", "german", "spanish", "live text", "picture", "langpack"]),
-    _entry("liveText", "actions", "Live Text", "Reads the picture you select so its text can be selected; off, only the Text action reads", ["ocr", "tesseract", "picture", "select", "automatic", "text", "cpu", "image"]),
+    _entry("liveText", "actions", "Live Text", "Reads the picture you select for its text and QR codes; off, only the Text action reads", ["ocr", "tesseract", "picture", "select", "automatic", "text", "cpu", "image", "qr", "code", "zbar"]),
+    _entry("webSearch", "actions", "Web search", "Where text selected in a picture is searched", ["search", "engine", "duckduckgo", "google", "bing", "brave", "ecosia", "qwant", "startpage", "live text", "browser"]),
 
     // --- cloud ---------------------------------------------------------------------
     _entry("cloudShare", "cloud", "Share by default", "A quick drop on Share also copies a public link, where the account can make one (not Proton Drive)", ["link", "public", "share", "send", "upload", "rclone"]),
@@ -98,6 +99,7 @@ var TOOL_USES = {
     "qpdf": "Merging PDFs, extracting pages",
     "perl-Image-ExifTool": "Cleaning metadata",
     "libreoffice-writer": "Documents to PDF, their first pages in previews",
+    "zbar": "QR codes in pictures",
     "fontconfig": "Font previews",
     "file": "What an unknown file holds, in previews",
     "pandoc-cli": "Document formats and previews",
