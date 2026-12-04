@@ -221,6 +221,10 @@ eq("installArgv: pkexec, each manager's non-interactive install, its names and t
     ["pkexec", "apt-get", "install", "-y", "ffmpeg", "tesseract-ocr", "tesseract-ocr-fra", "tesseract-ocr-eng"],
     ["pkexec", "pacman", "-S", "--needed", "--noconfirm", "poppler", "tesseract", "tesseract-data-eng"],
     ["pkexec", "zypper", "--non-interactive", "install", "exiftool"]]);
+eq("mpv comes with its bridge in the same prompt, under the same names everywhere; the bridge alone, and curl, as they are",
+   [Cat.installArgv("dnf", ["mpv"]), Cat.installArgv("apt-get", ["mpv"]).slice(-2), Cat.installArgv("pacman", ["mpv"]).slice(-2), Cat.installArgv("zypper", ["mpv"]).slice(-2), Cat.installArgv("dnf", ["mpv-mpris"]), Cat.installArgv("dnf", ["curl"]).slice(-1)],
+   [["pkexec", "dnf", "install", "-y", "mpv", "mpv-mpris"], ["mpv", "mpv-mpris"], ["mpv", "mpv-mpris"], ["mpv", "mpv-mpris"], ["pkexec", "dnf", "install", "-y", "mpv-mpris"], ["curl"]]);
+eq("Install all names the bridge once", Cat.installArgv("dnf", ["mpv", "mpv-mpris", "qpdf"]).slice(4), ["mpv", "mpv-mpris", "qpdf"]);
 eq("installArgv: null for no manager, one package without a name, an unknown one, or none at all",
    [Cat.installArgv("", ["qpdf"]), Cat.installArgv("apt-get", ["qpdf", "bat"]), Cat.installArgv("zypper", ["tesseract"]), Cat.installArgv("dnf", ["qpdf; rm"]), Cat.installArgv("dnf", [])], [null, null, null, null, null]);
 

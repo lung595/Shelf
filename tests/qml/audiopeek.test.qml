@@ -3,21 +3,23 @@ import qs.Common
 import "ui"
 import "core/Actions.js" as Actions
 import "core/Peek.js" as Peek
+import "core/Lyrics.js" as Lyrics
 import "core/peek/Audio.js" as Audio
 
 // The Audio family's preview (ui/peek/AudioPeek.qml) on a real store row, with a fake runner in
-// place of ffprobe, mkdir and ffmpeg: without ffprobe the plain preview keeps its Install; with
-// it the tags are read and cover the plain preview, the cover is drawn into the row's cache
-// folder; wide (Space) the waveform and the spectrogram too. Play makes Qt's player for the file
-// (ui/peek/Player.qml; a made-up file never plays), a seek moves the playhead, the player goes
-// when the selection moves and stays when the wide preview closes. Every file is made up and nothing is read. Run with tests/qml/run.sh.
+// place of ffprobe, mkdir, ffmpeg and head: without ffprobe the plain preview keeps its Install;
+// with it the tags are read and cover the plain preview, the cover is drawn into the row's
+// cache folder and the lyrics are looked for beside the file; without mpv the card offers its
+// Install in the buttons' place, which brings mpv-mpris too, and nothing plays. Wide (Space),
+// the technical sheet lists the file's facts and the studio's waveform and spectrogram are
+// drawn when it first opens. The player itself is tests/qml/musiccard.test.qml's.
+// Every file is made up and nothing is read. Run with tests/qml/run.sh.
 Item {
     id: h
     width: 650
     height: 550
 
     property var runs: []
-    property var killed: []
     QtObject {
         id: fake
         function spawn(argv, on) {
@@ -26,7 +28,7 @@ Item {
                 "on": on
             });
             return {
-                "kill": () => h.killed.push(argv[0])
+                "kill": () => {}
             };
         }
     }
@@ -35,15 +37,18 @@ Item {
         h.runs = [];
         return out;
     }
-    function answer(run, out, code) {
-        if (out !== "" && run.on.stdout)
+    // The first waiting run of that program ends with the code, after saying out; its argv
+    function answer(name, out, code) {
+        const at = h.runs.findIndex(r => r.argv[0] === name);
+        if (at < 0) {
+            tally.check("a run of " + name + " waits", h.runs.map(r => r.argv[0]), [name]);
+            return [];
+        }
+        const run = h.runs.splice(at, 1)[0];
+        if (out && run.on.stdout)
             run.on.stdout(out);
         run.on.exit(code ?? 0);
-    }
-    function kills() {
-        const out = h.killed;
-        h.killed = [];
-        return out;
+        return run.argv;
     }
 
     property var ids: ({})
@@ -88,16 +93,16 @@ Item {
         return walk(node, test, [])[0] ?? null;
     }
     function view() {
-        return find(face, o => o.waving !== undefined && o.wave !== undefined && o.host !== null);
+        return find(face, o => o.linked !== undefined && o.shown !== undefined && o.host !== null);
     }
     function button(tip) {
         return find(face, o => o.iconName !== undefined && o.tooltipText === tip && o.visible);
     }
 
     readonly property string json: JSON.stringify({
-        "streams": [{ "codec_type": "audio", "codec_name": "flac", "sample_rate": "44100", "channels": 2, "channel_layout": "stereo" },
+        "streams": [{ "codec_type": "audio", "codec_name": "flac", "sample_rate": "44100", "channels": 2, "channel_layout": "stereo", "bits_per_raw_sample": "16" },
                     { "codec_type": "video", "codec_name": "mjpeg" }],
-        "format": { "duration": "120", "bit_rate": "900000", "tags": { "TITLE": "Made Up", "ARTIST": "Nobody", "DATE": "2001" } }
+        "format": { "format_name": "flac", "duration": "120", "bit_rate": "900000", "size": "13500000", "tags": { "TITLE": "Made Up", "ARTIST": "Nobody", "DATE": "2001", "GENRE": "Ambient" } }
     })
     readonly property string song: "/made/up/song.flac"
     property string file: ""
@@ -115,58 +120,52 @@ Item {
             tally.check("without ffprobe nothing runs, the Install is greyed", [take().length, view(), button("Install ffmpeg-free")?.iconColor === Theme.onSurface_38], [0, null, true]);
             daemon.tools.present = { "dnf": true, "ffprobe": true, "ffmpeg": true };
         }, () => {
-            const probe = take();
-            tally.check("ffprobe reads its tags, the path after --", probe.map(r => r.argv), [Audio.probeArgv(song)]);
+            tally.check("ffprobe reads its tags, the path after --", h.runs.map(r => r.argv), [Audio.probeArgv(song)]);
             tally.check("nothing covers before it answered", view().covers, false);
-            answer(probe[0], json);
+            answer("ffprobe", json);
             tally.check("the tags cover the plain preview", [view().covers, view().info.title, view().info.picture], [true, "Made Up", true]);
+            tally.check("the lyrics are looked for beside the file", answer("head", "", 1), Lyrics.fileArgv(song));
+            tally.check("no curl: nothing is asked online, none are said", [view().words.state, h.runs.some(r => r.argv[0] === "curl")], ["none", false]);
             const dir = Peek.pagesDir(daemon.store.cacheRoot, h.ids["song.flac"]);
             h.file = dir + "/" + Peek.hash(song);
-            const mkdir = take();
-            tally.check("the row's folder, private, under the cache", mkdir.map(r => r.argv), [["mkdir", "-p", "-m", "700", "--", daemon.store.cacheRoot + "/preview", dir]]);
-            answer(mkdir[0], "");
-            const cover = take();
-            tally.check("narrow: only the cover is drawn", cover.map(r => r.argv), [Audio.coverArgv(song, h.file + "-cover.png")]);
-            answer(cover[0], "");
+            tally.check("the row's folder, private, under the cache", answer("mkdir"), ["mkdir", "-p", "-m", "700", "--", daemon.store.cacheRoot + "/preview", dir]);
+            tally.check("narrow: only the cover is drawn", h.runs.map(r => r.argv), [Audio.coverArgv(song, h.file + "-cover.png")]);
+            answer("ffmpeg");
             tally.check("and shown", view().cover, "file://" + h.file + "-cover.png");
+            const install = find(view(), o => o.text !== undefined && o.maximumWidth !== undefined && o.visible);
+            tally.check("no mpv: its Install in the buttons' place, no Play", [install?.text, install?.enabled, button("Play")], ["Install mpv to play", true, null]);
+            install.clicked();
+            tally.check("one click brings mpv and its bridge in one prompt", answer("pkexec"), ["pkexec", "dnf", "install", "-y", "mpv", "mpv-mpris"]);
+            take();
+            tally.check("nothing plays, no player started", [daemon.player.state, view().mine], ["off", false]);
+            daemon.tools.present = { "dnf": true, "ffprobe": true, "ffmpeg": true };
             face.previewing = true;
         }, () => {
-            answer(take()[0], "");
-            const wave = take();
-            tally.check("wide: the waveform in the theme's colour", wave.map(r => r.argv), [Audio.waveArgv(song, String(Theme.primary), h.file + "-wave.png")]);
-            answer(wave[0], "");
-            tally.check("and shown, with a natural height", [view().wave, view().natural > 0], ["file://" + h.file + "-wave.png", true]);
-            const spectrum = take();
-            tally.check("then the spectrogram, one ffmpeg at a time", spectrum.map(r => r.argv), [Audio.spectrumArgv(song, h.file + "-spectrum.png")]);
-            answer(spectrum[0], "");
+            tally.check("wide: a natural height, and nothing drawn before the sheet opens", [view().natural > 0, view().wide, take().length], [true, true, 0]);
+            find(view(), o => o.objectName === "sheetChip").clicked(null);
+        }, () => {
+            const sheet = find(view(), o => o.rows !== undefined && o.labels !== undefined);
+            tally.check("the sheet lists what the file is", sheet.rows.map(r => r[0] + "=" + r[1]),
+                        ["format=FLAC", "codec=FLAC", "bitrate=900 kb/s", "rate=44.1 kHz", "bits=16 bit", "channels=stereo", "length=2:00", "genre=Ambient", "year=2001", "size=13 MiB", "path=" + song]);
+            answer("mkdir");
+            tally.check("its first opening draws the waveform in the theme's colour", h.runs.map(r => r.argv), [Audio.waveArgv(song, String(Theme.primary), h.file + "-wave.png")]);
+            answer("ffmpeg");
+            tally.check("and shows it", view().wave, "file://" + h.file + "-wave.png");
+            tally.check("then the spectrogram, one ffmpeg at a time", h.runs.map(r => r.argv), [Audio.spectrumArgv(song, h.file + "-spectrum.png")]);
+            answer("ffmpeg");
             tally.check("and shown under it", view().spectrum, "file://" + h.file + "-spectrum.png");
-            button("Play").clicked();
-            tally.check("Play: Qt's player for this file, no program run", [view().player?.path, take().length], [song, 0]);
-            view().seek(30);
-            tally.check("a seek moves the playhead", view().at, 30);
-            const track = find(view(), o => o.objectName === "track" && o.visible);
-            const played = Array.from(track.parent.children).find(o => o.isPlaying !== undefined);
-            tally.check("the plain line starts at the playhead: never under the played wave", [track.x, track.x + track.width], [played.x + played.width * 0.25, played.x + played.width]);
+            // Closed: in a pane this short the open sheet takes the names' place
+            find(view(), o => o.rows !== undefined && o.labels !== undefined).open = false;
+            face.previewing = false;
             pick("other.mp3");
         }, () => {
-            tally.check("moving on lets the player go", view().player, null);
-            const probe = take();
-            tally.check("the next file is read", probe.map(r => r.argv), [Audio.probeArgv("/made/up/other.mp3")]);
-            answer(probe[0], JSON.stringify({ "streams": [{ "codec_type": "audio", "codec_name": "mp3" }], "format": { "duration": "10" } }));
-            answer(take()[0], "");
-            const wave = take();
-            tally.check("no cover in it: only the waveform", wave.map(r => r.argv[0] + " " + r.argv[r.argv.length - 1].endsWith("-wave.png")), ["ffmpeg true"]);
-            answer(wave[0], "");
-            take();
-            button("Play").clicked();
-            take();
-            face.previewing = false;
-        }, () => {
-            tally.check("closing the wide preview: the player stays for the pane, nothing killed", [kills(), view().player?.path], [[], "/made/up/other.mp3"]);
+            tally.check("the next file is read", answer("ffprobe", JSON.stringify({ "streams": [{ "codec_type": "audio", "codec_name": "mp3" }], "format": { "duration": "10" } })), Audio.probeArgv("/made/up/other.mp3"));
+            answer("head", "[00:01.00]Words of a file", 0);
+            tally.check("no tag: the file's name is the title; no cover, nothing drawn", [view().info.title, find(view(), o => o.text === "other" && o.visible) !== null, view().cover, take().length], ["", true, "", 0]);
+            tally.check("the .lrc beside it gives its lyrics", [view().words.state, view().words.source, view().words.synced], ["ready", "file", true]);
             pick("song.flac");
         }, () => {
-            const probe = take();
-            answer(probe[0], "", 1);
+            answer("ffprobe", "", 1);
             tally.check("ffprobe cannot read it: said, the plain preview kept", [view().covers, view().fault], [false, "ffprobe cannot read this file"]);
         }, () => {
             tally.check("at rest nothing runs", take().length, 0);
