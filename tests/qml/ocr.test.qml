@@ -17,7 +17,7 @@ import "core/Ocr.js" as Ocr
 // selects from letter to letter, a click a block, then all, Shift stretches, a click beside
 // lets go; a resting selection has two handles and a bubble inside the picture: Copy, Select
 // all, Search the web, the action of a link, an address, a date or a number, and Translate
-// only where the daemon has a translator. Ctrl+C copies through DMS with a toast that never
+// only while translations are offered; it asks the daemon's translator. Ctrl+C copies through DMS with a toast that never
 // shows the text; Ctrl+A, Shift and the arrows and Esc are the picture's only while its text
 // is active. A picture seen again is not read again, a removed row's words go; a copied
 // picture goes to a private file first, deleted once after zbarimg and tesseract both ended;
@@ -244,7 +244,7 @@ Item {
     function drawn() {
         return walk(text(), o => ["liveWave", "liveHover", "liveMark", "liveHandleStart", "liveHandleEnd", "liveCode"].includes(o.objectName) && o.visible, []).map(o => o.objectName);
     }
-    // A fake translator, as the parallel feature's: it notes what it is asked and answers when told
+    // A fake translator, with the daemon's own API (run/Translate.qml): it notes what it is asked and answers when told
     QtObject {
         id: tongue
 
@@ -378,8 +378,8 @@ Item {
             tally.check("the selection stays after a copy", ocr.picked, true);
         }, () => {
             const t = text(), b = bubble();
-            tally.check("its bubble floats inside the picture, a margin from its edges, with what it offers and how much is selected", [b.shows, (m => b.x >= b.room.x + m && b.y >= b.room.y + m && b.x + b.width <= b.room.x + b.room.w - m + 0.5 && b.y + b.height <= b.room.y + b.room.h - m + 0.5)(Theme.spacingS), copier()?.tooltipText, part("liveBubbleSize")?.text, part("liveBubbleSearch") !== null, part("liveBubbleAll") !== null, part("liveBubbleTranslate")],
-                        [true, true, "Copy the selection", "17 characters", true, true, null]);
+            tally.check("its bubble floats inside the picture, a margin from its edges, with what it offers and how much is selected", [b.shows, (m => b.x >= b.room.x + m && b.y >= b.room.y + m && b.x + b.width <= b.room.x + b.room.w - m + 0.5 && b.y + b.height <= b.room.y + b.room.h - m + 0.5)(Theme.spacingS), copier()?.tooltipText, part("liveBubbleSize")?.text, part("liveBubbleSearch") !== null, part("liveBubbleAll") !== null, part("liveBubbleTranslate") !== null],
+                        [true, true, "Copy the selection", "17 characters", true, true, true]);
             const ends = [named("liveHandleStart"), named("liveHandleEnd")], carets = t.carets.map(c => Ocr.place(Object.assign({ "w": 0 }, Ocr.caretBox(t.scan, c)), t.box));
             tally.check("the handles stand on the outer edges of the selection's fill: its margin before the first caret, after the last", ends.map(e => [Math.round(e.x), Math.round(e.y)]), carets.map((c, i) => [Math.round(c.x + (i ? 1 : -1) * t.edge(c.h)), Math.round(c.y)]));
             const knobs = ends.map(e => find(e, o => o.objectName === "liveKnob"));
@@ -757,16 +757,62 @@ Item {
             opener().clicked();
             tally.check("it opens in the maps app the system has for geo: addresses", gone(), [["gio", "open", "geo:0,0?q=12%20rue%20de%20la%20Paix%2C%2075002%20Paris"]]);
             ocr.take(0, 0);
-            tally.check("no translator in the daemon: no Translate in the bubble", [part("liveBubbleSearch") !== null, part("liveBubbleTranslate")], [true, null]);
+            // The daemon's own translator (run/Translate.qml); its first probe has not answered here
+            const real = daemon.translator, mine = real.my;
+            real.on = false;
+            tally.check("translations not offered (the setting off): no Translate in the bubble", [part("liveBubbleSearch") !== null, part("liveBubbleTranslate")], [true, null]);
+            real.on = true;
+            real.my = "fr";
             part("liveBubbleSearch").clicked();
             tally.check("Search the web: the selection, with the engine set, in the browser", gone(), [["gio", "open", "https://duckduckgo.com/?q=Meet"]]);
-            // The translator of the parallel feature, played
+            part("liveBubbleTranslate").item.clicked();
+            const mark = bubble().key;
+            tally.check("Translate asks the daemon's translator, by hand, under the selection's key", [bubble().translator === real, real.hands[mark], mark in real.results, bubble().answer === real.results[mark], part("liveBubbleSaid") !== null], [true, true, true, true, true]);
+            real.set(mark, {
+                "state": "same",
+                "from": ""
+            });
+            tally.check("a language that is not sure: nothing to translate, said whole", part("liveBubbleNote")?.text, "Nothing to translate: this text is in your language, or its language is not clear.");
+            real.set(mark, {
+                "state": "missing",
+                "from": "en",
+                "to": "fr",
+                "need": "model",
+                "pairs": [["en", "fr"]],
+                "mb": 216
+            });
+            tally.check("its model is missing: said", part("liveBubbleNote")?.text, "The English model is missing.");
+            const tools = daemon.tools.present;
+            tally.check("without python3 the button stays away: the translation card and the settings bring it", part("liveBubbleGet"), null);
+            daemon.tools.present = Object.assign({}, tools, {
+                "python3": true
+            });
+            tally.check("with it, the button", part("liveBubbleGet")?.text, "Download");
+            take();
+            part("liveBubbleGet").clicked();
+            const fetch = take();
+            tally.check("the button downloads that model; meanwhile the card says so, without the button", [fetch.map(r => r.argv.slice(-4)), bubble().fetching, part("liveBubbleGet"), part("liveBubbleNote")], [[["model", real.home, "en", "fr"]], true, null, null]);
+            real.abort();
+            answer(fetch[0], "", 1);
+            take();
+            real.set(mark, {
+                "state": "done",
+                "from": "en",
+                "to": "fr",
+                "text": "Rencontrer"
+            });
+            tally.check("once it is there the translator's answer shows by itself", [bubble().fetching, part("liveBubbleCrisp")?.text, part("liveBubblePair")?.text], [false, "Rencontrer", "EN → FR"]);
+            real.forget(mark);
+            real.my = mine;
+            daemon.tools.present = tools;
+            tally.check("an answer the translator forgot closes the card", [bubble().answer, part("liveBubbleSaid")], [null, null]);
+            // A translator played, for every state it can answer with
             bubble().translator = tongue;
             const tr = part("liveBubbleTranslate");
             const note = () => part("liveBubbleNote")?.text ?? "";
             tr.item.clicked();
             const asked = tongue.asked[0];
-            tally.check("with a translator: Translate asks it for the selection, under a key of its own; the bubble says it works", [tongue.asked.length, asked[0].startsWith("ocr|" + ocr.done.key + "|"), asked[1], bubble().working, part("liveBubbleSaid") !== null], [1, true, "Meet", true, true]);
+            tally.check("Translate asks it for the selection, under a key of its own; the bubble says it works", [tongue.asked.length, asked[0].startsWith("ocr|" + ocr.done.key + "|"), asked[1], bubble().working, part("liveBubbleSaid") !== null], [1, true, "Meet", true, true]);
             tongue.say(asked[0], {
                 "state": "done",
                 "from": "en",

@@ -2,6 +2,7 @@ import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
 import "../core/Ocr.js" as Ocr
+import "../core/Translate.js" as Rules
 
 // What a selection of a picture's text offers, on a small toolbar that floats above it (under
 // it when there is no room above), inside the picture and a margin from its edges (core/Ocr.js
@@ -9,8 +10,11 @@ import "../core/Ocr.js" as Ocr
 // link, address, date or number the selection is exactly, with what it will open shown beside
 // it on a first line, so a misread link is seen before the click; Copy, Select all, Search
 // the web, Translate; then how much is selected (the count goes first where the picture is
-// narrow, then the action's words, and the icons stay). Translate is another feature's: its button exists only when the
-// daemon has a translator, and its answer opens under the buttons: the translation crisp, a
+// narrow, then the action's words, and the icons stay). Translate asks the daemon's
+// translator (run/Translate.qml), by hand, so a short line in Latin letters is translated from
+// its best guess; its button exists only while translations are offered (Settings,
+// Translation). Where the engine or a model is missing, the card says so with a button that
+// brings it, and the translation comes by itself once it is there. Its answer opens under the buttons: the translation crisp, a
 // button to copy it, the two languages in the count's place, and over it the original dimmed
 // on one line wherever three lines of the translation still fit under it (the wide preview);
 // in the pane the original is the selection itself, right there on the picture. Three lines
@@ -37,7 +41,7 @@ Item {
 
     readonly property var live: stage.live
     readonly property var item: live?.entity ?? null
-    // The translator (a parallel feature of the daemon), null where there is none
+    // The daemon's translator (run/Translate.qml), null where there is none
     property var translator: stage.aim?.daemon?.translator ?? null
     // This selection's key there, and its answer: { state, from, to, text }, null before any
     readonly property string key: live === null || !live.picked ? "" : "ocr|" + stage.liveKey + "|" + Math.min(live.anchor, live.head) + "." + live.lead + "-" + Math.max(live.anchor, live.head) + "." + live.trail
@@ -45,6 +49,8 @@ Item {
     property string asked: ""
     readonly property var answer: asked !== "" && asked === key ? ((translator?.revision, translator?.results?.[key]) ?? null) : null
     readonly property bool working: answer !== null && (answer.state === "detecting" || answer.state === "translating")
+    // The engine or the model this answer waits for is being brought (translator.install, fetch)
+    readonly property bool fetching: answer?.state === "missing" && (translator?.working ?? null) !== null
     // A moment after a drag or a move ends, so it does not flicker between two of them
     property bool rested: true
     readonly property bool shows: box !== null && live !== null && live.picked && live.chosen !== "" && rested && !busy
@@ -129,7 +135,13 @@ Item {
 
     function translate() {
         asked = key;
-        translator?.ask(key, live.chosen);
+        // By hand: an unsure language in Latin letters is translated from its best guess
+        translator?.ask(key, live.chosen, true);
+    }
+
+    // A language's name inside a sentence, as the translation card says it
+    function named(code) {
+        return Rules.inline(Rules.nameOf(code), I18n.trFor("shelf", Rules.nameOf(code)));
     }
 
     // One line of each size the answer is set in
@@ -264,13 +276,13 @@ Item {
                 tooltipText: I18n.trFor("shelf", "Search the web")
                 onClicked: bubble.live.search()
             }
-            // Only where the daemon has a translator; never a secret, never a whole book
+            // Only where translations are offered; never a secret, never a whole book
             Loader {
                 id: translating
 
                 objectName: "liveBubbleTranslate"
                 anchors.verticalCenter: parent.verticalCenter
-                active: bubble.translator !== null && bubble.live !== null && !bubble.live.guarded && bubble.live.chosen.length <= Ocr.most.translate
+                active: bubble.translator !== null && bubble.translator.on !== false && bubble.live !== null && !bubble.live.guarded && bubble.live.chosen.length <= Ocr.most.translate
                 visible: active
 
                 sourceComponent: DActionButton {
@@ -322,7 +334,7 @@ Item {
             spacing: Theme.spacingXS
 
             Row {
-                visible: bubble.working
+                visible: bubble.working || bubble.fetching
                 height: Theme.iconSize
                 spacing: Theme.spacingS
 
@@ -335,22 +347,38 @@ Item {
                 }
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: I18n.trFor("shelf", "Translating…")
+                    text: bubble.fetching ? I18n.trFor("shelf", Rules.stepTitle(bubble.translator.working)).replace("%1", bubble.named(bubble.translator.fetched)) : I18n.trFor("shelf", "Translating…")
                     font.pixelSize: Theme.fontSizeSmall
                     color: Theme.surfaceVariantText
                 }
             }
-            // One line for what went no further: the same language, no translator, a failure
+            // One line for what went no further: the same language (or none that is sure),
+            // no engine or no model, a failure
             StyledText {
                 objectName: "liveBubbleNote"
+                readonly property string tongue: String(bubble.answer?.to || bubble.answer?.from || "")
+
                 width: parent.width
                 visible: text !== ""
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
-                color: bubble.answer?.state === "failed" ? Theme.error : Theme.surfaceVariantText
-                text: bubble.answer?.state === "same" ? I18n.trFor("shelf", "Already in %1").arg(String(bubble.answer.to ?? bubble.answer.from ?? "").toUpperCase())
-                      : bubble.answer?.state === "missing" ? I18n.trFor("shelf", "Translation is not available")
+                color: bubble.answer?.state === "failed" || bubble.answer?.state === "missing" && (bubble.translator?.installError ?? "") !== "" ? Theme.error : Theme.surfaceVariantText
+                text: bubble.answer?.state === "same" ? (tongue !== "" ? I18n.trFor("shelf", "Already in %1").arg(tongue.toUpperCase()) : I18n.trFor("shelf", "Nothing to translate: this text is in your language, or its language is not clear."))
+                      : bubble.fetching ? ""
+                      : bubble.answer?.state === "missing" ? ((bubble.translator?.installError ?? "") !== "" ? bubble.translator.installError : bubble.answer.need === "model" ? I18n.trFor("shelf", "The %1 model is missing.").arg(bubble.named(bubble.answer.from)) : I18n.trFor("shelf", "Translation is not available"))
                       : bubble.answer?.state === "failed" ? I18n.trFor("shelf", "Translation failed") : ""
+            }
+            // What is missing, one click away: the engine with its models, or the model alone.
+            // The translation then comes by itself (the translator asks again what waited).
+            // Python itself is brought from the translation card and the settings, not from here
+            DButton {
+                objectName: "liveBubbleGet"
+                visible: bubble.answer?.state === "missing" && bubble.answer.need !== undefined && !bubble.fetching && bubble.translator.needsPython !== true
+                variant: "tonal"
+                maximumWidth: parent.width
+                iconName: "download"
+                text: bubble.answer?.need === "engine" ? I18n.trFor("shelf", "Install translation") : I18n.trFor("shelf", "Download")
+                onClicked: bubble.answer.need === "engine" ? bubble.translator.install(bubble.answer.from) : bubble.translator.fetch(bubble.answer.from, bubble.answer.to)
             }
             // The original, dimmed, on one line, where the picture is large; then the
             // translation, crisp, which scrolls when it is taller than the bubble may be,

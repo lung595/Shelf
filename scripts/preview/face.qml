@@ -547,7 +547,7 @@ Window {
         }
     }
 
-    // A stand-in for the translator of the daemon (a parallel feature): it answers at once
+    // A stand-in for the daemon's translator (run/Translate.qml), for the Live Text bubble: it answers at once
     QtObject {
         id: tongue
 

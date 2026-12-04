@@ -8,7 +8,8 @@ import "ui"
 // the next column or a file's own preview beside the list, ← goes back onto the folder left,
 // ↵ opens the entry in its app; hidden files are not listed; an empty folder, one that may not
 // be read and one that went say so; a click chooses, a double click opens; Ctrl+Space, Ctrl+K
-// and F1 stay the face's; with motion off the strip is in place at once. Nothing is read.
+// and F1 stay the face's; a song chosen in a column shows the music card on the daemon's
+// player; with motion off the strip is in place at once. Nothing is read.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -52,6 +53,11 @@ Item {
                 on.stdout?.("1764700000 500");
             else if (argv[0] === "head")
                 on.stdout?.("les mots");
+            else if (argv[0] === "ffprobe")
+                on.stdout?.(JSON.stringify({
+                    "streams": [{ "codec_type": "audio", "codec_name": "flac", "sample_rate": "44100", "channels": 2 }],
+                    "format": { "format_name": "flac", "duration": "20", "tags": { "TITLE": "Deux", "ARTIST": "Personne" } }
+                }));
             Qt.callLater(() => on.exit?.(0));
             return {
                 "kill": () => {}
@@ -184,6 +190,25 @@ Item {
             tally.check("↑ chooses at once; the preview waits for the arrows to rest", [at(), peek.path], [["Musique/Album", "02 - Deux.flac", true], "/d/Musique/Album/paroles.txt"]);
         }, () => {
             tally.check("then it follows", find(cols, o => o.objectName === "columnPeek").path, "/d/Musique/Album/02 - Deux.flac");
+            // With ffprobe the song gets its music card (ui/peek/AudioPeek.qml), mpv plays it
+            daemon.tools.present = {
+                "ffprobe": true,
+                "mpv": true
+            };
+        }, () => {
+            const song = "/d/Musique/Album/02 - Deux.flac", player = daemon.player;
+            const card = find(cols, o => o.linked !== undefined && o.shown !== undefined && o.host !== null);
+            tally.check("a song chosen in a column shows the music card: the daemon's player, the song's tags, one column, over the plain preview", [card !== null, card?.player === player, card?.picked, card?.info?.title, card?.two, find(cols, o => o.objectName === "columnPeek").shows], [true, true, song, "Deux", false, true]);
+            // mpv itself is not started here: the player only notes what Play asked for
+            player.starting = true;
+            card.toggle();
+            tally.check("its Play asks the daemon's player for that song", player.wanted, song);
+            player.wanted = "";
+            player.starting = false;
+            const before = cols.nav;
+            tally.check("the arrows stay the columns' beside the card", [key(Qt.Key_Right), cols.nav === before, at()], [true, true, ["Musique/Album", "02 - Deux.flac", true]]);
+            daemon.tools.present = {};
+        }, () => {
             key(Qt.Key_Return);
             tally.check("↵ opens the chosen entry in its app", h.ran.filter(a => a[0] === "gio"), [["gio", "open", "file:///d/Musique/Album/02%20-%20Deux.flac"]]);
             key(Qt.Key_Left);
