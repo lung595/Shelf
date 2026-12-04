@@ -13,6 +13,7 @@ How to see what Shelf is doing, get DMS's own clipboard back, and report a probl
 - [After a crash](#after-a-crash)
 - [Getting DMS's clipboard back](#getting-dmss-clipboard-back)
 - [Cases](#cases)
+- [Hardware video decode](#hardware-video-decode)
 - [Developer commands](#developer-commands)
 - [Reporting](#reporting)
 
@@ -87,6 +88,24 @@ The Island's clipboard view is DMS's again at once, and a <kbd>Mod</kbd>+<kbd>V<
 | <kbd>Mod</kbd>+<kbd>V</kbd> opens DMS's clipboard | The key still calls DMS | Bind it as in the README |
 | The bar's clipboard button opens DMS's clipboard | Expected: only the Island hosts Shelf | Nothing |
 | The Clipboard tab is empty | DMS's history is empty, or its clipboard backend is not answering (`entries` 0) | Copy something and open the tab again; `dms ipc call shelf mock on` checks the face with made-up rows |
+
+## Hardware video decode
+
+A video's preview plays through Qt Multimedia's FFmpeg backend, inside the shell. It decodes on the GPU with VA-API when the system allows it, and on the CPU otherwise, with nothing to set in Shelf. Two things decide it:
+
+- **A VA-API driver.** Intel needs `iHD_drv_video.so` in `/usr/lib64/dri`. `vainfo` (package `libva-utils`) lists the profiles it decodes; without a driver it fails to initialise.
+- **FFmpeg's own decoder for the codec.** VA-API works through FFmpeg's native decoders. Fedora's `ffmpeg-free` has none for H.264 (only `libopenh264`, on the CPU) and none for HEVC, so those two always decode on the CPU there. VP8, VP9 and AV1 have native decoders. `ffmpeg -hide_banner -decoders | grep -E ' (h264|hevc|vp9|av1) '` shows which are there.
+
+On Fedora:
+
+```sh
+sudo dnf install libva-intel-media-driver                   # Fedora's driver: VP9 and AV1
+sudo dnf install intel-media-driver                         # or RPM Fusion's (nonfree): every codec
+sudo dnf swap ffmpeg-free ffmpeg --allowerasing             # RPM Fusion's FFmpeg: H.264 and HEVC
+dms restart
+```
+
+To see the decoder a video gets, run the shell with `QT_FFMPEG_DEBUG=1` and `QT_LOGGING_RULES='qt.multimedia.playbackengine.codec=true'`, or measure offscreen with `sh scripts/dev/perf-measure.sh TREE`: its video rows say `VA-API: yes` once both are in place. Qt already tries VA-API among its defaults on Linux; `QT_FFMPEG_DECODING_HW_DEVICE_TYPES=vaapi` in the session's environment (for example a file in `~/.config/environment.d/`) only narrows the list to it, and Shelf cannot set it for the shell.
 
 ## Developer commands
 
