@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+## 1.7.0 - 2026-12-04
+
 ### Added
 
 - **New files, offered above the shelf.** A screen recording, a screenshot or a download you just made shows on one line at the top of the Shelf tab, without a drop: click it (or <kbd>↑</kbd> then <kbd>Enter</kbd>) to put it on the shelf, <kbd>Shift</kbd> to open it, drag it straight into an app, or dismiss it; it goes by itself after ten minutes. Shelf looks in Pictures and Videos (and the folders right in them, where recorders and Screenshots save) and in Downloads, never deeper. A download shows only once it is whole, and what a script, a build or an archive writes (temporary and hidden files, many files within seconds) never shows. Settings, Places: the switch, each folder, and up to five folders of your own. A file moved into a watched folder from another one shows too, as a recorder's take filed in its own folder does. Deleted or renamed while it is offered, it leaves the line.
@@ -13,6 +15,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 
 - **Code files show coloured first.** A script, a CSV, a JSON or a config file on the shelf or in a place now opens in the same coloured card as copied code: syntax colours, its language from its name or guessed from its text, numbered lines. Click the card or press <kbd>Ctrl</kbd>+<kbd>E</kbd> to edit it there, numbered the same way; <kbd>Esc</kbd>, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or a click outside saves it and gives the card back. Markdown and plain text still open in the editor at once, now with the same comfortable margins as the card.
+
+### Fixed
+
+- **Ctrl+A on the clipboard takes the whole history.** The history comes a hundred entries at a time: Ctrl+A ticked only the pages scrolled to, and Delete left the rest. It now reads every page first.
+- **Ticked rows look like pills.** Rows ticked one under another no longer leave small notches against the pane.
+- **The tab stays on its row.** With the pointer below the last row, the shape that joins the row to the pane no longer stretches toward it.
+- **The play bar shows where to click.** At rest, a song's or a video's bar now shows its track line.
+- **Ctrl+K on an empty shelf.** The empty shelf's picture no longer shows through the palette.
 
 ## 1.6.1 - 2026-12-03
 
