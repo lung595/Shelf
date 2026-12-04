@@ -32,7 +32,7 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 
 Shelf replaces the clipboard view of DMS's Island while it is enabled. The panel has one header line: the two tabs as a pill (**Shelf** and **Clipboard**), a search icon with its <kbd>/</kbd> key that unfolds into a field when you press <kbd>/</kbd> or start typing, and **+** to add files. Below, the list on the left and the preview of the current row on the right, drawn as one surface in the item's own colour: the row flows into the pane.
 
-- The pane follows the current row: rest the pointer on a row for a moment, or move with <kbd>↑</kbd> <kbd>↓</kbd>. <kbd>Space</kbd> widens the preview over the list: it fills the pane between two slim bars (back, the name and the actions on top; the pages, the zoom and the size and age at the foot). A portrait PDF page fills the width and scrolls, on to the next page past its end; a picture fits whole. Shelf's own window grows to fit it, up to 92 % of the screen; the Island keeps its size. Typing brings the search back.
+- The pane follows the current row: rest the pointer on a row for a moment, or move with <kbd>↑</kbd> <kbd>↓</kbd>. <kbd>Space</kbd> (or <kbd>→</kbd>) widens the preview over the list (<kbd>Space</kbd> or <kbd>←</kbd> narrows it again): it fills the pane between two slim bars (back, the name and the actions on top; the pages, the zoom and the size and age at the foot). A portrait PDF page fills the width and scrolls, on to the next page past its end; a picture fits whole. Shelf's own window grows to fit it, up to 92 % of the screen; the Island keeps its size. Typing brings the search back.
 - The row's tab of the surface goes to the row under the pointer at once and follows the pointer over the rows; the pane's content waits until the pointer rests, so a sweep over the list loads nothing. For that short moment <kbd>Enter</kbd>, <kbd>F2</kbd>, <kbd>Delete</kbd>, <kbd>Space</kbd> and the menu key still act on the row the pane shows. The new preview slides in over the old one; a picture stays until the next one is read, and a copied picture shows a small copy first.
 - All of this lands at once, without motion, when DMS's animations are off or *Reduce motion* is on.
 - The kind's actions sit at the top right of the pane; its figures (size, pages, duration, pixels...) and any running action at the bottom.
@@ -65,11 +65,11 @@ The shelf holds what you put aside for a moment: files, folders, links, text and
 
 #### Folders in columns
 
-<kbd>Space</kbd> on a folder (a shelf row, a folder of a [place](#places), a folder of the drive) shows what it holds, as a file manager's column view. Nothing changes until you go in: <kbd>↑</kbd> <kbd>↓</kbd> still move between the rows of the list behind, <kbd>Space</kbd> or <kbd>Esc</kbd> closes the preview, <kbd>Enter</kbd> opens the folder.
+<kbd>Space</kbd> on a folder (a shelf row, a folder of a [place](#places), a folder of the drive) shows what it holds, as a file manager's column view (<kbd>→</kbd> does too, from the list). Nothing changes until you go in: <kbd>↑</kbd> <kbd>↓</kbd> still move between the rows of the list behind, <kbd>←</kbd>, <kbd>Space</kbd> or <kbd>Esc</kbd> closes the preview, <kbd>Enter</kbd> opens the folder.
 
 - <kbd>→</kbd> goes in: the first entry is chosen. <kbd>↑</kbd> <kbd>↓</kbd> (<kbd>Home</kbd>, <kbd>End</kbd>, <kbd>PgUp</kbd>, <kbd>PgDn</kbd>) choose another.
 - <kbd>→</kbd> or <kbd>Space</kbd> opens the chosen entry to the right: a folder lists what it holds in the next column; a file shows its preview beside the list, the same one the pane draws for a shelf file (a picture, a PDF page, code, music, a video, an archive), with its name, its format and its size. The preview follows <kbd>↑</kbd> <kbd>↓</kbd> once the arrows rest.
-- <kbd>←</kbd> closes the file's preview, then goes back up one folder, onto the one just left, then back to rest. <kbd>Space</kbd> closes the file's preview too.
+- <kbd>←</kbd> closes the file's preview, then goes back up one folder, onto the one just left; from the folder previewed itself it closes the wide preview. <kbd>Space</kbd> closes the file's preview too.
 - <kbd>Enter</kbd> opens the chosen entry in its app, as the button beside its name does. <kbd>Esc</kbd> closes the whole preview from any depth.
 - Below the folder previewed, a line on top says where you are from it; a click on a folder of it goes back there. A click chooses an entry, a double click opens it to the right, the wheel scrolls.
 - Hidden files are not listed (in a place, <kbd>Ctrl</kbd>+<kbd>H</kbd> shows them here too). A folder is read only when you go into it, a file only when its preview opens. An empty folder, one you may not read and one that went since each say so; <kbd>←</kbd> always goes back.
@@ -576,8 +576,9 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Ctrl</kbd>+<kbd>O</kbd> | Shelf tab: add files with the file picker, as **+** does |
 | Click, click again, drag, <kbd>Shift</kbd>+click on a picture | Select its text: a block, all of it, from letter to letter, up to a word |
 | <kbd>F2</kbd> | Shelf tab: rename the file, or the ticked files together with a number each. Clipboard tab: name a pinned entry. <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels |
-| <kbd>Space</kbd> | Widen or narrow the preview |
-| <kbd>→</kbd> <kbd>←</kbd> | In a folder's wide preview: <kbd>→</kbd> enters it, <kbd>↑</kbd> <kbd>↓</kbd> choose an entry, <kbd>→</kbd> or <kbd>Space</kbd> opens it beside the list, <kbd>←</kbd> goes back (see [Folders in columns](#folders-in-columns)) |
+| <kbd>Space</kbd>, <kbd>→</kbd> <kbd>←</kbd> | Widen or narrow the preview: <kbd>→</kbd> widens it as <kbd>Space</kbd> does, <kbd>←</kbd> narrows it (in a place, with the preview narrow, <kbd>←</kbd> and <kbd>→</kbd> are the place's, below). With words typed in the search, <kbd>→</kbd> moves in them; in an editor, both move the caret |
+| <kbd>→</kbd> <kbd>←</kbd> | In a folder's wide preview: <kbd>→</kbd> enters it, <kbd>↑</kbd> <kbd>↓</kbd> choose an entry, <kbd>→</kbd> or <kbd>Space</kbd> opens it beside the list, <kbd>←</kbd> goes back, and from the first column narrows the preview (see [Folders in columns](#folders-in-columns)) |
+| <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>Shift</kbd>+<kbd>→</kbd> | A video seen wide: the frame before or after; while it plays, 5 s back or on. On a picture's selected text, they stretch the selection instead |
 | <kbd>Enter</kbd> | In a folder's wide preview, an entry chosen: open that entry in its app |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
 | Hold still 0.4 s, then move up or down | Sweep: tick the row and every row up to the pointer (see [Ticking several rows](#ticking-several-rows)) |

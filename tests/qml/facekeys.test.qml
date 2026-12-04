@@ -7,7 +7,8 @@ import "core/Actions.js" as Actions
 // The face's keys on ticked rows and on the clipboard tab: Ctrl+S
 // with rows ticked pins them all, or unpins them all when every one is pinned already; Ctrl+C on
 // a clipboard row puts that entry back on the clipboard and leaves the face open (not with words
-// in the search). Made-up rows and entries only, nothing runs.
+// in the search). → widens the preview and ← narrows it, on both tabs; with words typed → is the
+// field's. Made-up rows and entries only, nothing runs.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -128,9 +129,33 @@ Item {
             daemon.ticks = [h.ids["a.txt"], h.ids["b.pdf"], h.ids["c.png"]];
             h.ctrl(Qt.Key_S);
             tally.check("a missing file ticked takes no pin and keeps none from unpinning", h.pins(), []);
+            daemon.ticks = [];
+            face.select(0);
+            tally.check("→ widens the preview as Space does, ← narrows it", [h.key(Qt.Key_Right), face.previewing, h.key(Qt.Key_Left), face.previewing], [true, true, true, false]);
+            const held = k => {
+                const e = {
+                    "key": k,
+                    "modifiers": Qt.NoModifier,
+                    "accepted": false,
+                    "isAutoRepeat": true
+                };
+                face.key(e);
+                return face.previewing;
+            };
+            tally.check("held, neither does it again", [held(Qt.Key_Right), (face.previewing = true, held(Qt.Key_Left))], [false, true]);
+            face.previewing = false;
+            tally.check("Shift+→ widens nothing", [h.key(Qt.Key_Right, Qt.ShiftModifier), face.previewing], [false, false]);
+            face.search.text = "a";
+        }, () => {
+            tally.check("with words typed → is the field's", [h.key(Qt.Key_Right), face.previewing], [false, false]);
+            face.previewing = true;
+            tally.check("but ← still narrows the wide preview", [h.key(Qt.Key_Left), face.previewing, face.search.text], [true, false, "a"]);
+            face.search.text = "";
             daemon.tab = "clipboard";
         }, () => {
             tally.check("the clipboard tab shows the history", face.found, 2);
+            face.select(0);
+            tally.check("on the clipboard tab too: → widens, ← narrows", [h.key(Qt.Key_Right), face.previewing, h.key(Qt.Key_Left), face.previewing], [true, true, true, false]);
             face.select(0);
             const id = face.it.id;
             dms.log = [];

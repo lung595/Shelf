@@ -48,8 +48,8 @@ function at(state, values) {
 // A plain key on the columns. k: "up", "down", "home", "end", "pgup", "pgdn", "right", "left",
 // "space", "enter" or "delete"; rows: the last folder's entries (rows()); page: how many rows a page is.
 // Gives { state, does }: "" when the key was the columns', "pass" when it is the face's (at
-// rest, all but → on a folder that holds something), "launch" when the chosen entry is to be
-// opened in its app.
+// rest, all but → on a folder that holds something; ← in the first folder, which closes the
+// wide preview), "launch" when the chosen entry is to be opened in its app.
 function press(state, rows, k, page) {
     const took = values => ({ "state": values ? at(state, values) : state, "does": "" });
     if (state.cursor < 0)
@@ -82,8 +82,9 @@ function press(state, rows, k, page) {
             "cursor": 0, "open": false
         } : { "open": true });
     }
+    // ← goes back a column; from the first one it is the face's, and the wide preview closes
     if (k === "left")
-        return took(state.trail.length > 1 ? { "trail": state.trail.slice(0, -1), "cursor": 0, "from": state.trail[state.trail.length - 1].name } : { "cursor": -1 });
+        return state.trail.length > 1 ? took({ "trail": state.trail.slice(0, -1), "cursor": 0, "from": state.trail[state.trail.length - 1].name }) : { "state": state, "does": "pass" };
     return { "state": state, "does": "pass" };
 }
 

@@ -1343,9 +1343,6 @@
   "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry": {
     "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry": "Shelf : renommer le fichier, ou les fichiers cochés d'un coup · Clipboard : nommer une entrée épinglée"
   },
-  "Widen or narrow the preview": {
-    "Widen or narrow the preview": "Agrandir ou réduire l'aperçu"
-  },
   "Ctrl+Space": {
     "Ctrl+Space": "Ctrl+Espace"
   },
@@ -3345,9 +3342,6 @@
   "Translate into %1": {
     "Translate into %1": "Traduire en %1"
   },
-  "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back": {
-    "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back": "Dans l'aperçu agrandi d'un dossier : → y entre, ↑ ↓ choisissent, → ou Espace ouvre l'élément à côté, ← revient"
-  },
   "In a folder's wide preview: ↵ opens the chosen entry in its app": {
     "In a folder's wide preview: ↵ opens the chosen entry in its app": "Dans l'aperçu agrandi d'un dossier : ↵ ouvre l'élément choisi dans son application"
   },
@@ -3572,5 +3566,20 @@
   },
   "Year": {
     "Year": "Année"
+  },
+  "Widen or narrow the preview: → widens it as Space does, ← narrows it": {
+    "Widen or narrow the preview: → widens it as Space does, ← narrows it": "Agrandir ou réduire l'aperçu : → l'agrandit comme Espace, ← le réduit"
+  },
+  "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview": {
+    "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview": "Dans l'aperçu agrandi d'un dossier : → y entre, ↑ ↓ choisissent, → ou Espace ouvre l'élément à côté, ← revient, et depuis la première colonne réduit l'aperçu"
+  },
+  "Shift+←": {
+    "Shift+←": "Maj+←"
+  },
+  "Shift+→": {
+    "Shift+→": "Maj+→"
+  },
+  "A video seen wide: the frame before or after, or 5 s back or on while it plays": {
+    "A video seen wide: the frame before or after, or 5 s back or on while it plays": "Une vidéo en grand : l'image d'avant ou d'après, ou 5 s en arrière ou en avant pendant la lecture"
   }
 }

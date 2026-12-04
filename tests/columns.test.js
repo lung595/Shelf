@@ -44,7 +44,7 @@ eq("a drive folder keeps its path as the drive names it", walk(C.start({ name: "
 eq("→ or Space on a file opens its preview beside the list", [brief(walk(inside, ["end", "right"])), brief(walk(inside, ["end", "space"]))], [["Musique", 3, true], ["Musique", 3, true]]);
 eq("a folder that may not be read is not entered", brief(walk(inside, ["right"], [{ name: "privé", folder: true, denied: true }])), ["Musique", 0, false]);
 eq("↵ opens the chosen entry in its app, nothing in an empty folder", [key(inside, "enter").does, key(inside, "enter", []).does], ["launch", ""]);
-eq("← from the first folder: back to rest", brief(walk(inside, ["down", "left"])), ["Musique", -1, false]);
+eq("← from the first folder is the face's (it closes the wide preview), the choice kept", [key(walk(inside, ["down"]), "left").does, brief(key(walk(inside, ["down"]), "left").state)], ["pass", ["Musique", 1, false]]);
 const back = key(deep, "left").state;
 eq("← from a folder: up one column, the folder left remembered", [brief(back), back.from], [["Musique", 0, false], "Nuit Blanche"]);
 eq("in an empty folder → does nothing and ← still goes back", [brief(walk(deep, ["right"], [])), brief(walk(deep, ["left"], []))], [["Musique/Nuit Blanche", 0, false], ["Musique", 0, false]]);

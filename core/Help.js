@@ -59,14 +59,14 @@ function hints(s, tr) {
     // then the entry chosen is a "folder" or a "file" ("none" in a folder with nothing to choose),
     // or a file's preview is "open" beside the list. One word for one deed in all of them: →
     // "open", ← "parent", ↑↓ "choose", ↵ "open in app" (never the tab's "paste": the entry is
-    // a file of the folder). Space says "back" only where it leaves the wide preview, as for
-    // any other row; beside the list it says "preview", then "close file" (Esc closes the whole preview). Five hints here: the
+    // a file of the folder). ← and Space say "back" where they leave the wide preview, as for
+    // any other row; beside the list Space says "preview", then "close file" (Esc closes the whole preview). Five hints here: the
     // foot leaves out, from the right, those that do not fit.
-    // In the folder previewed itself (s.depth 1) there is no parent: ← only lets go of the entry
-    // chosen. The way out is Esc, which leaves the preview from anywhere, so the foot says that
-    const parent = s.depth === 1 ? [tr("Esc"), tr("back")] : ["←", tr("parent")], choose = ["↑↓", tr("choose")], app = ["↵", tr("open in app")];
+    // In the folder previewed itself (s.depth 1) there is no parent: ← leaves the wide preview
+    const parent = ["←", s.depth === 1 ? tr("back") : tr("parent")], choose = ["↑↓", tr("choose")], app = ["↵", tr("open in app")];
+    const leave = [["←", tr("Space")], tr("back")];
     if (s.previewing && s.column === "rest")
-        return [[tr("Space"), tr("back")], ["→", tr("open")], ["↑↓", tr("next")], ["↵", s.shelf ? tr("open in app") : done]];
+        return [leave, ["→", tr("open")], ["↑↓", tr("next")], ["↵", s.shelf ? tr("open in app") : done]];
     // An empty folder, or one that could not be read: only the way back
     if (s.previewing && s.column === "none")
         return [parent, help];
@@ -78,7 +78,7 @@ function hints(s, tr) {
     if (s.previewing && s.column === "open")
         return [[["←", tr("Space")], tr("close file")], choose, app, help];
     if (s.previewing)
-        return [[tr("Space"), tr("back")], ["↑↓", tr("next")], ["↵", done], help];
+        return [leave, ["↑↓", tr("next")], ["↵", done], help];
     const enter = s.queue ? ["↵", tr("paste %1 of %2").replace("%1", s.queue[1]).replace("%2", s.queue[2])] : ["↵", done];
     // A pinned entry: naming it says more than widening it. The palette's Ctrl+K has its own
     // place at the right of the foot (ui/ShelfFace.qml), whatever this line says.
@@ -156,8 +156,9 @@ function sheet(tr) {
         [["Ctrl+O"], tr("Shelf: add a file")],
         [["F2"], tr("Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry")],
         [["Ctrl+Alt+C"], tr("Shelf: copy the file's path as text")],
-        [[tr("Space")], tr("Widen or narrow the preview")],
-        [["→", "←"], tr("In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back")],
+        [[tr("Space"), "→", "←"], tr("Widen or narrow the preview: → widens it as Space does, ← narrows it")],
+        [["→", "←"], tr("In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview")],
+        [[tr("Shift+←"), tr("Shift+→")], tr("A video seen wide: the frame before or after, or 5 s back or on while it plays")],
         [["↵"], tr("In a folder's wide preview: ↵ opens the chosen entry in its app")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
         [["Ctrl+K"], tr("Open the palette: every action of the row, or of the ticked rows, and the panel's own")],

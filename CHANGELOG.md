@@ -3,6 +3,13 @@
 All notable changes to Shelf are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- **The arrows open and close the preview.** <kbd>→</kbd> widens the preview as <kbd>Space</kbd> does, on both tabs, and <kbd>←</kbd> narrows it again. In a folder's columns <kbd>←</kbd> still goes back a column, and from the first one it closes the preview. In a place, with the preview narrow, <kbd>←</kbd> and <kbd>→</kbd> still go up a folder and open one. Words typed in the search, an editor, a rename field and a menu keep their arrows, and <kbd>Shift</kbd> with an arrow still stretches a picture's selected text.
+- **A video's frames are now under Shift+← and Shift+→.** In the wide preview, <kbd>Shift</kbd>+<kbd>←</kbd> and <kbd>Shift</kbd>+<kbd>→</kbd> step through its frames, or go 5 s back or on while it plays, so a plain <kbd>←</kbd> closes it as any other preview.
+
 ## 2.0.0 - 2026-12-04
 
 ### Added

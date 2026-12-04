@@ -1423,7 +1423,7 @@ FocusScope {
             return true;
         }
         // As in a file manager: ← goes up (out of the place from its root), → opens a folder or
-        // widens a file's preview as Space does. The wide preview keeps its arrows for itself.
+        // widens a file's preview as Space does. With the preview wide, ← narrows it again (key()).
         // An arrow the place's editor let pass (at the text's start or end) stays the text's:
         // it neither leaves the folder nor moves the row. Held ← stops at the folder above, as ⌫ does
         const plain = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier)) === 0;
@@ -1602,6 +1602,7 @@ FocusScope {
             return;
         event.accepted = true;
         const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+        const plain = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier)) === 0;
         const typed = search.text !== "";
         // The ticked rows, when there are: Delete, Shift+Delete and Ctrl+C act on all of them
         const ticked = daemon.picked.map(r => r.id);
@@ -1740,8 +1741,16 @@ FocusScope {
             root.host ? root.host.close() : root.controller?.requestCollapse();
         else if (k === Qt.Key_Space && ctrl && root.it)
             root.tick(root.it);
-        // The wide preview: ← and → go to its family's view first (a video's frames, ui/peek/MediaPeek.qml)
-        else if (root.previewing && !ctrl && (k === Qt.Key_Left || k === Qt.Key_Right) && (root.wideShown?.key?.(k) ?? false)) {}
+        // The wide preview: Shift+← and Shift+→ go to its family's view (a video's frames, or 5 s
+        // of it while it plays: ui/peek/MediaPeek.qml), so the plain arrows are free to close it
+        else if (root.previewing && shift && !ctrl && (k === Qt.Key_Left || k === Qt.Key_Right) && (root.wideShown?.key?.(k) ?? false)) {}
+        // ← closes the wide preview, → opens it as Space does, on both tabs and on a place's file (a
+        // place's own ← and →, and a folder's columns, had the key first). Not an arrow the pane's
+        // editor let pass, nor → with words typed: those stay the text's. Held, the key does it once
+        else if (k === Qt.Key_Left && plain && root.previewing && !passed)
+            event.isAutoRepeat || (root.previewing = false);
+        else if (k === Qt.Key_Right && plain && !root.previewing && !typed && root.found > 0 && !passed)
+            event.isAutoRepeat || (root.previewing = true);
         // The wide preview: +, - and 0 zoom its picture or page in, out, or fit it again (an
         // AZERTY keyboard gives à for 0 without Shift)
         else if (root.previewing && !ctrl && [Qt.Key_Plus, Qt.Key_Equal, Qt.Key_Minus, Qt.Key_0, Qt.Key_Agrave].includes(k) && root.zoomer() !== null)

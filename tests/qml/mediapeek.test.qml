@@ -187,6 +187,21 @@ Item {
             tally.check("a third: the oldest is killed", [take().map(r => r.argv.slice(-1)[0]), kills()], [[frame("clip.mkv", 30)], ["ffmpeg"]]);
             tally.check("Right steps on, the time said", [media().key(Qt.Key_Right), media().step], [true, 31]);
             tally.check("another key is not the view's", media().key(Qt.Key_Up), false);
+            // Through the face, wide: the plain arrows are the preview's own (Shift and an arrow
+            // step, ShelfFace.key), never the video's: ← narrows it, → widens it again
+            face.previewing = true;
+            const arrow = k => {
+                const e = {
+                    "key": k,
+                    "modifiers": Qt.NoModifier,
+                    "accepted": false
+                };
+                face.key(e);
+                return [e.accepted, face.previewing, media().step];
+            };
+            tally.check("wide, a plain ← narrows the preview, the frame stays", arrow(Qt.Key_Left), [true, false, 31]);
+            tally.check("→ widens it again, the frame stays", arrow(Qt.Key_Right), [true, true, 31]);
+            face.previewing = false;
             media().step = 4;
             tally.check("a frame drawn already: shown at once, nothing drawn", [media().shot, take().length], ["file://" + frame("clip.mkv", 4), 0]);
         }, () => {

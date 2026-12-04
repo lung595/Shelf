@@ -146,8 +146,9 @@ binds {
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> | Copy the file's path as text | |
 | Click, click again, drag on a picture | Select its text: a block, all of it, letter to letter; <kbd>Ctrl</kbd>+<kbd>A</kbd> all of it | Same |
 | <kbd>F2</kbd> | Rename the file, in the same folder; with several rows ticked, all of them under one name, numbered | Name a pinned entry |
-| <kbd>Space</kbd> | Widen the preview; a folder or an archive lists all its entries; a picture reaches the panel's edge | Widen the preview |
-| <kbd>→</kbd> <kbd>←</kbd> in a folder's wide preview | <kbd>→</kbd> goes in, <kbd>↑</kbd> <kbd>↓</kbd> choose, <kbd>→</kbd> or <kbd>Space</kbd> opens the entry beside the list (a folder as the next column), <kbd>←</kbd> goes back, <kbd>Enter</kbd> opens it in its app | |
+| <kbd>Space</kbd>, or <kbd>→</kbd> then <kbd>←</kbd> | Widen the preview, narrow it again; a folder or an archive lists all its entries; a picture reaches the panel's edge | Same |
+| <kbd>→</kbd> <kbd>←</kbd> in a folder's wide preview | <kbd>→</kbd> goes in, <kbd>↑</kbd> <kbd>↓</kbd> choose, <kbd>→</kbd> or <kbd>Space</kbd> opens the entry beside the list (a folder as the next column), <kbd>←</kbd> goes back, from the first column out of the wide preview, <kbd>Enter</kbd> opens it in its app | |
+| <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> on a video seen wide | The frame before or after; while it plays, 5 s back or on | |
 | Wheel on a picture | Zoom in and out about the pointer. Zoomed in, drag to move it | Same |
 | <kbd>Alt</kbd> held over a picture | A loupe, twice as large, on a pointer that goes half as far | Same |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick it | Tick it |
