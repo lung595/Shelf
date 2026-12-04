@@ -357,7 +357,8 @@ Item {
         anchors.right: parent.right
         anchors.margins: pane.wide ? pane.gap : Theme.spacingM
         anchors.topMargin: pane.wide ? pane.gap + pane.under : 0
-        anchors.bottomMargin: !pane.wide ? Theme.spacingM : pane.card === null ? pane.gap + pane.under : Theme.spacingS
+        // An empty foot (the music card has no figures under it) asks for no gap over it
+        anchors.bottomMargin: !pane.wide ? (foot.height > 0 ? Theme.spacingM : 0) : pane.card === null ? pane.gap + pane.under : Theme.spacingS
         opacity: pane.may.dim ? 0.4 : 1
         visible: !peek.shows
         it: pane.it
@@ -515,7 +516,7 @@ Item {
         // Wide, they are one small line in the bar (wideBar)
         Row {
             spacing: Theme.spacingL
-            visible: (!pane.may.dim || pane.source.offline) && !pane.wide
+            visible: (!pane.may.dim || pane.source.offline) && !pane.wide && !peek.whole
 
             component Figure: Column {
                 property string value

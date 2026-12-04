@@ -2754,9 +2754,6 @@
   "ffprobe cannot read this file": {
     "ffprobe cannot read this file": "ffprobe ne peut pas lire ce fichier"
   },
-  "Track %1": {
-    "Track %1": "Piste %1"
-  },
   "%1 kb/s": {
     "%1 kb/s": "%1 kb/s"
   },
@@ -2963,5 +2960,125 @@
   },
   "Up to five more folders to watch, each without the folders in it": {
     "Up to five more folders to watch, each without the folders in it": "Jusqu'à cinq autres dossiers à surveiller, sans leurs sous-dossiers"
+  },
+  "%1 bit": {
+    "%1 bit": "%1 bits"
+  },
+  "Asks lrclib.net with the title, artist, album and length only; the file never leaves this computer": {
+    "Asks lrclib.net with the title, artist, album and length only; the file never leaves this computer": "Interroge lrclib.net avec le titre, l'artiste, l'album et la durée seulement ; le fichier ne quitte jamais cet ordinateur"
+  },
+  "Bit depth": {
+    "Bit depth": "Profondeur"
+  },
+  "Bitrate": {
+    "Bitrate": "Débit"
+  },
+  "Channels": {
+    "Channels": "Canaux"
+  },
+  "File format": {
+    "File format": "Format"
+  },
+  "Codec": {
+    "Codec": "Codec"
+  },
+  "Disc": {
+    "Disc": "Disque"
+  },
+  "Follow": {
+    "Follow": "Suivre"
+  },
+  "From LRCLIB": {
+    "From LRCLIB": "De LRCLIB"
+  },
+  "From a .lrc file": {
+    "From a .lrc file": "D'un fichier .lrc"
+  },
+  "From the file": {
+    "From the file": "Du fichier"
+  },
+  "Genre": {
+    "Genre": "Genre"
+  },
+  "How loud the player starts when Shelf plays a song": {
+    "How loud the player starts when Shelf plays a song": "Le volume du lecteur quand Shelf lance un morceau"
+  },
+  "Install %1 to play": {
+    "Install %1 to play": "Installer %1"
+  },
+  "Instrumental": {
+    "Instrumental": "Instrumental"
+  },
+  "Lyrics": {
+    "Lyrics": "Paroles"
+  },
+  "Technical details": {
+    "Technical details": "Détails techniques"
+  },
+  "Media keys are off: click to install %1": {
+    "Media keys are off: click to install %1": "Touches multimédia inactives : cliquez pour installer %1"
+  },
+  "Media keys are off: mpv-mpris is missing": {
+    "Media keys are off: mpv-mpris is missing": "Touches multimédia inactives : mpv-mpris manque"
+  },
+  "Music in DMS's media widget, media keys": {
+    "Music in DMS's media widget, media keys": "Musique dans le widget média de DMS, touches multimédia"
+  },
+  "Music in previews": {
+    "Music in previews": "Musique dans les aperçus"
+  },
+  "Music volume": {
+    "Music volume": "Volume de la musique"
+  },
+  "Next": {
+    "Next": "Suivant"
+  },
+  "No lyrics": {
+    "No lyrics": "Pas de paroles"
+  },
+  "Now playing: %1": {
+    "Now playing: %1": "En lecture : %1"
+  },
+  "Online lyrics": {
+    "Online lyrics": "Paroles en ligne"
+  },
+  "Online lyrics are off": {
+    "Online lyrics are off": "Les paroles en ligne sont désactivées"
+  },
+  "Path copied": {
+    "Path copied": "Chemin copié"
+  },
+  "Previous": {
+    "Previous": "Précédent"
+  },
+  "Repeat": {
+    "Repeat": "Répéter"
+  },
+  "Repeat all": {
+    "Repeat all": "Tout répéter"
+  },
+  "Repeat one": {
+    "Repeat one": "Répéter le morceau"
+  },
+  "ReplayGain": {
+    "ReplayGain": "ReplayGain"
+  },
+  "Sample rate": {
+    "Sample rate": "Échantillonnage"
+  },
+  "Shuffle": {
+    "Shuffle": "Aléatoire"
+  },
+  "The player stopped": {
+    "The player stopped": "Le lecteur s'est arrêté"
+  },
+  "Track": {
+    "Track": "Piste"
+  },
+  "Volume": {
+    "Volume": "Volume"
+  },
+  "Year": {
+    "Year": "Année"
   }
 }

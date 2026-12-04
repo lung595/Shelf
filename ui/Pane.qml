@@ -522,7 +522,8 @@ Item {
         anchors.right: parent.right
         anchors.margins: pane.wide ? pane.gap : Theme.spacingM
         anchors.topMargin: pane.wide ? pane.gap + (pane.under ? pane.bar : 0) : 0
-        anchors.bottomMargin: pane.wide ? pane.gap + (pane.under ? pane.low : 0) : Theme.spacingM
+        // An empty foot (the music card has no figures under it) asks for no gap over it
+        anchors.bottomMargin: pane.wide ? pane.gap + (pane.under ? pane.low : 0) : foot.height > 0 ? Theme.spacingM : 0
         visible: !code.visible && !source.shows && !peek.shows && !pane.gone && !usb.visible && !editor.shows
         opacity: pane.fresh
         small: pane.face.fxGlide && pane.face.remote && pane.face.kind === "image" && pane.face.daemon.feed.smalls >= 0 ? String(pane.face.daemon.feed.thumb(pane.face.it.id)) : ""
@@ -873,7 +874,8 @@ Item {
 
             Repeater {
                 // While the action card shows, they stand on its grid, with its own figures
-                model: card.visible ? [] : pane.figured
+                // None under the music card either (FilePreview's whole)
+                model: card.visible || peek.whole ? [] : pane.figured
 
                 Figure {
                     required property var modelData

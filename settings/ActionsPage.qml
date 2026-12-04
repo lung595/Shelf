@@ -172,4 +172,25 @@ CategoryPage {
         description: page.help("liveText")
         defaultValue: Keys.DEFAULTS.liveText
     }
+
+    ToggleSetting {
+        settingKey: "onlineLyrics"
+        visible: page.shown("onlineLyrics")
+        label: page.label("onlineLyrics")
+        description: page.help("onlineLyrics")
+        defaultValue: Keys.DEFAULTS.onlineLyrics
+    }
+
+    // DMS's selection saves a string: Keys.value reads the number back
+    SelectionSetting {
+        settingKey: "musicVolume"
+        visible: page.shown("musicVolume")
+        label: page.label("musicVolume")
+        description: page.help("musicVolume")
+        defaultValue: String(Keys.DEFAULTS.musicVolume)
+        options: Keys.SETTINGS.musicVolume.choices.map(v => ({
+                    "label": v + " %",
+                    "value": String(v)
+                }))
+    }
 }

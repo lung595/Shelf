@@ -57,6 +57,10 @@ var SETTINGS = {
     // Text in pictures: tesseract's languages (as its -l takes them), and reading the selected picture unasked
     "ocrLangs": { "def": "fra+eng", "choices": ["fra+eng", "eng", "fra", "deu+eng", "spa+eng", "ita+eng", "por+eng", "nld+eng"] },
     "liveText": { "def": true },
+    // Music in previews: lyrics asked online (LRCLIB gets the title, artist, album and length,
+    // never the file), and the volume the player starts at
+    "onlineLyrics": { "def": true },
+    "musicVolume": { "def": 100, "choices": [25, 50, 75, 100] },
     // Cloud
     "cloudShare": { "def": false },
     // Advanced: "auto" is the Island when it can host Shelf, else the window

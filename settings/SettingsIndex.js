@@ -74,6 +74,8 @@ var ENTRIES = [
     _entry("results", "actions", "Where results go", "On the shelf, kept in Shelf's private folder, or next to the original, never over it", ["output", "save", "folder", "cache", "location", "file", "destination"]),
     _entry("ocrLangs", "actions", "Text languages", "What tesseract reads in a picture; Install, in Tools, brings a missing language", ["ocr", "tesseract", "language", "french", "english", "german", "spanish", "live text", "picture", "langpack"]),
     _entry("liveText", "actions", "Live Text", "Reads the picture you select so its text can be selected; off, only the Text action reads", ["ocr", "tesseract", "picture", "select", "automatic", "text", "cpu", "image"]),
+    _entry("onlineLyrics", "actions", "Online lyrics", "Asks lrclib.net with the title, artist, album and length only; the file never leaves this computer", ["music", "song", "lyrics", "lrclib", "internet", "network", "privacy", "karaoke", "player"]),
+    _entry("musicVolume", "actions", "Music volume", "How loud the player starts when Shelf plays a song", ["music", "song", "sound", "loud", "player", "mpv", "volume"]),
 
     // --- cloud ---------------------------------------------------------------------
     _entry("cloudShare", "cloud", "Share by default", "A quick drop on Share also copies a public link, where the account can make one (not Proton Drive)", ["link", "public", "share", "send", "upload", "rclone"]),
@@ -100,6 +102,9 @@ var TOOL_USES = {
     "libreoffice-writer": "Documents to PDF, their first pages in previews",
     "fontconfig": "Font previews",
     "file": "What an unknown file holds, in previews",
+    "mpv": "Music in previews",
+    "mpv-mpris": "Music in DMS's media widget, media keys",
+    "curl": "Online lyrics",
     "pandoc-cli": "Document formats and previews",
     "udisks2": "Mounting a disk image",
     "glib2": "Showing a file in its folder",

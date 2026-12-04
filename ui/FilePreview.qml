@@ -75,6 +75,9 @@ Item {
     }) : null
     // The pane hides its plain preview under a made one
     readonly property bool shows: ready || family !== "" && (kin.item?.covers ?? false)
+    // The music card says the file's size in its own sheet and wants the room for its lyrics:
+    // the pane leaves out the large figures under the preview (ui/Pane.qml, ui/PlacePane.qml)
+    readonly property bool whole: shows && family === "Audio"
     // The height a Markdown or office document, or a text file, wants to show whole, for the
     // wide preview's growth (ShelfFace.regrow); 0 for anything else
     readonly property real natural: paper.visible ? sheet.contentHeight + Theme.spacingM * 2 : code.visible ? code.item?.natural ?? 0 : kin.visible ? kin.item?.natural ?? 0 : 0
