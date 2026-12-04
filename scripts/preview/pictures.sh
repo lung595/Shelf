@@ -1,11 +1,16 @@
 #!/bin/sh
-# Draws the made-up pictures of the places' previews (FakePlaces.qml names them): six
+# Draws the made-up pictures of the previews: those Live Text is tried on (ocr-pictures.sh: a
+# desktop, a photographed page, a poster with a QR code), and the places' (FakePlaces.qml names them): six
 # "screenshots" and a wallpaper, each a sky over a sea as an SVG, its hue turned a little per
 # picture. Qt reads a picture by what it holds, so each keeps the name a real one would have.
 #   sh scripts/preview/pictures.sh DIR    (DIR is the made-up home; face.qml takes it as pics=DIR)
 set -eu
 home=${1:?usage: pictures.sh DIR}
 mkdir -p "$home/Pictures/Screenshots" "$home/Downloads"
+# The pictures Live Text is tried on (ocr-pictures.sh), where ffmpeg is there to draw them
+if command -v ffmpeg >/dev/null 2>&1; then
+    sh "$(dirname "$0")/ocr-pictures.sh" "$home/ocr"
+fi
 # QtSvg reads rgb() colours, not hsl(): awk turns each hue into one
 rgb() {
     awk -v h="$1" -v s="$2" -v l="$3" 'function f(n,  k, a, m) { k = (n + h / 30) % 12; a = s * (l < 0.5 ? l : 1 - l); m = k - 3 < 9 - k ? k - 3 : 9 - k; m = m < 1 ? m : 1; m = m > -1 ? m : -1; return int((l - a * m) * 255 + 0.5) }

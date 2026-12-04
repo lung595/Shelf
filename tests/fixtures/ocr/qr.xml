@@ -1,0 +1,7 @@
+<barcodes xmlns='http://zbar.sourceforge.net/2008/barcode'>
+<source href='qr.png'>
+<index num='0'>
+<symbol type='QR-Code' quality='1' orientation='UP'><polygon points='+598,+298 +598,+502 +802,+502 +802,+298'/><data><![CDATA[https://example.org/concert]]></data></symbol>
+</index>
+</source>
+</barcodes>

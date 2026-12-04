@@ -1,4 +1,5 @@
 module qs.Common
+ElevationShadow 1.0 ElevationShadow.qml
 singleton Theme 1.0 Theme.qml
 singleton IslandHostRegistry 1.0 IslandHostRegistry.qml
 singleton I18n 1.0 I18n.qml

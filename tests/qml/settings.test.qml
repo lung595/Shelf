@@ -199,7 +199,7 @@ Item {
             };
         }, () => {
             const shown = installs().filter(b => b.visible);
-            tally.check("each package with a missing command offers Install; 7zip does not, nor bat the manager cannot bring", [shown.length, shown.map(b => b.text)[0], installs().length - shown.length], [22, "Install", 2]);
+            tally.check("each package with a missing command offers Install; 7zip does not, nor bat the manager cannot bring", [shown.length, shown.map(b => b.text)[0], installs().length - shown.length], [23, "Install", 2]);
             tally.check("bat says how to get it instead", walk(pages[5], c => c.text === "Install bat with your package manager", []).length, 1);
             shown[0].clicked();
         }, () => {
@@ -213,7 +213,7 @@ Item {
                 "ffplay": true
             };
         }, () => {
-            tally.check("the probe after it takes the button away", [installs().filter(b => b.visible).length, installs().every(b => b.enabled)], [21, true]);
+            tally.check("the probe after it takes the button away", [installs().filter(b => b.visible).length, installs().every(b => b.enabled)], [22, true]);
             const all = walk(pages[5], c => c.text === "Install all (2)" && c.clicked !== undefined, []);
             tally.check("several missing: one Install all button", all.map(b => b.visible), [true]);
             all[0].clicked();
