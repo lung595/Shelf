@@ -120,6 +120,7 @@ function sheet(tr) {
         [["Ctrl+↵"], tr("Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown")],
         [["Ctrl+C"], tr("Shelf: copy the file, or the ticked files · Clipboard: copy the entry again · Text selected on a picture: copy it")],
         [["Ctrl+E"], tr("Clipboard: edit a copied command in its terminal card (Ctrl+↵ keeps it, Esc puts it back, Tab reaches its Copy button)")],
+        [["Ctrl+T"], tr("Translate a text in another language · Once translated: Enter and Ctrl+C take the translation")],
         // The mouse's ways to select a picture's text ride on Ctrl+A's line: the sheet lists keys
         [["Ctrl+A"], tr("Tick every row shown, again to untick them · A picture's text, search empty: select it all. Click a block, again for all; drag or Shift+click for part of it")],
         [["Ctrl+D"], tr("Shelf: duplicate the file beside it, as “name (copy)”")],

@@ -758,7 +758,7 @@ Item {
     Column {
         anchors.left: lead.right
         anchors.leftMargin: Theme.spacingM
-        anchors.right: tail.left
+        anchors.right: lang.left
         anchors.rightMargin: Theme.spacingXS
         anchors.verticalCenter: parent.verticalCenter
         visible: !line.editing
@@ -845,6 +845,32 @@ Item {
             else if (![Qt.Key_Up, Qt.Key_Down, Qt.Key_Tab, Qt.Key_Backtab].includes(k))
                 return;
             event.accepted = true;
+        }
+    }
+
+    // A copied text in a language that is not one of the user's (core/Lang.js tagged it): its
+    // code, so the eye finds what the pane can translate. Never on a secret, a held row or a
+    // shelf file. The settings are read here, not when the row was tagged: changing "My
+    // language" shows or hides the chips with no new fetch.
+    Chip {
+        id: lang
+
+        readonly property string code: !line.face.onShelf && !line.face.browsing && !line.secret && (model.id ?? -1) >= 0 ? model.lang ?? "" : ""
+        readonly property var translator: line.face.daemon.translator
+
+        objectName: "lang"
+        anchors.right: tail.left
+        anchors.rightMargin: visible ? Theme.spacingXS : 0
+        anchors.verticalCenter: parent.verticalCenter
+        visible: code !== "" && translator.on && !translator.mine(code) && !line.editing && !seal.landed
+        width: visible ? implicitChip : 0
+        readonly property real implicitChip: Theme.fontSizeSmall * 2.4 + pad
+        pad: Theme.spacingS
+        word: code.toUpperCase()
+        tone: line.current ? line.accent : Theme.surfaceVariantText
+
+        Behavior on tone {
+            Motion.Tint {}
         }
     }
 

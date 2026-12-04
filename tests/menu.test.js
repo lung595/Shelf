@@ -21,6 +21,20 @@ const shelf = { "shelf": true, "real": false, "devices": [] };
 const clip = { "shelf": false, "real": true, "devices": [] };
 
 // --- the clipboard tab -------------------------------------------------------------
+const has = (row, on) => flat(Menu.entries(row, on)).some(e => e.id === "translate");
+const offered = Object.assign({ "translate": true, "pdf": true }, clip);
+eq("Translate: a copied text, when the feature is on; never a secret, a held row, a link or code's JSON kind", [
+    has({ "kind": "text" }, offered), has({ "kind": "text" }, clip), has({ "kind": "secret" }, offered), has({ "kind": "otp" }, offered),
+    has({ "kind": "text", "held": true }, offered), has({ "kind": "link" }, offered), has({ "kind": "json" }, offered)],
+   [true, false, false, false, false, false, false]);
+const filed = Object.assign({ "translate": true, "pdf": true }, shelf);
+eq("Translate: a shelf .txt or Markdown file, a PDF when pdftotext is there; no other file, no missing one", [
+    has({ "kind": "doc", "name": "notes.md" }, filed), has({ "kind": "doc", "name": "LISEZ.TXT" }, filed), has({ "kind": "pdf", "name": "a.pdf" }, filed),
+    has({ "kind": "pdf", "name": "a.pdf" }, Object.assign({}, filed, { "pdf": false })), has({ "kind": "image", "name": "a.png" }, filed),
+    has({ "kind": "code", "name": "a.py" }, filed), has({ "kind": "doc", "name": "notes.md", "missing": true }, filed), has({ "kind": "doc", "title": "notes.md" }, filed)],
+   [true, true, true, false, false, false, false, true]);
+eq("while the card shows on the row, the entry closes it instead", ids({ "kind": "text", "pinned": false }, Object.assign({ "translated": true }, offered)).slice(0, 4), ["pin", "sensitive", "untranslate", "|"]);
+eq("Translate sits before the actions, after Mark sensitive", ids({ "kind": "text", "pinned": false }, offered).slice(0, 4), ["pin", "sensitive", "translate", "|"]);
 eq("a clipboard text: pin, sensitive, its actions (a submenu of choices each), the pane's QR code, delete", ids({ "kind": "text", "pinned": false }, clip),
    ["pin", "sensitive", "|", "Plain text", ["Case", ["Case abc", "Case ABC", "Case Abc"]], "Trim", "Sort lines", ["Encode", ["Encode URL", "Encode Base64"]], "|", "qr", "|", "delete"]);
 eq("a colour reaches each of its formats in its submenu", ids({ "kind": "color" }, clip).find(e => Array.isArray(e) && e[0] === "Convert"), ["Convert", ["Convert RGB", "Convert HSL", "Convert HEX"]]);

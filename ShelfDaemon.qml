@@ -28,6 +28,7 @@ import "core/Private.js" as Private
 import "core/Queue.js" as Queue
 import "core/Rename.js" as Rename
 import "core/Stack.js" as Stack
+import "core/Translate.js" as TranslateRules
 import "settings/Keys.js" as Keys
 import "run"
 import "store"
@@ -167,6 +168,7 @@ Item {
     readonly property alias cloud: cloud
     readonly property alias files: files
     readonly property alias ocr: ocr
+    readonly property alias translator: translator
     // What the face shows: with mock on, only made-up rows, so a grab never pictures real data
     readonly property var shelfItems: mock ? mockShelf : store.items
     readonly property var clipItems: mock ? mockClips : feed.rows
@@ -427,6 +429,19 @@ Item {
         }
     }
 
+    // A text in another language, in the user's own: asked by the pane's card, the row menu's
+    // Translate and the Live Text selection (run/Translate.qml says how). A secret Shelf holds
+    // or would hold is refused there before anything else, whatever the Secrets switches say
+    Translate {
+        id: translator
+
+        tools: tools
+        on: root.settings.translate
+        my: TranslateRules.my(root.settings, Qt.locale().name)
+        never: root.settings.neverTranslate
+        isSecret: text => Detect.secret(text) !== null || secrets.heldAs(text) !== null
+    }
+
     // The Shelf tab's file keys: open, copy as a file, rename, and the folder and archive listings
     Files {
         id: files
@@ -603,7 +618,8 @@ Item {
             "done": "",
             "ok": true,
             "revealed": false,
-            "missing": false
+            "missing": false,
+            "lang": ""
         }, fields);
     }
 
@@ -660,6 +676,17 @@ Item {
             "kind": "text",
             "title": "Rendez-vous jeudi 14 h devant la gare",
             "sub": mockLine("text", 60)
+        }, {
+            // Two texts in other languages, tagged as core/Lang.js would: the chip and the card
+            "kind": "text",
+            "title": "Please restart the service before you apply the update, otherwise the changes will not take effect.",
+            "sub": mockLine("text", 90),
+            "lang": "en"
+        }, {
+            "kind": "text",
+            "title": "Bitte starten Sie den Dienst neu, bevor Sie das Update anwenden.",
+            "sub": mockLine("text", 120),
+            "lang": "de"
         }];
         shelf.forEach(f => mockShelf.append(item(f)));
         clip.forEach(f => mockClips.append(item(f)));
@@ -732,6 +759,8 @@ Item {
                 "title": s.masked,
                 "plain": s.masked,
                 "sub": s.label,
+                // A masked secret has no language: never a chip, never a translation
+                "lang": "",
                 ttl,
                 "left": Math.max(0, (s.deadline - Date.now()) / 1000)
             }));
@@ -1812,6 +1841,18 @@ Item {
             "id": row.id,
             "isImage": row.kind === "image"
         }, close);
+    }
+
+    // A translation the user chose goes to the clipboard as a new text, then to the app below
+    // (or stays there: the card's copy button). The row it came from is never rewritten, and the
+    // toast never shows the text
+    function pasteText(text, copyOnly) {
+        const said = () => ToastService.showInfo(I18n.trFor("shelf", "Translation copied"));
+        if (mock || !clipboard) {
+            said();
+            return copyOnly ? undefined : close();
+        }
+        feed.put(text, copyOnly ? said : deliver);
     }
 
     // What an action put on the clipboard goes to the app below

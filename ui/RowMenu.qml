@@ -69,6 +69,9 @@ DContextMenu {
         "apps": apps ?? [],
         "folders": Entries.folders(face.daemon.settings.favourites),
         "own": row.own === true,
+        "translate": face.daemon.translator.on,
+        "translated": face.translation.shows && row.id === face.it?.id,
+        "pdf": face.daemon.tools.has("pdftotext"),
         "shift": shift,
         "compare": face.daemon.ticks.includes(row.id) && face.daemon.stackActions.some(a => a.id === "compare")
     })
