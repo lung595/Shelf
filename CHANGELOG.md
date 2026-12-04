@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Added
+
+- **Offline translation.** A copied text in another language gets a small chip with its language (`EN`, `DE`...) on its row. Select it and the pane shows the text and, under it, its translation into your language, paragraph by paragraph as it comes. <kbd>Ctrl</kbd>+<kbd>T</kbd> chooses the translation, so <kbd>Enter</kbd> pastes it and <kbd>Ctrl</kbd>+<kbd>C</kbd> copies it; the arrows button puts the translation on top. *Translate* in a row's menu and in the palette does the same for a text or Markdown file on the shelf, and for a PDF's first pages. The translator is [Argos Translate](https://github.com/argosopentech/argos-translate), installed on your first click into a folder of Shelf's own (about 1.4 GB, then 60 to 150 MB per language): nothing you copy leaves the computer, the translator runs without network access, and a secret is never translated. Settings, Translation: turn it off, pick your language, name languages never to translate, remove the engine.
+
 ### Fixed
 
 - **A password prompt is no longer hidden behind Shelf.** When an action asks for your password (Flash to USB, installing a missing tool), Shelf steps aside while DMS's prompt shows, then comes back on the same tab.
