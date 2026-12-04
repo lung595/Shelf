@@ -73,6 +73,10 @@ import "../../core/Queue.js" as Queue
 // proton-offline-unread, proton-changed, proton-confirm, downloads, folder-empty, denied,
 // recents, screenshots, usb, and a file put in a folder of the drive: fs-ressort, fs-recents,
 // fs-search, fs-cold, fs-offline, fs-sending, fs-tile, fs-held; each is described where `steps` sets it up.
+// The music card (ui/peek/AudioPeek.qml) on music.sh's made-up album, mpv played by FakeMpv.qml:
+// music-playing, music-words (word by word), music-paused, music-nocover, music-nolyrics,
+// music-nompv, music-nobridge (no mpv-mpris), music-other (another song selected while one
+// plays), music-other-long (the same, the playing song's name far longer than the card), music-sheet, music-wide, music-wide-sheet, music-narrow (a Finder column).
 // "light" and "still" are read by the stub Theme.
 // Frames mode (demo.sh): with "frames" among the arguments, <state> is a clip of Clips.qml and
 // <out.png> a folder: the clip plays on the animation clock and is grabbed 30 times a second of
@@ -328,6 +332,129 @@ Window {
             };
         }
     }
+
+    // The music card's stand-ins. mpv's socket is FakeMpv.qml; `dj` plays the programs around
+    // it with what the real ones said of the made-up album (music.sh wrote it beside each
+    // song): ffprobe's JSON, the loudness ffmpeg heard, the .lrc that head reads, the folder
+    // find lists. No cover is drawn: `tuned` shows the album's own picture. Nothing online.
+    FakeMpv {
+        id: mpvFake
+
+        length: 20
+    }
+
+    // The music's clock in ms: the pictures move it by hand, a film gives its own
+    property real tune: 0
+    readonly property string albumDir: fake.root + "/Music/Made Up Album"
+    readonly property var songs: ["01 - First Light.flac", "02 - Second Wind.flac", "03 - Third Shore.flac", "04 - Fourth Wall.flac"]
+
+    function slurp(path) {
+        const ask = new XMLHttpRequest();
+        ask.open("GET", "file://" + path.split("/").map(encodeURIComponent).join("/"), false);
+        ask.send();
+        return ask.responseText;
+    }
+
+    QtObject {
+        id: dj
+
+        function spawn(argv, on) {
+            const last = argv[argv.length - 1];
+            let out = "", code = 0;
+            if (argv[0] === "ffprobe")
+                out = win.slurp(last + ".probe.json");
+            else if (argv[0] === "nice")
+                out = win.slurp(argv[argv.indexOf("-i") + 1] + ".env.txt");
+            else if (argv[0] === "head")
+                out = win.slurp(last);
+            else if (argv[0] === "find")
+                out = win.songs.join("\0") + "\0";
+            else if (argv[0] === "mpv")
+                // It runs until the film ends
+                return {
+                    "kill": () => {}
+                };
+            else if (argv[0] === "ffmpeg" || argv[0] === "curl")
+                code = 1;
+            if (argv[0] === "head" && out === "")
+                code = 1;
+            if (out !== "")
+                on.stdout?.(out);
+            on.exit?.(code);
+            return {
+                "kill": () => {}
+            };
+        }
+    }
+
+    // The music card on screen
+    function card() {
+        return finder(face, i => i.visible && i.linked !== undefined && i.shown !== undefined && i.host !== null);
+    }
+
+    // Song n of the made-up album on the real shelf, selected; `lacks`: programs not installed
+    function tuned(n, lacks) {
+        daemon.mock = false;
+        daemon.tab = "shelf";
+        daemon.tools.runner = dj;
+        const present = {
+            "ffprobe": true,
+            "ffmpeg": true,
+            "mpv": true,
+            "curl": true,
+            "dnf": true,
+            "mpv-mpris": true,
+            "mpris:/usr/lib64/mpv/mpris.so": true
+        };
+        (lacks ?? []).forEach(name => delete present[name]);
+        daemon.tools.present = present;
+        daemon.player.link = mpvFake;
+        daemon.player.now = () => win.frames ? win.clock : win.tune;
+        // A film: the stand-in's playhead runs on the film's clock
+        mpvFake.now = win.frames ? () => win.clock : null;
+        const name = songs[n - 1];
+        daemon.store.items.insert(0, daemon.store.row("m" + n, "audio", name, albumDir + "/" + name, 912384, Date.now() - 3600000, false, ""));
+        face.select(0);
+    }
+
+    // ffmpeg's stand-in draws nothing: the songs that hold a cover show the album's own
+    function sleeve() {
+        const c = card();
+        if (c && c.info?.picture)
+            c.cover = "file://" + albumDir + "/album-cover.png";
+    }
+
+    // The studio's pictures at the sheet's foot, drawn by music.sh: ffmpeg does not run here
+    function studio() {
+        const c = card();
+        c.wave = "file://" + albumDir + "/studio-wave.png";
+        c.spectrum = "file://" + albumDir + "/studio-spectrum.png";
+    }
+
+    // Play pressed, then so many seconds of the song
+    function spin(seconds) {
+        card().toggle();
+        sleeve();
+        mpvFake.time = seconds;
+        daemon.player.ask();
+        win.tune += 1;
+    }
+
+    // The same card alone in a narrow column, as a Finder column holds it: a host of its own
+    // stands in for ui/FilePreview.qml
+    property bool narrow: false
+    QtObject {
+        id: slim
+
+        readonly property string path: win.albumDir + "/" + win.songs[0]
+        readonly property var it: ({ "id": "m1", "name": win.songs[0] })
+        readonly property var face: ({ "previewing": false, "moving": Theme.currentAnimationBaseDuration > 0, "busy": false })
+        readonly property var tools: win.shelf.tools
+        readonly property var store: win.shelf.store
+        readonly property var daemon: win.shelf
+    }
+    // The daemon by another name: inside `slim` its own `daemon` property hides the id
+    readonly property var shelf: daemon
 
     // A stand-in for tesseract: the stub Process runs nothing, so its answer is written here
     QtObject {
@@ -1003,6 +1130,36 @@ Window {
             "diff": [() => compared(trip, trip2), () => {}],
             "diff-wide": [() => compared(trip, trip2), () => face.previewing = true, () => {}],
             "identical": [() => compared(trip, trip.replace(/\n/g, "\r\n")), () => {}],
+            // The music card (ui/peek/AudioPeek.qml) on the made-up album: playing in the middle
+            // of a sung line, paused, a song with no cover, one with no lyrics, mpv not
+            // installed, another file selected while the first plays, the technical sheet,
+            // the wide preview (Space), and the card alone in a narrow column
+            "music-playing": [() => tuned(1), () => spin(9.6), () => {}],
+            "music-words": [() => tuned(2), () => spin(6.8), () => {}],
+            "music-paused": [() => tuned(1), () => spin(9.6), () => daemon.player.toggle(), () => {}],
+            "music-nocover": [() => tuned(4), () => spin(4), () => {}],
+            "music-nolyrics": [() => tuned(3), () => spin(4), () => {}],
+            "music-nompv": [() => tuned(1, ["mpv", "mpv-mpris", "mpris:/usr/lib64/mpv/mpris.so"]), () => sleeve(), () => {}],
+            "music-nobridge": [() => tuned(1, ["mpv-mpris", "mpris:/usr/lib64/mpv/mpris.so"]), () => spin(9.6), () => {}],
+            "music-other": [() => tuned(1), () => spin(9.6), () => tuned(3), () => sleeve(), () => {}],
+            "music-other-long": [() => tuned(1), () => spin(9.6), () => {
+                    daemon.player.titles[albumDir + "/" + songs[0]] = "The Harbour Sleeps Beneath the Paling Sky (Live at the Old Lighthouse, Remastered) — The Stand-Ins and the Made-Up Chamber Orchestra";
+                    tuned(3);
+                }, () => sleeve(), () => {}],
+            "music-sheet": [() => tuned(1), () => spin(9.6), () => finder(face, i => i.objectName === "sheetChip").clicked(null), () => {}],
+            "music-wide": [() => tuned(2), () => spin(6.8), () => face.previewing = true, () => {}, () => {}],
+            "music-wide-sheet": [() => tuned(1), () => spin(9.6), () => face.previewing = true, () => finder(face, i => i.objectName === "sheetChip").clicked(null), () => studio(), () => {}],
+            "music-narrow": [() => {
+                    tuned(1);
+                    win.narrow = true;
+                }, () => {
+                    const c = finder(lone, i => i.linked !== undefined && i.shown !== undefined);
+                    c.toggle();
+                    c.cover = "file://" + albumDir + "/album-cover.png";
+                    mpvFake.time = 9.6;
+                    daemon.player.ask();
+                    win.tune += 1;
+                }, () => {}],
             "rename": [() => face.key({
                         "key": Qt.Key_Down,
                         "modifiers": Qt.NoModifier
@@ -1058,6 +1215,22 @@ Window {
 
             anchors.fill: parent
             daemon: daemon
+        }
+
+        // The music card alone in a narrow column, over the face (music-narrow)
+        Rectangle {
+            anchors.fill: parent
+            visible: win.narrow
+            color: Theme.surface
+
+            Loader {
+                id: lone
+
+                anchors.fill: parent
+                active: win.narrow
+                source: "../../ui/peek/AudioPeek.qml"
+                onLoaded: item.host = slim
+            }
         }
 
         // Frames mode: the pointer of a drag, which no grab shows, so a film reads without one

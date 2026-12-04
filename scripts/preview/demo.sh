@@ -22,6 +22,8 @@ cp -r "$here/imports" "$work/imports"
 cp -r "$here/mock" "$work/mock"
 # The made-up home of the places, with its pictures
 sh "$here/pictures.sh" "$work/home"
+# The made-up album of the music card, only when one of its clips is filmed (ffmpeg makes it)
+case $clips in *music*) sh "$here/music.sh" "$work/home" ;; esac
 w="$dms/DCommon/Widgets"
 if [ -f "$w/DCircularWavyProgress.qml" ] && [ -f "$dms/Widgets/MorphShape.qml" ]; then
     cp "$w/DCircularWavyProgress.qml" "$w/DMaterialShape.qml" "$w/MaterialShapes.js" "$w/MaterialShapeData.js" "$w/DLogoShape.js" "$work/imports/qs/DCommon/Widgets/"
@@ -29,9 +31,17 @@ if [ -f "$w/DCircularWavyProgress.qml" ] && [ -f "$dms/Widgets/MorphShape.qml" ]
     mkdir -p "$work/imports/qs/DCommon/Shaders/qsb"
     cp "$dms/DCommon/Shaders/qsb/circular_wavy_progress.frag.qsb" "$work/imports/qs/DCommon/Shaders/qsb/"
     # They read DMS's Style: imports/qs/DCommon/Common holds its stand-in
+    # The music card's wavy bar, as DMS draws it
+    if [ -f "$w/M3WaveProgress.qml" ] && [ -f "$dms/DCommon/Shaders/qsb/wave_progress.frag.qsb" ]; then
+        cp "$w/M3WaveProgress.qml" "$work/imports/qs/DCommon/Widgets/"
+        cp "$dms/DCommon/Shaders/qsb/wave_progress.frag.qsb" "$work/imports/qs/DCommon/Shaders/qsb/"
+    fi
 else
     echo "no DMS widgets in $dms: flat stand-ins" >&2
 fi
+# x264 when this ffmpeg has it; Fedora's ffmpeg-free has OpenH264 only
+codec="-c:v libx264 -preset slow -crf 20"
+ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 || codec="-c:v libopenh264 -b:v 6M"
 failed=0
 for clip in $(echo "$clips" | tr ',' ' '); do
     frames="$work/$clip"
@@ -56,7 +66,7 @@ for clip in $(echo "$clips" | tr ',' ' '); do
         cat "$work/log" >&2
         failed=1
     fi
-    ffmpeg -loglevel error -y -framerate 30 -i "$frames/%04d.png" -c:v libx264 -preset slow -crf 20 \
+    ffmpeg -loglevel error -y -framerate 30 -i "$frames/%04d.png" $codec \
         -pix_fmt yuv420p -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -movflags +faststart "$out/$clip.mp4"
     rm -rf "$frames"
     echo "$out/$clip.mp4"
