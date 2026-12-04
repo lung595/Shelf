@@ -112,8 +112,21 @@ Item {
     // The plugged drive the Island's card shows (ui/UsbCard.qml), null when none
     property var usbCard: null
     // The file just made the Island's card shows (ui/NewCard.qml), null when none:
-    // { path, name, size, more (how many others came with it) }
+    // { path, name, size, more (how many others came with it), shelved (on the shelf already),
+    //   trashed ("going" while gio runs, "done" once in the Trash, "back" while it is restored),
+    //   moving (its rename runs) }
     property var newCard: null
+    // How that card stands (core/Arrivals.js cardState): "trashed" while its file can still come
+    // back from the Trash, "gone" once it cannot: the card folds then
+    readonly property string newState: NewRules.cardState(newCard, undo?.trashed ?? [])
+    // Its name is being typed or its menu is open: it does not fold by itself meanwhile
+    property bool newHeld: false
+    // `dms ipc call shelf renameNew`: the card shown turns its name into a field
+    signal renameAsked
+    // How long a removal waits for Ctrl+Z, or for the card's Undo
+    readonly property int undoMs: 5000
+    // The pointer is on the card that says "Moved to Trash": its Undo must not go from under it
+    readonly property bool undoPaused: newCard?.trashed === "done" && usbLent?.t.controller.pointerInside === true
     // A click on the card is mounting it
     property bool usbBusy: false
     // The partition a click here mounted read-only, "" for none: only then is it said to be
@@ -490,7 +503,8 @@ Item {
         onLanded: paths => root.showNew(paths)
         // The file the card shows is no offer any more (kept, dismissed, part of a burst): it goes
         onListChanged: {
-            if (root.newCard && !root.newCard.shelved && !list.some(e => e.path === root.newCard.path))
+            // (not while its file goes to the Trash or gets a new name: the card says that itself)
+            if (root.newCard && !root.newCard.shelved && !root.newCard.trashed && !root.newCard.moving && !list.some(e => e.path === root.newCard.path))
                 root.hideUsb();
         }
     }
@@ -513,6 +527,15 @@ Item {
         // "complete"), which the card would replace for good
         if (takesSideButtons || taken.some(t => t.controller.transientActive === true))
             return false;
+        // Its name is being typed, its menu is open, or it says its file went to the Trash:
+        // the card stays that file's, or the name typed, the entry picked or Undo would land
+        // on another. The new ones are only counted on it; the line above the shelf has them.
+        if (newCard && (newHeld || newCard.trashed || newCard.moving)) {
+            newCard = Object.assign({}, newCard, {
+                "more": newCard.more + count
+            });
+            return true;
+        }
         const more = (newCard ? newCard.more + 1 : 0) + count - 1;
         const shown = lend(newFace, false, () => newCard = Object.assign({
                 "more": more
@@ -522,23 +545,36 @@ Item {
             usbRester.restart();
         return shown;
     }
+    // The card's buttons, one connected group (ui/ActionGroup.qml): the kind's own with their
+    // words, then the bin, red, and the three dots, both an icon alone. The words are short
+    // ones, so that three of them are equal parts of the card in any language; the whole
+    // phrase is the button's tooltip (the line above "Remove" says "On the shelf" already)
     function newChoices(name, shelved) {
         const words = {
-            "remove": ["delete", I18n.trFor("shelf", "Remove from shelf")],
+            "trash": ["delete", I18n.trFor("shelf", "Move to Trash")],
+            "more": ["more_horiz", I18n.trFor("shelf", "More actions")],
+            "remove": ["playlist_remove", I18n.trFor("shelf", "Remove"), I18n.trFor("shelf", "Remove from shelf")],
             "keep": ["shelves", I18n.trFor("shelf", "Keep on shelf")],
             "open": ["open_in_new", I18n.trFor("shelf", "Open")],
             "copy": ["content_copy", I18n.trFor("shelf", "Copy")],
-            "reveal": ["folder_open", I18n.trFor("shelf", "Show in folder")]
+            "reveal": ["folder_open", I18n.trFor("shelf", "Folder"), I18n.trFor("shelf", "Show in folder")]
         };
         return NewRules.cardChoices(name, shelved).map(id => ({
                     "id": id,
                     "icon": words[id][0],
-                    "words": words[id][1]
+                    "words": words[id][1],
+                    "hint": words[id][2] ?? "",
+                    "compact": id === "trash" || id === "more",
+                    "tone": id === "trash" ? "danger" : ""
                 }));
     }
     // A click on the card. Kept or dismissed, the file is no offer any more; opened, copied or
-    // shown, it stays one in the line above the shelf.
+    // shown, it stays one in the line above the shelf. The bin and Undo keep the card open.
     function newAct(id, path) {
+        if (id === "trash")
+            return newTrash(path);
+        if (id === "undo")
+            return newUndo();
         if (id === "keep")
             return keepNew(path);
         if (id === "dismiss")
@@ -556,6 +592,109 @@ Item {
             reveal(path);
     }
 
+    // The card's bin: the file goes to the Trash at once, never for good (gio trash, as the row
+    // menu's), and the card says so with Undo for as long as Ctrl+Z would bring it back. Its
+    // rows leave the shelf with it. A file the Trash refuses stays, and the card as it was.
+    function newTrash(path) {
+        const mark = how => {
+            if (newCard?.path === path)
+                newCard = Object.assign({}, newCard, {
+                    "trashed": how
+                });
+        };
+        // (once: a second click while it goes would find no file and say the first one failed)
+        if (newCard?.path === path && newCard.trashed)
+            return;
+        mark("going");
+        trash([path], () => {
+            arrivals.drop(path);
+            mark("done");
+        }, () => mark(""));
+    }
+    // Its Undo: the file comes back where it was, its rows too, offered again (restore), and
+    // the card is as it was
+    function newUndo() {
+        const card = newCard;
+        if (!card || card.trashed !== "done" || newState !== "trashed")
+            return;
+        newCard = Object.assign({}, card, {
+            "trashed": "back"
+        });
+        restore(back => {
+            if (newCard?.path !== card.path)
+                return;
+            // The Trash did not give it back (said by restore): nothing to offer
+            if (!back.includes(card.path))
+                return hideUsb();
+            newCard = Object.assign({}, newCard, {
+                "trashed": ""
+            });
+            if (usbRester.running)
+                usbRester.restart();
+        });
+    }
+    // The name typed on the card: the file is renamed in its folder, never over another
+    // (run/Files.qml rename). Its offer and its row on the shelf follow, and the card with them.
+    // done(trouble): "" once renamed or with nothing to do, else why not, in words
+    function newRename(path, name, done) {
+        const mark = fields => {
+            if (newCard?.path === path)
+                newCard = Object.assign({}, newCard, fields);
+        };
+        mark({
+            "moving": true
+        });
+        // The watcher can see the new name before the rename has answered: it is the card's
+        // own file, never said as one more
+        const to = FileRules.renameTarget(path, name);
+        if (to.ok)
+            arrivals.expect(to.path, true);
+        files.rename(path, name, r => {
+            if (!r.ok && to.ok)
+                arrivals.expect(to.path, false);
+            if (r.ok) {
+                const at = store.indexOf(store.idOfPath(path));
+                if (at >= 0)
+                    moved(store.items, at, r.path);
+                arrivals.renamed(path, r.path, newCard?.path === path ? newCard.size : 0, newCard?.shelved === true);
+            }
+            mark({
+                "moving": false,
+                "path": r.path,
+                "name": r.path.slice(r.path.lastIndexOf("/") + 1)
+            });
+            done(r.ok ? "" : r.error);
+        });
+    }
+    // An entry of the card's menu (core/Menu.js cardEntries; Rename is the card's own). The
+    // kind's actions run on shelf rows: the file is kept first, and its action starts once its
+    // row landed, as a file dropped on a tile does.
+    function newDo(path, entry) {
+        if (["open", "copy", "reveal"].includes(entry.id))
+            return newAct(entry.id, path);
+        if (entry.id === "send")
+            return sendFile(path, entry.device);
+        if (entry.id === "install")
+            return tools.install(entry.pkg);
+        if (entry.id !== "act")
+            return;
+        // "Install rclone", "Set up in a terminal": nothing of the file is needed
+        if (cloudFixes.includes(entry.choice))
+            return toCloud(-1, entry.choice, false);
+        const ids = keepNew(path);
+        hideUsb();
+        if (ids.length === 0)
+            return;
+        waiting = waiting.concat([{
+                ids,
+                "action": entry.action,
+                "choice": entry.choice,
+                "fromTile": false
+            }]);
+        landed();
+        ToastService.showInfo(I18n.trFor("shelf", "On the shelf: %1").arg(I18n.trFor("shelf", entry.action.label)));
+    }
+
     // A new file's chip, clicked: on the shelf as a drop of it would land
     function keepNew(path) {
         arrivals.drop(path);
@@ -568,7 +707,8 @@ Item {
     function prepareNew(path) {
         hand(Outgoing.uri(path), [path]);
     }
-    function grabNew(path) {
+    // picture: what the drag carries under the pointer (the card's badge), none for a chip
+    function grabNew(path, picture) {
         const url = Outgoing.uri(path);
         grabbed = {
             "model": {
@@ -578,7 +718,7 @@ Item {
             "id": ""
         };
         carrier.Drag.mimeData = Outgoing.mime([url], url === portalFor ? portalKey : "");
-        carrier.Drag.imageSource = "";
+        carrier.Drag.imageSource = picture ?? "";
         lift.restart();
     }
 
@@ -1917,7 +2057,8 @@ Item {
 
     // Ctrl+Z, or a click on "Removed": the held rows come back where they were
     // Puts the held rows back where they were; returns the first one's id for the face to select, or null
-    function restore() {
+    // then(paths): the files the Trash gave back, once it has (the Island's card waits for it)
+    function restore(then) {
         const u = undo;
         if (u === null)
             return null;
@@ -1940,11 +2081,17 @@ Item {
                     ToastService.showError(I18n.trFor("shelf", "The copy on %1 could not be deleted").arg(c.remote));
             });
         // The rows come back at once; a file the Trash cannot give back says so, its row then missing
+        // The file the Island's card sent there is offered again once back, whoever asked
+        // (the card's Undo, Ctrl+Z on the shelf) and even if the card folded meanwhile
+        const card = newCard?.trashed ? newCard : null;
         if (u.trashed.length > 0)
             files.untrash(u.trashed, store.home, back => {
                 if (back.length < u.trashed.length)
                     ToastService.showError(I18n.trFor("shelf", "The file could not be restored from the Trash"));
                 store.refresh();
+                if (card && !card.shelved && back.includes(card.path))
+                    arrivals.back(card.path, card.size);
+                then?.(back);
             });
         for (const r of u.rows)
             if (r.model === store.items)
@@ -2562,8 +2709,9 @@ Item {
     }
 
     // gio trash on each path, one after the other; every row of a file that went leaves the
-    // shelf as one removal Ctrl+Z undoes for 5 s (restore()). said(n) with how many went
-    function trash(paths, said) {
+    // shelf as one removal Ctrl+Z undoes for 5 s (restore()). said(n) with how many went;
+    // none() when not one did
+    function trash(paths, said, none) {
         const went = [];
         const next = k => {
             if (k < paths.length)
@@ -2575,7 +2723,7 @@ Item {
             if (went.length < paths.length)
                 ToastService.showError(I18n.trFor("shelf", "The file could not be moved to the Trash"));
             if (went.length === 0)
-                return;
+                return none?.();
             commit();
             const rows = [];
             for (let i = store.items.count - 1; i >= 0; i--)
@@ -2662,14 +2810,22 @@ Item {
         const path = Actions.files.includes(row.kind) ? Outgoing.pathOf(row.url ?? "") : "";
         if (model !== store.items && model !== feed.rows)
             return ToastService.showInfo(I18n.trFor("shelf", "Not available yet")); // made-up rows
-        const go = argv => tools.spawn(argv, {
-            "exit": code => code === 0 ? ToastService.showInfo(I18n.trFor("shelf", "Sent to %1").arg(device.name)) : ToastService.showError(I18n.trFor("shelf", "Could not send to %1").arg(device.name))
-        });
+        const go = argv => sendWith(argv, device);
         if (path !== "")
-            return go(Menu.share(device.id, path));
+            return sendFile(path, device);
         if (Actions.files.includes(row.kind))
             return ToastService.showInfo(I18n.trFor("shelf", "This item has no file to send"));
         textOf(model, row, text => text !== "" && go(Menu.shareText(device.id, text)));
+    }
+
+    // A file to a device, row or not (a new file's card sends one that is on no shelf)
+    function sendFile(path, device) {
+        sendWith(Menu.share(device.id, path), device);
+    }
+    function sendWith(argv, device) {
+        tools.spawn(argv, {
+            "exit": code => code === 0 ? ToastService.showInfo(I18n.trFor("shelf", "Sent to %1").arg(device.name)) : ToastService.showError(I18n.trFor("shelf", "Could not send to %1").arg(device.name))
+        });
     }
 
     // A shelf row that is a dropped text or link, not a file: Actions.kindOf gives a file's kinds
@@ -3204,12 +3360,16 @@ Item {
 
     // What the Island's card offers: those, then "Format…" for a drive on USB, whatever it
     // holds (the notification keeps to the first ones)
+    // tone: the first is the one most wanted (the group fills it); Ignore stays quiet beside a
+    // Mount, Format… always (ui/ActionGroup.qml)
     function usbCardChoices(drive) {
         return usbChoices(drive).concat(drive.tran === "usb" ? [{
                 "id": "format",
                 "icon": "",
                 "words": I18n.trFor("shelf", "Format…")
-            }] : []);
+            }] : []).map((c, i) => Object.assign({
+                "tone": c.id === "format" ? "quiet" : c.id === "ignore" ? (i === 0 ? "tonal" : "quiet") : ""
+            }, c));
     }
 
     // A choice of the card or of the notification, on that drive. A mount that worked shows
@@ -3614,6 +3774,20 @@ Item {
             if (root.grabbed !== null && root.newCard)
                 root.hideUsb();
         }
+        // The file can no longer come back from the Trash (the wait is over, or another
+        // removal took its place): its card has nothing left to say
+        // (a turn later: folding it changes the very state that says so)
+        function onNewStateChanged() {
+            Qt.callLater(() => {
+                if (root.newState === "gone")
+                    root.hideUsb();
+            });
+        }
+        function onUndoPausedChanged() {
+            if (root.undo === null)
+                return;
+            root.undoPaused ? undoTimer.stop() : undoTimer.restart();
+        }
     }
 
     // A job's row changed (added, its progress, its end): the flash running is read again. Jobs
@@ -3703,7 +3877,9 @@ Item {
         id: usbRester
 
         interval: root.usbRest
-        running: root.usbShown && !root.usbBusy && root.usbLent?.t.controller.pointerInside !== true
+        // (a new file's card stays while its name is typed or its menu is open, and for as
+        // long as its Undo lasts: it folds with the Trash's wait then)
+        running: root.usbShown && !root.usbBusy && !root.newHeld && !root.newCard?.trashed && root.usbLent?.t.controller.pointerInside !== true
         onTriggered: root.hideUsb()
     }
 
@@ -3827,7 +4003,7 @@ Item {
     Timer {
         id: undoTimer
 
-        interval: 5000
+        interval: root.undoMs
         onTriggered: root.commit()
     }
 
@@ -4014,6 +4190,15 @@ Item {
                 "card": root.newCard,
                 "shown": root.usbShown
             });
+        }
+
+        // The new file's card on the Island turns its name into a field, as a click on the
+        // name does: for a key the user binds (the card never takes the keys by itself)
+        function renameNew(): string {
+            if (!root.newCard || !root.usbShown || root.newCard.trashed)
+                return "SHELF_NO_CARD";
+            root.renameAsked();
+            return "SHELF_OK";
         }
 
         function open(tab: string): string {

@@ -5,7 +5,7 @@ import "core/Arrivals.js" as Rules
 // A new file, on a made-up Island: the daemon lends the power menu's sheet to its card
 // (ui/NewCard.qml, the USB card with a file's words) without the keyboard. The test plays find
 // and gio monitor for the daemon's own watch. A recording whole shows with Open, Copy, Keep on
-// shelf; one more file is counted on the same card; a file written again is not said again;
+// shelf (then the bin and the three dots, which tests/qml/newcard.test.qml follows); one more file is counted on the same card; a file written again is not said again;
 // Keep puts it on the shelf; a screenshot offers Copy first, a download Open and Show in
 // folder; the cross lets it go; a burst, the setting off or a drag show no card.
 // Made-up paths only. Run with tests/qml/run.sh.
@@ -166,7 +166,7 @@ Item {
             settle(1500000);
             tally.check("whole: the Island opens on its card, without the keyboard", [ctl.asked, content.powerMenuExpandedComponent !== stockPower, daemon.usbShown, daemon.newCard.name, daemon.newCard.more], [[["powermenu", true, false]], true, true, "rec.mp4", 0]);
             tally.check("its name as plain text, its kind and size, the folder it landed in", [h.text("usbName").text, h.text("usbName").textFormat === Text.PlainText, h.text("usbMake").text, h.text("usbState").text], ["rec.mp4", true, "MP4 · 1.4 MiB", "/d/Videos"]);
-            tally.check("a recording: Open first, Copy, Keep on shelf, and the cross", [h.names(), h.text("card-dismiss").visible], [["open", "copy", "keep"], true]);
+            tally.check("a recording: Open first, Copy, Keep on shelf, and the cross", [h.names(), h.text("card-dismiss").visible], [["open", "copy", "keep", "trash", "more"], true]);
             tally.check("no button has the focus, nor the card: what is typed goes on", [h.buttons().some(b => b.activeFocus), h.card.activeFocus], [false, false]);
             tally.check("it rests six seconds, as long as the pointer is away", daemon.usbRest, 6000);
             land(h.vid, "two.mp4");
@@ -180,12 +180,12 @@ Item {
             land(h.pic, "shot.png");
             tally.check("a screenshot: its picture in the badge", [daemon.newCard.name, String(h.text("usbPicture").source)], ["shot.png", "file:///d/Pictures/shot.png"]);
         }, () => {
-            tally.check("Copy first, Keep on shelf, Open", h.names(), ["copy", "keep", "open"]);
+            tally.check("Copy first, Keep on shelf, Open", h.names().slice(0, 3), ["copy", "keep", "open"]);
             h.text("usb-copy").clicked();
             tally.check("Copy folds the Island; the file stays offered above the shelf", [daemon.newCard, ctl.folded, w.list.map(e => e.name)], [null, 2, ["shot.png", "rec.mp4"]]);
             land(h.dl, "facture.pdf");
         }, () => {
-            tally.check("a download: Open, Show in folder, Keep on shelf", [daemon.newCard.name, h.names()], ["facture.pdf", ["open", "reveal", "keep"]]);
+            tally.check("a download: Open, Show in folder, Keep on shelf", [daemon.newCard.name, h.names().slice(0, 3)], ["facture.pdf", ["open", "reveal", "keep"]]);
             h.click("card-dismiss");
             tally.check("the cross lets it go: no card, no offer", [daemon.newCard, ctl.folded, w.list.map(e => e.name)], [null, 3, ["shot.png", "rec.mp4"]]);
             ["a.o", "b.o", "c.o", "d.o", "e.o"].forEach(n => made(h.dl, n));
@@ -250,7 +250,7 @@ Item {
             settle(900);
             tally.check("never a chip of the same picture too", [w.list.some(e => e.name === "auto.png"), daemon.newCard.name], [false, "auto.png"]);
         }, () => {
-            tally.check("Copy, Open, Remove from shelf; said to be on the shelf", [h.names(), h.text("usbState").text, h.text("usbMake").text], [["copy", "open", "remove"], "On the shelf", "PNG"]);
+            tally.check("Copy, Open, Remove from shelf; said to be on the shelf", [h.names(), h.text("usbState").text, h.text("usbMake").text], [["copy", "open", "remove", "trash", "more"], "On the shelf", "PNG"]);
             w.drop("/d/Pictures/late.png");
             tally.check("an offer going elsewhere leaves this card", daemon.newCard.name, "auto.png");
             h.text("usb-remove").clicked();
@@ -281,7 +281,7 @@ Item {
             w._state.recent = {};
             made(h.pic, "root.png");
             settle(700);
-            tally.check("the screenshot folder is Pictures itself: the same card", [daemon.newCard.name, h.names().length], ["root.png", 3]);
+            tally.check("the screenshot folder is Pictures itself: the same card", [daemon.newCard.name, h.names().length], ["root.png", 5]);
             daemon.hideUsb();
             // The Screenshots folder made by the first shot ever
             made(h.vid, "Screencasts");

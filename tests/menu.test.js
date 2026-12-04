@@ -166,4 +166,24 @@ eq("Ready to share greys without exiftool or rclone; the others stay", flat(all(
 eq("its installs once each, in the order of the actions: rclone (Cloud), then exiftool", all(["image"], t => t === "ffmpeg").filter(e => e.id === "install").map(e => e.pkg), ["rclone", "perl-Image-ExifTool"]);
 eq("nothing shared: an empty menu", all(["image", "text"], () => true), []);
 
+// --- a new file's card on the Island -------------------------------------------------
+const none = { "choices": [], "note": "" };
+const card = (kind, buttons, on) => tree(Menu.cardEntries({ "kind": kind, "buttons": buttons }, Object.assign({ "clouds": none, "devices": [] }, on)));
+eq("a recording's dots: Rename first, the plain verb its buttons lack, its Shelf actions with their choices",
+   card("video", ["open", "copy", "keep", "trash", "more"]),
+   ["rename", "reveal", "|", ["To GIF", ["To GIF 480 px", "To GIF 320 px", "To GIF 720 px"]], ["Shrink", ["Shrink Smaller files", "Shrink Balanced", "Shrink Better quality"]], ["Audio", ["Audio MP3", "Audio FLAC", "Audio OGG", "Audio WAV", "Audio M4A", "Audio Opus"]], "Cloud"]);
+eq("a screenshot's: Show in folder, then Convert, Text, Shrink, Cloud and the menu-only ones",
+   card("image", ["copy", "keep", "open", "trash", "more"]),
+   ["rename", "reveal", "|", ["Convert", ["Convert WebP", "Convert PNG", "Convert JPG", "Convert AVIF"]], "Text", "Shrink", "Cloud", "Clean metadata", "Resize", "Ready to share", "Print"]);
+eq("a PDF's: Copy, since its buttons are Open, Show in folder and Keep; never Merge (it needs other PDFs)",
+   card("pdf", ["open", "reveal", "keep", "trash", "more"]),
+   ["rename", "copy", "|", "Shrink", ["To images", ["To images PNG", "To images JPG"]], "Text", "Cloud", "Clean metadata", ["Extract pages", ["Extract pages First page", "Extract pages Last page", "Extract pages Odd pages", "Extract pages Even pages"]], "Print"]);
+eq("any other file: its Open tile would say Open twice", card("file", ["open", "reveal", "keep", "trash", "more"]), ["rename", "copy", "|", ["Checksum", ["Checksum SHA-256", "Checksum SHA-1", "Checksum MD5"]], "ZIP", "Cloud"]);
+const flatCard = (kind, on) => flat(Menu.cardEntries({ "kind": kind, "buttons": ["open", "copy", "keep", "trash", "more"] }, Object.assign({ "clouds": none, "devices": [] }, on)));
+eq("no entry is the bin's, nor one of the buttons'", ["video", "image", "pdf", "file", "archive", "audio"].every(k => flatCard(k, {}).every(e => !["trash", "erase", "delete", "keep", "open", "copy", "more"].includes(e.id))), true);
+eq("one device: Send to it; two: a submenu; none: no entry", [card("file", [], { "devices": [phone] }).slice(-2), card("file", [], { "devices": [phone, { "id": "t", "name": "Tab" }] }).slice(-2), flatCard("file", {}).some(e => e.id === "send")], [["|", "send"], ["|", ["Send to", ["send", "send"]]], false]);
+eq("several accounts: Cloud is a submenu of them; no rclone: its fixes are its choices", [card("file", [], { "clouds": { "choices": ["proton", "drive"], "note": "" } }).find(e => Array.isArray(e) && e[0] === "Cloud"), card("file", [], { "clouds": { "choices": ["Install rclone", "Set up in a terminal"], "note": "x" } }).find(e => Array.isArray(e) && e[0] === "Cloud")], [["Cloud", ["Cloud proton", "Cloud drive"]], ["Cloud", ["Cloud Install rclone", "Cloud Set up in a terminal"]]]);
+const lackingCard = flatCard("video", { "lacks": (a, c) => Cat.lacks("video", a, c, () => false), "installing": "" });
+eq("a tool missing: its actions greyed, one Install entry for its package", [lackingCard.filter(e => e.id === "act" && e.enabled === false).length > 0, lackingCard.filter(e => e.id === "install").map(e => e.pkg)], [true, ["ffmpeg-free", "rclone"]]);
+
 done();

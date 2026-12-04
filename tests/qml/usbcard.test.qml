@@ -1,11 +1,14 @@
 import QtQuick
+import QtTest
 import qs.Common
 import "core/Drive.js" as Drive
 
 // A USB drive plugged, on a made-up Island: the daemon lends the power menu's sheet to its card
 // (ui/UsbCard.qml), which offers Mount read-only, Trust and mount, Ignore; a click mounts and
 // the same card turns to Open and Eject; a file system Shelf does not mount gets no Mount; a
-// drive on USB always has Format… last (tests/qml/format.test.qml follows it);
+// drive on USB always has Format… last (tests/qml/format.test.qml follows it); its buttons
+// are one group as wide as the card whose pressed member widens (not with motion off), under
+// a header with the same room above as below; a click on its label renames nothing;
 // Ignore, a click outside and Eject close it and DMS gets its power menu back. An Island open
 // on something else is left alone: the notification says the drive. Run with tests/qml/run.sh.
 Item {
@@ -179,6 +182,9 @@ Item {
     Tally {
         id: tally
     }
+    TestEvent {
+        id: ev
+    }
 
     Component.onCompleted: daemon.places.runner = Qt.binding(() => h.programs)
 
@@ -196,11 +202,37 @@ Item {
             tally.check("its three choices and Format…, nothing mounted", [h.names(), h.ran("udisksctl").length], [["mount", "trust", "ignore", "format"], 0]);
             tally.check("the label and the make as plain text, the state under them", [h.text("usbName").text, h.text("usbName").textFormat === Text.PlainText, h.text("usbMake").text.split(" · ")[0], h.text("usbMake").textFormat === Text.PlainText, h.text("usbState").text], ["<b>KEY</b>", true, "SanDisk Ultra & Co", true, "Unknown drive"]);
             tally.check("no button has the focus: a key on its way mounts nothing", h.buttons().some(b => b.activeFocus), false);
+            const group = h.text("usbActions");
+            tally.check("the buttons are one group as wide as the card inside its padding", [group.width, h.buttons()[0].x, h.buttons()[3].x + h.buttons()[3].width], [h.card.width - h.card.pad * 2, 0, group.width]);
+            tally.check("Mount filled, Trust tonal, Ignore and Format… quiet", h.buttons().map(b => String(b.color)), [Theme.primary, Theme.secondaryContainer, Theme.surfaceContainerHighest, Theme.surfaceContainerHighest].map(String));
+            group.held = 1;
+            tally.check("the pressed button widens, its neighbours give way, the group as wide as before", [group.widths[1] - group.rest[1], group.widths[0] - group.rest[0], group.widths.reduce((a, b) => a + b, 0)], [Theme.spacingM, -Theme.spacingM / 2, group.rest.reduce((a, b) => a + b, 0)]);
+            const speed = Theme.currentAnimationBaseDuration;
+            Theme.currentAnimationBaseDuration = 0;
+            tally.check("motion off: no button changes width under a press", group.widths, group.rest);
+            Theme.currentAnimationBaseDuration = speed;
+            group.held = -1;
+            const at = h.text("usbName").mapToItem(h.card, 4, 4);
+            ev.mouseClick(h.card, at.x, at.y, Qt.LeftButton, Qt.NoModifier, 0);
+            tally.check("a click on the drive's label renames nothing", [h.card.renaming, h.card.chosen, h.ran("udisksctl").length], [false, false, 0]);
+            daemon.usbBusy = true;
+            h.card.picked = "mount";
+            tally.check("a mount running: its button works, the others wait", h.buttons().map(b => [b.working, b.usable]), [[true, false], [false, false], [false, false], [false, false]]);
+            daemon.usbBusy = false;
+            h.card.picked = "";
             h.click("mount");
             tally.check("Mount read-only: read-only, no program runs from it, no symlink followed out", h.ran("udisksctl"), [["udisksctl", "mount", "-b", "/dev/sdz1", "-o", "ro,noexec,nosymfollow", "--no-user-interaction"]]);
             tally.check("the same card says it is mounted, the Island still open on it", [h.text("usbState").text, daemon.usbCard.mount, ctl.expanded, ctl.folded, h.notes().length], ["Mounted read-only", "/run/media/u/KEY", true, 0, 0]);
         }, () => {
             tally.check("and turned to Open and Eject, Format… kept", h.names(), ["open", "eject", "format"]);
+            // (its parts have come in by now)
+            const span = name => {
+                const item = h.text(name);
+                const top = item.mapToItem(h.card, 0, 0).y;
+                return [top, top + item.height];
+            };
+            const [badge, label, state, foot] = ["usbShape", "usbName", "usbState", "usbActions"].map(span);
+            tally.check("its header: the same room above it as under the buttons, the badge on the middle of the three lines", [Math.min(badge[0], label[0]), h.card.height - foot[1], Math.abs((badge[0] + badge[1]) / 2 - (label[0] + state[1]) / 2) <= 1], [h.card.pad, h.card.pad, true]);
             h.click("eject");
             tally.check("Eject unmounts and folds the Island", [h.ran("udisksctl").slice(1).map(a => a[1]), ctl.folded, daemon.usbCard, daemon.usbShown], [["unmount", "power-off"], 1, null, false]);
             tally.check("the card stays drawn while the sheet folds", [content.powerMenuExpandedComponent !== stockPower, h.text("usbName").text], [true, "<b>KEY</b>"]);
@@ -209,6 +241,7 @@ Item {
             h.calls = [];
             h.plug("btrfs");
             tally.check("a file system Shelf does not mount: said so, no Mount", [h.names(), h.text("usbState").text, ctl.expanded], [["ignore", "format"], "Not mounted: btrfs not supported", true]);
+            tally.check("Ignore first there: tonal, never filled; the two share the card's width", [String(h.buttons()[0].color), h.buttons()[0].width + h.buttons()[1].width + h.text("usbActions").gap], [String(Theme.secondaryContainer), h.card.width - h.card.pad * 2]);
             h.click("ignore");
             tally.check("Ignore folds the Island, nothing ran", [ctl.folded, daemon.usbCard, h.calls.length], [2, null, 0]);
         }, () => {

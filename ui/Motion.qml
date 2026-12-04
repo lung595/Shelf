@@ -2,7 +2,7 @@ import QtQuick
 import qs.Common
 
 // The face's M3 Expressive motion from DMS's tokens, shared by every ui/ file as
-// Motion.Spatial, Motion.Effect and Motion.Tint: one for what moves or changes shape
+// Motion.Spatial, Motion.Effect, Motion.Tint and Motion.Rise: one for what moves or changes shape
 // (it overshoots a little), one for colour and opacity. All follow the animation
 // speed set in DMS. Never instantiated itself, only its components are.
 QtObject {
@@ -22,6 +22,37 @@ QtObject {
         duration: SettingsData.reduceMotion ? 0 : Theme.expressiveDurations.expressiveDefaultSpatial
         easing.type: Easing.BezierSpline
         easing.bezierCurve: Theme.expressiveCurves.emphasizedDecel
+    }
+    // One part of an Island card coming in (ui/UsbCard.qml, ui/ActionGroup.qml): it fades in
+    // and rises into place, `order` beats after the sheet opened. The part starts at opacity 0
+    // and wears `shift` as its transform.
+    component Rise: SequentialAnimation {
+        id: rise
+
+        required property Item item
+        property bool go: false
+        property int order: 0
+        readonly property Translate shift: Translate {
+            y: Theme.spacingM
+        }
+
+        running: go
+
+        PauseAnimation {
+            duration: rise.order * Theme.expressiveDurations.expressiveFastEffects / 3
+        }
+        ParallelAnimation {
+            Effect {
+                target: rise.item
+                property: "opacity"
+                to: 1
+            }
+            Spatial {
+                target: rise.shift
+                property: "y"
+                to: 0
+            }
+        }
     }
     component Tint: ColorAnimation {
         duration: Theme.expressiveDurations.expressiveSlowEffects

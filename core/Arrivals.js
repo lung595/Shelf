@@ -319,21 +319,49 @@ function wakeIn(list, now) {
     return list.length === 0 ? 0 : Math.max(1000, Math.min.apply(null, list.map(e => e.at)) + keepMs - now);
 }
 
-// The Island's card for a new file (ui/NewCard.qml): three buttons at most, the first the one
+// A file its card renamed (ui/NewCard.qml): its offer follows under the new name, where it
+// was; with no offer left (the watcher saw the old name go first) it is offered anew
+function renamed(list, from, to, now, size) {
+    if (!list.some(e => e.path === from))
+        return add(list, [to], now, { [to]: size });
+    return list.filter(e => e.path !== to).map(e => e.path === from ? Object.assign({}, e, { "path": to, "name": nameOf(to) }) : e);
+}
+
+// The Island's card for a new file (ui/NewCard.qml): three buttons with words at most, the first the one
 // most wanted for its kind. A screenshot is made to be pasted: Copy first. A recording is
 // checked before it is sent: Open first, then Copy. Anything else (a download) is opened or
 // looked for in its folder. "Keep on shelf" is always there: the card's own reason to be.
 // shelved: the file is on the shelf already ("Put new screenshots on the shelf" added it), and
 // the card says so: Copy, Open, and Remove from shelf for the shot that was not meant to stay.
+// Then, always and last, the two that are an icon alone: "trash" (the file to the Trash) and
+// "more" (the menu with the rest, core/Menu.js cardEntries).
 function cardChoices(name, shelved) {
     const kind = Actions.kindOf(name);
-    if (shelved)
-        return ["copy", "open", "remove"];
-    return kind === "image" ? ["copy", "keep", "open"] : kind === "video" ? ["open", "copy", "keep"] : ["open", "reveal", "keep"];
+    const own = shelved ? ["copy", "open", "remove"] : kind === "image" ? ["copy", "keep", "open"] : kind === "video" ? ["open", "copy", "keep"] : ["open", "reveal", "keep"];
+    return own.concat(["trash", "more"]);
+}
+
+// How the card stands. card.trashed: "" (or none), "going" while the move to the Trash runs,
+// "done" once there, "back" while it is restored; held: the paths the removal that still waits
+// for undo took to the Trash. "trashed": the card says "Moved to Trash" with Undo; "gone": the
+// wait is over, the file stays in the Trash and the card has nothing left to say.
+function cardState(card, held) {
+    if (!card || !card.trashed)
+        return "normal";
+    return card.trashed !== "done" || held.includes(card.path) ? "trashed" : "gone";
 }
 
 // The folder a file landed in, as the card says it: from the home folder down
 function folderOf(path, home) {
     const dir = dirOf(path);
     return home && dir.startsWith(home + "/") ? dir.slice(home.length + 1) : dir;
+}
+
+// Where the card's menu opens on a screen `tall` pixels high (0: not known): under the card's
+// buttons (`under`), or above the card (`top`) where there is more room over it than under it,
+// as on an Island at the foot of the screen, whose card the menu would cover.
+// { y, from, to }: the open point, and the span the menu stays in (ui/RowMenu.qml show, which
+// raises a menu that would end past `to`)
+function menuSpan(top, under, tall) {
+    return tall > 0 && top > tall - under ? { "y": top, "from": 0, "to": top } : { "y": under, "from": under, "to": tall };
 }

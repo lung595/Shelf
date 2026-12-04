@@ -81,6 +81,7 @@ QtObject {
     property real spacingM: 12
     property real spacingL: 16
     property real spacingXL: 24
+    property real cornerRadiusXS: 4
     property real cornerRadiusS: 8
     property real cornerRadiusM: 12
     property real cornerRadiusL: 16
