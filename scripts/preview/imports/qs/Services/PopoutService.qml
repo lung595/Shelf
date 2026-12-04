@@ -10,6 +10,8 @@ QtObject {
     property QtObject clipboardHistoryModal: QtObject {
         property bool shouldBeVisible: false
     }
+    // DMS's password prompt (PolkitAuthModal, a plain window), set once DMS first loads it
+    property var polkitAuthModal: null
     function openClipboardHistory() {
         opened++;
         clipboardHistoryModal.shouldBeVisible = true;

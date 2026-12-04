@@ -18,6 +18,11 @@ Item {
     // The made-up file system: every path is a 7-byte file
     readonly property var disk: (argv, input, done) => done(0, argv[0] === "stat" ? "7 regular file\n" : "")
 
+    QtObject {
+        id: prompt
+
+        property bool visible: false
+    }
     Component {
         id: stock
 
@@ -190,6 +195,14 @@ Item {
             tally.check("no route: the window opens and only its tab swaps", [swaps.every(r => r === "SHELF_OK"), PopoutService.opened - h.opened, h.third.tab, h.third.shelfWindow.shouldBeVisible], [true, 0, "clipboard", true]);
             h.third.open("clipboard", true);
             tally.check("a toggle on its own tab closes the window, not DMS's modal", [PopoutService.closed - h.closed, h.third.shelfWindow.shouldBeVisible], [0, false]);
+            // DMS asks for a password in a plain window, which the shelf's sheet would cover
+            h.third.open("shelf", false);
+            PopoutService.polkitAuthModal = prompt;
+            prompt.visible = true;
+            tally.check("a password prompt: the shelf steps aside", h.third.shelfWindow.shouldBeVisible, false);
+            prompt.visible = false;
+            tally.check("and comes back on its tab once the prompt is gone", [h.third.shelfWindow.shouldBeVisible, h.third.tab], [true, "shelf"]);
+            PopoutService.polkitAuthModal = null;
             h.third.destroy();
         }]
 

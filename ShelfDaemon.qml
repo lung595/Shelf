@@ -3433,9 +3433,33 @@ Item {
             hideUsb();
     }
 
+    // DMS asks for a password (pkexec, udisks...) in a plain window, which the Island and the
+    // shelf's sheet (layer surfaces) always cover: the shelf steps aside, as DMS's Control Center
+    // does, and comes back on its tab once the prompt is gone
+    readonly property bool asking: PopoutService.polkitAuthModal?.visible ?? false
+    property string askedTab: ""
+    onAskingChanged: {
+        if (asking && shownNow()) {
+            askedTab = tab;
+            close();
+        } else if (!asking && askedTab !== "") {
+            const t = askedTab;
+            askedTab = "";
+            open(t, false);
+        }
+    }
+
+    function onIslandNow() {
+        return taken.some(t => t.controller.expanded && t.controller.activeActivity === "clipboard");
+    }
+
+    function shownNow() {
+        return onIslandNow() || fallback.shouldBeVisible || PopoutService.clipboardHistoryModal?.shouldBeVisible === true;
+    }
+
     function open(wanted, toggle) {
-        const onIsland = taken.some(t => t.controller.expanded && t.controller.activeActivity === "clipboard");
-        const shown = onIsland || fallback.shouldBeVisible || PopoutService.clipboardHistoryModal?.shouldBeVisible === true;
+        const onIsland = onIslandNow();
+        const shown = shownNow();
         const same = shown && tab === wanted;
         tab = wanted === "clipboard" ? "clipboard" : "shelf";
         if (same && toggle) {
