@@ -265,8 +265,10 @@ QtObject {
                 const entries = archive ? Rules.archiveEntries(stdout) : Rules.folderEntries(stdout);
                 keep(path, Object.assign({
                     "stamp": stamp
-                }, status === 0 || entries.length > 0 ? Rules.listing(entries, Rules.count(stdout, archive)) : {
-                    "error": said(archive ? "archive" : "folder")
+                }, status === 0 || entries.length > 0 ? Rules.listing(entries, Rules.count(stdout, archive), !archive) : {
+                    "error": said(archive ? "archive" : "folder"),
+                    // stat found nothing there: the folder went, it is not merely closed to us
+                    "gone": code !== 0
                 }));
             });
         });

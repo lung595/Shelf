@@ -205,9 +205,14 @@ function count(stdout, archive) {
     return n;
 }
 
-// { total, entries }: by name as a person sorts them, hidden ones last, at most `cap`. total
-// defaults to the entries given. Each name's keys are worked out once, not on every comparison.
-function listing(entries, total) {
+// { total, hidden, entries }: by name as a person sorts them, hidden ones last, at most `cap`.
+// total defaults to the entries given; hidden: how many of them are hidden, for who lists
+// without them (core/Columns.js count).
+// shortcut: hidden counts only the first `scan` entries parsed; a folder larger than that
+// says a few too many. Upgrade by counting the dot names in the raw output if it shows. Each name's keys are worked out once, not on every comparison.
+// foldersFirst: a folder's listing, its folders before its files as a file manager lists them
+// (an archive's entries are whole paths: they stay by name, each folder above what it holds).
+function listing(entries, total, foldersFirst) {
     // A name cut into runs of digits, leading zeros aside, and of the rest, lowercased:
     // "F010.png" -> ["f", "10", ".png"]
     const keyed = entries.map(e => ({ "e": e, "hidden": /(^|\/)\./.test(e.name),
@@ -215,9 +220,11 @@ function listing(entries, total) {
     keyed.sort((a, b) => {
         if (a.hidden !== b.hidden)
             return a.hidden ? 1 : -1;
+        if (foldersFirst && a.e.folder !== b.e.folder)
+            return a.e.folder ? -1 : 1;
         return natural(a.runs, b.runs) || (a.e.name < b.e.name ? -1 : a.e.name > b.e.name ? 1 : 0);
     });
-    return { "total": total ?? entries.length, "entries": keyed.slice(0, cap).map(k => k.e) };
+    return { "total": total ?? entries.length, "hidden": keyed.filter(k => k.hidden).length, "entries": keyed.slice(0, cap).map(k => k.e) };
 }
 
 function digit(run) {

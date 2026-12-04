@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Changed
+
+- **A folder lists its folders first.** In a folder's preview the folders now come before the files, each lot by name; an archive's entries stay by name.
+
 ### Fixed
 
 - **Space right after a drop.** After dropping something on the Island, <kbd>Space</kbd> did nothing until Shelf was closed and opened again: the sheet a drag opens never had the keyboard, and the row that was current before the drop stayed current. The face now takes the keys when the drag ends, and what was dropped is the current row (the top one when several files came), so <kbd>Space</kbd>, the arrows and <kbd>Enter</kbd> act on it at once. A drop while the preview is wide or while searching closes them, so the new row shows.

@@ -46,7 +46,7 @@ Item {
         if (p === "stat" && argv[3] === "%a")
             return typeof disk[argv[5]] === "string" ? done(0, disk[argv[5]] + "\n") : done(1, "");
         if (p === "stat")
-            return done(0, stamp + "\n");
+            return done(codes.stat ?? 0, stamp + "\n");
         // test -e: is it on the disk; cp -n: never over a file that is there
         if (p === "test")
             return done(disk[argv[2]] ? 0 : 1, "");
@@ -244,17 +244,18 @@ Item {
             found = "f\t2\tb.txt\0d\t40\tsub\0f\t3\t.hidden\0";
             files.list("/d/f", false);
             tally.check("stat, then find on one level, through a symlinked folder", ran, [["stat", "-L", "-c", "%Y", "--", "/d/f"], ["find", "-H", "/d/f", "-mindepth", "1", "-maxdepth", "1", "-printf", "%Y\\t%s\\t%f\\0"]]);
-            tally.check("kept with its mtime", files.listings["/d/f"], {
+            tally.check("kept with its mtime, its folders first, its hidden entries counted", files.listings["/d/f"], {
                 "stamp": "100",
                 "total": 3,
+                "hidden": 1,
                 "entries": [{
-                        "name": "b.txt",
-                        "size": 2,
-                        "folder": false
-                    }, {
                         "name": "sub",
                         "size": 0,
                         "folder": true
+                    }, {
+                        "name": "b.txt",
+                        "size": 2,
+                        "folder": false
                     }, {
                         "name": ".hidden",
                         "size": 3,
@@ -278,6 +279,18 @@ Item {
             listed = "";
             files.list("/d/bad.zip", true);
             tally.check("an archive 7z cannot read", files.listings["/d/bad.zip"].error, "This archive cannot be read");
+            codes = {
+                "find": 1
+            };
+            found = "";
+            files.list("/d/closed", false);
+            tally.check("a folder that may not be read is there all the same", [files.listings["/d/closed"].error, files.listings["/d/closed"].gone], ["This folder cannot be read", false]);
+            codes = {
+                "find": 1,
+                "stat": 1
+            };
+            files.list("/d/went", false);
+            tally.check("one stat finds nothing at went", files.listings["/d/went"].gone, true);
             codes = {};
             ran = [];
             files.list("relative", false);

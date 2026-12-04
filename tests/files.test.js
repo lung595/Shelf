@@ -50,6 +50,10 @@ eq("7z -slt blocks become entries", Files.archiveEntries(listed), [
 const names = l => l.entries.map(e => e.name);
 eq("by name, case aside; hidden ones last", names(Files.listing(Files.folderEntries(found))), ["-dash", "a\ttab", "broken", "new\nline", "sub", "ünï.txt", ".hidden"]);
 eq("a hidden folder inside an archive goes last too", names(Files.listing(Files.archiveEntries(listed))), ["d", "d/-dash", "d/ünï.txt", "d/.git/config"]);
+eq("a folder's listing: its folders first, each lot by name, hidden ones still last",
+   names(Files.listing([{ name: "b.txt", folder: false }, { name: "Zed", folder: true }, { name: ".git", folder: true }, { name: "a10", folder: true }, { name: "a2", folder: true }, { name: "A.txt", folder: false }], undefined, true)),
+   ["a2", "a10", "Zed", "A.txt", "b.txt", ".git"]);
+eq("without the flag an archive keeps each folder above what it holds", names(Files.listing(Files.archiveEntries(listed), undefined, false)), ["d", "d/-dash", "d/ünï.txt", "d/.git/config"]);
 const plain = ns => ns.map(n => ({ name: n, size: 0, folder: false }));
 eq("numbers by value, accents next to their letter, case aside", names(Files.listing(plain(["f10", "Zeta", "été", "f2", "F1", "eta", "f02", "x9y10", "x9y2"]))),
    ["eta", "été", "F1", "f02", "f2", "f10", "x9y2", "x9y10", "Zeta"]);
