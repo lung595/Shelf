@@ -39,6 +39,8 @@ eq("the default list is never handed out to be changed", Keys.value("favourites"
 eq("trusted drives: \"serial|uuid|name\" each once, twenty at most; USB drives wait for a click by default", [Keys.value("usbTrusted", ["S1|U1|Key", "S1|U1|Key", "/a", "||x", "S|U", "S|U|N\nx", 4, "|U2|"]), Keys.value("usbTrusted", Array.from({ "length": 25 }, (_, i) => "S|" + i + "|n")).length, Keys.DEFAULTS.usbMount, Keys.DEFAULTS.usbOpen], [["S1|U1|Key", "|U2|"], 20, false, false]);
 eq("tile lists: known ids each once; the order gets the missing ones at its end", [Keys.value("placeOrder", ["usb", "x", "usb", "proton"]), Keys.value("placeOrder", null), Keys.value("placesHidden", ["phone", "/a", "phone"]), Keys.value("placesHidden", "usb")],
    [["usb", "proton", "recents", "downloads", "screenshots", "phone"], Keys.DEFAULTS.placeOrder, ["phone"], []]);
+eq("languages never translated: codes of the Argos index, each once; my language: one of them or auto", [Keys.value("neverTranslate", ["en", "de", "en", "xx", "EN", "../x", 3]), Keys.value("neverTranslate", "en"), Keys.value("myLanguage", "fr"), Keys.value("myLanguage", "klingon"), Keys.value("myLanguage", 3), Keys.DEFAULTS.translate],
+   [["en", "de"], [], "fr", "auto", "auto", true]);
 eq("ignored apps: app ids, each once, twenty at most; anything else none", [Keys.value("ignoreApps", ["org.keepassxc.KeePassXC", "kitty", "kitty", "a b", "/bin/sh", "x;rm", "", 3]), Keys.value("ignoreApps", Array.from({ length: 25 }, (_, i) => "app" + i)).length, Keys.value("ignoreApps", "kitty"), Keys.DEFAULTS.ignoreApps],
     [["org.keepassxc.KeePassXC", "kitty"], 20, [], []]);
 eq("read without a loader is every default", Keys.read(), Keys.DEFAULTS);
@@ -79,11 +81,12 @@ eq("'rclone' finds the cloud rows", ["cloudShare", "remotes"].every(id => ids(In
 eq("'install' finds the tools", first(Index.ENTRIES, "install"), "tools");
 eq("'window' finds where Shelf opens", first(Index.ENTRIES, "window"), "host");
 eq("'default' finds the reset", ids(Index.ENTRIES, "default").includes("reset"), true);
+eq("'argos' finds the translation engine, 'french' my language", [first(Index.ENTRIES, "argos"), ids(Index.ENTRIES, "french").includes("myLanguage"), ids(Index.ENTRIES, "translate").includes("translate")], ["translateEngine", true, true]);
 eq("'bitwarden' finds the password manager switch", first(Index.ENTRIES, "bitwarden"), "detectPasswordManagers");
 
 // --- The index, the keys and the pages agree ----------------------------------------
 const inIndex = new Map(Index.ENTRIES.map(e => [e.id, e]));
-const keyless = ["shortcuts", "panelSize", "remotes", "tools", "reset"];
+const keyless = ["shortcuts", "panelSize", "translateEngine", "remotes", "tools", "reset"];
 eq("every index id is unique", inIndex.size, Index.ENTRIES.length);
 eq("every setting is in the index", keys.filter(k => !inIndex.has(k)), []);
 eq("the index lists only settings and the keyless rows", Index.ENTRIES.map(e => e.id).filter(id => !(id in Keys.SETTINGS) && !keyless.includes(id)), []);
@@ -91,7 +94,7 @@ eq("every entry has a label, a help line and keywords", Index.ENTRIES.filter(e =
 eq("every help is one short line", Index.ENTRIES.filter(e => e.help.length > 100).map(e => e.id), []);
 
 const cats = Index.CATEGORIES.map(c => c.id);
-eq("seven categories in the order of the brief", cats, ["general", "places", "secrets", "actions", "cloud", "tools", "advanced"]);
+eq("eight categories in the order of the brief", cats, ["general", "places", "secrets", "actions", "translation", "cloud", "tools", "advanced"]);
 eq("each category has an icon, a name and a help line", Index.CATEGORIES.every(c => c.icon && c.name && c.help), true);
 eq("every entry sits in a known category", Index.ENTRIES.filter(e => !cats.includes(e.category)).map(e => e.id), []);
 eq("every category has entries", cats.filter(c => !Index.ENTRIES.some(e => e.category === c)), []);

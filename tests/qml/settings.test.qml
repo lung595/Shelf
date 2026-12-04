@@ -2,6 +2,7 @@ import QtQuick
 import qs.Common
 import qs.Services
 import "settings/Keys.js" as Keys
+import "core/Translate.js" as Translate
 
 // ShelfSettings.qml against a fake PluginService, handed over after the page is built as DMS
 // does: every key of settings/Keys.js has its widget and nothing else, the defaults and the
@@ -29,7 +30,8 @@ Item {
         // The daemon as DMS lists it, with a fake probe: only 7z found, nothing installed for real
         property var pluginDaemonInstances: ({
                 "shelf": {
-                    "tools": fakeTools
+                    "tools": fakeTools,
+                    "translator": fakeTranslator
                 }
             })
         signal pluginDataChanged(string pluginId)
@@ -40,6 +42,26 @@ Item {
             data[key] = value;
             saves = saves.concat([[key, value]]);
             pluginDataChanged(pluginId);
+        }
+    }
+
+    // The daemon's translator as the Translation page reads it: nothing is installed for real
+    QtObject {
+        id: fakeTranslator
+        property bool probed: true
+        property bool engine: false
+        property bool jail: true
+        property var pairs: []
+        property var working: null
+        property string installError: ""
+        property var asked: []
+        function install(from) {
+            asked = asked.concat(["install " + from]);
+            return true;
+        }
+        function remove() {
+            asked = asked.concat(["remove"]);
+            return true;
         }
     }
 
@@ -103,7 +125,7 @@ Item {
             widgets = walk(settings, c => c.settingKey !== undefined && c.defaultValue !== undefined, []);
             pages = walk(settings, c => c.category !== undefined && c.view !== undefined, []);
             view = pages[0].view;
-            tally.check("seven pages, in the order of the rail", pages.map(p => p.category), ["general", "places", "secrets", "actions", "cloud", "tools", "advanced"]);
+            tally.check("eight pages, in the order of the rail", pages.map(p => p.category), ["general", "places", "secrets", "actions", "translation", "cloud", "tools", "advanced"]);
             tally.check("every key has one widget, and no widget is unknown", widgets.map(w => w.settingKey).sort(), Object.keys(Keys.SETTINGS).sort());
             tally.check("every widget starts at its default", widgets.filter(w => JSON.stringify(w.defaultValue) !== JSON.stringify(typeof Keys.DEFAULTS[w.settingKey] === "boolean" || Array.isArray(Keys.DEFAULTS[w.settingKey]) ? Keys.DEFAULTS[w.settingKey] : String(Keys.DEFAULTS[w.settingKey]))).map(w => w.settingKey), []);
             tally.check("the choices offered are the table's", widgets.filter(w => w.options !== undefined && JSON.stringify(w.options.map(o => o.value)) !== JSON.stringify(Keys.SETTINGS[w.settingKey].choices.map(String))).map(w => w.settingKey), []);
@@ -171,7 +193,7 @@ Item {
             apps.field.text = "x; rm -rf ~";
             apps.field.accepted();
             tally.check("Ignore copies from: an app id typed is saved trimmed, anything else dropped, the field emptied", [Keys.read(load).ignoreApps, apps.field.text, buttons(apps).map(b => b.text)], [["org.keepassxc.KeePassXC"], "", ["Add", "Remove"]]);
-            pages[6].resetRequested();
+            pages[7].resetRequested();
         }, () => {
             tally.check("the reset puts every setting back", Keys.read(load), Keys.DEFAULTS);
             tally.check("the widgets show the defaults again", [widget("lifetime").value, widget("emptyAfterDrop").value, widget("host").value], ["24", false, "auto"]);
@@ -200,7 +222,7 @@ Item {
         }, () => {
             const shown = installs().filter(b => b.visible);
             tally.check("each package with a missing command offers Install; 7zip does not, nor bat the manager cannot bring", [shown.length, shown.map(b => b.text)[0], installs().length - shown.length], [22, "Install", 2]);
-            tally.check("bat says how to get it instead", walk(pages[5], c => c.text === "Install bat with your package manager", []).length, 1);
+            tally.check("bat says how to get it instead", walk(pages[6], c => c.text === "Install bat with your package manager", []).length, 1);
             shown[0].clicked();
         }, () => {
             const shown = installs().filter(b => b.visible);
@@ -214,12 +236,12 @@ Item {
             };
         }, () => {
             tally.check("the probe after it takes the button away", [installs().filter(b => b.visible).length, installs().every(b => b.enabled)], [21, true]);
-            const all = walk(pages[5], c => c.text === "Install all (2)" && c.clicked !== undefined, []);
+            const all = walk(pages[6], c => c.text === "Install all (2)" && c.clicked !== undefined, []);
             tally.check("several missing: one Install all button", all.map(b => b.visible), [true]);
             all[0].clicked();
         }, () => {
             const shown = installs().filter(b => b.visible);
-            tally.check("install all asks for the lot; every button says Installing and none starts another", [fakeTools.asked[fakeTools.asked.length - 1], shown.every(b => b.text === "Installing…" && !b.enabled), walk(pages[5], c => c.text === "Installing all…" && c.clicked !== undefined, []).length], ["*", true, 1]);
+            tally.check("install all asks for the lot; every button says Installing and none starts another", [fakeTools.asked[fakeTools.asked.length - 1], shown.every(b => b.text === "Installing…" && !b.enabled), walk(pages[6], c => c.text === "Installing all…" && c.clicked !== undefined, []).length], ["*", true, 1]);
             fakeTools.installing = "";
             // The page's fade-in and the found setting's highlight follow DMS's animation speed
             Theme.currentAnimationBaseDuration = 1000;
@@ -232,6 +254,48 @@ Item {
             tally.check("at speed 1000 ms: a page fades in over 300 ms, a highlight holds 600 ms and fades over 600 ms",
                         [enter?.duration, fade?.animations[0].duration, fade?.animations[1].duration], [300, 600, 600]);
             Theme.currentAnimationBaseDuration = 500;
+            view.open("translation");
+        }, () => {
+            const never = widget("neverTranslate");
+            const chip = code => walk(never, c => c.objectName === "lang-" + code, [])[0];
+            const pick = code => walk(never, c => c.objectName === "pick-" + code, [])[0];
+            const named = name => walk(never, c => c.objectName === name, [])[0];
+            const visible = prefix => walk(never, c => String(c.objectName).startsWith(prefix) && c.visible, []).length;
+            tally.check("Translation: my language follows the system until picked, and the help line says which that is now", [widget("myLanguage").value, widget("myLanguage").options[0].label, widget("myLanguage").options.length, widget("myLanguage").description.endsWith("(now " + I18n.trFor("shelf", Translate.names[never.my]) + ")")], ["auto", "Automatic", 51, true]);
+            tally.check("Never translate: no wall of languages, only an Add chip until one is chosen", [visible("lang-"), visible("pick-"), named("langAdd").visible, named("langSearch").visible], [0, 0, true, false]);
+            named("langAdd").clicked();
+            tally.check("Add opens the search over every other language, mine left out", [named("langSearch").visible, pick("de") !== undefined, pick(never.my) === undefined, never.found.length], [true, true, true, 49]);
+            named("langSearch").text = "germ";
+            tally.check("a few letters find it, by its name here or in English", never.found.map(l => l.code), ["de"]);
+            pick("de").clicked();
+            tally.check("a click adds it as a chip and closes the search", [chip("de").visible, never.adding, named("langSearch").text], [true, false, ""]);
+            named("langAdd").clicked();
+            named("langSearch").text = "span";
+            named("langSearch").accepted();
+            named("langAdd").clicked();
+            named("langSearch").text = "xyzzy";
+            tally.check("Enter takes the first one found; a name nobody has says so", [never.value, named("langNone").visible], [["de", "es"], true]);
+            named("langAdd").clicked();
+            chip("de").clicked();
+            const engine = walk(pages[4], c => c.objectName === "engineButton", [])[0];
+            const state = walk(pages[4], c => c.objectName === "engineState", [])[0];
+            tally.check("no engine: the row offers the install and says its size", [engine.visible, engine.text, state.text.includes("1.4")], [true, "Install translation", true]);
+            engine.clicked();
+            fakeTranslator.working = {
+                "step": "engine",
+                "share": 0.5,
+                "done": 30,
+                "total": 60
+            };
+            tally.check("Install asks the daemon's translator; while it runs the row says where it is and starts nothing else", [fakeTranslator.asked, engine.text, engine.enabled, state.text], [["install "], "Installing…", false, "Fetching Argos Translate… 50 %"]);
+            fakeTranslator.working = null;
+            fakeTranslator.engine = true;
+            fakeTranslator.pairs = [["en", "fr"]];
+            tally.check("installed: its models as chips, the network said blocked, and Remove", [engine.text, state.text, walk(pages[4], c => c.word === "EN → FR" && c.visible, []).length], ["Remove", "Installed. The translator runs with its network blocked.", 1]);
+            engine.clicked();
+            tally.check("Remove asks the translator", fakeTranslator.asked, ["install ", "remove"]);
+        }, () => {
+            tally.check("a click picks a language never to translate, another lets it go; the list saves itself", Keys.read(load).neverTranslate, ["es"]);
         }]
 
     // The buttons of the favourite folders' card: Add, then one Remove per folder
@@ -247,7 +311,7 @@ Item {
     }
     // The Programs page's Install buttons, one per package row
     function installs() {
-        return walk(pages[5], c => c.text !== undefined && c.clicked !== undefined && c.radius !== undefined && (c.text === "Install" || c.text === "Installing…"), []);
+        return walk(pages[6], c => c.text !== undefined && c.clicked !== undefined && c.radius !== undefined && (c.text === "Install" || c.text === "Installing…"), []);
     }
 
     Timer {

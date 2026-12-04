@@ -1,5 +1,7 @@
 .pragma library
 
+.import "../core/Translate.js" as Translate
+
 // Every setting of Shelf in one place: its key in DMS's plugin settings, its default and, for a
 // choice, the values it may take. The settings page builds its widgets from here and the daemon
 // reads the same table (read()), so a key or a default is never spelled twice. Pure, so
@@ -8,7 +10,8 @@
 // DMS's selection widget saves its value as a string ("24"); read() gives it back in the type of
 // the default, and anything else (a hand-edited file, an old value) falls back to the default.
 // A list keeps each item once: the favourite folders their absolute paths, five at most; the
-// ignored apps their app ids (letters, digits, dot, dash, underscore), twenty at most.
+// ignored apps their app ids (letters, digits, dot, dash, underscore), twenty at most; the
+// languages never translated their codes, only those the Argos index has.
 
 var SETTINGS = {
     // General
@@ -57,6 +60,11 @@ var SETTINGS = {
     // Text in pictures: tesseract's languages (as its -l takes them), and reading the selected picture unasked
     "ocrLangs": { "def": "fra+eng", "choices": ["fra+eng", "eng", "fra", "deu+eng", "spa+eng", "ita+eng", "por+eng", "nld+eng"] },
     "liveText": { "def": true },
+    // Translation: offered at all, the language texts are translated into ("auto" follows the
+    // system's), and the languages left as they are (codes of the Argos index)
+    "translate": { "def": true },
+    "myLanguage": { "def": "auto", "choices": ["auto"].concat(Translate.langs) },
+    "neverTranslate": { "def": [], "max": 20 },
     // Cloud
     "cloudShare": { "def": false },
     // Advanced: "auto" is the Island when it can host Shelf, else the window
@@ -92,7 +100,7 @@ function value(key, raw) {
         return key === "placesHidden" ? known : known.concat(PLACES.filter(p => known.indexOf(p) < 0));
     }
     if (Array.isArray(s.def))
-        return Array.isArray(raw) ? raw.filter((p, i) => typeof p === "string" && (key === "ignoreApps" ? /^[\w.-]+$/.test(p) : key === "usbTrusted" ? /^[^|\n]*\|[^|\n]+\|[^|\n]*$/.test(p) : p.startsWith("/")) && raw.indexOf(p) === i).slice(0, s.max || 5) : s.def.slice();
+        return Array.isArray(raw) ? raw.filter((p, i) => typeof p === "string" && (key === "ignoreApps" ? /^[\w.-]+$/.test(p) : key === "neverTranslate" ? Translate.langs.indexOf(p) >= 0 : key === "usbTrusted" ? /^[^|\n]*\|[^|\n]+\|[^|\n]*$/.test(p) : p.startsWith("/")) && raw.indexOf(p) === i).slice(0, s.max || 5) : s.def.slice();
     if (typeof s.def === "boolean")
         v = raw === true || raw === "true" ? true : raw === false || raw === "false" ? false : null;
     else if (typeof s.def === "number")

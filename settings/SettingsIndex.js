@@ -19,6 +19,7 @@ var CATEGORIES = [
     { "id": "places", "icon": "location_on", "name": "Places", "help": "The tiles above the shelf: which, in what order, what a USB drive does" },
     { "id": "secrets", "icon": "key", "name": "Secrets", "help": "What counts as a secret, how long it stays" },
     { "id": "actions", "icon": "bolt", "name": "Actions", "help": "What a quick drop on the drop pane does" },
+    { "id": "translation", "icon": "translate", "name": "Translation", "help": "Text in another language, translated on this computer" },
     { "id": "cloud", "icon": "cloud", "name": "Cloud", "help": "Sending files with rclone" },
     { "id": "tools", "icon": "build", "name": "Tools", "help": "The programs behind the actions" },
     { "id": "advanced", "icon": "tune", "name": "Advanced", "help": "Where Shelf opens, a fresh start" }
@@ -74,6 +75,12 @@ var ENTRIES = [
     _entry("results", "actions", "Where results go", "On the shelf, kept in Shelf's private folder, or next to the original, never over it", ["output", "save", "folder", "cache", "location", "file", "destination"]),
     _entry("ocrLangs", "actions", "Text languages", "What tesseract reads in a picture; Install, in Tools, brings a missing language", ["ocr", "tesseract", "language", "french", "english", "german", "spanish", "live text", "picture", "langpack"]),
     _entry("liveText", "actions", "Live Text", "Reads the picture you select so its text can be selected; off, only the Text action reads", ["ocr", "tesseract", "picture", "select", "automatic", "text", "cpu", "image"]),
+
+    // --- translation ---------------------------------------------------------------
+    _entry("translate", "translation", "Offer translations", "A copied text in another language wears its code, and its preview shows it in yours", ["translate", "translation", "language", "foreign", "chip", "offline", "traduction", "traduire"]),
+    _entry("myLanguage", "translation", "My language", "Text is translated into it; Automatic follows the system's", ["language", "target", "french", "english", "locale", "native", "translate", "langue"]),
+    _entry("neverTranslate", "translation", "Never translate", "Text in these languages is left as it is", ["language", "skip", "ignore", "exclude", "bilingual", "english", "translate", "understand"]),
+    _entry("translateEngine", "translation", "Translation engine", "Argos Translate, in Shelf's own folder; nothing you copy leaves this computer", ["argos", "offline", "setup", "model", "download", "venv", "python", "remove", "privacy", "dictionary", "engine"]),
 
     // --- cloud ---------------------------------------------------------------------
     _entry("cloudShare", "cloud", "Share by default", "A quick drop on Share also copies a public link, where the account can make one (not Proton Drive)", ["link", "public", "share", "send", "upload", "rclone"]),

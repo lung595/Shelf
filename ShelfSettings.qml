@@ -151,6 +151,11 @@ PluginSettings {
                         ActionsPage {
                             view: view
                         }
+                        TranslationPage {
+                            view: view
+                            // The running daemon's translator, so the engine installs from here
+                            translator: root.pluginService?.pluginDaemonInstances?.[root.pluginId]?.translator ?? null
+                        }
                         CloudPage {
                             view: view
                         }
