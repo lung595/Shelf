@@ -13,9 +13,13 @@ import "core/Arrivals.js" as Rules
 // with a slash is said on the card, Escape changes nothing; a click on the name and a verb
 // that came as the sheet opened open the field too), the keyboard asked for that only
 // and given back; the three dots' entries (a missing tool greyed), an action keeping the file first; the badge's press
-// and drag; the IPC verb; motion off. The keys, with real key events: none before a click on
-// the card, then F2 renames, Delete moves to the Trash once, Escape folds, and its open menu
-// has them. A file Ctrl+Z on the shelf takes back from the Trash is offered again. A screenshot on the
+// and drag; the IPC verb; motion off. The keys, with real mouse and key events: none for a card
+// that opens under a pointer at rest; the pointer moved over it takes them (F2 renames) and its
+// leaving gives them back, unless a name is typed or the menu is open; none in Do Not Disturb.
+// None before a click on the card, then F2 renames, Delete moves to the Trash once, Escape
+// folds, and its open menu has them. The Island hands its own scope the focus each time the
+// keys are asked for, then asks the card to take it, as DMS does. A file Ctrl+Z on the shelf
+// takes back from the Trash is offered again. A screenshot on the
 // shelf already: its row leaves with the file, comes back on Undo and follows a new name, with
 // no offer made. A Trash that gives nothing back. A file that lands while the name is typed,
 // the menu open or the notice shown never takes the card. A made-up disk plays stat, mv and gio.
@@ -118,6 +122,10 @@ Item {
     function key(k) {
         ev.keyClick(k, Qt.NoModifier, 0);
     }
+    // The pointer to that point of the window, no button held
+    function move(x, y) {
+        ev.mouseMove(h, x, y, 0, Qt.NoButton, Qt.NoModifier);
+    }
     // A part's top and bottom on the card
     function span(name) {
         const item = part(name);
@@ -173,6 +181,10 @@ Item {
         active: false
         sourceComponent: content.powerMenuExpandedComponent
     }
+    // DMS's own scope in the Island's window (IslandBarHost.qml islandFocus)
+    FocusScope {
+        id: islandFocus
+    }
     QtObject {
         id: ctl
 
@@ -194,6 +206,16 @@ Item {
         property var asked: []
         property int folded: 0
         signal sessionStarted(string activityId)
+
+        // As IslandBarHost.qml requestKeyboardFocus, then IslandContentHost.qml
+        // requestActivityFocus: its own scope takes the focus, then the face is asked to
+        onKeyboardDismissRequestedChanged: {
+            if (!keyboardDismissRequested)
+                return;
+            islandFocus.forceActiveFocus();
+            if (sheet.item && !sheet.item.activeFocus)
+                sheet.item.focusFace?.();
+        }
         function requestActivity(id, expand, focus) {
             asked.push([id, expand, focus]);
             keyboardDismissRequested = focus === true;
@@ -377,8 +399,64 @@ Item {
             daemon.grabbed = null;
             daemon.unprepare();
         }, () => {
-            // --- The keys: only once the card was clicked ---
+            // --- The pointer on the card ---
             w.list = [];
+            // At rest where the card opens, as over an app being typed in
+            h.move(120, 20);
+            h.land("/d/Downloads/p.zip", 10);
+        }, () => {
+            const asks = ctl.asked.length;
+            h.calls = [];
+            h.key(Qt.Key_F2);
+            // The sheet moves the card under it: still no move of the pointer
+            sheet.x = 8;
+            h.move(120, 20);
+            sheet.x = 0;
+            h.move(120, 20);
+            h.key(Qt.Key_F2);
+            tally.check("a card that opens, or moves, under a pointer at rest takes nothing: F2 goes on to the app", [h.card.pointed, h.card.renaming, ctl.keyboardDismissRequested, ctl.asked.length - asks], [false, false, false, 0]);
+            SessionData.doNotDisturb = true;
+            h.move(140, 30);
+            h.move(150, 30);
+            tally.check("in Do Not Disturb the pointer moved over it takes nothing either", [h.card.pointed, ctl.keyboardDismissRequested], [false, false]);
+            SessionData.doNotDisturb = false;
+            h.move(160, 30);
+            tally.check("the pointer moved over the card: it takes the keys and the focus, and is not chosen", [h.card.pointed, h.card.chosen, h.card.activeFocus, ctl.asked.slice(asks), ctl.keyboardDismissRequested], [true, false, true, [["powermenu", true, true]], true]);
+            h.key(Qt.Key_F2);
+            tally.check("F2 then opens the name's field", [h.card.renaming, h.part("usbNamer").text], [true, "p.zip"]);
+            h.move(696, 396);
+            tally.check("the pointer leaves while the name is typed: the field keeps the keys", [h.card.pointed, h.card.renaming, ctl.keyboardDismissRequested], [false, true, true]);
+            h.key(Qt.Key_Escape);
+            tally.check("Escape closes it, and with the pointer away the keys go back to the app", [h.card.renaming, daemon.newCard.name, ctl.keyboardDismissRequested], [false, "p.zip", false]);
+            h.move(160, 30);
+            h.move(170, 30);
+            tally.check("back on the card: the keys again", [h.card.pointed, h.card.activeFocus, ctl.keyboardDismissRequested], [true, true, true]);
+            h.key(Qt.Key_F2);
+            h.key(Qt.Key_Escape);
+            tally.check("F2 and Escape in the field: the card keeps the keys while the pointer is on it", [h.card.renaming, h.card.activeFocus, ctl.keyboardDismissRequested], [false, true, true]);
+            const folds = ctl.folded;
+            h.move(696, 396);
+            tally.check("the pointer leaves: the keys go back at once, the card stays", [h.card.pointed, ctl.keyboardDismissRequested, ctl.folded - folds], [false, false, 0]);
+            h.key(Qt.Key_F2);
+            h.key(Qt.Key_Delete);
+            tally.check("then F2 and Delete do nothing", [h.card.renaming, h.gios()], [false, []]);
+            h.move(160, 30);
+            h.move(170, 30);
+            h.part("usb-more").clicked();
+            h.move(696, 396);
+            tally.check("its menu open, the pointer gone to it: the card keeps the keys for the menu", [h.card.pointed, h.card.menu.renderActive, ctl.keyboardDismissRequested], [false, true, true]);
+            h.key(Qt.Key_Escape);
+            tally.check("the menu closed with the pointer away: the keys go back, the card stays", [h.card.menu.renderActive, ctl.keyboardDismissRequested, ctl.folded - folds], [false, false, 0]);
+            h.move(160, 30);
+            h.move(170, 30);
+            h.key(Qt.Key_Escape);
+            tally.check("Escape with the pointer on it folds the card, and the keys go with it", [daemon.newCard, h.card.pointed, ctl.keyboardDismissRequested, ctl.folded - folds], [null, false, false, 1]);
+            daemon.newAct("dismiss", "/d/Downloads/p.zip");
+        }, () => {
+            // --- The keys: once the card was clicked ---
+            w.list = [];
+            // (the pointer away when it opens: the click is the card's first event)
+            h.move(696, 396);
             h.land("/d/Downloads/k.zip", 10);
         }, () => {
             h.calls = [];

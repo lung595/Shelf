@@ -55,6 +55,12 @@ FocusScope {
     // The card was clicked, so it has the keys from then on (F2, Delete, Escape), a rename
     // started so included; never by itself, and no more once another file takes it
     property bool chosen: false
+    // The pointer moved over the card and is on it still: it has the keys meanwhile, as if
+    // clicked, and gives them back as the pointer leaves. Never for a card that only opened
+    // under a pointer at rest: what is being typed in the app under it goes on.
+    property bool pointed: false
+    // A card's own reason to keep the keys once the pointer left (a new file's open menu)
+    property bool kept: false
     // rename() was asked while the sheet still opened: the field opens once it has
     property bool wanted: false
     // A card's own keys, asked first: true once it took the key (a new file's open menu)
@@ -113,9 +119,11 @@ FocusScope {
         controller?.setDestinationContentHeight("powermenu", wantHeight);
     }
 
-    // The Island's keyboard for a moment (the name's field, or the card once clicked): its sheet
-    // is open already, so the request only asks for the keys. Given back as soon as it is over,
-    // so what is typed goes to the app again.
+    // The Island's keyboard for a moment (the name's field, the card once clicked or while the
+    // pointer is on it): its sheet is open already, so the request only asks for the keys. Given
+    // back as soon as it is over, so what is typed goes to the app again. On the way DMS hands
+    // its own scope the focus, then calls focusFace() on the card, before the surface gets the
+    // keyboard: the card (or its field) is what has the focus once it does.
     function takeKeys() {
         try {
             controller?.requestActivity("powermenu", true, true);
@@ -128,6 +136,23 @@ FocusScope {
             if (controller)
                 controller.keyboardDismissRequested = false;
         } catch (e) {}
+    }
+    // The keys go back to the app once nothing holds them: no click, no pointer on the card, no
+    // name being typed, nothing of the card's own
+    function release() {
+        if (!chosen && !pointed && !renaming && !kept)
+            giveKeys();
+    }
+    // The pointer moved over a file's card: it takes the keys, as a click would. Not while the
+    // sheet opens or folds, nor while its badge is held for a drag, nor in Do Not Disturb.
+    function pointedAt() {
+        if (pointed || keyed || !editable || !on || carryArea.pressed || SessionData.doNotDisturb === true)
+            return;
+        pointed = true;
+        if (chosen || renaming)
+            return;
+        takeKeys();
+        card.forceActiveFocus();
     }
 
     // The name becomes a field, all but its extension selected
@@ -169,11 +194,12 @@ FocusScope {
         trouble = "";
         // (or the hidden field would get the keys back with the card: Delete would be its own)
         namer.focus = false;
-        // A card that was clicked keeps the keys: Delete or F2 again need no second click
-        if (chosen)
+        // A card that was clicked, or has the pointer, keeps the keys: Delete or F2 again need
+        // no second click
+        if (chosen || pointed)
             card.forceActiveFocus();
         else
-            giveKeys();
+            release();
     }
 
     implicitWidth: wantWidth
@@ -186,11 +212,11 @@ FocusScope {
         if (!keys(event))
             daemon.hideUsb();
     }
-    // Only once the card was clicked: it never has the keys otherwise
+    // Only once the card was clicked, or while the pointer is on it: it never has the keys otherwise
     Keys.onPressed: event => {
         if (keys(event))
             return event.accepted = true;
-        if (!chosen || renaming)
+        if (!chosen && !pointed || renaming)
             return;
         if (event.key === Qt.Key_F2)
             rename();
@@ -204,12 +230,14 @@ FocusScope {
     // Another file took the card (never its own rename, which runs until the disk answered):
     // the name being typed was the other's, and is let go
     onLiveChanged: {
+        // Folding: the Island let the keys go, and only a new move of the pointer takes them again
         if (!live)
-            return;
+            return pointed = false;
         if (drive && live.path !== drive.path && !applying) {
-            // (the click that chose the card was for the other file)
-            const had = chosen;
+            // (the click that chose the card, or the pointer's move, was for the other file)
+            const had = chosen || pointed;
             chosen = false;
+            pointed = false;
             endRename();
             if (had)
                 giveKeys();
@@ -224,6 +252,9 @@ FocusScope {
     // The file went to the Trash, or the card is another file's: no name is being typed
     onEditableChanged: if (!editable)
         endRename()
+    // (its menu closed with the pointer elsewhere)
+    onKeptChanged: if (!kept)
+        release()
     Component.onCompleted: {
         drive = live;
         report();
@@ -267,6 +298,37 @@ FocusScope {
                 card.shown = card.choices;
                 actions.opacity = 1;
             }
+        }
+    }
+
+    // The pointer on a file's card takes the keys once it moved there, and gives them back as it
+    // leaves (pointedAt, release). A move counts only while the card stayed where it was in its
+    // window: a sheet that opens, grows or is lifted to the whole screen under a pointer at rest
+    // moves the card, never the pointer over it.
+    HoverHandler {
+        // The pointer on the card and the card in its window, at the last event
+        property var last: null
+
+        enabled: !card.keyed
+        onHoveredChanged: {
+            last = null;
+            // (only the keys the pointer took: a click's or the field's stay)
+            if (!hovered && card.pointed) {
+                card.pointed = false;
+                card.release();
+            }
+        }
+        onPointChanged: {
+            const at = card.mapToItem(null, 0, 0);
+            const was = last;
+            last = {
+                "x": point.position.x,
+                "y": point.position.y,
+                "cardX": at.x,
+                "cardY": at.y
+            };
+            if (hovered && was && was.cardX === at.x && was.cardY === at.y && (was.x !== last.x || was.y !== last.y))
+                card.pointedAt();
         }
     }
 
