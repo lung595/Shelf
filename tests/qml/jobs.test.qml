@@ -1,6 +1,7 @@
 import QtQuick
 import "run"
 import "core/Catalogue.js" as Catalogue
+import "core/Music.js" as Music
 
 // run/Tools.qml and run/Jobs.qml against a fake runner (the harness has no Process): the tool
 // probe and the install flow, then jobs from the real Catalogue choices: folder, duration probe,
@@ -81,7 +82,7 @@ Item {
     function steps() {
         // --- Tools
         const first = fake.calls[0].argv;
-        tally.check("one probe at load, fixed script, names as arguments", [fake.calls.length, first.slice(0, 4), first.length - 4], [1, ["sh", "-c", "PATH=$PATH:/usr/sbin:/sbin; for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'; zbarimg --help 2>/dev/null | grep -q -- --nodbus && echo zbar:nodbus; [ -n \"$(xdg-mime query default x-scheme-handler/geo 2>/dev/null)\" ] && echo geo:handler; true", "sh"], Object.keys(Catalogue.pkgs).length + Catalogue.managers.length]);
+        tally.check("one probe at load, fixed script, names as arguments", [fake.calls.length, first.slice(0, 4), first.length - 4], [1, ["sh", "-c", "PATH=$PATH:/usr/sbin:/sbin; for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'; zbarimg --help 2>/dev/null | grep -q -- --nodbus && echo zbar:nodbus; [ -n \"$(xdg-mime query default x-scheme-handler/geo 2>/dev/null)\" ] && echo geo:handler; for f in " + Music.scripts.join(" ") + "; do [ -f \"$f\" ] && echo mpv-mpris && echo \"mpris:$f\" && break; done; true", "sh"], Object.keys(Catalogue.pkgs).length + Catalogue.managers.length]);
         fake.play(["ffmpeg", "ffprobe", "ffplay", "7z", "python3", "udisksctl", "dnf"], 0);
         tally.check("has() follows the probe", [tools.has("ffmpeg"), tools.has("gs"), tools.probing], [true, false, false]);
         tally.check("an unknown package is not installed", [tools.install("rm -rf"), fake.calls.length], [false, 1]);
@@ -112,6 +113,13 @@ Item {
         tools.langs = "eng";
         tally.check("with its languages it is there", tools.has("tesseract"), true);
         tools.langs = "";
+        // mpv-mpris is a file and no command: the probe names it, then where it found it
+        tools.probe();
+        fake.play(["mpv", "mpv-mpris", "mpris:/usr/lib64/mpv/mpris.so", "dnf"], 0);
+        tally.check("the probe's mpris: line is the bridge mpv loads", [tools.mprisScript, tools.has("mpv-mpris"), tools.missing.includes("mpv-mpris")], ["/usr/lib64/mpv/mpris.so", true, false]);
+        tools.probe();
+        fake.play(["mpv", "dnf"], 0);
+        tally.check("without that line: no bridge, and its package is missing", [tools.mprisScript, tools.has("mpv-mpris"), tools.missing.includes("mpv-mpris")], ["", false, true]);
         // Another package manager: its own names and command line; without one, no Install at all
         tools.probe();
         fake.play(["apt-get"], 0);

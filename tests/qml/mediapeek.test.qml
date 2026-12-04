@@ -191,7 +191,15 @@ Item {
             tally.check("a frame drawn already: shown at once, nothing drawn", [media().shot, take().length], ["file://" + frame("clip.mkv", 4), 0]);
         }, () => {
             tally.check("nothing drawn again, not even the step the bar only passed", [take().length, kills()], [0, []]);
+            // The music's player, as if a song played: a link that only keeps what it is told
+            const told = [];
+            daemon.player.line = {
+                "send": text => told.push(JSON.parse(text).command),
+                "close": () => {}
+            };
             button("Play").clicked();
+            tally.check("a video's Play pauses the music", told, [["set_property", "pause", true]]);
+            daemon.player.line = null;
             tally.check("Play plays it here: Qt's player for the file, nothing opened elsewhere", [media().film?.path, media().film?.video, h.opened], [path("clip.mkv"), true, []]);
             const track = find(media(), o => o.objectName === "track" && o.visible);
             const played = Array.from(track.parent.children).find(o => o.isPlaying !== undefined);

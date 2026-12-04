@@ -24,6 +24,10 @@ const pkgs = {
     "fc-scan": "fontconfig", "file": "file",
     // The QR codes in a picture, for Live Text (core/Ocr.js codes)
     "zbarimg": "zbar",
+    // The music card (ui/peek/AudioPeek.qml): mpv plays, its mpv-mpris bridge shows it in DMS's
+    // media widget and gives it the media keys (probed by its file, run/Tools.qml), curl asks
+    // LRCLIB for lyrics. dnf, apt, pacman and zypper all name the three the same
+    "mpv": "mpv", "mpv-mpris": "mpv-mpris", "curl": "curl",
     // The file systems "Format…" offers on a USB drive (core/Format.js): UDisks runs these
     "mkfs.exfat": "exfatprogs", "mkfs.vfat": "dosfstools", "mkfs.ntfs": "ntfsprogs", "mkfs.ext4": "e2fsprogs", "mkfs.btrfs": "btrfs-progs"
 };
@@ -74,8 +78,11 @@ function nameFor(mgr, pkg) {
     return pkg in renames[mgr] ? renames[mgr][pkg] : pkg;
 }
 
-// What a package needs beside itself: tesseract's own may bring no language pack. mgr: dnf by default
+// What a package needs beside itself: tesseract's own may bring no language pack, and mpv
+// comes with its bridge, so one click and one password bring both. mgr: dnf by default
 function extras(pkg, set, mgr) {
+    if (pkg === pkgs.mpv)
+        return [nameFor(mgr ?? "dnf", pkgs["mpv-mpris"])].filter(name => name !== null);
     return pkg === pkgs.tesseract ? langs(set).split("+").map(code => langpacks[mgr ?? "dnf"] + code) : [];
 }
 
@@ -90,7 +97,8 @@ function installArgv(mgr, names, set) {
             return null;
         list.push(name, ...extras(pkg, set, mgr));
     }
-    return list.length > 0 ? ["pkexec"].concat(head[mgr], list) : null;
+    // Each name once: mpv's bridge may be asked for beside mpv itself (Install all)
+    return list.length > 0 ? ["pkexec"].concat(head[mgr], list.filter((name, i) => list.indexOf(name) === i)) : null;
 }
 
 // A relative path could read as an option ("-x"), a 7z list file ("@x") or an ffmpeg protocol ("pipe:x")

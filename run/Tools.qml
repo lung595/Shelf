@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Common
 import "../core/Catalogue.js" as Catalogue
+import "../core/Music.js" as Music
 
 // Which of the Catalogue's tools are installed, and the install button behind a greyed tile.
 // One probe at load and one after each install, so nothing polls. Also starts every
@@ -51,14 +52,20 @@ QtObject {
         return Catalogue.nameFor(manager, pkg) ?? pkg;
     }
 
+    // mpv-mpris's bridge as the probe found it (core/Music.js scripts), "" for none: mpv loads
+    // it by its path, since Shelf's mpv reads none of the user's scripts by itself
+    readonly property string mprisScript: Object.keys(present ?? {}).find(name => name.startsWith("mpris:"))?.slice(6) ?? ""
+
     // One sh for every tool and package manager: the script is fixed, the names travel as its
     // arguments. Then tesseract's languages, one "lang:fra" line each, "zbar:nodbus" when
-    // zbarimg knows that option (core/Ocr.js codeArgv) and "geo:handler" when an app opens
-    // geo: addresses (a map). The mkfs tools live in sbin, which Debian keeps out of a user's PATH
+    // zbarimg knows that option (core/Ocr.js codeArgv), "geo:handler" when an app opens
+    // geo: addresses (a map), and mpv-mpris, which is a file and no command: the first place
+    // it is found at, as "mpris:<path>". The mkfs tools live in sbin, which Debian keeps out
+    // of a user's PATH
     function probe() {
         probing = true;
         const found = {};
-        spawn(["sh", "-c", "PATH=$PATH:/usr/sbin:/sbin; for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'; zbarimg --help 2>/dev/null | grep -q -- --nodbus && echo zbar:nodbus; [ -n \"$(xdg-mime query default x-scheme-handler/geo 2>/dev/null)\" ] && echo geo:handler; true", "sh"].concat(tools, Catalogue.managers), {
+        spawn(["sh", "-c", "PATH=$PATH:/usr/sbin:/sbin; for t; do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done; tesseract --list-langs 2>/dev/null | sed 's/^/lang:/'; zbarimg --help 2>/dev/null | grep -q -- --nodbus && echo zbar:nodbus; [ -n \"$(xdg-mime query default x-scheme-handler/geo 2>/dev/null)\" ] && echo geo:handler; for f in " + Music.scripts.join(" ") + "; do [ -f \"$f\" ] && echo mpv-mpris && echo \"mpris:$f\" && break; done; true", "sh"].concat(tools, Catalogue.managers), {
             "stdout": line => found[line.trim()] = true,
             "exit": () => {
                 present = found;

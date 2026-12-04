@@ -6,7 +6,23 @@ import qs.Common
 // demo.sh borrows from the installed DMS: their tokens, with DMS's defaults, the colours and
 // curves from the stub Theme. Unused by face.sh, whose flat stand-ins need no Style.
 QtObject {
+    enum AnimationSpeed {
+        None,
+        Short,
+        Medium,
+        Long
+    }
+
     readonly property color primary: Theme.primary
+    // What the real M3WaveProgress reads (the music card's bar, borrowed by demo.sh)
+    readonly property color surfaceVariant: Theme.surfaceContainerHighest
+    readonly property color onSurface_38: Theme.onSurface_38
+    readonly property int currentAnimationSpeed: Theme.currentAnimationBaseDuration > 0 ? Style.AnimationSpeed.Medium : Style.AnimationSpeed.None
+    readonly property bool reduceMotion: false
+
+    function withAlpha(c, a) {
+        return Theme.withAlpha(c, a);
+    }
     readonly property real shapeScale: 1
     readonly property real iconButtonSize: 40
     readonly property var expressiveCurves: ({

@@ -44,6 +44,7 @@ eq("a broken state gives nothing", [Store.keep(null, now, day, false, false), St
 eq("orphans are the unused names", Store.orphans(["i1-a", "i2-b", ""], [cache + "/i1-a", "/home/u/c"], cache), ["i2-b"]);
 eq("a job's folder is an orphan once no item lies in it; jobs and deeper names are not", Store.orphans(["jobs", "jobs/1", "jobs/2", "jobs/3", "jobs/1/out.mp4", "i5-d/x"], [cache + "/jobs/1/out.mp4", cache + "/jobs/2"], cache), ["jobs/3"]);
 eq("the places' downloads are never swept: one may hold changes not sent back", Store.orphans(["drive", "drive/0123456789abcdef", "i9-z"], [], cache), ["i9-z"]);
+eq("the lyrics found online and the player's folder stay", Store.orphans(["lyrics", "music", "lyrics-old"], [], cache), ["lyrics-old"]);
 eq("a name that only starts like a used one is still an orphan", Store.orphans(["jobs/1", "jobs/10"], [cache + "/jobs/1/a"], cache), ["jobs/10"]);
 
 const fake = "/tmp/t/dms-shelf";

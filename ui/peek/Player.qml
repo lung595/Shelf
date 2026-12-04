@@ -2,10 +2,10 @@ import QtQuick
 import QtMultimedia
 import "../../core/Drag.js" as Outgoing
 
-// A song or a video played inside the panel, by Qt's own player (QtMultimedia, as DMS's video
+// A video played inside the panel, by Qt's own player (QtMultimedia, as DMS's video
 // wallpaper): its picture in this item for a video, its sound through the default output. The
 // file is opened only once play() is asked, so a view that never plays opens nothing.
-// ui/peek/AudioPeek.qml and ui/peek/MediaPeek.qml load it on their first Play.
+// ui/peek/MediaPeek.qml loads it on its first Play; music has its own player (run/Player.qml).
 Item {
     id: player
 

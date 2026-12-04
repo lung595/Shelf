@@ -262,6 +262,8 @@ Item {
 
     // From the frame scrubbed to the first time, then from where it is
     function play() {
+        // A video's sound in place of the music's: Shelf's player pauses (run/Player.qml)
+        view.host?.daemon.player.pause();
         if (!reel.active) {
             reel.active = true;
             film.play(scrubbing ? Media.at(step, info.duration) : 0);

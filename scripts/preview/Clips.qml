@@ -290,6 +290,14 @@ QtObject {
             // The pane follows the current row down the shelf, Tab to the clipboard and down again
             "tabs": [[700, () => press(Qt.Key_Down)], [1300, () => press(Qt.Key_Down)], [1900, () => press(Qt.Key_Down)], [2700, () => press(Qt.Key_Tab)], [3500, () => press(Qt.Key_Down)], [4100, () => press(Qt.Key_Down)], [4700, () => press(Qt.Key_Down)], [5300, () => press(Qt.Key_Down)], [6100, () => press(Qt.Key_Tab)], [7200]],
             // Live Text: the words are read, their lines glow once, then a selection runs over two lines
+            // The music card: Play, the cover grows and the bar waves, the lyrics fill word by
+            // word and the glow breathes with the song; then Pause, and the cover steps back
+            "music": [[0, () => win.tuned(2)], [500, () => win.sleeve()], [1600, () => win.card().toggle()], [1700, () => win.sleeve()], [10500, () => daemon.player.toggle()], [12500]],
+            // The same in the wide preview (Space): the lyrics in their own column
+            "music-wide": [[0, () => win.tuned(2)], [300, () => face.previewing = true], [500, () => win.sleeve()], [1600, () => win.card().toggle()], [1700, () => win.sleeve()], [10500, () => daemon.player.toggle()], [12500]],
+            // The album moves on: the third song, then Next to the fourth, which holds no cover;
+            // the card follows and its colour glides to the new one
+            "music-next": [[0, () => win.tuned(3)], [500, () => win.sleeve()], [1200, () => win.card().toggle()], [1300, () => win.sleeve()], [4500, () => daemon.player.next()], [8500]],
             "ocr": [[0, () => win.scanned(win.shot().tsv, true)], [2600, () => daemon.ocr.anchor = 4], [2600, 4200, t => daemon.ocr.head = 4 + Math.round(t * 8)], [6000]],
             // The shelf emptied: the Material shape turns into the next one every few seconds.
             // About 4 s, so it turns once (Empty.qml, every 2.6 s) and the clip loops without a lull

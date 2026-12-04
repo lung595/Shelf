@@ -76,6 +76,8 @@ var ENTRIES = [
     _entry("ocrLangs", "actions", "Text languages", "What tesseract reads in a picture; Install, in Tools, brings a missing language", ["ocr", "tesseract", "language", "french", "english", "german", "spanish", "live text", "picture", "langpack"]),
     _entry("liveText", "actions", "Live Text", "Reads the picture you select for its text and QR codes; off, only the Text action reads", ["ocr", "tesseract", "picture", "select", "automatic", "text", "cpu", "image", "qr", "code", "zbar"]),
     _entry("webSearch", "actions", "Web search", "Where text selected in a picture is searched", ["search", "engine", "duckduckgo", "google", "bing", "brave", "ecosia", "qwant", "startpage", "live text", "browser"]),
+    _entry("onlineLyrics", "actions", "Online lyrics", "Asks lrclib.net with the title, artist, album and length only; the file never leaves this computer", ["music", "song", "lyrics", "lrclib", "internet", "network", "privacy", "karaoke", "player"]),
+    _entry("musicVolume", "actions", "Music volume", "How loud the player starts when Shelf plays a song", ["music", "song", "sound", "loud", "player", "mpv", "volume"]),
 
     // --- translation ---------------------------------------------------------------
     _entry("translate", "translation", "Offer translations", "A copied text in another language wears its code, and its preview shows it in yours", ["translate", "translation", "language", "foreign", "chip", "offline", "traduction", "traduire"]),
@@ -109,6 +111,9 @@ var TOOL_USES = {
     "zbar": "QR codes in pictures",
     "fontconfig": "Font previews",
     "file": "What an unknown file holds, in previews",
+    "mpv": "Music in previews",
+    "mpv-mpris": "Music in DMS's media widget, media keys",
+    "curl": "Online lyrics",
     "pandoc-cli": "Document formats and previews",
     "udisks2": "Mounting a disk image",
     "glib2": "Showing a file in its folder",

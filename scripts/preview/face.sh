@@ -40,6 +40,8 @@ log=$(mktemp)
 pics=$(mktemp -d)
 trap 'rm -rf "$log" "$pics"' EXIT
 sh "$here/pictures.sh" "$pics"
+# The made-up album of the music card, only when one of its states is pictured (ffmpeg makes it)
+case $states in *music*) sh "$here/music.sh" "$pics" ;; esac
 list() { echo "$1" | tr ',' ' '; }
 failed=0
 for size in $(list "$sizes"); do

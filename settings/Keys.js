@@ -67,6 +67,10 @@ var SETTINGS = {
     "neverTranslate": { "def": [], "max": 20 },
     // What "Search the web" opens for text selected in a picture (core/Ocr.js engines)
     "webSearch": { "def": "duckduckgo", "choices": ["duckduckgo", "google", "bing", "brave", "ecosia", "qwant", "startpage"] },
+    // Music in previews: lyrics asked online (LRCLIB gets the title, artist, album and length,
+    // never the file), and the volume the player starts at
+    "onlineLyrics": { "def": true },
+    "musicVolume": { "def": 100, "choices": [25, 50, 75, 100] },
     // Cloud
     "cloudShare": { "def": false },
     // Advanced: "auto" is the Island when it can host Shelf, else the window

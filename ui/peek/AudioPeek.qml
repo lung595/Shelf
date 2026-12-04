@@ -1,47 +1,125 @@
 import QtQuick
 import qs.Common
+import qs.Services
 import qs.DCommon.Widgets
+import ".." as Ui
+import "../../core/Catalogue.js" as Catalogue
 import "../../core/Peek.js" as Peek
 import "../../core/Parse.js" as Parse
 import "../../core/peek/Audio.js" as Audio
 
-// The Audio family's preview (core/Peek.js loaded): its tags and facts (ffprobe), its cover when
-// it holds one, and a player: Play/Pause on M3's wave bar, which waves while it plays, a click
-// or a drag on it to seek. Wide (Space), a studio's view over it: the waveform a lane per
-// channel, the spectrogram, a ruler of time, the playhead across them and the time under the
-// pointer; a click or a drag there seeks too. The cover and the pictures are drawn by ffmpeg
-// into the row's cache folder (Peek.pagesDir), which goes with the row. Qt's own player plays
-// it in the panel (ui/peek/Player.qml); it stops when the selection moves, the panel hides or
-// this view goes. Every program goes through Runs, its path
-// read as core/peek/Audio.js builds it. The contract is ui/FilePreview.qml's (its kin Loader).
+// The Audio family's preview (core/Peek.js loaded): a music card on the pane's glass. From the
+// top: the cover (AudioCover) on a glow of its own colour (AudioGlow), the title and "artist — album ·
+// year", M3's wave bar with the time on both sides (it waves while the song plays; a click or
+// a drag seeks), the buttons (AudioTransport), the lyrics scrolling with the song
+// (AudioLyrics), and a chip that opens the technical sheet (AudioSheet). Without lyrics the
+// cover takes their room. Wide (Space), the
+// lyrics take a column of their own, the cover large and centred in the player's.
+//
+// The sound is the daemon's (run/Player.qml, mpv): Play queues the file's folder and the music
+// plays on when the face closes. Selecting another file never touches it: the card then shows
+// that file with a Play button and a "Now playing" line. While the card shows the song that
+// plays it follows the album from track to track. Without mpv the tags, cover and lyrics
+// still show, with an Install in the buttons' place.
+//
+// ffprobe reads the tags, ffmpeg draws the cover into the row's cache folder (Peek.pagesDir),
+// which goes with the row, and listens to the song once for the glow's pulse. Every program
+// goes through Runs. The contract is ui/FilePreview.qml's (its kin Loader).
 Item {
     id: view
 
     property var host: null
     property bool covers: false
-    // Wide, room for the studio's lanes too
-    property real natural: wide && covers ? head.height + controls.height + 480 + Theme.spacingM * 4 : 0
+    // Wide, room for the cover's column and a dozen lines of lyrics
+    property real natural: wide && covers ? 640 : 0
     property string fault: ""
 
-    // The file to read: none until ffprobe is known to be there (FilePreview may load this view
+    readonly property var tools: host?.tools ?? null
+    readonly property var player: host?.daemon.player ?? null
+    readonly property var finder: host?.daemon.lyrics ?? null
+    // The selected file: none until ffprobe is known to be there (FilePreview may load this view
     // for a moment before its Install replaces it, or before the tools were probed)
-    readonly property string path: host && host.tools.has(Peek.needs.audio) ? host.path : ""
+    readonly property string picked: host && host.tools.has(Peek.needs.audio) ? host.path : ""
+    // The card follows the song that plays, from track to track: set when the selected file is
+    // the one playing, dropped when the selection moves to another
+    property bool linked: false
+    // The file the card shows: the playing one while linked, else the selected one
+    readonly property string shown: linked && (player?.path ?? "") !== "" ? player.path : picked
+    // The card's song is the one in the player: its buttons drive it
+    readonly property bool mine: shown !== "" && shown === (player?.path ?? "")
+    readonly property bool playing: mine && player.playing
     readonly property bool wide: host?.face.previewing ?? false
+    readonly property bool moving: host?.face.moving ?? false
     // Audio.facts of the file, null until ffprobe answered
     property var info: null
-    // file:// of the drawn cover and waveform, "" until drawn
+    // file:// of the drawn cover and the studio's pictures, "" until drawn
     property string cover: ""
     property string wave: ""
     property string spectrum: ""
     property bool waving: false
-    // Seen: the panel is on screen. Hidden, the sound stops
+    // The song's loudness, ten values a second (Audio.levels), [] until heard; its level now
+    property var levels: []
+    property real pulse: 0
+    // Seen: the panel is on screen. Hidden, nothing ticks; the music plays on
     readonly property bool seen: visible && Window.visibility !== Window.Hidden
-    // Where the playhead is, in seconds: the player's while it plays, unless a drag picks one
+    // Where the playhead is, in seconds: the player's, unless a drag on the bar picks one
     property real at: 0
-    // Qt's player, null until the first Play
-    readonly property var player: sound.item
-    readonly property bool playing: sound.item?.playing ?? false
-    readonly property bool dragging: aim.pressed || barArea.pressed
+    readonly property real duration: mine && player.duration > 0 ? player.duration : info?.duration ?? 0
+    // The song's lyrics as run/Lyrics.qml found them, undefined before they were asked for
+    readonly property var words: finder?.found[shown]
+    // What the player could not do, said under the buttons
+    readonly property string said: player?.fault ?? ""
+    readonly property bool watching: seen && mine
+
+    // Four layouts: a narrow column (a Finder column), the full column, two columns (Space, at
+    // any of Shelf's sizes: the wide preview never puts the cover aside), and, only where the
+    // pane is too short for a centred cover of a fair size, the cover beside the title. A
+    // pane that is short but not that short keeps the centred cover and gives up lyric lines
+    readonly property bool tiny: width < 260
+    readonly property bool two: width >= (wide ? 400 : 720)
+    // Two columns with room to spare: larger lyrics, a wider gutter
+    readonly property bool roomy: two && width >= 720
+    // A short pane (the Island's default sizes) gives every line it can to the cover: the
+    // times stand at the wave's two ends, the sheet's chip becomes a button in the card's
+    // corner, and the cover stands closer to what is around it
+    readonly property bool compact: !two && height < 420
+    // Under 280 no centred cover worth the name fits over the bar, the buttons and a sung
+    // line (the Island's smallest size: the cover beside the names leaves three lines). The open
+    // sheet takes the lyrics' place and wants all the rows it can show: the cover steps
+    // aside for it, as small as it goes
+    readonly property bool flat: !two && (height < 280 || sheet.open)
+    // The sheet open where the buttons' line would cost it too many rows: the line leaves,
+    // and Play stays, small, at the names' right, with the bar under it
+    readonly property bool covered: flat && sheet.open && height < 480
+    // No lyrics, stacked: their room is the cover's, and the card stands in the pane's middle
+    readonly property bool lyricless: !two && !sheet.open && lyric.none
+    readonly property real pad: tiny ? Theme.spacingS : Theme.spacingM
+    // Under the lyrics; less in a short pane, which has the pane's own margin under it
+    readonly property real foot: compact ? Theme.spacingXS : pad
+    // Between the names, the bar and the buttons
+    readonly property real gap: tiny || compact ? Theme.spacingXS : Theme.spacingS
+    // Whole pixels: type that starts between two is drawn soft
+    readonly property real column: Math.round(!two ? width - pad * 2 : roomy ? Math.min(420, width * 0.4) : width * 0.48)
+    // Two columns stand apart by this much
+    readonly property real gutter: roomy ? Theme.spacingXL * 2 : Theme.spacingXL
+    // What stands under the cover in the player's column: the names, the bar, the buttons and
+    // the lines under them. Summed by hand: asked of the column itself, its height would loop
+    readonly property real under: names.height + bar.height + Theme.buttonHeightM + (note.visible ? note.height + gap : 0) + (now.visible ? now.height + gap : 0) + Theme.spacingS * (compact ? 2 : 3) + gap * 2
+    // Stacked, what the column leaves for the cover and the lyrics
+    readonly property real room: height - pad - foot - under + Theme.spacingS - Theme.spacingXS
+    // The cover takes what the column leaves: in two columns all of it, stacked all but three
+    // lines of lyrics (the sung one and those beside it, lyric.trio), and all but their "none"
+    // line where there are none. Where three lines would leave it under 96 the lyrics give
+    // way first, down to the sung line on its two rows (lyric.pair), then that line too; then
+    // the cover shrinks. Beside the names it leaves the three lines their room where it can,
+    // and is as small as it goes with the sheet open
+    readonly property real side: Math.round(flat ? (sheet.open ? (covered ? 40 : 56) : Math.max(56, Math.min(88, column * 0.4, room + names.height - lyric.trio)))
+                                                 : Math.max(64, Math.min(320, column - (tiny ? 0 : Theme.spacingL * 2),
+                                                                         two ? Math.min(height * 0.42, height - pad * 2 - under)
+                                                                             : lyricless ? room - lyric.noneHeight
+                                                                                         : room - lyric.trio >= 96 ? Math.min(height * 0.34, room - lyric.trio)
+                                                                                                                   : room - lyric.pair >= 64 ? Math.min(140, room - lyric.pair) : Math.min(96, room))))
+    readonly property color accent: art.accent
 
     clip: true
 
@@ -51,50 +129,27 @@ Item {
         tools: view.host ? view.host.tools : null
     }
 
-    // Made on the first Play, gone with the file
-    Loader {
-        id: sound
-
-        active: false
-        sourceComponent: Player {
-            path: view.path
-        }
-    }
-
-    Connections {
-        target: sound.item
-
-        function onPositionChanged() {
-            if (!view.dragging)
-                view.at = sound.item.position;
-        }
-        function onEnded() {
-            view.at = 0;
-        }
-        function onErrorChanged() {
-            if (sound.item.error !== "")
-                view.fault = I18n.trFor("shelf", "This sound cannot be played");
-        }
-    }
-
     // The row's folder and this file's name in it: per file, so two files of a folder row differ
     function base() {
-        return Peek.pagesDir(host.store.cacheRoot, host.it.id) + "/" + Peek.hash(path);
+        return Peek.pagesDir(host.store.cacheRoot, host.it.id) + "/" + Peek.hash(shown);
     }
 
     function load() {
         runs.stop();
-        sound.active = false;
-        at = 0;
         info = null;
         cover = "";
         wave = "";
         spectrum = "";
         waving = false;
+        hearing = false;
+        levels = [];
+        pulse = 0;
         covers = false;
         fault = "";
-        if (path === "")
+        tick();
+        if (shown === "")
             return;
+        const path = shown;
         let out = "";
         let over = false;
         let run = null;
@@ -112,20 +167,39 @@ Item {
                     return fault = I18n.trFor("shelf", "ffprobe cannot read this file");
                 info = read;
                 covers = true;
+                // The "Now playing" line of another card names the song by its tags
+                player.titles[path] = [read.title, read.artist].filter(s => s !== "").join(" — ");
+                ask();
                 draw(read.picture);
+                hear();
             }
         });
     }
 
-    // The cover (picture: asked once, by load), and wide the waveform, once the row's folder is there.
+    // The lyrics, asked once the tags are read: the daemon keeps them for both cards
+    function ask() {
+        if (info !== null && shown !== "")
+            finder.want({
+                "path": shown,
+                "title": info.title,
+                "artist": info.artist,
+                "album": info.album,
+                "duration": info.duration,
+                "lyrics": info.lyrics
+            });
+    }
+
+    // The cover (picture: asked once, by load), and for the open sheet of the wide preview the
+    // waveform, once the row's folder is there.
     // shortcut: both are drawn again each time the file is selected, cheap but not free on a long
     // file; keep them by mtime (stat, as FilePreview does for PDF pages) if that shows
     function draw(picture) {
-        const waveform = wide && wave === "" && !waving;
+        const waveform = wide && sheet.open && wave === "" && !waving;
         if (!host.tools.has("ffmpeg") || !picture && !waveform)
             return;
         waving = waveform;
         const file = base();
+        const path = shown;
         runs.start(["mkdir", "-p", "-m", "700", "--", host.store.cacheRoot + "/preview", Peek.pagesDir(host.store.cacheRoot, host.it.id)], {
             "exit": code => {
                 if (code !== 0)
@@ -150,274 +224,582 @@ Item {
         });
     }
 
-    // From where the playhead is; from the start again once it reached the end
-    function play() {
-        if (info === null)
+    // The song's loudness for the glow's pulse: heard once, by ffmpeg, only for the song that
+    // plays here and with motion on; the daemon keeps the last ones. A very long sound is not
+    // heard: its glow holds still
+    property bool hearing: false
+    function hear() {
+        if (!mine || !moving || info === null || levels.length > 0 || hearing || !host.tools.has("ffmpeg") || info.duration > Audio.longest)
             return;
-        sound.active = true;
-        sound.item.play(at >= info.duration - 0.1 ? 0 : at);
+        const kept = Peek.get(player.envelopes, shown);
+        if (kept !== undefined)
+            return levels = kept;
+        const path = shown;
+        let out = "";
+        hearing = true;
+        runs.start(Audio.envelopeArgv(path), {
+            "stdout": line => out += line + "\n",
+            "exit": code => {
+                hearing = false;
+                if (code !== 0)
+                    return;
+                levels = Audio.levels(out);
+                Peek.put(player.envelopes, path, levels);
+            }
+        });
     }
 
-    function pause() {
-        sound.item?.pause();
+    // The playhead and the glow's level, read from the player's clock; dt: the frame's seconds
+    function tick(dt) {
+        if (!bar.dragging)
+            at = mine ? player.clock() : 0;
+        pulse = playing && moving ? Audio.breathe(pulse, Audio.level(levels, at), dt ?? 0) : 0;
     }
 
-    // A click or a drag let go on the bar or the studio: the playhead goes there, the sound too
+    // Play here: this file in place of whatever played, its folder queued around it. Its own
+    // song: play or pause
+    function toggle() {
+        if (mine)
+            return player.toggle();
+        player.play(shown);
+    }
+
+    // The technical sheet, opened and closed by its chip or, in a short pane, its corner button
+    function detail() {
+        sheet.open = !sheet.open;
+        // Wide, the studio's pictures are drawn when the sheet first opens
+        if (sheet.open && info !== null)
+            draw(false);
+    }
+
+    // A click or a drag let go on the bar, the studio or a lyric line: only the card's own song moves
     function seek(t) {
-        at = t;
-        sound.item?.seek(t);
+        if (!mine)
+            return;
+        player.seek(t);
+        tick();
     }
 
-    onPathChanged: load()
-    // Wide, the studio's pictures are drawn; the sound plays on in the narrow pane
+    // Read once the bindings on the host have settled: the runner is one of them
+    onShownChanged: {
+        Qt.callLater(load);
+        art.nudge();
+    }
+    // Another file selected: the card shows it, unless it is the one that plays
+    onPickedChanged: linked = picked !== "" && picked === (player?.path ?? "")
+    onMineChanged: {
+        tick();
+        hear();
+    }
+    onMovingChanged: hear()
     onWideChanged: wide && info !== null && draw(false)
-    onSeenChanged: seen || pause()
+    onWatchingChanged: watching ? player.watch() : player.unwatch()
+    Component.onDestruction: watching && player.unwatch()
 
-    Column {
+    Connections {
+        target: view.player
+
+        // The selected file started to play: from now on the card follows the album
+        function onPathChanged() {
+            if (view.player.path !== "" && view.player.path === view.picked)
+                view.linked = true;
+        }
+        function onMpvChanged() {
+            view.tick(0.001);
+        }
+    }
+
+    Connections {
+        target: view.finder
+
+        // The "Online lyrics" setting changed: what was found is forgotten, and asked again
+        function onOnlineChanged() {
+            Qt.callLater(view.ask);
+        }
+    }
+
+    // The clock between two answers of mpv: every frame while the song plays here and is seen;
+    // with DMS's motion off, twice a second, enough for the times and the lyrics' line
+    FrameAnimation {
+        running: view.seen && view.playing && view.moving
+        onTriggered: view.tick(frameTime)
+    }
+
+    Timer {
+        interval: 500
+        repeat: true
+        running: view.seen && view.playing && !view.moving
+        onTriggered: view.tick()
+    }
+
+    // Everything but the sheet
+    Item {
         id: body
 
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.margins: Theme.spacingM
+        anchors.fill: parent
         visible: view.covers
-        spacing: Theme.spacingM
 
-        Row {
-            id: head
+        // Wide, the preview's stage is dark in both themes: the card brings its own surface,
+        // as the other cards do, so the theme's ink reads on it
+        Rectangle {
+            anchors.fill: parent
+            visible: view.wide
+            radius: Theme.cornerRadiusM
+            color: Theme.surface
+        }
 
-            width: parent.width
-            spacing: Theme.spacingM
+        // Behind everything, around the cover
+        AudioGlow {
+            anchors.fill: parent
+            cx: col.x + art.x + art.width / 2
+            cy: col.y + art.y + art.height / 2
+            side: view.side
+            ink: art.ink
+            playing: view.playing
+            level: view.pulse
+            moving: view.moving
+        }
 
-            Image {
-                id: art
+        Column {
+            id: col
 
-                visible: view.cover !== ""
-                width: visible ? Math.min(view.wide ? 160 : 96, body.width / 3) : 0
-                height: width
-                source: view.cover
-                cache: false
-                asynchronous: true
-                fillMode: Image.PreserveAspectFit
-            }
+            x: view.pad
+            // Two columns: the player stands in the middle of its own; with no lyrics under
+            // it, in the middle of the pane
+            y: view.two ? Math.max(view.pad, (view.height - height) / 2) : view.lyricless ? Math.max(view.pad, (view.height - height - Theme.spacingXS - lyric.noneHeight) / 2) : view.pad
+            width: view.column
+            spacing: view.gap
 
-            Column {
-                width: parent.width - (art.visible ? art.width + parent.spacing : 0)
-                spacing: Theme.spacingXS
+            // The cover, then the title and "artist — album · year" under it; beside it in a
+            // short pane. A tag may say anything: plain text
+            Item {
+                width: parent.width
+                height: view.side + Theme.spacingS + (view.flat ? 0 : names.height + (view.compact ? 0 : Theme.spacingS))
 
-                StyledText {
-                    width: parent.width
-                    text: view.info === null ? "" : view.info.title || (view.host?.it.name ?? "")
-                    font.pixelSize: Theme.fontSizeLarge
-                    color: Theme.surfaceText
-                    elide: Text.ElideRight
+                AudioCover {
+                    id: art
+
+                    x: view.flat ? Theme.spacingXS : (parent.width - width) / 2
+                    y: view.compact && !view.flat ? 0 : Theme.spacingXS
+                    width: view.side
+                    height: view.side
+                    cover: view.cover
+                    title: view.info === null ? "" : view.info.title || (view.host?.it.name ?? "")
+                    playing: view.playing
+                    moving: view.moving
+                    tones: view.player?.tones ?? null
                 }
 
-                // Artist, album and year; track; then what the sound is
-                Repeater {
-                    model: view.info === null ? [] : [[view.info.artist, view.info.album, view.info.year].filter(s => s !== "").join(" · "),
-                                                      view.info.track !== "" ? I18n.trFor("shelf", "Track %1").arg(view.info.track) : "",
-                                                      [view.info.codec.toUpperCase(), view.info.duration > 0 ? Parse.duration(view.info.duration) : "",
-                                                       view.info.bitrate > 0 ? I18n.trFor("shelf", "%1 kb/s").arg(view.info.bitrate) : "",
-                                                       view.info.rate > 0 ? I18n.trFor("shelf", "%1 kHz").arg(view.info.rate / 1000) : "", view.info.channels].filter(s => s !== "").join(" · ")].filter(s => s !== "")
+                Column {
+                    id: names
+
+                    x: view.flat ? view.side + Theme.spacingM + Theme.spacingXS : 0
+                    y: view.flat ? (parent.height - height) / 2 : view.side + Theme.spacingS * (view.compact ? 1 : 2)
+                    // Beside the cover, clear of the small Play
+                    width: parent.width - x - (quick.visible ? quick.width + Theme.spacingS : 0)
+                    spacing: Theme.spacingXXS
+
+                    // With no tag, the file's name. Beside the cover it is the one line level
+                    // with the corner's buttons, and stops short of them
+                    StyledText {
+                        width: parent.width - (view.flat && corner.visible ? corner.width : 0)
+                        horizontalAlignment: view.flat ? Text.AlignLeft : Text.AlignHCenter
+                        text: view.info === null ? "" : view.info.title || Catalogue.stem(view.shown)
+                        textFormat: Text.PlainText
+                        font.pixelSize: view.tiny ? Theme.fontSizeMedium : Theme.fontSizeLarge + 2
+                        font.weight: Font.Bold
+                        color: Theme.surfaceText
+                        wrapMode: Text.NoWrap
+                        elide: Text.ElideRight
+                    }
+
+                    Repeater {
+                        // One line under a large cover and beside the smallest; the artist then
+                        // the album beside a small one
+                        model: view.info === null ? [] : (view.flat && !view.covered ? [view.info.artist, [view.info.album, view.info.year].filter(s => s !== "").join(" · ")]
+                                                                    : [[view.info.artist, [view.info.album, view.info.year].filter(s => s !== "").join(" · ")].filter(s => s !== "").join(" — ")]).filter(s => s !== "")
+
+                        StyledText {
+                            required property string modelData
+
+                            width: names.width
+                            horizontalAlignment: view.flat ? Text.AlignLeft : Text.AlignHCenter
+                            text: modelData
+                            textFormat: Text.PlainText
+                            font.pixelSize: Theme.fontSizeSmall
+                            color: Theme.surfaceVariantText
+                            wrapMode: Text.NoWrap
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
+
+                // The sheet lies where the buttons were: Play stays in reach, in the song's colour
+                Rectangle {
+                    id: quick
+
+                    anchors.right: parent.right
+                    anchors.verticalCenter: art.verticalCenter
+                    visible: view.covered && (view.tools?.has("mpv") ?? false)
+                    width: Theme.buttonHeightS
+                    height: width
+                    radius: view.playing ? Theme.cornerRadius : width / 2
+                    color: view.accent
+
+                    Behavior on radius {
+                        enabled: view.moving
+                        Ui.Motion.Spatial {}
+                    }
+
+                    DActionButton {
+                        anchors.centerIn: parent
+                        buttonSize: parent.width
+                        iconSize: Theme.iconSize + 4
+                        iconName: view.playing ? "pause" : "play_arrow"
+                        iconColor: transport.ink
+                        tooltipText: view.playing ? I18n.trFor("shelf", "Pause") : I18n.trFor("shelf", "Play")
+                        onClicked: view.toggle()
+                    }
+                }
+            }
+
+            // M3's wave bar, the time played under its left end, the song's length under its
+            // right; in a short pane, at its two ends, on its line
+            Item {
+                id: bar
+
+                readonly property bool dragging: barArea.pressed
+                readonly property real share: Audio.share(view.at, view.duration)
+                // What a time takes at each end of the wave
+                readonly property real ends: view.compact ? Math.max(played.implicitWidth, whole.implicitWidth) + Theme.spacingS : 0
+
+                width: parent.width
+                height: view.compact ? Theme.spacingL : Theme.spacingL + chip.height
+
+                // The wave draws its track too faint to see at rest: a plain line under it says where to
+                // click. From the playhead on only: under the played part it shows between the waves
+                Rectangle {
+                    objectName: "track"
+                    x: wavy.x + wavy.width * bar.share
+                    y: wavy.y + (wavy.height - height) / 2
+                    width: wavy.width * (1 - bar.share)
+                    height: 2
+                    radius: 1
+                    color: Theme.withAlpha(Theme.surfaceText, 0.2)
+                }
+
+                M3WaveProgress {
+                    id: wavy
+
+                    x: bar.ends
+                    width: parent.width - bar.ends * 2
+                    height: Theme.spacingL
+                    value: bar.share
+                    isPlaying: view.playing && view.moving
+                    fillColor: view.accent
+                    playheadColor: view.accent
+                    trackColor: Theme.withAlpha(view.accent, 0.24)
+
+                    MouseArea {
+                        id: barArea
+
+                        anchors.fill: parent
+                        anchors.margins: -Theme.spacingXS
+                        enabled: view.mine && view.duration > 0
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        // While dragging the times follow the pointer; mpv is asked once, on release
+                        onPositionChanged: mouse => pressed && (view.at = Audio.share(mouse.x, width) * view.duration)
+                        onReleased: mouse => view.seek(Audio.share(mouse.x, width) * view.duration)
+                    }
+                }
+
+                StyledText {
+                    id: played
+
+                    anchors.left: parent.left
+                    anchors.verticalCenter: view.compact ? wavy.verticalCenter : chip.verticalCenter
+                    text: Parse.duration(view.at)
+                    font.pixelSize: Theme.fontSizeSmall - 1
+                    font.features: ({ "tnum": 1 })
+                    color: Theme.surfaceVariantText
+                }
+
+                StyledText {
+                    id: whole
+
+                    anchors.right: parent.right
+                    anchors.verticalCenter: view.compact ? wavy.verticalCenter : chip.verticalCenter
+                    text: view.duration > 0 ? Parse.duration(view.duration) : ""
+                    font.pixelSize: Theme.fontSizeSmall - 1
+                    font.features: ({ "tnum": 1 })
+                    color: Theme.surfaceVariantText
+                }
+
+            // Between the two times: what the sound is, in three words; a click opens the technical sheet
+            Rectangle {
+                id: chip
+
+                readonly property real room: bar.width - (Math.max(played.implicitWidth, whole.implicitWidth) + Theme.spacingS) * 2
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                visible: !view.compact && label.text !== "" && room >= 96
+                width: Math.min(room, chipRow.implicitWidth + Theme.spacingM * 2)
+                height: Theme.buttonHeightXS - Theme.spacingXS
+                radius: height / 2
+                color: Theme.withAlpha(Theme.surfaceText, chipArea.containsMouse || sheet.open ? 0.12 : 0.06)
+
+                Row {
+                    id: chipRow
+
+                    anchors.centerIn: parent
+                    spacing: Theme.spacingXXS
 
                     StyledText {
-                        required property string modelData
+                        id: label
 
-                        width: parent.width
-                        text: modelData
-                        font.pixelSize: Theme.fontSizeSmall
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, chip.room - Theme.iconSizeSmall - Theme.spacingM * 2)
+                        text: view.info === null ? "" : [view.info.codec.toUpperCase(), view.info.rate > 0 ? I18n.trFor("shelf", "%1 kHz").arg(view.info.rate / 1000) : "",
+                                                         view.info.bits > 0 ? I18n.trFor("shelf", "%1 bit").arg(view.info.bits) : view.info.bitrate > 0 ? I18n.trFor("shelf", "%1 kb/s").arg(view.info.bitrate) : ""].filter(s => s !== "").join(" · ")
+                        font.pixelSize: Theme.fontSizeSmall - 1
                         color: Theme.surfaceVariantText
+                        wrapMode: Text.NoWrap
+                        elide: Text.ElideRight
+                    }
+
+                    DIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: sheet.open ? "expand_more" : "expand_less"
+                        size: Theme.iconSizeSmall
+                        color: Theme.surfaceVariantText
+                    }
+                }
+
+                MouseArea {
+                    id: chipArea
+
+                    objectName: "sheetChip"
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: view.detail()
+                }
+            }
+            }
+
+            AudioTransport {
+                id: transport
+
+                width: parent.width
+                visible: (view.tools?.has("mpv") ?? false) && !view.covered
+                playing: view.playing
+                live: view.mine
+                shuffle: view.player?.shuffle ?? false
+                repeat: view.player?.repeat ?? "off"
+                volume: view.player?.volume ?? 100
+                muted: view.player?.muted ?? false
+                accent: view.accent
+                moving: view.moving
+                onToggled: view.toggle()
+                onPrevious: view.player.previous()
+                onNext: view.player.next()
+                onShuffled: on => view.player.setShuffle(on)
+                onRepeated: view.player.turnRepeat()
+                onLoud: volume => view.player.setVolume(volume)
+            }
+
+            // No mpv: its Install in the buttons' place, which brings mpv-mpris in the same prompt
+            DButton {
+                readonly property string pkg: Catalogue.pkgs.mpv
+                readonly property bool fetching: view.tools?.installing === pkg
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: view.tools !== null && !view.tools.has("mpv")
+                maximumWidth: parent.width
+                iconName: fetching ? "downloading" : "download"
+                enabled: visible && view.tools.can(pkg) && !fetching && !view.host.face.busy
+                // The card's only action here must read whole: where "to play" would not fit, without it
+                text: !visible ? "" : !view.tools.can(pkg) ? I18n.trFor("shelf", "Install %1 with your package manager").arg(pkg) : fetching ? I18n.trFor("shelf", "Installing %1…").arg(view.tools.nameOf(pkg)) : longer.fits ? longer.text : I18n.trFor("shelf", "Install %1").arg(view.tools.nameOf(pkg))
+                onClicked: view.tools.install(pkg)
+
+                // The long label, measured as the button draws it
+                StyledText {
+                    id: longer
+
+                    readonly property bool fits: implicitWidth + parent.horizontalPadding * 2 + Theme.iconSize + Theme.spacingM <= col.width
+
+                    visible: false
+                    text: view.tools === null ? "" : I18n.trFor("shelf", "Install %1 to play").arg(view.tools.nameOf(parent.pkg))
+                    font.weight: Font.Medium
+                }
+            }
+
+            // What the player could not do
+            StyledText {
+                id: note
+
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                visible: !view.tiny && view.said !== ""
+                text: view.said
+                font.pixelSize: Theme.fontSizeSmall - 1
+                color: Theme.error
+                wrapMode: Text.NoWrap
+                elide: Text.ElideRight
+            }
+
+            // Another song plays while this file is looked at: its name, a pause, and a click
+            // that brings the card back to it. One line whatever the name's length: all of it
+            // in DMS's tooltip while the pointer rests on a name cut short
+            Rectangle {
+                id: now
+
+                readonly property string other: view.mine ? "" : view.player?.path ?? ""
+
+                objectName: "now"
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: other !== ""
+                width: Math.min(parent.width, nowRow.implicitWidth + Theme.spacingM * 2)
+                height: Theme.buttonHeightXS
+                radius: height / 2
+                color: Theme.withAlpha(Theme.surfaceText, nowArea.containsMouse ? 0.12 : 0.07)
+
+                MouseArea {
+                    id: nowArea
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onContainsMouseChanged: containsMouse && nowText.truncated ? nowTip.schedule() : nowTip.dismiss()
+                    onClicked: view.linked = true
+                }
+
+                DTooltipHost {
+                    id: nowTip
+
+                    text: nowText.text
+                    multiline: true
+                    target: now
+                }
+
+                Row {
+                    id: nowRow
+
+                    anchors.centerIn: parent
+                    spacing: Theme.spacingXS
+
+                    DActionButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        buttonSize: Theme.buttonHeightXS - Theme.spacingXS
+                        iconSize: Theme.iconSizeSmall + 2
+                        iconName: view.player?.playing ? "pause" : "play_arrow"
+                        iconColor: Theme.surfaceText
+                        tooltipText: view.player?.playing ? I18n.trFor("shelf", "Pause") : I18n.trFor("shelf", "Play")
+                        onClicked: view.player.toggle()
+                    }
+
+                    StyledText {
+                        id: nowText
+
+                        objectName: "nowText"
+                        anchors.verticalCenter: parent.verticalCenter
+                        // What the pill leaves beside its button, its spacing and its two ends
+                        width: Math.min(implicitWidth, col.width - Theme.buttonHeightXS - Theme.spacingM * 2)
+                        wrapMode: Text.NoWrap
+                        maximumLineCount: 1
+                        text: now.other === "" ? "" : I18n.trFor("shelf", "Now playing: %1").arg(view.player.titles[now.other] || Catalogue.stem(now.other))
+                        textFormat: Text.PlainText
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.surfaceText
                         elide: Text.ElideRight
                     }
                 }
             }
         }
 
-        // Wide, a studio's view: a ruler of time, the waveform a lane per channel, the spectrogram,
-        // the playhead across them and the time under the pointer; a click or a drag seeks
-        Item {
-            id: studio
+        AudioLyrics {
+            id: lyric
 
-            // What the tags and the player leave of the view: a card under the preview (a
-            // checksum's) never hides the player
-            readonly property real lanes: height - ruler.height
-            readonly property real duration: view.info?.duration ?? 0
-
-            width: parent.width
-            height: Math.max(96, view.height - Theme.spacingM * 2 - head.height - (controls.visible ? controls.height + body.spacing : 0) - body.spacing)
-            visible: view.wide && view.wave !== ""
-
-            // Marks at a round step, their time beside them
-            Item {
-                id: ruler
-
-                width: parent.width
-                height: Theme.fontSizeSmall + Theme.spacingS
-
-                Repeater {
-                    model: studio.visible ? Audio.ticks(studio.duration, Math.max(1, Math.floor(studio.width / 72))) : []
-
-                    Item {
-                        required property real modelData
-
-                        x: Audio.share(modelData, studio.duration) * studio.width
-                        height: ruler.height
-
-                        Rectangle {
-                            anchors.bottom: parent.bottom
-                            width: 1
-                            height: Theme.spacingXS
-                            color: Theme.surfaceVariantText
-                        }
-
-                        StyledText {
-                            x: 3
-                            text: Parse.duration(parent.modelData)
-                            font.pixelSize: Theme.fontSizeSmall - 2
-                            color: Theme.surfaceVariantText
-                            visible: x + parent.x + implicitWidth <= studio.width
-                        }
-                    }
-                }
-            }
-
-            Rectangle {
-                anchors.fill: lanes
-                radius: Theme.cornerRadius
-                color: Theme.withAlpha(Theme.surfaceText, 0.04)
-            }
-
-            Column {
-                id: lanes
-
-                anchors.top: ruler.bottom
-                width: parent.width
-
-                Image {
-                    width: parent.width
-                    height: studio.lanes * (view.spectrum !== "" ? 0.58 : 1)
-                    source: studio.visible ? view.wave : ""
-                    cache: false
-                    asynchronous: true
-                    fillMode: Image.Stretch
-                }
-
-                Image {
-                    width: parent.width
-                    height: studio.lanes * 0.42
-                    visible: view.spectrum !== ""
-                    source: studio.visible ? view.spectrum : ""
-                    cache: false
-                    asynchronous: true
-                    fillMode: Image.Stretch
-                    opacity: 0.9
-                }
-            }
-
-            // The playhead, across ruler and lanes
-            Rectangle {
-                x: Audio.share(view.at, studio.duration) * (parent.width - width)
-                width: 2
-                height: parent.height
-                color: Theme.surfaceText
-                visible: view.playing || view.at > 0
-            }
-
-            // Under the pointer: a thin line and its time
-            Rectangle {
-                x: aim.mouseX
-                width: 1
-                height: parent.height
-                color: Theme.withAlpha(Theme.surfaceText, 0.5)
-                visible: aim.containsMouse
-
-                StyledText {
-                    x: parent.x + implicitWidth + Theme.spacingS > studio.width ? -implicitWidth - Theme.spacingXS : Theme.spacingXS
-                    y: ruler.height
-                    text: Parse.duration(Audio.share(aim.mouseX, studio.width) * studio.duration)
-                    font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceText
-                }
-            }
-
-            MouseArea {
-                id: aim
-
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onPositionChanged: mouse => pressed && (view.at = Audio.share(mouse.x, width) * studio.duration)
-                onReleased: mouse => view.seek(Audio.share(mouse.x, width) * studio.duration)
+            x: view.two ? view.pad + view.column + view.gutter : view.pad
+            y: view.two ? view.pad : col.y + col.height + Theme.spacingXS
+            width: view.two ? view.width - x - view.pad : view.column
+            height: view.lyricless ? noneHeight : Math.max(0, view.height - view.foot - y)
+            visible: view.lyricless || height >= one
+            // The sheet lies on the lyrics: the words leave, its rows read
+            opacity: 1 - sheet.slid
+            found: view.words
+            live: view.mine
+            at: view.at
+            moving: view.moving
+            big: view.roomy
+            // Smaller type where the lines have little room: a short pane, a narrow second column
+            small: view.tiny || (view.two ? !view.roomy : view.height < 480)
+            online: view.finder?.online ?? true
+            onSeek: t => {
+                // A click on a line of a paused song plays from there
+                if (view.mine && !view.playing)
+                    view.player.toggle();
+                view.seek(t);
             }
         }
 
-        // The player: Play/Pause, M3's wave bar that waves while it plays, the time
-        Item {
-            id: controls
+        // The card's corner, which costs it no line: a warning while mpv plays without
+        // mpv-mpris (DMS's media widget and the media keys do not see the song; a click
+        // installs it), and in a short pane the sheet's chip, which has no line of its own there
+        Row {
+            id: corner
 
-            width: parent.width
-            height: Theme.buttonHeightS
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: Theme.spacingXS
+            visible: !sheet.open
 
             DActionButton {
-                id: playing
+                readonly property string pkg: Catalogue.pkgs["mpv-mpris"]
+                readonly property bool fetching: view.tools?.installing === pkg
 
-                anchors.verticalCenter: parent.verticalCenter
-                buttonSize: Theme.buttonHeightS
-                iconSize: Theme.iconSize
-                iconName: view.playing ? "pause" : "play_arrow"
-                iconColor: Theme.surfaceText
-                tooltipText: view.playing ? I18n.trFor("shelf", "Pause") : I18n.trFor("shelf", "Play")
-                onClicked: view.playing ? view.pause() : view.play()
+                objectName: "bridge"
+                // Not over the cover of a narrow column, which fills it
+                visible: view.tools !== null && view.tools.has("mpv") && !view.player.mpris && (!view.tiny || view.flat)
+                buttonSize: Theme.buttonHeightXS
+                iconSize: Theme.iconSize - 4
+                iconName: fetching ? "downloading" : "warning"
+                iconColor: Theme.warning
+                tooltipText: !visible ? "" : view.tools.can(pkg) ? I18n.trFor("shelf", "Media keys are off: click to install %1").arg(pkg) : I18n.trFor("shelf", "Media keys are off: mpv-mpris is missing")
+                onClicked: view.tools.can(pkg) && view.tools.installing === "" && !view.host.face.busy && view.tools.install(pkg)
             }
 
-            // The wave draws its track too faint to see at rest: a plain line under it says where to
-            // click. From the playhead on only: under the played part it shows between the waves
-            Rectangle {
-                objectName: "track"
-                x: bar.x + bar.width * bar.value
-                width: bar.width * (1 - bar.value)
-                anchors.verticalCenter: parent.verticalCenter
-                height: 2
-                radius: 1
-                color: Theme.withAlpha(Theme.surfaceText, 0.2)
+            DActionButton {
+                // Wherever the chip has no line of its own. Not over the cover of a narrow
+                // column, which fills it
+                visible: view.info !== null && !chip.visible && (!view.tiny || view.flat)
+                buttonSize: Theme.buttonHeightXS
+                iconSize: Theme.iconSize - 4
+                iconName: "info"
+                iconColor: Theme.surfaceVariantText
+                tooltipText: I18n.trFor("shelf", "Technical details")
+                onClicked: view.detail()
             }
+        }
+    }
 
-            M3WaveProgress {
-                id: bar
+    // Over the lyrics, down to the card's foot, so the cover, the bar and Play stay in reach,
+    // and all the buttons where the pane has the room
+    Item {
+        x: view.two ? view.pad + view.column + view.gutter - Theme.spacingM : Theme.spacingS
+        y: view.two ? Theme.spacingS : lyric.y
+        width: view.width - x - Theme.spacingS
+        height: Math.max(0, view.height - Theme.spacingS - y)
+        clip: true
 
-                anchors.left: playing.right
-                anchors.right: clock.left
-                anchors.leftMargin: Theme.spacingS
-                anchors.rightMargin: Theme.spacingM
-                anchors.verticalCenter: parent.verticalCenter
-                height: Theme.spacingL
-                value: Audio.share(view.at, view.info?.duration ?? 0)
-                isPlaying: view.playing && Theme.currentAnimationBaseDuration > 0
-                fillColor: Theme.primary
-                playheadColor: Theme.primary
-                trackColor: Theme.withAlpha(Theme.primary, 0.24)
+        AudioSheet {
+            id: sheet
 
-                MouseArea {
-                    id: barArea
-
-                    anchors.fill: parent
-                    anchors.margins: -Theme.spacingS
-                    cursorShape: Qt.PointingHandCursor
-                    onPositionChanged: mouse => pressed && (view.at = Audio.share(mouse.x, width) * (view.info?.duration ?? 0))
-                    onReleased: mouse => view.seek(Audio.share(mouse.x, width) * (view.info?.duration ?? 0))
-                }
-            }
-
-            StyledText {
-                id: clock
-
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                text: view.info === null ? "" : Parse.duration(view.at) + " / " + Parse.duration(view.info.duration)
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.surfaceVariantText
-            }
+            width: parent.width
+            most: parent.height
+            card: view
+            onCopied: path => view.host.daemon.feed.put(path, () => ToastService.showInfo(I18n.trFor("shelf", "Path copied")))
         }
     }
 }
