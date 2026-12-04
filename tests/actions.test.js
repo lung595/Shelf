@@ -72,4 +72,6 @@ eq("a colour with a broken number gives no colour", [Actions.rgbOf("rgb(., ., .)
 
 eq("every kind's hue is one of DMS's accent slots", Object.values(Actions.hue).filter(h => !["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"].includes(h)), []);
 
+eq("a file's line: its format and size, a picture's pixels between them, nothing for a folder", [Actions.fileLine("image", "cover.jpg", 482304), Actions.fileLine("image", "cover.jpg", 482304, "1200 × 1200"), Actions.fileLine("folder", "a.b", 0, "")], ["JPG · 471 KiB", "JPG · 1200 × 1200 · 471 KiB", ""]);
+
 done();

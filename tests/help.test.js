@@ -18,6 +18,16 @@ eq("no row: only Tab and F1", keys(at({ empty: true })), ["Tab", "F1"]);
 eq("a missing file: Delete removes it", keys(at({ gone: true })), ["Del", "Tab", "F1"]);
 eq("the paste queue: Enter says which entry it pastes", at({ shelf: false, queue: ["%1 of %2", 2, 3] })[0], ["↵", "paste 2 of 3"]);
 eq("previewing: back, next, open", keys(at({ previewing: true })), ["Space", "↑↓", "↵", "F1"]);
+eq("a folder seen wide, at rest: → opens its columns, Space still leaves the preview", at({ previewing: true, column: "rest" }), [["Space", "back"], ["→", "open"], ["↑↓", "next"], ["↵", "open in app"]]);
+eq("at rest on the clipboard tab ↵ still pastes", at({ previewing: true, column: "rest", shelf: false })[3], ["↵", "paste"]);
+eq("in its columns, on a folder: → opens it, ← is the parent", at({ previewing: true, column: "folder" }), [["→", "open"], ["←", "parent"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
+eq("on a file: Space previews it beside the list, the other keys by the same words", at({ previewing: true, column: "file" }), [["Space", "preview"], ["←", "parent"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
+eq("its preview open: ← or Space closes it, ↵ opens the file, on the clipboard tab's wording never", at({ previewing: true, column: "open", shelf: false }), [[["←", "Space"], "close file"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
+eq("in an empty folder: only the way back", at({ previewing: true, column: "none" }), [["←", "parent"], ["F1", "help"]]);
+eq("in the folder previewed itself there is no parent: Esc is the way back, on a folder", at({ previewing: true, column: "folder", depth: 1 }), [["→", "open"], ["Esc", "back"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
+eq("and on a file", at({ previewing: true, column: "file", depth: 1 }), [["Space", "preview"], ["Esc", "back"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
+eq("a folder below it has its parent again", at({ previewing: true, column: "folder", depth: 2 })[1], ["←", "parent"]);
+eq("the columns say nothing once the preview is closed", keys(at({ column: "folder" })), ["↵", "Tab", "F1"]);
 eq("a removal held: the undo hint alone, no keycap before its word", at({ undo: true, renaming: true }), [["", "Removed ·"], ["Ctrl+Z", "undo"]]);
 eq("a move to the Trash held: it says so", at({ undo: "trash" })[0], ["", "In the Trash ·"]);
 eq("a Move to held: it says so", at({ undo: "moved" })[0], ["", "Moved ·"]);
@@ -75,6 +85,7 @@ eq("the F1 sheet lists every key of the guide", [...wanted].filter(k => !listed.
 eq("and only keys of the guide", [...listed].filter(k => !wanted.has(k)), []);
 eq("the sheet has the keys of a place and of the row of places", ["←", "→", "⌫", "Alt+←", "Alt+→", "F5", "Ctrl+H"].every(k => listed.has(k) || listed.has(named[k])), true);
 eq("the sheet tells ←, → and ⌫ in a place", ["←", "→", "⌫"].every(k => Help.sheet(tr).some(e => e[0].includes(k) && e[1].startsWith("In a place"))), true);
+eq("the sheet tells the keys of a folder's columns", Help.sheet(tr).filter(e => e[1].startsWith("In a folder's wide preview")).map(e => e[0]), [["→", "←"], ["↵"]]);
 eq("no double or triple click left on the sheet (gone in 1.1.0), and no niri-only binding", Help.sheet(tr).some(e => /double|triple|in niri/.test(e[1])), false);
 eq("every entry says what its key does", Help.sheet(tr).every(e => e[0].length > 0 && e[1] !== ""), true);
 

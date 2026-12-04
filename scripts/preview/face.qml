@@ -287,6 +287,38 @@ Window {
         daemon.store.items.insert(0, daemon.store.row("w1", kind, name, fake.root + "/Documents/" + name, 55296, Date.now() - 7200000, false, ""));
         face.select(0);
     }
+    // A made-up music folder on the real shelf for the folder columns (ui/Columns.qml): an
+    // album (pictures.sh draws its cover), an empty folder, one that may not be read, one that
+    // went, a note. `paper` answers for the programs the previews run
+    function album() {
+        daemon.mock = false;
+        daemon.tools.runner = paper;
+        daemon.tools.present = {
+            "pdftoppm": true,
+            "pdfinfo": true,
+            "ffprobe": true,
+            "ffmpeg": true
+        };
+        const music = fake.root + "/Musique";
+        const tracks = ["01 - Aube", "02 - Les quais", "03 - Néons", "04 - Dernier métro", "05 - Insomnie", "06 - Toits", "07 - Petit matin", "08 - Minuit"];
+        fake.local = Object.assign({}, fake.local, {
+            [music]: [["Nuit Blanche (2024)", -1, 0], ["Lives", -1, 0], ["Privé", -1, 0], ["Vieux mixes", -1, 0], ["notes.md", 912, 0], [".directory", 60, 0]],
+            [music + "/Nuit Blanche (2024)"]: tracks.map((t, i) => [t + ".flac", 31457280 + i * 2202009, 0]).concat([["cover.jpg", 482304, 0], ["livret.pdf", 1258291, 0], ["paroles.txt", 2140, 0], [".directory", 60, 0]]),
+            [music + "/Lives"]: []
+        });
+        fake.vanished = [music + "/Vieux mixes"];
+        daemon.tab = "shelf";
+        daemon.store.items.insert(0, daemon.store.row("m1", "folder", "Musique", music, 0, Date.now() - 7200000, false, ""));
+        face.select(0);
+    }
+    // The keys one after the other, as the keyboard sends them
+    function keys(list) {
+        list.forEach(key => face.key({
+                    "key": key,
+                    "modifiers": Qt.NoModifier
+                }));
+    }
+
     // The stand-in pdftoppm never ends: the page it would have drawn is the made-up home's
     function paged() {
         const peek = finder(face, i => i.visible && i.done !== undefined && i.place !== undefined && i.form === "pdf");
@@ -312,7 +344,28 @@ Window {
         id: paper
 
         function spawn(argv, on) {
-            if (argv[0] === "stat")
+            if (argv[0] === "ffprobe")
+                on.stdout?.(JSON.stringify({
+                    "streams": [{
+                            "codec_type": "audio",
+                            "codec_name": "flac",
+                            "sample_rate": "44100",
+                            "channels": 2,
+                            "channel_layout": "stereo"
+                        }],
+                    "format": {
+                        "duration": "214",
+                        "bit_rate": "1411000",
+                        "tags": {
+                            "TITLE": "Néons",
+                            "ARTIST": "Les Veilleurs",
+                            "ALBUM": "Nuit Blanche",
+                            "DATE": "2024",
+                            "track": "3/8"
+                        }
+                    }
+                }));
+            else if (argv[0] === "stat")
                 on.stdout?.("1764700000 55296");
             else if (argv[0] === "pdfinfo")
                 on.stdout?.("Pages:          3");
@@ -938,6 +991,21 @@ Window {
                     daemon.dragKind = "iso";
                     daemon.dragging = true;
                 }, () => over("own"), () => over("own", "Flash to USB…")],
+            // The folder columns (ui/Columns.qml) on the made-up music folder: at rest after
+            // Space; entered, on the album; two levels down, the cover open beside the list; a
+            // track open; an empty folder, one that may not be read, one that went
+            "columns": [() => album(), () => face.previewing = true],
+            "columns-in": [() => album(), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_Down])],
+            "columns-deep": [() => album(), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Right]), () => keys([Qt.Key_End, Qt.Key_Up, Qt.Key_Up, Qt.Key_Space])],
+            "columns-audio": [() => album(), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Right]), () => keys([Qt.Key_Down, Qt.Key_Down, Qt.Key_Space])],
+            "columns-text": [() => album(), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Right]), () => keys([Qt.Key_End, Qt.Key_Space])],
+            "columns-empty": [() => album(), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_Right])],
+            "columns-denied": [() => album(), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Down, Qt.Key_Right])],
+            "columns-gone": [() => album(), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_End, Qt.Key_Up, Qt.Key_Right])],
+            // The same columns in a place: a folder of the drive two levels down, a file that is
+            // on the drive only open beside the list; an empty folder of Downloads
+            "columns-cloud": [() => browse("proton"), () => face.select(placed("Documents")), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Right]), () => keys([Qt.Key_Down, Qt.Key_Space])],
+            "columns-place": [() => browse("downloads"), () => face.select(placed("Nouveau dossier")), () => face.previewing = true],
             "listing": [() => folder()],
             "listing-wide": [() => folder(), () => face.previewing = true],
             "menu": [() => daemon.tab = "shelf", () => face.key({

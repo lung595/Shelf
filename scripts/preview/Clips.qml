@@ -270,6 +270,9 @@ QtObject {
                 })(),
             // Three made-up actions started from the keys: each row's wavy ring, then its check
             "running": [[0, () => face.select(1)], [500, () => [1, 2, 4].forEach(i => daemon.run(daemon.shelfItems, i, Actions.quick[daemon.shelfItems.get(i).kind][i === 4 ? 2 : 0], ""))], [1200, () => face.select(2)], [6000]],
+            // The folder columns (ui/Columns.qml) on the made-up music folder: Space, → into the
+            // folder, → into the album, a track then the cover open beside the list, ← ← back up
+            "columns": [[0, () => win.album()], [500, () => press(Qt.Key_Space)], [1500, () => press(Qt.Key_Right)], [2100, () => press(Qt.Key_Down)], [2800, () => press(Qt.Key_Right)], [3800, () => press(Qt.Key_Down)], [4100, () => press(Qt.Key_Down)], [4700, () => press(Qt.Key_Space)], [5900, () => press(Qt.Key_End)], [6200, () => press(Qt.Key_Up)], [6500, () => press(Qt.Key_Up)], [7800, () => press(Qt.Key_Right)], [8500, () => press(Qt.Key_Left)], [9300, () => press(Qt.Key_Left)], [10300, () => press(Qt.Key_Left)], [11200]],
             // The pane follows the current row down the shelf, Tab to the clipboard and down again
             "tabs": [[700, () => press(Qt.Key_Down)], [1300, () => press(Qt.Key_Down)], [1900, () => press(Qt.Key_Down)], [2700, () => press(Qt.Key_Tab)], [3500, () => press(Qt.Key_Down)], [4100, () => press(Qt.Key_Down)], [4700, () => press(Qt.Key_Down)], [5300, () => press(Qt.Key_Down)], [6100, () => press(Qt.Key_Tab)], [7200]],
             // Live Text: the words are read, their lines glow once, then a selection runs over two lines
