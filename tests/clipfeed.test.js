@@ -13,6 +13,12 @@ const image = { id: 2, isImage: true, mimeType: "image/png", pinned: true, previ
 eq("a text row takes its kind from the preview", [Feed.fields(text).kind, Feed.fields(text).title, Feed.fields(text).size], ["link", "https://example.org", "19 B"]);
 eq("an image row reads size and pixels from its preview", [Feed.fields(image).kind, Feed.fields(image).title, Feed.fields(image).size, Feed.fields(image).pixels, Feed.fields(image).sub],
    ["image", "", "2 MiB", "1920×1080", "PNG · 2 MiB · 1920×1080"]);
+eq("a text is tagged with its language; a link, code, a few words and a picture are not", [
+    Feed.fields({ id: 7, preview: "Please restart the service before you apply the update, otherwise nothing changes." }).lang,
+    Feed.fields({ id: 7, preview: "Merci de redémarrer le service avant d'appliquer la mise à jour." }).lang,
+    Feed.fields(text).lang, Feed.fields(image).lang, Feed.fields({ id: 7, preview: "just three words" }).lang,
+    Feed.fields({ id: 7, preview: "ghp_abcdefghijklmnopqrstuvwxyzABCDEFGHIJ is the token you asked for yesterday" }).lang,
+    Feed.row({ id: 7, preview: "" }).lang], ["en", "fr", "", "", "", "", ""]);
 eq("a hex colour tints its row", Feed.fields({ id: 3, preview: "#FDB975" }).tint, "#FDB975");
 eq("an rgb() colour tints as hex", Feed.fields({ id: 3, preview: "rgb(1, 2, 3)" }).tint, "#010203");
 eq("an hsl() colour tints as hex", Feed.fields({ id: 3, preview: "hsl(0, 100%, 50%)" }).tint, "#FF0000");
