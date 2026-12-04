@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Added
+
+- **Type a path in the search, as in an address bar.** On the Shelf tab, a search that starts with `/`, `~` or `file://` lists the folder it names: the entries whose names match what you typed after the last `/`, the exact name first, then those that start with it, then the rest that hold it, folders first. <kbd>Tab</kbd> completes the chosen name (a folder's ends in `/`, so you type on inside it), <kbd>Enter</kbd> goes into a folder, browsed as a place with its path in the header, or widens a file's preview, and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> puts the entry on the shelf, a folder too. A folder that is not there says *No folder “…”*, where the search used to say it found nothing. Hidden entries show once you type a dot. The folder is read once your typing rests in it, one level only.
+
 ### Changed
 
 - **The arrows open and close the preview.** <kbd>→</kbd> widens the preview as <kbd>Space</kbd> does, on both tabs, and <kbd>←</kbd> narrows it again. In a folder's columns <kbd>←</kbd> still goes back a column, and from the first one it closes the preview. In a place, with the preview narrow, <kbd>←</kbd> and <kbd>→</kbd> still go up a folder and open one. Words typed in the search, an editor, a rename field and a menu keep their arrows, and <kbd>Shift</kbd> with an arrow still stretches a picture's selected text.

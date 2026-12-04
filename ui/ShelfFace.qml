@@ -15,6 +15,7 @@ import "../core/Help.js" as Help
 import "../core/Hover.js" as Hover
 import "../core/Menu.js" as Menu
 import "../core/Palette.js" as Palette
+import "../core/Path.js" as Typed
 import "../core/Queue.js" as Queue
 import "../core/Qr.js" as Qr
 import "../core/Stack.js" as Stack
@@ -50,6 +51,40 @@ FocusScope {
     // The places source, and whether one of its places is open here in the shelf's stead
     readonly property var places: daemon.places
     readonly property bool browsing: onShelf && places.at !== ""
+    // A path typed in the search ("/", "~" or "file://", core/Path.js parse), on the shelf or in a
+    // folder one opened: that folder is browsed as a place (PlaceStore.address), its rows the
+    // entries the last name typed matches, as an address bar lists them; null for any other search.
+    // pathTyped reads the words alone: what it opens must not change what it reads (a binding loop)
+    readonly property var pathTyped: onShelf && places.ready && places.carry === null ? Typed.parse(search.text, daemon.store.home) : null
+    readonly property var address: places.at === "" || places.at === "folder" ? pathTyped : null
+    // The typing opened that folder from the shelf: the shelf comes back once the words are no
+    // path any more (Esc, another word, the other tab). Enter into a folder makes it a place as any
+    property bool typedPlace: false
+    onPathTypedChanged: {
+        if (pathTyped && (places.at === "" || places.at === "folder")) {
+            if (places.at === "") {
+                typedPlace = true;
+                wentWay = 0;
+                // As openPlace: the shelf's ticks are not the place's rows
+                daemon.ticks = [];
+            }
+            places.address(pathTyped.parts, pathTyped.name);
+            // The best match is the current row, as each letter typed sorts them anew
+            list.currentIndex = 0;
+            whole(0);
+        } else if (!pathTyped)
+            leaveAddress();
+    }
+    // The words are no path any more: a folder they opened from the shelf closes, one browsed
+    // since (Enter went into it) shows every entry again
+    function leaveAddress() {
+        if (typedPlace) {
+            typedPlace = false;
+            previewing = false;
+            places.close();
+        } else if (places.at === "folder" && places.wanted !== "")
+            places.address(places.path, "");
+    }
     // Inside the drive while it is formatted: its files are going, a card says how far it is. A
     // format cancelled or failed there keeps the card, with what that left and the way on, until
     // the drive is left: its folder is empty or gone, and saying so would hide why
@@ -235,7 +270,7 @@ FocusScope {
     // model: the current row is never read before its delegate went.
     readonly property var kept: Stack.kept(Array.from({
             "length": list.count
-        }, (_, i) => remote ? "" : items.get(i)?.title ?? ""), placing ? "" : search.text, remote)
+        }, (_, i) => remote ? "" : items.get(i)?.title ?? ""), placing || address ? "" : search.text, remote)
     readonly property int found: kept.length
     // The search field, kept in the header
     readonly property alias search: head.search
@@ -1302,20 +1337,21 @@ FocusScope {
     }
 
     // Esc or the header's arrow: the shelf is back, and the pill hops down to its tile
+    // A folder a path opened has no tile: the shelf comes back without the hop
     function closePlace() {
         const i = places.tiles.findIndex(tile => tile.id === places.at);
-        if (i < 0)
+        if (i < 0 && places.at !== "folder")
             return;
         const from = crumbRect();
         const tile = places.tiles[i];
-        lastPlace = {
+        lastPlace = i < 0 ? null : {
             "at": places.at,
             "ahead": places.canForward ? places.ahead : places.path
         };
         places.close();
         daemon.ticks = [];
         arrived(0);
-        if (moving)
+        if (moving && i >= 0)
             hop.go(from, tileRect(i), false, tile.icon, strip.name(tile), i, false);
     }
 
@@ -1358,6 +1394,8 @@ FocusScope {
     }
 
     function arrived(way) {
+        // A folder entered from a path typed stays open as any place once its words go
+        typedPlace = false;
         search.text = "";
         wantSearch = false;
         previewing = false;
@@ -1416,6 +1454,26 @@ FocusScope {
             return false;
         }
         const quiet = search.text === "";
+        // A path typed (address): Tab completes the chosen entry's name (a folder's with its "/",
+        // so the typing goes on inside it), Enter goes into a folder as in any place or widens a
+        // file's preview, Ctrl+Enter puts the entry on the shelf, a folder too. With nothing
+        // listed Tab stays here: it would change the tab under the words
+        if (address && !previewing && (enter || k === Qt.Key_Tab && !ctrl && !alt)) {
+            const at = list.currentIndex;
+            if (found === 0 || !it)
+                return true;
+            if (k === Qt.Key_Tab)
+                search.text = Typed.complete(search.text, address.dir, it.title, it.folder);
+            else if (ctrl)
+                places.keep(at, true);
+            else if (it.folder)
+                openRow(at);
+            else {
+                places.glimpse(at);
+                previewing = true;
+            }
+            return true;
+        }
         // A file dropped first waits for its folder: Ctrl+Enter puts it in the folder shown,
         // ← and → go through the folders as below
         if (placing && enter && ctrl) {
@@ -1951,6 +2009,8 @@ FocusScope {
     // As the stock face does: give the keyboard back and say the visuals are gone
     // Another face still on screen (the window, an Island on another screen) takes the slot back
     Component.onDestruction: {
+        // The next face opens with an empty search: no folder stays sorted by words it cannot show
+        leaveAddress();
         daemon.faces = daemon.faces.filter(f => f !== root);
         if (daemon.face === root)
             daemon.face = daemon.faces[daemon.faces.length - 1] ?? null;
@@ -2876,6 +2936,7 @@ FocusScope {
                     "stuck": root.it !== null && (root.it.lock === true && !root.it.folder && root.it.cloud !== "online" || root.it.denied === true),
                     "asking": root.places.ask !== null,
                     "typing": root.search.text !== "",
+                    "address": root.address !== null,
                     "formatting": root.formatting
                 } : null,
                 "cut": root.cuts.length

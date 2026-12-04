@@ -40,6 +40,8 @@ eq("a file of a place: open, expand, keep, back", browse({}), [["↵", "open"], 
 eq("a folder: → opens, ← back, Tab, F1", keys(browse({ folder: true })), ["→", "←", "Tab", "F1"]);
 eq("a row that cannot be opened offers no Enter", keys(browse({ stuck: true })), ["←", "Tab", "F1"]);
 eq("a filter typed: Backspace is the field's, Esc clears", browse({ typing: true })[3], ["Esc", "clear"]);
+eq("a path typed: Tab completes, ↵ goes in or widens, Ctrl+↵ to the shelf, Esc clears", [browse({ typing: true, address: true, folder: true }), browse({ typing: true, address: true })[1]], [[["Tab", "complete"], ["↵", "open"], ["Ctrl+↵", "to the shelf"], ["Esc", "clear"]], ["↵", "preview"]]);
+eq("a path typed that lists nothing: Esc clears", keys(at({ empty: true, browse: { typing: true, address: true } })), ["Esc", "F5", "F1"]);
 eq("offline says so first", browse({ offline: true }), [["", "Offline · downloaded files only"], ["←", "back"], ["F5", "retry"]]);
 eq("a drive being formatted: back and help, no F5", keys(at({ empty: true, browse: { folder: false, formatting: true } })), ["←", "F1"]);
 eq("an empty folder: back, read again", keys(at({ empty: true, browse: { folder: false } })), ["←", "F5", "F1"]);

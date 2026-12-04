@@ -8,14 +8,16 @@ import "../core/Drive.js" as Drive
 import "../core/Files.js" as FileRules
 import "../core/Jobs.js" as Jobs
 import "../core/Menu.js" as Menu
+import "../core/Path.js" as Typed
 import "../core/Peek.js" as Peek
 import "../core/Places.js" as Places
 import "../core/Store.js" as Store
 
 // The places of the Shelf tab: Recents, Downloads, Screenshots, the Proton Drive remote of
-// rclone, a mounted USB drive, a phone KDE Connect reaches. It reads what the row of tiles
-// says (glance, each time the row shows), lists the folder being browsed, brings a cloud file
-// down before it opens, is kept or leaves by drag, sends a changed copy back after a yes, copies
+// rclone, a mounted USB drive, a phone KDE Connect reaches, and any folder of this computer a
+// path typed in the shelf's search names ("folder", from the root: address()). It reads what
+// the row of tiles says (glance, each time the row shows), lists the folder being browsed,
+// brings a cloud file down before it opens, is kept or leaves by drag, sends a changed copy back after a yes, copies
 // a drop into a folder of this computer and puts one in a folder of the drive.
 // core/Drive.js holds every command and reads every answer; this file only starts them, through
 // the daemon's tools (or `runner`: the tests and the previews play each program by hand).
@@ -94,6 +96,9 @@ Item {
     property var aim: null
     // What is typed while a file waits: the recent folders and those already read are searched
     property string query: ""
+    // The last name of a path typed in the shelf's search (address()): the rows are the entries
+    // that match it, the best first; "" for every entry, as any folder shows them
+    property string wanted: ""
     // The last folders something was sent to, newest first. Memory only.
     property var recent: []
     // The files on their way to the drive: [{ id (run/Cloud.qml's send), key, name, size, over }]
@@ -142,7 +147,8 @@ Item {
             "screenshots": I18n.trFor("shelf", "Screenshots"),
             "proton": I18n.trFor("shelf", "Proton"),
             "usb": usb?.name ?? "",
-            "phone": phone?.name ?? ""
+            "phone": phone?.name ?? "",
+            "folder": I18n.trFor("shelf", "Computer")
         })
     readonly property var tiles: Places.tiles({
         "recent": newest ? {
@@ -209,12 +215,14 @@ Item {
 
     function tagged(dir, list) {
         return list.map(e => Object.assign(e, {
-                "path": dir + "/" + e.name
+                "path": dir.replace(/\/$/, "") + "/" + e.name
             }));
     }
 
     // The folder of this computer behind a place and the folders under its root; "" for none
     function dirOf(place, sub) {
+        if (place === "folder")
+            return "/" + sub.join("/");
         const base = place === "downloads" ? downloadsDir : place === "screenshots" ? shotsDir : place === "usb" ? usb?.mount ?? "" : "";
         return base === "" ? "" : [base].concat(sub).join("/");
     }
@@ -500,7 +508,7 @@ Item {
                 })));
         if (!(placing && query !== "")) {
             ups.filter(u => u.key === key).forEach(u => next.append(passing(u)));
-            Places.sorted((seen[key] ?? []).slice(), order, hidden).slice(0, cap).forEach(e => next.append(row(e)));
+            (wanted !== "" ? Typed.matches(seen[key] ?? [], wanted) : Places.sorted((seen[key] ?? []).slice(), order, hidden)).slice(0, cap).forEach(e => next.append(row(e)));
         }
         rows = next;
     }
@@ -519,12 +527,15 @@ Item {
         ahead = [];
         cut = null;
         query = "";
+        wanted = "";
         load();
         went(0);
     }
 
     // Back to the shelf and its tiles
     function close() {
+        reading.stop();
+        wanted = "";
         at = "";
         path = [];
         ahead = [];
@@ -551,6 +562,7 @@ Item {
                 ahead = [];
             path = path.concat([r.title]);
             query = "";
+            wanted = "";
             load();
             return went(1);
         }
@@ -586,6 +598,7 @@ Item {
         child = path[depth];
         path = path.slice(0, depth);
         query = "";
+        wanted = "";
         load();
         went(-1);
     }
@@ -595,8 +608,37 @@ Item {
         ahead = [];
         path = to.slice();
         query = "";
+        wanted = "";
         load();
         went(0);
+    }
+
+    // A path typed in the shelf's search (core/Path.js parse: the folder's names from the root,
+    // then the last name typed): that folder is browsed as the place "folder", its rows the
+    // entries that match the name, the best first (Path.matches). Typing on in the same folder
+    // only sorts again what was read; another folder is read once the typing rested there for
+    // 150 ms (reading), one level, as any folder of a place: one read before shows at once and
+    // is read again behind. No went(): the face keeps the words typed
+    function address(parts, name) {
+        const same = at === "folder" && keyOf("folder", parts) === key;
+        at = "folder";
+        wanted = name;
+        if (same)
+            return show();
+        path = parts;
+        ahead = [];
+        cut = null;
+        fault = false;
+        loading = !seen[key];
+        show();
+        reading.restart();
+    }
+
+    Timer {
+        id: reading
+
+        interval: 150
+        onTriggered: places.load()
     }
 
     // Back down the folder left by going up (Alt+→, the header's arrow)
@@ -605,6 +647,7 @@ Item {
             return;
         path = ahead.slice(0, path.length + 1);
         query = "";
+        wanted = "";
         load();
         went(1);
     }
@@ -891,9 +934,10 @@ Item {
 
     // "Keep": the file goes on the shelf, the row says so. A file of the drive is copied there:
     // the shelf deletes its own copies when a row leaves, never the one that may be sent back.
-    function keep(index) {
+    // folders: a folder of this computer goes too, as itself (Ctrl+Enter on a path typed)
+    function keep(index, folders) {
         const r = rows.get(index);
-        if (!r || r.folder || r.op !== "" || r.partial || r.missing)
+        if (!r || r.folder && !(folders && r.path !== "") || r.op !== "" || r.partial || r.missing)
             return;
         const id = r.id, own = r.cloud !== "";
         const shelve = file => {
