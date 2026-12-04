@@ -199,10 +199,23 @@ eq("an offer goes after ten minutes", [A.alive(list, 600000).length, A.alive(lis
 eq("the timer aims at the oldest offer's end; none with no offer", [A.wakeIn(list, 1000), A.wakeIn(list, 700000), A.wakeIn([], 0)], [600000, 1000, 0]);
 
 // --- The Island's card -----------------------------------------------------------
-eq("a screenshot is pasted first; a recording is watched first; a download is opened or looked for", [A.cardChoices("shot.PNG"), A.cardChoices("rec.mp4"), A.cardChoices("facture.pdf")], [["copy", "keep", "open"], ["open", "copy", "keep"], ["open", "reveal", "keep"]]);
-eq("three buttons at most, Keep on shelf always", ["a.png", "a.mkv", "a.zip", "noext"].every(n => A.cardChoices(n).length === 3 && A.cardChoices(n).includes("keep")), true);
-eq("on the shelf already (a screenshot added by itself): Copy, Open, Remove from shelf", A.cardChoices("shot.png", true), ["copy", "open", "remove"]);
+const own = name => A.cardChoices(name).slice(0, -2);
+eq("a screenshot is pasted first; a recording is watched first; a download is opened or looked for", [own("shot.PNG"), own("rec.mp4"), own("facture.pdf")], [["copy", "keep", "open"], ["open", "copy", "keep"], ["open", "reveal", "keep"]]);
+eq("three buttons with words at most, Keep on shelf always; then the bin and the three dots, always last", ["a.png", "a.mkv", "a.zip", "noext"].every(n => A.cardChoices(n).length === 5 && own(n).includes("keep") && A.cardChoices(n).slice(-2).join() === "trash,more"), true);
+eq("on the shelf already (a screenshot added by itself): Copy, Open, Remove from shelf, the bin, the dots", A.cardChoices("shot.png", true), ["copy", "open", "remove", "trash", "more"]);
+// The card's bin and its Undo
+const inTrash = how => ({ "path": D + "/a.zip", "trashed": how });
+eq("a card says Moved to Trash while the move runs, while its file is held for undo, and while it comes back", [A.cardState(inTrash("going"), []), A.cardState(inTrash("done"), [D + "/a.zip"]), A.cardState(inTrash("back"), [])], ["trashed", "trashed", "trashed"]);
+eq("the wait over, or another removal held in its place: nothing left to say", [A.cardState(inTrash("done"), []), A.cardState(inTrash("done"), [D + "/b.zip"])], ["gone", "gone"]);
+eq("a card not trashed, one whose Trash refused the file, and no card: as usual", [A.cardState({ "path": D + "/a.zip" }, [D + "/a.zip"]), A.cardState(inTrash(""), []), A.cardState(null, [])], ["normal", "normal", "normal"]);
+// Its rename
+const offers = [{ "path": D + "/b.png", "name": "b.png", "at": 9, "size": 2 }, { "path": D + "/a.png", "name": "a.png", "at": 5, "size": 7 }];
+eq("a file renamed on its card: its offer follows where it was, its age and size kept", A.renamed(offers, D + "/a.png", D + "/c.png", 50, 7), [offers[0], { "path": D + "/c.png", "name": "c.png", "at": 5, "size": 7 }]);
+eq("its offer gone first (the watcher saw the old name leave): offered anew under the new name", A.renamed([offers[0]], D + "/a.png", D + "/c.png", 50, 7), [{ "path": D + "/c.png", "name": "c.png", "at": 50, "size": 7 }, offers[0]]);
+eq("never two offers of one path", A.renamed(offers, D + "/a.png", D + "/b.png", 50, 7).map(e => e.path), [D + "/b.png"]);
 eq("a line that ends an offer names its file: deleted, moved away, renamed; no other line does", [A.left(line(D, "a.png", "deleted"), W), A.left(V + ": " + V + "/a.mp4: moved out (to " + VD + "/b.mp4)", [V, VD]), A.left(line(D, "a.part", "renamed to " + D + "/a.mkv"), W), A.left(line(D, "a.png", "changed"), W), A.left("/x: /x/a: deleted", W)], [D + "/a.png", V + "/a.mp4", D + "/a.part", "", ""]);
 eq("the folder from the home folder down, whole elsewhere", [A.folderOf("/home/u/Videos/Desktop/a.mp4", "/home/u"), A.folderOf("/mnt/data/a.mp4", "/home/u")], ["Videos/Desktop", "/mnt/data"]);
+eq("the card's menu opens under its buttons on an Island at the top, within what is left of the screen; and with no screen known", [A.menuSpan(0, 180, 1080), A.menuSpan(0, 180, 0)], [{ "y": 180, "from": 180, "to": 1080 }, { "y": 180, "from": 180, "to": 0 }]);
+eq("on an Island at the foot of the screen it opens above the card, never over it", A.menuSpan(880, 1060, 1080), { "y": 880, "from": 0, "to": 880 });
 
 done();
