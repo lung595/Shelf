@@ -76,8 +76,15 @@ Item {
     }
     // What the wide preview shows now, for the glass behind it and the face's size (ShelfFace.want)
     // The editor first: the preview under it is hidden, so the wide one is sized from what is drawn
-    readonly property Item shown: editor.visible ? editor : peek.shows ? peek : source.visible ? source : hero
-    readonly property Item stage: wide ? pane.face.zoomer(shown) : null
+    // A folder's columns first (ui/Columns.qml): they take the whole preview. Their chosen
+    // file's picture is never the pane's stage: the bars and the window's size are the folder's
+    readonly property Item shown: cols.item ?? (editor.visible ? editor : peek.shows ? peek : source.visible ? source : hero)
+    readonly property Item stage: wide && !cols.active ? pane.face.zoomer(shown) : null
+    // The folder's columns while it is seen wide, null otherwise: the face hands them its keys first
+    readonly property alias columns: cols.item
+    // The columns show a folder below the row's, or a file of it: the bar's buttons, which are
+    // the row's, stand down, so none of them (Delete least of all) leaves a doubt about its target
+    readonly property bool away: cols.item?.away ?? false
 
     // Ctrl+E: the terminal card's text edited in place, or a code file's card turned into its
     // editor; false when the row has neither
@@ -391,6 +398,15 @@ Item {
         id: actions
 
         z: 2
+        enabled: !pane.away
+        opacity: pane.away ? 0.38 : 1
+
+        Behavior on opacity {
+            enabled: pane.face.moving
+
+            Motion.Effect {}
+        }
+
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.topMargin: pane.wide ? pane.gap : 0
@@ -523,7 +539,7 @@ Item {
         anchors.margins: pane.wide ? pane.gap : Theme.spacingM
         anchors.topMargin: pane.wide ? pane.gap + (pane.under ? pane.bar : 0) : 0
         anchors.bottomMargin: pane.wide ? pane.gap + (pane.under ? pane.low : 0) : Theme.spacingM
-        visible: !code.visible && !source.shows && !peek.shows && !pane.gone && !usb.visible && !editor.shows
+        visible: !code.visible && !source.shows && !peek.shows && !pane.gone && !usb.visible && !editor.shows && !cols.active
         opacity: pane.fresh
         small: pane.face.fxGlide && pane.face.remote && pane.face.kind === "image" && pane.face.daemon.feed.smalls >= 0 ? String(pane.face.daemon.feed.thumb(pane.face.it.id)) : ""
         hold: pane.face.fxGlide
@@ -656,12 +672,36 @@ Item {
         id: peek
 
         anchors.fill: hero
-        visible: !code.visible && !usb.visible && !editor.shows
+        visible: !code.visible && !usb.visible && !editor.shows && !cols.active
         opacity: pane.fresh
         face: pane.face
         current: pane.current
         editable: editor.can
         onAsked: at => editor.begin(at)
+
+        transform: Translate {
+            y: pane.way * pane.off * pane.slide
+        }
+    }
+
+    // A folder seen wide (Space): its columns, in the preview's place (ui/Columns.qml). Built
+    // only then: the narrow pane keeps the folder's own preview
+    Loader {
+        id: cols
+
+        anchors.fill: hero
+        active: pane.wide && pane.face.kind === "folder" && pane.face.listPath !== "" && !usb.visible && !editor.shows && !code.visible
+        opacity: pane.fresh
+
+        sourceComponent: Columns {
+            face: pane.face
+            round: 0
+            root: ({
+                    "id": pane.face.it?.id ?? "",
+                    "name": pane.face.it?.title ?? "",
+                    "path": pane.face.listPath
+                })
+        }
 
         transform: Translate {
             y: pane.way * pane.off * pane.slide
@@ -1056,7 +1096,11 @@ Item {
             facts: {
                 const it = pane.face.it;
                 const when = Actions.ago(peek.modified || it?.time || it?.added || 0, Date.now());
-                return ((it?.ttl ?? 0) > 0 ? [Actions.countdown(it?.left ?? 0)] : []).concat(pane.figured.map(f => ["size", I18n.trFor("shelf", "size")].includes(f[1]) ? f[0] : f[0] + " " + I18n.trFor("shelf", f[1]))).concat(when[0] === "" || it?.pinned ? [] : [when[1] > 0 ? I18n.trFor("shelf", when[0]).arg(when[1]) : I18n.trFor("shelf", when[0])]).join(" · ");
+                // A folder's columns say how many entries the folder on view lists, in the
+                // folder's own figures' place; the row's age is said only while
+                // the folder on view is the row's
+                const figures = cols.item ? [cols.item.facts].filter(f => f !== "") : pane.figured.map(f => ["size", I18n.trFor("shelf", "size")].includes(f[1]) ? f[0] : f[0] + " " + I18n.trFor("shelf", f[1]));
+                return ((it?.ttl ?? 0) > 0 ? [Actions.countdown(it?.left ?? 0)] : []).concat(figures).concat(when[0] === "" || it?.pinned || pane.away ? [] : [when[1] > 0 ? I18n.trFor("shelf", when[0]).arg(when[1]) : I18n.trFor("shelf", when[0])]).join(" · ");
             }
         }
     }

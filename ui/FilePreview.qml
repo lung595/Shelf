@@ -78,6 +78,8 @@ Item {
     // The height a Markdown or office document, or a text file, wants to show whole, for the
     // wide preview's growth (ShelfFace.regrow); 0 for anything else
     readonly property real natural: paper.visible ? sheet.contentHeight + Theme.spacingM * 2 : code.visible ? code.item?.natural ?? 0 : kin.visible ? kin.item?.natural ?? 0 : 0
+    // A picture's pixels, as its view read them (ui/peek/MediaPeek.qml); none for anything else
+    readonly property size pixels: form === "image" ? kin.item?.pixels ?? Qt.size(0, 0) : Qt.size(0, 0)
     property var runs: []
     property var ticket: null
     property var cache: Peek.lru()

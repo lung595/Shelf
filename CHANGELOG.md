@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Added
+
+- **Folders open in columns.** <kbd>Space</kbd> on a folder (on the shelf, in a place, on the drive) still shows what it holds; <kbd>→</kbd> now goes in, as a file manager's column view. <kbd>↑</kbd> <kbd>↓</kbd> choose an entry; <kbd>→</kbd> or <kbd>Space</kbd> opens it to the right: a folder lists what it holds, a file shows its own preview beside the list (a picture, a PDF page, code, music, a video, an archive, the same cards as a shelf file) with its name, format and size. <kbd>←</kbd> goes back, onto the folder just left; <kbd>Enter</kbd> opens the chosen entry in its app; <kbd>Esc</kbd> closes the preview. Below the folder previewed, a line on top says where you are and takes clicks; a click chooses, a double click opens. Hidden files are not listed, a folder is read only when you go into it, a file only when its preview opens. An empty folder, one you may not read and one that went each say so. On the drive nothing is downloaded from a column: a file that is online only shows its name and size, and <kbd>Enter</kbd> takes the place to its folder. Until you press <kbd>→</kbd> every key does what it did. The foot's hints and <kbd>F1</kbd> list the new keys.
+
 ### Changed
 
 - **A folder lists its folders first.** In a folder's preview the folders now come before the files, each lot by name; an archive's entries stay by name.

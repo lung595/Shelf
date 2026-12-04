@@ -123,6 +123,8 @@ FocusScope {
     // document as tall as its text; 0 keeps the size the host gave. ui/ShelfWindow.qml grows to it, within the screen;
     // the Island keeps its sheet, which only DMS's clipboardSize sets.
     readonly property Item wideShown: !previewing ? null : placePane.visible ? placePane.shown : pane.visible ? pane.shown : null
+    // The columns of a folder seen wide (ui/Columns.qml), null when the wide preview has none
+    readonly property Item columns: !previewing ? null : placePane.visible ? placePane.columns : pane.visible ? pane.columns : null
     readonly property real wideAspect: {
         const stage = !previewing ? null : placePane.visible ? placePane.stage : pane.stage;
         if (stage && stage.photo.sourceSize.width > 0 && stage.photo.sourceSize.height > 0)
@@ -1165,12 +1167,12 @@ FocusScope {
     // A dropped thing flies from the pointer to the top of the list, where its row appears.
     // Nothing that would hide that row stays: the wide preview, a search, a QR code
     function land() {
-        const to = body.mapToItem(root, Theme.spacingS, (rowHeight - flyer.height) / 2);
-        flyX.from = dragPos.x - flyer.width / 2;
         previewing = false;
         search.text = "";
         wantSearch = false;
         qr = null;
+        const to = body.mapToItem(root, Theme.spacingS, (rowHeight - flyer.height) / 2);
+        flyX.from = dragPos.x - flyer.width / 2;
         flyX.to = to.x;
         flyY.from = dragPos.y - flyer.height / 2;
         flyY.to = to.y;
@@ -1504,6 +1506,12 @@ FocusScope {
         // arrow the pane's editor let pass (at the text's start or end): the caret stays in the text
         const passed = [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(k) && typable(focused) && holds(pane, focused);
         if (!passed && news.key(event)) {
+            event.accepted = true;
+            return;
+        }
+        // The wide preview of a folder has columns (ui/Columns.qml): its plain keys are theirs
+        // first, before a place's own arrows and Enter. At rest they take only →.
+        if (previewing && columns?.key(event)) {
             event.accepted = true;
             return;
         }
@@ -2718,6 +2726,8 @@ FocusScope {
                 "shelf": root.onShelf,
                 "empty": root.found === 0,
                 "previewing": root.previewing,
+                "column": root.columns?.hint ?? "",
+                "depth": root.columns?.hintDepth ?? 0,
                 "renaming": root.renaming !== null,
                 "gone": root.it?.missing === true,
                 "undo": root.undoing && root.daemon.undo.carry !== "" ? "moved" : root.undoing && root.daemon.undo.trashed?.length > 0 ? "trash" : root.undoing,
@@ -2747,10 +2757,16 @@ FocusScope {
                 opacity: index === 0 || x + width <= hint.width ? 1 : 0
                 spacing: Theme.spacingXS
 
-                FootKey {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: parent.modelData[0] !== ""
-                    text: parent.modelData[0]
+                // One keycap per key: two keys that do the same (← and Space) are a list
+                Repeater {
+                    model: parent.modelData[0] === "" ? [] : [].concat(parent.modelData[0])
+
+                    FootKey {
+                        required property string modelData
+
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modelData
+                    }
                 }
 
                 StyledText {

@@ -278,7 +278,8 @@ Item {
         // Wide, the bar of glass covers the card's top
         anchors.topMargin: (view.wide ? (view.video ? stage.roomTop : Theme.buttonHeightS) : 0) + Theme.spacingS
         anchors.leftMargin: Theme.spacingS
-        visible: view.lines.length > 0 && (!view.video || view.shot !== "" || view.fault !== "")
+        // Beside a folder's list the panel's head already says a picture's pixels and size (ui/Columns.qml)
+        visible: view.lines.length > 0 && (view.video ? view.shot !== "" || view.fault !== "" : !(view.host?.face.headed ?? false))
         width: facts.width + Theme.spacingS * 2
         height: facts.height + Theme.spacingXS * 2
         radius: Theme.cornerRadiusS

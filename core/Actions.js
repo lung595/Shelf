@@ -468,10 +468,11 @@ function facts(row, full) {
 }
 
 // A shelf file's status line, "PNG · 2.1 MiB": its format from its name's extension, then its size;
-// a folder's is empty (its pane counts its entries)
-function fileLine(kind, name, size) {
+// a folder's is empty (its pane counts its entries). `pixels`, a picture's "1200 × 1200" when
+// given, goes between the two
+function fileLine(kind, name, size, pixels) {
     const dot = name.lastIndexOf(".");
-    return kind === "folder" ? "" : (dot > 0 ? name.slice(dot + 1).toUpperCase() + " · " : "") + Parse.size(size);
+    return kind === "folder" ? "" : (dot > 0 ? name.slice(dot + 1).toUpperCase() + " · " : "") + (pixels ? pixels + " · " : "") + Parse.size(size);
 }
 
 // A backend time as milliseconds: Unix seconds, milliseconds or an ISO string; 0 when unknown

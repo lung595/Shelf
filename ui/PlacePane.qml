@@ -124,8 +124,13 @@ Item {
     // under them; any other preview stays between them
     readonly property real room: Theme.buttonHeightS + Theme.spacingXS
     readonly property real under: pane.stage !== null ? 0 : pane.room
-    readonly property Item shown: editing.item?.visible ? editing.item : peek.shows ? peek : hero
-    readonly property Item stage: wide ? pane.face.zoomer(shown) : null
+    // A folder's columns first (ui/Columns.qml), as on the shelf; never the pane's stage
+    readonly property Item shown: cols.item ?? (editing.item?.visible ? editing.item : peek.shows ? peek : hero)
+    readonly property Item stage: wide && !cols.active ? pane.face.zoomer(shown) : null
+    readonly property alias columns: cols.item
+    // The columns show a folder below the row's, or a file of it: the bar's buttons, which are
+    // the row's, stand down, so none of them (Delete least of all) leaves a doubt about its target
+    readonly property bool away: cols.item?.away ?? false
 
     // Ctrl+E: a code file's card turned into its editor, as on the shelf; false when there is none
     function editFile() {
@@ -315,10 +320,18 @@ Item {
         readonly property int fit: Math.max(1, Math.floor((pane.width - (mark.visible ? mark.natural : 0) - Theme.spacingM * 2 - Theme.spacingS - (pane.wide ? pane.button + Math.min(title.implicitWidth, pane.button * 3) + Theme.spacingS * 2 + (pane.gap + Theme.spacingS) * 2 : 0)) / pane.button))
 
         z: 2
+        enabled: !pane.away
+        opacity: pane.away ? 0.38 : 1
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.topMargin: pane.wide ? pane.gap + Theme.spacingXS : 0
         anchors.rightMargin: pane.wide ? pane.gap + Theme.spacingS + Theme.spacingXS : Theme.spacingS
+
+        Behavior on opacity {
+            enabled: pane.face.moving
+
+            Motion.Effect {}
+        }
         height: pane.wide ? Theme.buttonHeightS : pane.face.rowHeight
 
         Repeater {
@@ -359,7 +372,7 @@ Item {
         anchors.topMargin: pane.wide ? pane.gap + pane.under : 0
         anchors.bottomMargin: !pane.wide ? Theme.spacingM : pane.card === null ? pane.gap + pane.under : Theme.spacingS
         opacity: pane.may.dim ? 0.4 : 1
-        visible: !peek.shows
+        visible: !peek.shows && !cols.active
         it: pane.it
         accent: pane.face.accent
         moving: pane.face.moving
@@ -380,12 +393,38 @@ Item {
         id: peek
 
         anchors.fill: hero
-        visible: !(editing.item?.visible ?? false)
+        visible: !(editing.item?.visible ?? false) && !cols.active
         place: true
         face: pane.face
         current: pane.current
         editable: editing.item?.can ?? false
         onAsked: at => editing.item?.begin(at)
+    }
+
+    // A folder seen wide (Space): its columns, as on the shelf (ui/Columns.qml). A folder of
+    // the drive is listed by the places' source; one that may not be read keeps its card
+    Loader {
+        id: cols
+
+        // Within the bars' own width, a breath away from each: here they float (pane.room)
+        anchors.fill: hero
+        anchors.leftMargin: Theme.spacingS
+        anchors.rightMargin: Theme.spacingS
+        anchors.topMargin: Theme.spacingXS
+        anchors.bottomMargin: Theme.spacingXS
+        active: pane.wide && pane.it?.folder === true && !pane.it.denied && !pane.it.missing && (pane.cloud || (pane.it.path ?? "") !== "")
+
+        sourceComponent: Columns {
+            face: pane.face
+            cloud: pane.cloud
+            root: ({
+                    "id": pane.it?.id ?? "",
+                    "name": pane.it?.title ?? "",
+                    "path": pane.it?.path ?? "",
+                    // A folder found by a search names its own path (dest)
+                    "where": (pane.it?.dest ?? "") !== "" ? pane.it.dest.split("/") : pane.source.path.concat([pane.it?.title ?? ""])
+                })
+        }
     }
 
     // A text or code file of this computer edited in the preview's place, as on the shelf
@@ -574,7 +613,9 @@ Item {
             roomBottom: pane.room
             stage: pane.stage
             pager: peek
-            facts: [pane.it?.folder && amount.value !== "" ? amount.value + " " + amount.caption : amount.value, pane.it?.age ?? ""].filter(f => f !== "").join(" · ")
+            // A folder's columns say how many entries the folder on view lists;
+            // the row's age is said only while the folder on view is the row's
+            facts: [cols.item ? cols.item.facts : pane.it?.folder && amount.value !== "" ? amount.value + " " + amount.caption : amount.value, pane.away ? "" : pane.it?.age ?? ""].filter(f => f !== "").join(" · ")
         }
 
         Behavior on opacity {

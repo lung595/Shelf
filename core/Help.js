@@ -5,12 +5,14 @@
 // translator, so every word comes back in the user's language.
 .pragma library
 
-// The hint line for the face's state s: { shelf, empty, previewing, renaming, gone, undo, queue,
+// The hint line for the face's state s: { shelf, empty, previewing, column, depth, renaming, gone, undo, queue,
 // nameable, tiles, browse, cut }. undo is "trash" when the removal waiting is a move to the Trash,
 // "moved" when it is a "Move to" (the palette, the drop pane). queue
 // is core/Queue.js's counter ([text, n, total]) or null; nameable, a pinned
-// clipboard row F2 can name. A hint is [key, word]; key "" draws no keycap. At most four hints:
-// the French words fill the narrowest panel (500 px) with four. The batch rename's field has its
+// clipboard row F2 can name. A hint is [key, word]; key "" draws no keycap, a list of keys one
+// keycap each (two keys that do the same). At most four hints:
+// the French words fill the narrowest panel (500 px) with four (a folder's columns have five:
+// the face leaves out, from the right, those that do not fit). The batch rename's field has its
 // own line (ui/BatchName.qml), so the face shows none of these meanwhile.
 function hints(s, tr) {
     if (s.undo)
@@ -53,6 +55,28 @@ function hints(s, tr) {
     if (s.gone)
         return [[tr("Del"), tr("remove")], tab, help];
     const done = s.shelf ? tr("open") : tr("paste");
+    // A folder seen wide has columns (ui/Columns.qml, s.column): "rest" before → went in,
+    // then the entry chosen is a "folder" or a "file" ("none" in a folder with nothing to choose),
+    // or a file's preview is "open" beside the list. One word for one deed in all of them: →
+    // "open", ← "parent", ↑↓ "choose", ↵ "open in app" (never the tab's "paste": the entry is
+    // a file of the folder). Space says "back" only where it leaves the wide preview, as for
+    // any other row; beside the list it says "preview", then "close file" (Esc closes the whole preview). Five hints here: the
+    // foot leaves out, from the right, those that do not fit.
+    // In the folder previewed itself (s.depth 1) there is no parent: ← only lets go of the entry
+    // chosen. The way out is Esc, which leaves the preview from anywhere, so the foot says that
+    const parent = s.depth === 1 ? [tr("Esc"), tr("back")] : ["←", tr("parent")], choose = ["↑↓", tr("choose")], app = ["↵", tr("open in app")];
+    if (s.previewing && s.column === "rest")
+        return [[tr("Space"), tr("back")], ["→", tr("open")], ["↑↓", tr("next")], ["↵", s.shelf ? tr("open in app") : done]];
+    // An empty folder, or one that could not be read: only the way back
+    if (s.previewing && s.column === "none")
+        return [parent, help];
+    if (s.previewing && s.column === "folder")
+        return [["→", tr("open")], parent, choose, app, help];
+    if (s.previewing && s.column === "file")
+        return [[tr("Space"), tr("preview")], parent, choose, app, help];
+    // ← closes the file's preview as Space does: the list is its parent
+    if (s.previewing && s.column === "open")
+        return [[["←", tr("Space")], tr("close file")], choose, app, help];
     if (s.previewing)
         return [[tr("Space"), tr("back")], ["↑↓", tr("next")], ["↵", done], help];
     const enter = s.queue ? ["↵", tr("paste %1 of %2").replace("%1", s.queue[1]).replace("%2", s.queue[2])] : ["↵", done];
@@ -128,6 +152,8 @@ function sheet(tr) {
         [["Ctrl+Alt+C"], tr("Shelf: copy the file's path as text")],
         [["Ctrl+V"], tr("Shelf, search empty: put the newest clipboard entry on the shelf")],
         [[tr("Space")], tr("Widen or narrow the preview")],
+        [["→", "←"], tr("In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back")],
+        [["↵"], tr("In a folder's wide preview: ↵ opens the chosen entry in its app")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
         [["Ctrl+K"], tr("Open the palette: every action of the row, or of the ticked rows, and the panel's own")],
         [["Ctrl+M", "Ctrl+Shift+M"], tr("Shelf: the palette on Move to, or on Copy to")],
