@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Added
+
+- **Move a new file to the Trash from the Island.** The new file's card has a red bin: one click moves the file to the Trash, without asking, never for good. The card then says **Moved to Trash** with **Undo** for five seconds (longer while the pointer is on it); Undo puts the file back where it was, and on the shelf if it was there.
+- **More on the new file's card.** Three dots open a menu with the rest: **Rename**, the action its buttons do not show (Open, Copy or Show in folder), what Shelf does with that kind of file (a recording: To GIF, Shrink, Audio; a screenshot: Convert, Text, Shrink...; an action keeps the file on the shelf first, where its result lands), **Cloud**, and **Send to** your phone.
+- **Rename a new file where it shows.** Click its name on the card: it becomes a field with the name selected, without its extension. <kbd>Enter</kbd> renames, <kbd>Esc</kbd> cancels; a name with a slash or one that already exists is refused and said on the card. Click the card once and <kbd>F2</kbd> renames, <kbd>Delete</kbd> moves to the Trash and <kbd>Esc</kbd> folds it (the card still never takes the keyboard by itself). `dms ipc call shelf renameNew` opens the field from a key of your own.
+- **Drag a new file out of the Island.** Drag the card's badge (the screenshot's picture, or the file's icon) into any app.
+
+### Changed
+
+- **The Island's cards fill their width.** The buttons of the new file's card and of the USB drive's card are now one connected group as wide as the card, instead of a row left empty on the right under a long name. The first button is filled, the pressed one widens a little, and the cross sits on the name's line.
+
 ### Fixed
 
 - **A password prompt is no longer hidden behind Shelf.** When an action asks for your password (Flash to USB, installing a missing tool), Shelf steps aside while DMS's prompt shows, then comes back on the same tab.
