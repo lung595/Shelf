@@ -5,7 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Added
+
+- **Ctrl+V puts the clipboard on the shelf, from either tab.** With the search closed, <kbd>Ctrl</kbd>+<kbd>V</kbd> takes what the clipboard holds now: files copied in a file manager or in Shelf (a video of any size is only referenced, never read; a Flatpak app's portal path lands as the real file), a copied picture (saved straight to Shelf's private folder) or a text. On the Shelf tab the new row comes in on top and is selected (several files are also counted in a short message); a large picture still being written shows a thin line above the list; from the Clipboard tab a short message says what landed and the tab stays. <kbd>Ctrl</kbd> held names the key at the foot of both tabs. A file, a picture or a text already taken only pulses, files gone or unreadable are counted in one message (*2 files put on the shelf · 1 gone · 1 unreadable*), a secret or a password manager's copy is never added, an empty clipboard says so. With the search open the key pastes into the search, as in any field. Where `wl-paste` is missing, the key still takes DMS's newest history entry.
+
 ### Fixed
+
+- **A copied file pastes everywhere.** *Copy* on a file (the card of a new file, <kbd>Ctrl</kbd>+<kbd>C</kbd> on a row or on ticked rows, the palette, a place) now offers each app what it can use: the real file for a file manager (it used to be a document-portal path under `/run/user/…/doc/`), its full path as text for a terminal, and a picture's own bytes, plus PNG when it is another format. A video was announced as a JPEG that could not be read, which is why pasting it did nothing; nothing is announced any more that cannot be served. Several files paste in a terminal as one path per line (they used to paste as `file://` lines). Flatpak apps still get the files, through the document portal. *Copied* is said only once the clipboard really holds the file, and a file deleted meanwhile is said to be gone. Needs `python3`; without it the copy is the older one.
+- **A copied picture pastes in Claude Code.** <kbd>Ctrl</kbd>+<kbd>V</kbd> there attaches the picture. Claude Code cannot attach a video or another file: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> pastes its path, which it can read.
+- **Ctrl+V on the Shelf tab after copying a file.** It added nothing, since DMS's history keeps no usable file, and could take an older entry when the newest copy was private or too large. It now reads the clipboard itself.
 
 - **A password prompt is no longer hidden behind Shelf.** When an action asks for your password (Flash to USB, installing a missing tool), Shelf steps aside while DMS's prompt shows, then comes back on the same tab.
 - **No more crash after copying a video.** DMS keeps a copied file in the clipboard history as the file's own bytes; the Clipboard tab read a fresh recording (tens of MB) as text, which crashed the shell. Such an entry now shows no text.
