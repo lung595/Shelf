@@ -99,7 +99,7 @@ Item {
         tally.check("after a good install the probe finds it", [tools.installError, tools.has("gs")], ["", true]);
         tally.check("missing: each package with a command not found, once", [tools.missing.includes("ghostscript"), tools.missing.includes("ffmpeg-free"), tools.missing.filter(p => p === "poppler-utils").length], [false, false, 1]);
         const lot = tools.missing.slice();
-        tally.check("install all: one pkexec dnf for every missing package, tesseract with its languages", [tools.installAll(), argv().slice(0, 4), argv().slice(4).filter(p => !p.startsWith("tesseract-langpack-")), argv().includes("tesseract-langpack-fra"), tools.installing], [true, ["pkexec", "dnf", "install", "-y"], lot, true, "*"]);
+        tally.check("install all: one pkexec dnf for every missing package, tesseract with its languages and script detection", [tools.installAll(), argv().slice(0, 4), argv().slice(4).filter(p => !p.startsWith("tesseract-langpack-") && p !== "tesseract-osd"), argv().includes("tesseract-langpack-eng"), argv().includes("tesseract-osd"), tools.installing], [true, ["pkexec", "dnf", "install", "-y"], lot, true, true, "*"]);
         tally.check("nothing else starts meanwhile", [tools.install("qpdf"), tools.installAll()], [false, false]);
         fake.play([], 0);
         fake.play(Object.keys(Catalogue.pkgs).concat(["dnf"]), 0);
@@ -107,11 +107,23 @@ Item {
         tools.probe();
         fake.play(["tesseract", "lang:eng", "lang:osd", "dnf"], 0);
         tools.langs = "fra+eng";
-        tally.check("tesseract without a language set counts as missing; Install brings the packs", [tools.has("tesseract"), tools.missing.includes("tesseract"), tools.install("tesseract"), argv().slice(4)], [false, true, true, ["tesseract", "tesseract-langpack-fra", "tesseract-langpack-eng"]]);
+        tally.check("tesseract without a language set counts as missing; Install brings the packs", [tools.has("tesseract"), tools.missing.includes("tesseract"), tools.install("tesseract"), argv().slice(4)], [false, true, true, ["tesseract", "tesseract-langpack-fra", "tesseract-langpack-eng", "tesseract-osd"]]);
         fake.play([], 0);
-        fake.play(["tesseract", "lang:eng", "lang:fra"], 0);
+        fake.play(["tesseract", "lang:eng", "lang:fra", "dnf"], 0);
         tools.langs = "eng";
         tally.check("with its languages it is there", tools.has("tesseract"), true);
+        // Live Text's offer: language packs alone, in one prompt; while they come, installing
+        // names the first one's package
+        tally.check("language packs install by their codes, in one prompt", [tools.installLangs(["jpn", "jpn_vert"]), argv(), tools.installing], [true, ["pkexec", "dnf", "install", "-y", "tesseract-langpack-jpn", "tesseract-langpack-jpn_vert"], "tesseract-langpack-jpn"]);
+        tally.check("nothing else starts meanwhile, another pack neither", [tools.installLangs(["vie"]), tools.install("qpdf")], [false, false]);
+        fake.play([], 0);
+        fake.play(["tesseract", "lang:eng", "lang:fra", "lang:jpn", "lang:jpn_vert", "dnf"], 0);
+        tally.check("no pack, or a made-up one, is never installed", [tools.installLangs([]), tools.installLangs(["x; rm"]), tools.installing], [false, false, ""]);
+        tools.saw("Japanese");
+        tools.saw("");
+        tools.saw("Japanese");
+        tools.saw("Han");
+        tally.check("the scripts met, each once, in that order", tools.scripts, ["Japanese", "Han"]);
         tools.langs = "";
         // mpv-mpris is a file and no command: the probe names it, then where it found it
         tools.probe();

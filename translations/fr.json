@@ -1058,9 +1058,6 @@
   "Smaller files, or better pictures and sound, when converting and shrinking": {
     "Smaller files, or better pictures and sound, when converting and shrinking": "Fichiers plus légers, ou images et son de meilleure qualité, en conversion et en compression"
   },
-  "Text in pictures, with the language packs set in Actions": {
-    "Text in pictures, with the language packs set in Actions": "Texte dans les images, avec les paquets de langue choisis dans Actions"
-  },
   "The Island when it can host Shelf, otherwise a window under the bar": {
     "The Island when it can host Shelf, otherwise a window under the bar": "L'Island quand elle peut accueillir Shelf, sinon une fenêtre sous la barre"
   },
@@ -1724,44 +1721,23 @@
   "10 min": {
     "10 min": "10 min"
   },
-  "Dutch + English": {
-    "Dutch + English": "Néerlandais + anglais"
-  },
   "English": {
     "English": "Anglais"
   },
   "French": {
     "French": "Français"
   },
-  "French + English": {
-    "French + English": "Français + anglais"
-  },
-  "German + English": {
-    "German + English": "Allemand + anglais"
-  },
   "How long the eye button keeps anything you copy out of the history": {
     "How long the eye button keeps anything you copy out of the history": "Combien de temps le bouton œil garde hors de l'historique tout ce que tu copies"
-  },
-  "Italian + English": {
-    "Italian + English": "Italien + anglais"
   },
   "Live Text": {
     "Live Text": "Live Text"
   },
-  "Portuguese + English": {
-    "Portuguese + English": "Portugais + anglais"
-  },
   "Private mode lasts": {
     "Private mode lasts": "Durée du mode privé"
   },
-  "Spanish + English": {
-    "Spanish + English": "Espagnol + anglais"
-  },
   "Text languages": {
     "Text languages": "Langues du texte"
-  },
-  "What tesseract reads in a picture; Install, in Tools, brings a missing language": {
-    "What tesseract reads in a picture; Install, in Tools, brings a missing language": "Ce que tesseract lit dans une image ; Installer, dans Outils, apporte une langue manquante"
   },
   "1 block": {
     "1 block": "1 bloc"
@@ -3572,5 +3548,44 @@
   },
   "Year": {
     "Year": "Année"
+  },
+  "Cyrillic": {
+    "Cyrillic": "Cyrillique"
+  },
+  "Devanagari": {
+    "Devanagari": "Devanagari"
+  },
+  "Fraktur": {
+    "Fraktur": "Fraktur"
+  },
+  "Kannada": {
+    "Kannada": "Kannada"
+  },
+  "Malayalam": {
+    "Malayalam": "Malayalam"
+  },
+  "Tamil": {
+    "Tamil": "Tamoul"
+  },
+  "Telugu": {
+    "Telugu": "Télougou"
+  },
+  "Empty: yours, then each picture's own. tesseract codes typed here (jpn vie) are always read": {
+    "Empty: yours, then each picture's own. tesseract codes typed here (jpn vie) are always read": "Vide : les vôtres, puis celle de chaque image. Les codes tesseract tapés ici (jpn vie) sont toujours lus"
+  },
+  "Install %1 to read %2": {
+    "Install %1 to read %2": "Installer %1 pour lire ce texte (%2)"
+  },
+  "Install %1 to tell each picture's language": {
+    "Install %1 to tell each picture's language": "Installer %1 pour reconnaître la langue de chaque image"
+  },
+  "Tells which script a picture's text is in, so Live Text reads it in its language": {
+    "Tells which script a picture's text is in, so Live Text reads it in its language": "Reconnaît l'écriture du texte d'une image, pour que Live Text le lise dans sa langue"
+  },
+  "Text in pictures: %1": {
+    "Text in pictures: %1": "Texte des images : %1"
+  },
+  "Text in pictures, with the language packs of your languages": {
+    "Text in pictures, with the language packs of your languages": "Texte dans les images, avec les paquets de vos langues"
   }
 }

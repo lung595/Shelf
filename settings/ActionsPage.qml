@@ -122,47 +122,15 @@ CategoryPage {
         ]
     }
 
-    // The values are tesseract's own codes, as its -l takes them
-    SelectionSetting {
+    // tesseract's own codes, as its -l takes them, typed by hand (settings/Keys.js keeps only
+    // those); empty, Shelf picks them: the system's language and English, then each picture's
+    StringSetting {
         settingKey: "ocrLangs"
         visible: page.shown("ocrLangs")
         label: page.label("ocrLangs")
         description: page.help("ocrLangs")
+        placeholder: I18n.trFor("shelf", "Automatic")
         defaultValue: Keys.DEFAULTS.ocrLangs
-        options: [
-            {
-                "label": I18n.trFor("shelf", "French + English"),
-                "value": "fra+eng"
-            },
-            {
-                "label": I18n.trFor("shelf", "English"),
-                "value": "eng"
-            },
-            {
-                "label": I18n.trFor("shelf", "French"),
-                "value": "fra"
-            },
-            {
-                "label": I18n.trFor("shelf", "German + English"),
-                "value": "deu+eng"
-            },
-            {
-                "label": I18n.trFor("shelf", "Spanish + English"),
-                "value": "spa+eng"
-            },
-            {
-                "label": I18n.trFor("shelf", "Italian + English"),
-                "value": "ita+eng"
-            },
-            {
-                "label": I18n.trFor("shelf", "Portuguese + English"),
-                "value": "por+eng"
-            },
-            {
-                "label": I18n.trFor("shelf", "Dutch + English"),
-                "value": "nld+eng"
-            }
-        ]
     }
 
     ToggleSetting {

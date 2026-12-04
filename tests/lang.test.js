@@ -71,6 +71,12 @@ const scripts = {
 };
 eq("a script names its language; a letter tells Persian, Urdu, Ukrainian and Bulgarian apart", Object.keys(scripts).map(code => Lang.tag(scripts[code], "text")), Object.keys(scripts));
 
+eq("Vietnamese: by its own letters, even in a few words; read without its marks (a tesseract without Vietnamese), by its syllables and small words",
+   ["Vui lòng khởi động lại dịch vụ trước khi áp dụng bản cập nhật", "Cảm ơn bạn", "Tôi không biết", "Vui long khoi dong lai dich vu truoc khi ap dung ban cap nhat",
+    "Tat ca moi ngudi sinh ra déu dudc tu do va binh dang", "va hoa vao bau sang mau Tham, saug ruc hoaug hou som; mat vet rung riuh choi saug m0 do dao doug va khôug thay"].map(t => Lang.identify(t).lang), ["vi", "vi", "vi", "vi", "vi", "vi"]);
+eq("English, French and Indonesian of short words are no Vietnamese; nor are two words of it", ["I can go to the top of the hill", "the thing on the bank is long and big", "la nuit on chante tout bas", "yang dan di ke dari ini itu untuk dengan tidak", "Xin chào"].map(t => Lang.vietnamese(t)),
+   [false, false, false, false, false]);
+eq("a few words of Japanese, as Live Text reads them on a label, are Japanese", [Lang.identify("保存する").lang, Lang.identify("すべての人間は、生まれながらにして自由であり").lang], ["ja", "ja"]);
 eq("too short, or two languages in equal parts: unsure, no tag", [
     Lang.identify("de la").lang, Lang.identify("OK").lang, Lang.identify("").lang, Lang.identify("12345 67890 !!! ???").lang,
     Lang.tag("we are with you nous sommes avec vous", "text"),

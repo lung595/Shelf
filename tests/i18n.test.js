@@ -19,8 +19,8 @@ for (const file of ["ShelfDaemon.qml", "ShelfSettings.qml", ...listDir("ui"), ..
         shown.add(JSON.parse('"' + m[1] + '"'));
 // Marked with tr(): Actions.js's pill texts, kind names and captions; the stack's actions; the queue's counter; the row menu;
 // the code view's JSON errors; the action card; the key hints and the F1 sheet; Flash to USB's reasons and errors;
-// the places' tiles and notes; Format…'s reasons, steps and errors; the translator's language names and install steps
-for (const file of ["core/Actions.js", "core/Stack.js", "core/Queue.js", "core/Menu.js", "core/Code.js", "core/Details.js", "core/Help.js", "core/Flash.js", "core/Places.js", "core/Palette.js", "core/Format.js", "core/Translate.js"])
+// the places' tiles and notes; Format…'s reasons, steps and errors; the translator's language names and install steps; the scripts Live Text reads
+for (const file of ["core/Actions.js", "core/Stack.js", "core/Queue.js", "core/Menu.js", "core/Code.js", "core/Details.js", "core/Help.js", "core/Flash.js", "core/Places.js", "core/Palette.js", "core/Format.js", "core/Translate.js", "core/Ocr.js"])
     for (const m of read(file).matchAll(/\btr\("((?:[^"\\]|\\.)*)"\)/g))
         shown.add(JSON.parse('"' + m[1] + '"'));
 // Read through a variable by the face and the daemon: labels, running labels, results, captions, badges

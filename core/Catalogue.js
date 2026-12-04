@@ -32,10 +32,34 @@ const pkgs = {
     "mkfs.exfat": "exfatprogs", "mkfs.vfat": "dosfstools", "mkfs.ntfs": "ntfsprogs", "mkfs.ext4": "e2fsprogs", "mkfs.btrfs": "btrfs-progs"
 };
 
-// The languages tesseract reads, as its -l takes them ("fra+eng"): the "Text languages" setting,
-// French and English for anything else, so nothing odd ever reaches an argv or a package name
-function langs(set) {
-    return /^[a-z_]{3,8}(\+[a-z_]{3,8})*$/.test(String(set ?? "")) ? String(set) : "fra+eng";
+// tesseract's code for the language of a locale ("fr_FR.UTF-8" is "fra"), by its two letters
+const tongues = (() => {
+    const out = {};
+    ("af:afr am:amh ar:ara as:asm az:aze be:bel bg:bul bn:ben bo:bod br:bre bs:bos ca:cat cs:ces cy:cym da:dan de:deu el:ell en:eng eo:epo es:spa "
+     + "et:est eu:eus fa:fas fi:fin fil:fil fr:fra ga:gle gd:gla gl:glg gu:guj he:heb hi:hin hr:hrv hu:hun hy:hye id:ind is:isl it:ita ja:jpn jv:jav "
+     + "ka:kat kk:kaz km:khm kn:kan ko:kor ky:kir lb:ltz lo:lao lt:lit lv:lav mk:mkd ml:mal mn:mon mr:mar ms:msa mt:mlt my:mya nb:nor ne:nep nl:nld "
+     + "nn:nor no:nor oc:oci or:ori pa:pan pl:pol ps:pus pt:por ro:ron ru:rus si:sin sk:slk sl:slv sq:sqi sr:srp sv:swe sw:swa ta:tam te:tel tg:tgk "
+     + "th:tha tl:fil tr:tur tt:tat ug:uig uk:ukr ur:urd uz:uzb vi:vie yi:yid yo:yor zh:chi_sim").split(" ").forEach(p => out[p.split(":")[0]] = p.split(":")[1]);
+    return out;
+})();
+
+// The languages tesseract reads, as its -l takes them ("fra+eng"): the codes of the "Text
+// languages" setting, typed by hand; with none, the system's language (locale) and English,
+// English alone where tesseract has no pack for it. Anything odd is left out the same way, so
+// nothing odd ever reaches an argv or a package name. Live Text adds the language of each
+// picture's script to these (core/Ocr.js pick).
+function langs(set, locale) {
+    if (/^[a-z_]{3,8}(\+[a-z_]{3,8})*$/.test(String(set ?? "")))
+        return String(set);
+    const [code, region] = String(locale ?? "").toLowerCase().split(/[.@]/)[0].split(/[_-]/);
+    const own = code === "zh" && ["tw", "hk", "mo"].includes(region) ? "chi_tra" : tongues[code];
+    return own && own !== "eng" ? own + "+eng" : "eng";
+}
+
+// The Fedora package of one of tesseract's language packs, by its code ("jpn"); the script
+// detection's (osd) is a package of its own
+function langpack(code) {
+    return code === "osd" ? "tesseract-osd" : "tesseract-langpack-" + code;
 }
 
 // The package managers Install knows, in the order the probe looks for them
@@ -63,7 +87,9 @@ const renames = {
     }
 };
 
-// The prefix of a tesseract language pack, before the code ("fra"), per manager
+// The prefix of a tesseract language pack, before the code ("fra"), per manager; Debian's
+// names have a dash where the code has an underscore (tesseract-ocr-jpn-vert), and Fedora names
+// the script detection tesseract-osd
 const langpacks = { "dnf": "tesseract-langpack-", "apt-get": "tesseract-ocr-", "pacman": "tesseract-data-" };
 
 // The manager found: the first of managers has(name) says is there, "" for none
@@ -71,19 +97,25 @@ function manager(has) {
     return managers.find(name => has(name)) ?? "";
 }
 
-// The manager's name for one of pkgs' packages; null for an unknown manager or package, or none there
+// The manager's name for one of pkgs' packages or a language pack (langpack); null for an
+// unknown manager or package, or none there
 function nameFor(mgr, pkg) {
+    const pack = /^tesseract-(?:langpack-([a-z_]{3,8})|(osd))$/.exec(String(pkg));
+    if (pack && langpacks[mgr])
+        return mgr === "dnf" ? pkg : langpacks[mgr] + (pack[1] ?? pack[2]).replace(/_/g, mgr === "apt-get" ? "-" : "_");
     if (!renames[mgr] || !Object.values(pkgs).includes(pkg))
         return null;
     return pkg in renames[mgr] ? renames[mgr][pkg] : pkg;
 }
 
 // What a package needs beside itself: tesseract's own may bring no language pack, and mpv
-// comes with its bridge, so one click and one password bring both. mgr: dnf by default
+// comes with its bridge, so one click and one password bring both. tesseract comes with the
+// languages set and its script detection (osd), which tells Live Text a picture's language.
+// mgr: dnf by default
 function extras(pkg, set, mgr) {
     if (pkg === pkgs.mpv)
         return [nameFor(mgr ?? "dnf", pkgs["mpv-mpris"])].filter(name => name !== null);
-    return pkg === pkgs.tesseract ? langs(set).split("+").map(code => langpacks[mgr ?? "dnf"] + code) : [];
+    return pkg === pkgs.tesseract ? langs(set).split("+").concat(["osd"]).map(code => nameFor(mgr ?? "dnf", langpack(code))) : [];
 }
 
 // pkexec's argv installing pkgs' packages (by their Fedora names) and their extras with mgr,

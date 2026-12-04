@@ -10,7 +10,10 @@ import "../core/PdfText.js" as PdfText
 // the row is still the one, zbarimg (it answers in tens of milliseconds) then tesseract run on
 // the shelf file itself, or on a private copy of a copied picture (written under
 // ~/.cache/dms-shelf/ and deleted as soon as the last of them ends). A picture whose text is
-// small (a screenshot) is read once more on a larger copy (larger). Aiming elsewhere, closing
+// small (a screenshot) is read once more on a larger copy (larger). Before the words, OSD names
+// the picture's script where its pack is there, which says which languages tesseract reads it
+// in (core/Ocr.js pick); a script or a language whose pack is missing is noted on the words
+// (scan.need) for the Text button to offer. Aiming elsewhere, closing
 // the face or 20 s without an answer kills what runs. The words of the last pictures stay in
 // memory only, and go with their row; the selection (two word indices) lives here too, so the
 // face's keys reach it, with whether all the text is revealed (shown), the link, address,
@@ -27,8 +30,9 @@ QtObject {
     required property var shelf
     required property var clips
     readonly property string pkg: Catalogue.pkgs.tesseract
-    // The "Live Text" and "Text languages" settings: off, no picture is read; words read in
-    // other languages are not kept
+    // The "Live Text" and "Text languages" settings: off, no picture is read; the user's
+    // languages (core/Catalogue.js langs, with the system's), each picture's own added to them.
+    // Words read in other languages are not kept
     property bool on: true
     property string langs: ""
     // The "Web search" setting: the engine a selection is searched with (Rules.engines)
@@ -37,10 +41,17 @@ QtObject {
     // or the languages change, what was read without it is read again (reread)
     readonly property bool scans: tools.has("zbarimg")
     readonly property bool reads: tools.has("tesseract")
+    // tesseract's language packs, by their codes ("eng", "jpn", "osd"): a pack that comes (the
+    // Text button installed it) has what was read without it read again
+    readonly property var packs: Object.keys(tools.present ?? {}).filter(name => /^lang:[a-z_]{3,8}$/.test(name)).map(name => name.slice(5))
+    readonly property string packed: packs.join("+")
+    // The languages a picture of no known script is read in; also the Text action's
+    readonly property string latin: Rules.pick("", langs, packs).langs
     onOnChanged: on || aim(null)
     onLangsChanged: reread()
     onScansChanged: reread()
     onReadsChanged: reread()
+    onPackedChanged: reread()
     // What the face shows now (Rules.wants), null for nothing to read
     property var target: null
     // The target's words once read: { key, scan } (Rules.parse, cleaned and shaped, with its
@@ -197,8 +208,9 @@ QtObject {
     }
 
     // zbarimg first, on a picture when it is there: its answer never fails the read (no code
-    // found is its exit 4). Then the words: tesseract's for a picture, pdftotext's for a PDF
-    // page. temp: the private file to delete once the last program ended, however it ended
+    // found is its exit 4). Then the words: pdftotext's for a PDF page; for a picture, OSD's
+    // script where its pack is there, then tesseract's words in the languages it asks for.
+    // temp: the private file to delete once the last program ended, however it ended
     function scan(mine, key, path, temp, page) {
         const words = tools.has(page ? "pdftotext" : "tesseract");
         const land = (read, xml) => {
@@ -216,24 +228,53 @@ QtObject {
             Peek.put(kept, key, read);
             done = { "key": key, "scan": read };
         };
+        // The words in one set of languages: then(raw, kept), tesseract's first answer and
+        // what was kept of it (Rules.clean); (null, null) when it failed
+        const read = (codes, then) => listen(Rules.argv(path, codes), Rules.most.answer, out => {
+            if (out === null || ticket !== mine)
+                return then(null, null);
+            // Small text (a screenshot's labels) is read once more, larger, and the two
+            // reads make one (Rules.both). No second read (null): the first one stands
+            const first = Rules.parse(out), k = Rules.enlarge(first);
+            const keep = second => {
+                if (ticket === mine)
+                    again = false;
+                then(first, second === null ? Rules.clean(first) : Rules.both(Rules.clean(first), Rules.clean(second)));
+            };
+            k > 1 ? larger(mine, path, k, codes, keep) : keep(null);
+        });
+        // The words in the languages of the script OSD named ("" for none): a picture no
+        // script was told for whose read went wrong (Rules.doubtful) is read once more in the
+        // other scripts' packs there, and the two reads make one. What the read lacked (a pack
+        // of its script, Vietnamese's, OSD's own) is noted on it, need, for the Text button
+        const lang = (xml, script) => {
+            const choice = Rules.pick(script, langs, packs);
+            read(choice.langs, (raw, kept) => {
+                if (kept === null)
+                    return land(null, xml);
+                // The Tools page lists the packs of every script met so far
+                const end = (scan, need) => {
+                    scan.need = need;
+                    tools.saw(need?.script ?? "");
+                    land(Rules.shape(scan), xml);
+                };
+                if (script !== "Latin" && Rules.scripts[script] !== undefined)
+                    tools.saw(script);
+                const more = script === "" ? Rules.others(langs, packs) : "";
+                if (more === "" || !Rules.doubtful(raw, kept))
+                    return end(kept, choice.need.length > 0 ? { script, "packs": choice.need } : Rules.lacking(raw, kept, packs));
+                read(more, (raw2, kept2) => end(kept2 === null ? kept : Rules.both(kept, kept2), null));
+            });
+        };
         const text = xml => {
             if (!words)
                 return land(Rules.shape(Rules.parse("")), xml);
             if (page)
                 return listen(PdfText.argv(path, page), Rules.most.answer, out => land(out === null ? null : PdfText.parse(out), xml));
-            listen(Rules.argv(path, langs), Rules.most.answer, out => {
-                if (out === null || ticket !== mine)
-                    return land(null, xml);
-                // Small text (a screenshot's labels) is read once more, larger, and the two
-                // reads make one (Rules.both). No second read (null): the first one stands
-                const first = Rules.parse(out), k = Rules.enlarge(first);
-                const keep = second => {
-                    if (ticket === mine)
-                        again = false;
-                    land(Rules.shape(second === null ? Rules.clean(first) : Rules.both(Rules.clean(first), Rules.clean(second))), xml);
-                };
-                k > 1 ? larger(mine, path, k, keep) : keep(null);
-            });
+            if (!packs.includes("osd"))
+                return lang(xml, "");
+            // OSD fails on too few letters (null): no script then
+            listen(Rules.osdArgv(path), Rules.most.answer, out => ticket === mine ? lang(xml, Rules.script(out ?? "")) : land(null, null));
         };
         if (page || !scans)
             return text(null);
@@ -243,11 +284,11 @@ QtObject {
     // The second read of a picture whose text is small: tesseract on a copy ffmpeg draws k
     // times larger in the cache folder (deleted as soon as it is read), its words brought
     // back to the picture's own pixels; without ffmpeg, tesseract's sparse mode on the picture
-    // itself. keep(scan), null when the second read gave nothing.
-    function larger(mine, path, k, keep) {
+    // itself. codes: the first read's languages. keep(scan), null when the second read gave nothing.
+    function larger(mine, path, k, codes, keep) {
         again = true;
         if (!tools.has("ffmpeg"))
-            return listen(Rules.argv(path, langs, true), Rules.most.answer, out => keep(out === null ? null : Rules.parse(out)));
+            return listen(Rules.argv(path, codes, true), Rules.most.answer, out => keep(out === null ? null : Rules.parse(out)));
         const big = store.cacheRoot + "/" + Rules.tempName(Date.now(), made++, "png");
         step(["install", "-d", "-m", "700", "--", store.cacheRoot], {}, code => {
             if (ticket !== mine || code !== 0)
@@ -257,7 +298,7 @@ QtObject {
                     store.erase(big);
                     return keep(null);
                 }
-                listen(Rules.argv(big, langs), Rules.most.answer, out => {
+                listen(Rules.argv(big, codes), Rules.most.answer, out => {
                     store.erase(big);
                     keep(out === null ? null : Rules.shrunk(Rules.parse(out), k));
                 });

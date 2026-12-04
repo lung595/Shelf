@@ -1,9 +1,13 @@
 #!/bin/sh
 # Makes the fixtures tests/ocr.test.js reads, again: tesseract's real TSV for the made-up
-# pictures scripts/preview/ocr-pictures.sh draws (desk, doc, qr, ui), read as run/Ocr.qml reads
-# a picture (core/Ocr.js argv). Needs ffmpeg, tesseract with its French and English packs, and
-# gjs for the QR code. A tesseract of another version reads a little differently: the tests
-# then say which of their figures moved.
+# pictures scripts/preview/ocr-pictures.sh draws (desk, doc, qr, ui, kana, vie), read as
+# run/Ocr.qml reads a picture (core/Ocr.js argv). Needs ffmpeg, tesseract with its French and
+# English packs, and gjs for the QR code. A tesseract of another version reads a little
+# differently: the tests then say which of their figures moved.
+# kana and vie need the jpn, jpn_vert and vie packs too; without them they are left as they
+# are. They were recorded with tessdata_fast's (github.com/tesseract-ocr/tessdata_fast) beside
+# Fedora's eng and fra, through TESSDATA_PREFIX. kana-latin and vie-latin are the same
+# pictures read by a tesseract that has neither, as Live Text reads them before it knows.
 # qr.xml is not made here: zbarimg was not installed where the fixtures were recorded, so it is
 # written by hand in the format zbarimg 0.23 documents for --xml (one <symbol> per code, its
 # <polygon points> and its <data> as CDATA), for the code qr.png holds, where it is drawn.
@@ -23,3 +27,12 @@ done
 # enlarge and enlargeArgv, whose line this is)
 ffmpeg -nostdin -y -v error -i "$pics/ui.png" -frames:v 1 -vf "scale=iw*3:ih*3:flags=lanczos" "$pics/ui-big.png"
 tesseract "$pics/ui-big.png" stdout -l fra+eng tsv >"$here/ui-big.tsv" 2>/dev/null
+# A Japanese note in the languages Live Text picks for Japanese (core/Ocr.js pick: jpn, jpn_vert,
+# then the user's own), a Vietnamese one in English, French and Vietnamese, the packs there
+if tesseract --list-langs 2>/dev/null | grep -qx jpn_vert && tesseract --list-langs 2>/dev/null | grep -qx vie; then
+    tesseract "$pics/kana.png" stdout -l jpn+jpn_vert+eng tsv >"$here/kana.tsv" 2>/dev/null
+    tesseract "$pics/vie.png" stdout -l eng+fra+vie tsv >"$here/vie.tsv" 2>/dev/null
+fi
+for name in kana vie; do
+    tesseract "$pics/$name.png" stdout -l eng+fra tsv >"$here/$name-latin.tsv" 2>/dev/null
+done

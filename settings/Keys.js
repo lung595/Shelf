@@ -11,7 +11,9 @@
 // the default, and anything else (a hand-edited file, an old value) falls back to the default.
 // A list keeps each item once: the favourite folders their absolute paths, five at most; the
 // ignored apps their app ids (letters, digits, dot, dash, underscore), twenty at most; the
-// languages never translated their codes, only those the Argos index has.
+// languages never translated their codes, only those the Argos index has. The text languages,
+// typed by hand, become tesseract's codes joined by "+" ("jpn, Vie" is "jpn+vie"), each once,
+// anything else left out.
 
 var SETTINGS = {
     // General
@@ -57,8 +59,10 @@ var SETTINGS = {
     "checksum": { "def": "sha256", "choices": ["sha256", "sha1", "md5"] },
     "quality": { "def": "balanced", "choices": ["smaller", "balanced", "better"] },
     "results": { "def": "shelf", "choices": ["shelf", "beside"] },
-    // Text in pictures: tesseract's languages (as its -l takes them), and reading the selected picture unasked
-    "ocrLangs": { "def": "fra+eng", "choices": ["fra+eng", "eng", "fra", "deu+eng", "spa+eng", "ita+eng", "por+eng", "nld+eng"] },
+    // Text in pictures: tesseract's languages typed by hand (its codes, as its -l takes them; ""
+    // is the system's language and English, core/Catalogue.js langs), and reading the selected
+    // picture unasked
+    "ocrLangs": { "def": "" },
     "liveText": { "def": true },
     // Translation: offered at all, the language texts are translated into ("auto" follows the
     // system's), and the languages left as they are (codes of the Argos index)
@@ -105,6 +109,8 @@ function value(key, raw) {
         const known = (Array.isArray(raw) ? raw : []).filter((p, i, a) => PLACES.indexOf(p) >= 0 && a.indexOf(p) === i);
         return key === "placesHidden" ? known : known.concat(PLACES.filter(p => known.indexOf(p) < 0));
     }
+    if (key === "ocrLangs")
+        return String(typeof raw === "string" ? raw : "").toLowerCase().split(/[\s,;+]+/).filter((c, i, all) => /^[a-z_]{3,8}$/.test(c) && all.indexOf(c) === i).join("+");
     if (Array.isArray(s.def))
         return Array.isArray(raw) ? raw.filter((p, i) => typeof p === "string" && (key === "ignoreApps" ? /^[\w.-]+$/.test(p) : key === "neverTranslate" ? Translate.langs.indexOf(p) >= 0 : key === "usbTrusted" ? /^[^|\n]*\|[^|\n]+\|[^|\n]*$/.test(p) : p.startsWith("/")) && raw.indexOf(p) === i).slice(0, s.max || 5) : s.def.slice();
     if (typeof s.def === "boolean")

@@ -24,8 +24,12 @@ QtObject {
     property string installing: ""
     property string installError: ""
     readonly property var tools: Object.keys(Catalogue.pkgs)
-    // The "Text languages" setting: tesseract counts as there only with each of them
+    // The user's text languages (core/Catalogue.js langs): tesseract counts as there only with
+    // each of them
     property string langs: ""
+    // The scripts Live Text met in pictures since Shelf started (core/Ocr.js scripts), in that
+    // order: the Tools page lists their language packs
+    property var scripts: []
     // The package manager the probe found (Catalogue.managers), "" for none Install knows
     readonly property string manager: present === null ? "" : Catalogue.manager(name => present[name] === true)
     // Packages with a command the probe did not find, each once, in the catalogue's order; only
@@ -82,6 +86,21 @@ QtObject {
         if (installing !== "" || !can(pkg))
             return false;
         return put(pkg, [pkg]);
+    }
+
+    // tesseract's language packs, by their codes ("jpn", "osd"), in one run, so one password
+    // prompt: Live Text's offer and the Tools page. While they come, installing is the first
+    // one's package (Catalogue.langpack)
+    function installLangs(codes) {
+        const names = (codes ?? []).map(Catalogue.langpack);
+        if (installing !== "" || names.length === 0 || !names.every(can))
+            return false;
+        return put(names[0], names);
+    }
+
+    function saw(script) {
+        if (script !== "" && !scripts.includes(script))
+            scripts = scripts.concat([script]);
     }
 
     // Every missing package in one run, so one password prompt. The manager installs all of them or

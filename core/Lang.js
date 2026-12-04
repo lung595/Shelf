@@ -139,7 +139,8 @@ function identify(text) {
         return { "lang": /[іїєґ]/.test(t) ? "uk" : /ъ/.test(t) && !/[ыэ]/.test(t) ? "bg" : "ru", sure };
     if (top !== "latin")
         return { "lang": top, sure };
-    return latin(t);
+    // Vietnamese has no small words of the tables': its own letters and syllables tell it
+    return vietnamese(t) ? { "lang": "vi", sure } : latin(t);
 }
 
 // A text in Latin letters: each language's score is the share of its words that are that
@@ -189,6 +190,31 @@ function latin(t) {
     if (second.solo >= 3 && second.solo * 2 >= best.solo)
         return unsure;
     return { "lang": best.code, "sure": Math.min(1, 0.5 + (best.score - second.score)) };
+}
+
+// Letters only Vietnamese writes: ơ and ư, and the vowels that carry two marks or a dot under
+// them (ạ, ẩ, ế, ộ, ờ, ữ...)
+const viet = /[ơưƠƯ\u1ea0-\u1ef9]/;
+// One Vietnamese syllable, its marks off: a first consonant or two (ngh, ng, nh, ch, gh, gi, kh,
+// ph, qu, th, tr), up to three vowels, a last consonant (ch, ng, nh, c, m, n, p, t)
+const syllable = /^(?:ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdghklmnpqrstvx])?[aeiouy]{1,3}(?:ch|ng|nh|[cmnpt])?$/;
+// Vietnamese's most common small words, their marks off, those no other language writes as often
+const vietWords = new Set("va cua khong nhu mot cac nhung duoc trong nguoi voi nay thi toi chung nhau cung nhieu rat dang theo truoc khi nao".split(" "));
+
+// Whether a text is Vietnamese: a word in six or more (a short text: one) holds a letter only
+// Vietnamese writes; or, read by a tesseract that has no Vietnamese, which drops those marks
+// ("nguoi", "duoc"), seven words in ten or more are one syllable as Vietnamese spells it, with
+// one at least that starts with ng, nh or kh or ends with nh, or two of its common small words
+// ("va", "toi"), as English and French have neither. Five words at least for that: "I can go to
+// the top" has the shape, not the words
+function vietnamese(text) {
+    const words = String(text ?? "").normalize("NFC").toLowerCase().split(/[^a-zà-ɏ\u1e00-\u1eff]+/).filter(w => w !== "");
+    const own = words.filter(w => viet.test(w)).length;
+    if (own > 0 && own >= words.length / 6)
+        return true;
+    const flat = words.map(w => w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d"));
+    const small = new Set(flat.filter(w => vietWords.has(w))).size;
+    return words.length >= 5 && flat.filter(w => syllable.test(w)).length >= words.length * 0.7 && (small >= 2 || flat.some(w => /^(?:ng|nh|kh)|nh$/.test(w)));
 }
 
 // What a line of code looks like whatever its words say: it opens a block, starts with a tag
