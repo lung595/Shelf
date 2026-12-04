@@ -56,6 +56,9 @@ eq("UTF-8 with accents", Feed.decodeText("aMOpbGzDtA=="), "héllô");
 eq("line breaks in the base64 are skipped", Feed.decodeText("aGVs\nbG8="), "hello");
 eq("not base64: given back as is", Feed.decodeText("not*base64"), "not*base64");
 eq("empty", Feed.decodeText(""), "");
+eq("an entry's text: decoded", Feed.entryText({ "data": "aGVsbG8=", "preview": "hello", "isImage": false }), "hello");
+eq("a picture, a file DMS keeps as its bytes, no entry: no text", [Feed.entryText({ "data": "aGVsbG8=", "isImage": true }),
+   Feed.entryText({ "data": "AAAAJGZ0eXA=", "preview": "[[ file clip.mp4 ]]", "mimeType": "text/uri-list", "isImage": false }), Feed.entryText(null)], ["", "", ""]);
 eq("latin-1 bytes stay as bytes", Feed.decodeText("6Q=="), "é");
 const big = "x".repeat(20000);
 eq("long text decodes in chunks", Feed.decodeText(imports.gi.GLib.base64_encode(new TextEncoder().encode(big))), big);

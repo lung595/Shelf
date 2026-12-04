@@ -89,6 +89,13 @@ function decodeText(data) {
     return text === null ? String(data) : text;
 }
 
+// getEntry's text, "" for an entry that holds none: a picture, or a file DMS's copyFile keeps
+// as the file's own bytes under text/uri-list (preview "[[ file NAME ]]"): a recording is tens of
+// MB, and decoding then splitting it as text crashed the shell
+function entryText(entry) {
+    return !entry || entry.isImage || /^\[\[ file .* \]\]$/.test(entry.preview || "") ? "" : decodeText(entry.data);
+}
+
 // --- names of pinned entries: { id: name }, all the state file gets of them --------------------
 
 // A pinned entry of the history can be named; a held or masked secret never

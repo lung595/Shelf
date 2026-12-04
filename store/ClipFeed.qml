@@ -230,7 +230,7 @@ QtObject {
             if (_text.id !== id)
                 return;
             const entry = r.result;
-            _text.value = !entry || entry.isImage ? "" : Feed.decodeText(entry.data);
+            _text.value = Feed.entryText(entry);
             _text.callbacks.splice(0).forEach(f => f(_text.value));
         });
     }
@@ -246,8 +246,7 @@ QtObject {
         send("clipboard.getEntry", {
             "id": id
         }, r => {
-            const entry = r?.result;
-            callback(!entry || entry.isImage ? "" : Feed.decodeText(entry.data));
+            callback(Feed.entryText(r?.result));
         });
     }
 

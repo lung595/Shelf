@@ -3012,7 +3012,7 @@ Item {
         feed.latest(entry => {
             if (entry.isImage)
                 return store.addData(entry.data, entry.mimeType);
-            const text = Feed.decodeText(entry.data);
+            const text = Feed.entryText(entry);
             // A copied file comes as its uri-list: the files land, not their URIs as a text
             const urls = entry.mimeType === "text/uri-list" ? text.split("\n").map(l => l.trim()).filter(l => l.startsWith("file://")) : [];
             if (urls.length > 0)
