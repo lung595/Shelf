@@ -1,0 +1,245 @@
+import QtQuick
+import QtTest
+import qs.Common
+import "ui"
+
+// The columns of a folder's wide preview (ui/Columns.qml) on a real store row and a made-up
+// tree: at rest every key is the face's; → goes in, ↑ ↓ choose, → or Space opens a folder as
+// the next column or a file's own preview beside the list, ← goes back onto the folder left,
+// ↵ opens the entry in its app; hidden files are not listed; an empty folder, one that may not
+// be read and one that went say so; a click chooses, a double click opens; Ctrl+Space, Ctrl+K
+// and F1 stay the face's; with motion off the strip is in place at once. Nothing is read.
+// Run with tests/qml/run.sh.
+Item {
+    id: h
+    width: 650
+    height: 550
+
+    // The made-up tree: a folder's entries as find prints them; a folder not named here cannot
+    // be read, and stat finds nothing at a path of `gone`
+    readonly property var tree: ({
+            "/d/Musique": "d\t0\tAlbum\0d\t0\tVide\0d\t0\tFermé\0d\t0\tParti\0f\t912\tnotes.md\0f\t60\t.secret\0f\t3000\torchestre - un très long nom de morceau qui ne tient dans aucune colonne, même la plus large de toutes, enregistré en public.flac\0f\t2000\tphoto.png\0",
+            "/d/Musique/Album": "f\t3000\t02 - Deux.flac\0f\t3000\t01 - Un.flac\0f\t500\tparoles.txt\0",
+            "/d/Musique/Vide": ""
+        })
+    // A name no column has the room for
+    readonly property string long: "orchestre - un très long nom de morceau qui ne tient dans aucune colonne, même la plus large de toutes, enregistré en public.flac"
+    readonly property var gone: ["/d/Musique/Parti"]
+    // Every program asked for
+    property var ran: []
+    property bool late: false
+    property var slow: null
+
+    function disk(argv, done) {
+        h.ran.push(argv);
+        const path = argv[argv.length - 1];
+        if (argv[0] === "stat")
+            return done(h.gone.includes(path) ? 1 : 0, "1\n");
+        // A folder that takes its time: its listing comes when the test says (h.slow())
+        if (argv[0] === "find" && h.late)
+            return h.slow = () => done(0, h.tree[argv[2]]);
+        if (argv[0] === "find")
+            return done(h.tree[argv[2]] === undefined ? 1 : 0, h.tree[argv[2]] ?? "");
+        done(0, "");
+    }
+
+    QtObject {
+        id: bench
+
+        function spawn(argv, on) {
+            h.ran.push(argv);
+            if (argv[0] === "stat")
+                on.stdout?.("1764700000 500");
+            else if (argv[0] === "head")
+                on.stdout?.("les mots");
+            Qt.callLater(() => on.exit?.(0));
+            return {
+                "kill": () => {}
+            };
+        }
+    }
+
+    ShelfDaemon {
+        id: daemon
+
+        mock: false
+    }
+    ShelfFace {
+        id: face
+        anchors.fill: parent
+        daemon: daemon
+    }
+    TestCase {
+        id: qt
+
+        name: "columns"
+        when: false
+    }
+    Tally {
+        id: tally
+    }
+
+    function key(k, modifiers) {
+        const event = {
+            "key": k,
+            "modifiers": modifiers ?? Qt.NoModifier,
+            "accepted": false
+        };
+        face.key(event);
+        return event.accepted;
+    }
+    function keys(list) {
+        list.forEach(k => key(k));
+    }
+    function find(node, test, seen) {
+        seen = seen ?? new Set();
+        if (!node || seen.has(node))
+            return null;
+        seen.add(node);
+        if (test(node))
+            return node;
+        for (const kid of Array.from(node.children ?? []).concat(Array.from(node.data ?? []))) {
+            const hit = find(kid, test, seen);
+            if (hit)
+                return hit;
+        }
+        return null;
+    }
+    readonly property var cols: face.columns
+    // The state in short: the trail, the entry chosen, whether a file's preview is open
+    function at() {
+        return [cols.nav.trail.map(t => t.name).join("/"), cols.entry?.name ?? "", cols.panelOn];
+    }
+    function names() {
+        return cols.rows.map(e => e.name);
+    }
+    function said() {
+        return find(cols, o => o.objectName === "columnSaid" && o.visible)?.text ?? "";
+    }
+    function rowOf(name) {
+        return find(cols, o => o.objectName === "columnRow" && o.visible && o.modelData.name === name);
+    }
+    // The wide preview's pane and its foot's small line
+    function pane() {
+        return find(face, o => o.away !== undefined && o.wide === true && o.visible);
+    }
+    function foot() {
+        return find(face, o => o.facts !== undefined && o.roomBottom !== undefined && o.visible)?.facts ?? "";
+    }
+    function crumbs() {
+        return find(cols, o => o.objectName === "columnCrumbs");
+    }
+    function strip() {
+        return find(cols, o => o.objectName === "columnStrip");
+    }
+
+    readonly property var steps: [() => {
+            daemon.tab = "shelf";
+            daemon.files.runner = (argv, done) => h.disk(argv, done);
+            daemon.tools.runner = bench;
+            daemon.tools.present = {};
+            const store = daemon.store;
+            store.items.append(store.row("f1", "folder", "Musique", "/d/Musique", 0, Date.now(), false, ""));
+            store.items.append(store.row("t1", "doc", "autre.txt", "/d/autre.txt", 10, Date.now(), false, ""));
+            face.search.forceActiveFocus();
+            face.select(0);
+        }, () => {
+            tally.check("narrow: no columns", face.columns, null);
+            key(Qt.Key_Space);
+        }, () => {
+            tally.check("Space on a folder: its columns, at rest", [cols !== null, cols.entered, cols.hint], [true, false, "rest"]);
+            tally.check("folders first, then files by name; the hidden file is not listed", names(), ["Album", "Fermé", "Parti", "Vide", "notes.md", h.long, "photo.png"]);
+            tally.check("the foot counts the rows shown, the hidden file aside; the bar's buttons are the row's", [cols.facts, foot().startsWith("7 items"), pane().away], ["7 items", true, false]);
+            const label = find(rowOf(h.long), o => o.objectName === "columnLabel");
+            tally.check("a name too long for the column is cut in its middle with …, so its extension stays", [label.truncated, label.elide === Text.ElideMiddle, label.width <= rowOf(h.long).width], [true, true, true]);
+            tally.check("a name that fits is whole", find(rowOf("notes.md"), o => o.objectName === "columnLabel").truncated, false);
+            tally.check("on the folder previewed the header names it: no breadcrumb says it again", crumbs().visible, false);
+            key(Qt.Key_Down);
+            tally.check("at rest ↓ is the face's: the next shelf row, which has no columns", [face.it.title, face.columns], ["autre.txt", null]);
+            key(Qt.Key_Up);
+        }, () => {
+            tally.check("back on the folder: at rest again", [face.it.title, cols.entered], ["Musique", false]);
+            key(Qt.Key_Space);
+            tally.check("at rest Space closes the preview", face.previewing, false);
+            key(Qt.Key_Space);
+        }, () => {
+            tally.check("→ goes in: the first entry is chosen", [key(Qt.Key_Right), at(), cols.hint], [true, ["Musique", "Album", false], "folder"]);
+            keys([Qt.Key_Down, Qt.Key_Down, Qt.Key_Down, Qt.Key_Down]);
+            tally.check("↓ chooses; on a file the hint offers its preview", [at(), cols.hint, face.it.title], [["Musique", "notes.md", false], "file", "Musique"]);
+            keys([Qt.Key_Home, Qt.Key_Right]);
+        }, () => {
+            tally.check("→ on a folder: the next column, a crumb more", [at(), names(), find(cols, o => o.objectName === "columnCrumb" && o.index === 1)?.modelData.label], [["Musique/Album", "01 - Un.flac", false], ["01 - Un.flac", "02 - Deux.flac", "paroles.txt"], "Album"]);
+            tally.check("below it the breadcrumb says where we are", [crumbs().visible, crumbs().on], [true, 1]);
+            tally.check("only now is that folder read", h.ran.filter(a => a[0] === "find").map(a => a[2]), ["/d/Musique", "/d/Musique/Album"]);
+            tally.check("below the row's folder the foot is that column's, the row's buttons stand down and Del removes nothing", [foot(), pane().away, key(Qt.Key_Delete), daemon.store.items.count], ["3 items", true, true, 2]);
+            keys([Qt.Key_End, Qt.Key_Space]);
+        }, () => {
+            const peek = find(cols, o => o.objectName === "columnPeek");
+            tally.check("Space on a file: its own preview beside the list, read as a shelf file is", [at(), cols.hint, peek.path, peek.form], [["Musique/Album", "paroles.txt", true], "open", "/d/Musique/Album/paroles.txt", "code"]);
+            tally.check("the list keeps a good third, the panel the rest", [Math.round(cols.listWidth) < cols.width / 2, find(cols, o => o.objectName === "columnName").text], [true, "paroles.txt"]);
+            tally.check("the foot stays the folder's count: the file's format and size are said once, under its name", [foot(), cols.line.startsWith("TXT"), cols.opening, find(cols, o => o.objectName === "columnList").squeeze], ["3 items", true, 1, 1]);
+            const before = cols.nav;
+            tally.check("→ is taken and goes nowhere: the preview's own arrows never get it", [key(Qt.Key_Right), cols.nav === before], [true, true]);
+            key(Qt.Key_Up);
+            tally.check("↑ chooses at once; the preview waits for the arrows to rest", [at(), peek.path], [["Musique/Album", "02 - Deux.flac", true], "/d/Musique/Album/paroles.txt"]);
+        }, () => {
+            tally.check("then it follows", find(cols, o => o.objectName === "columnPeek").path, "/d/Musique/Album/02 - Deux.flac");
+            key(Qt.Key_Return);
+            tally.check("↵ opens the chosen entry in its app", h.ran.filter(a => a[0] === "gio"), [["gio", "open", "file:///d/Musique/Album/02%20-%20Deux.flac"]]);
+            key(Qt.Key_Left);
+            tally.check("← closes the file's preview", at(), ["Musique/Album", "02 - Deux.flac", false]);
+            key(Qt.Key_Left);
+        }, () => {
+            tally.check("← again: up one column, onto the folder left", at(), ["Musique", "Album", false]);
+            keys([Qt.Key_Home, Qt.Key_Down, Qt.Key_Down, Qt.Key_Down, Qt.Key_Right]);
+        }, () => {
+            tally.check("an empty folder says so; → does nothing there", [at(), said(), key(Qt.Key_Right)], [["Musique/Vide", "", false], "Nothing inside", true]);
+            keys([Qt.Key_Left, Qt.Key_Up, Qt.Key_Right]);
+        }, () => {
+            tally.check("a folder that went says so", [at()[0], said()], ["Musique/Parti", "This folder is no longer there"]);
+            keys([Qt.Key_Left, Qt.Key_Up, Qt.Key_Right]);
+        }, () => {
+            tally.check("one that may not be read says so, and ← still goes back", [at()[0], said(), key(Qt.Key_Left), at()], ["Musique/Fermé", "This folder cannot be read", true, ["Musique", "Fermé", false]]);
+            tally.check("Ctrl+Space ticks the shelf row, F1 shows the keys: both stay the face's", [key(Qt.Key_Space, Qt.ControlModifier), daemon.ticks, key(Qt.Key_F1), face.keysShown, at()], [true, ["f1"], true, true, ["Musique", "Fermé", false]]);
+            key(Qt.Key_F1);
+            key(Qt.Key_K, Qt.ControlModifier);
+            tally.check("Ctrl+K opens the palette", face.kbar.shown, true);
+            key(Qt.Key_Escape);
+        }, () => {
+            const row = rowOf("photo.png");
+            qt.mouseClick(row, row.width / 2, row.height / 2);
+            tally.check("a click chooses", at(), ["Musique", "photo.png", false]);
+            qt.mouseDoubleClickSequence(row, row.width / 2, row.height / 2);
+        }, () => {
+            tally.check("a double click opens it beside the list", [at(), cols.shown?.kind, cols.shown?.src], [["Musique", "photo.png", true], "image", "file:///d/Musique/photo.png"]);
+            key(Qt.Key_Left);
+            key(Qt.Key_Left);
+            tally.check("← from the first column: back to rest", [cols.entered, face.previewing], [false, true]);
+            Theme.currentAnimationBaseDuration = 0;
+            keys([Qt.Key_Right, Qt.Key_Right]);
+            tally.check("motion off: the strip is in place at once", [at()[0], strip().x], ["Musique/Album", cols.pad - strip().step]);
+            key(Qt.Key_Left);
+            const known = Object.assign({}, daemon.files.listings);
+            delete known["/d/Musique/Album"];
+            daemon.files.listings = known;
+            h.late = true;
+            key(Qt.Key_Right);
+            tally.check("a folder still read: the foot keeps what it said of the one above", [at()[0], cols.listing, cols.hint, cols.facts], ["Musique/Album", null, "folder", "7 items"]);
+            h.slow();
+            h.late = false;
+            tally.check("once listed the foot is that folder's", [cols.hint, cols.facts], ["file", "3 items"]);
+            key(Qt.Key_Left);
+            tally.check("back at the folder previewed the breadcrumb goes as it was, never as one crumb", [crumbs().visible, crumbs().list.length], [false, 2]);
+            Theme.currentAnimationBaseDuration = 500;
+            key(Qt.Key_Escape);
+            tally.check("Esc closes the whole preview from any depth", [face.previewing, face.columns], [false, null]);
+        }]
+
+    Timer {
+        property int step: 0
+        interval: 700
+        running: true
+        repeat: true
+        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+    }
+}

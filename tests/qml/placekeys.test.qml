@@ -6,7 +6,8 @@ import "scripts/preview"
 // A place's arrows, as in a file manager (ui/ShelfFace.qml placeKey): → opens a folder or widens
 // a file's preview (a file on the drive only comes down for it, as Space does), ← and ⌫ go up
 // onto the folder just left and out of the place from its root; the wide preview keeps its
-// arrows, a held ⌫ or one in the open search goes nowhere, Del alone only says how.
+// arrows, a held ⌫ or one in the open search goes nowhere, Del alone only says how. A folder
+// seen wide has its columns (ui/Columns.qml): the drive lists them, nothing comes down from one.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -100,6 +101,27 @@ Item {
             places.said.disconnect(hear);
             h.press(Qt.Key_Left);
             tally.check("← at the place's root goes back to the shelf", face.browsing, false);
+            // --- a folder's columns in a place (ui/Columns.qml) ---
+            face.openPlace(places.tiles.findIndex(t => t.id === "proton"));
+        }, () => {
+            face.select(h.at("Documents"));
+            h.press(Qt.Key_Space);
+        }, () => {
+            const cols = face.columns;
+            tally.check("Space on a folder of the drive: its columns at rest, listed by the place", [cols !== null && cols.cloud, cols.entered, cols.rows.slice(0, 4).map(e => e.name)], [true, false, ["Contrats", "Factures", "Impôts", "attestation-domicile.pdf"]]);
+            tally.check("→ goes into the columns, not into the place's folder", [h.press(Qt.Key_Right), cols.entry?.name, places.path], [true, "Contrats", []]);
+            h.press(Qt.Key_Down);
+            h.press(Qt.Key_Right);
+        }, () => {
+            const cols = face.columns;
+            tally.check("→ on a folder: the drive lists it as the next column", [cols.nav.trail.map(t => t.name), cols.rows.map(e => e.name).slice(0, 2), places.path], [["Documents", "Factures"], ["2025", "edf-novembre.pdf"], []]);
+            const before = h.downloads();
+            h.press(Qt.Key_Down);
+            h.press(Qt.Key_Space);
+            tally.check("a file that is on the drive only: its plain card, nothing comes down", [cols.panelOn, cols.shown?.title, cols.shown?.path, h.downloads() - before], [true, "edf-novembre.pdf", "", 0]);
+            tally.check("← closes it and stays in the columns", [h.press(Qt.Key_Left), cols.panelOn, face.previewing, places.path], [true, false, true, []]);
+            h.press(Qt.Key_Return);
+            tally.check("↵ on it: the place goes to its folder, where it comes down as usual", [face.previewing, places.path], [false, ["Documents", "Factures"]]);
         }]
 
     Timer {

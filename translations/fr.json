@@ -3371,5 +3371,32 @@
   },
   "Translate into %1": {
     "Translate into %1": "Traduire en %1"
+  },
+  "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back": {
+    "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back": "Dans l'aperçu agrandi d'un dossier : → y entre, ↑ ↓ choisissent, → ou Espace ouvre l'élément à côté, ← revient"
+  },
+  "In a folder's wide preview: ↵ opens the chosen entry in its app": {
+    "In a folder's wide preview: ↵ opens the chosen entry in its app": "Dans l'aperçu agrandi d'un dossier : ↵ ouvre l'élément choisi dans son application"
+  },
+  "Open (↵)": {
+    "Open (↵)": "Ouvrir (↵)"
+  },
+  "This folder is no longer there": {
+    "This folder is no longer there": "Ce dossier n'existe plus"
+  },
+  "choose": {
+    "choose": "choisir"
+  },
+  "preview": {
+    "preview": "aperçu"
+  },
+  "parent": {
+    "parent": "parent"
+  },
+  "close file": {
+    "close file": "fermer le fichier"
+  },
+  "open in app": {
+    "open in app": "ouvrir dans l'app"
   }
 }

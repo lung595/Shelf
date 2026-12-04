@@ -38,6 +38,8 @@ QtObject {
     property real held: 0.4
     // Every command asked for, as its arguments
     property var calls: []
+    // Folders that went since they were listed: stat finds nothing there
+    property var vanished: []
 
     // Made-up entries: [name, bytes (-1: a folder), age in minutes, more]. more.denied: it may
     // not be read; more.copy: a downloaded copy that old (minutes), newer than the file when it
@@ -335,7 +337,7 @@ QtObject {
     function files(argv, done) {
         calls.push(argv);
         if (argv[0] === "stat")
-            return later(0, () => done(0, "1\n"));
+            return later(0, () => done(vanished.includes(argv[argv.length - 1]) ? 1 : 0, "1\n"));
         if (argv[0] === "find")
             return later(0, () => done(local[argv[2]] ? 0 : 1, (local[argv[2]] ?? []).map(e => (e[1] < 0 ? "d" : "f") + "\t" + Math.max(0, e[1]) + "\t" + e[0] + "\0").join("")));
         if (argv[0] === "test")

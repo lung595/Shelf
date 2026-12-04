@@ -15,6 +15,9 @@ Item {
 
     required property Flickable target
     property real length: Theme.spacingXL * 1.5
+    // A list of short rows turns this off: a row half blurred reads as a fault of the drawing,
+    // not as a hint that more scrolls. Its edges then only fade
+    property bool blurred: true
     readonly property real above: Math.min(1, Math.max(0, (target.contentY - target.originY) / length))
     readonly property real below: Math.min(1, Math.max(0, (target.originY + target.contentHeight - target.height - target.contentY) / length))
     // Only a view with something to scroll is drawn through the masks: one that fits stays as it is
@@ -38,6 +41,7 @@ Item {
 
             MultiEffect {
                 anchors.fill: parent
+                visible: edges.blurred
                 source: parent.source
                 autoPaddingEnabled: false
                 blurEnabled: true

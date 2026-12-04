@@ -20,6 +20,19 @@ done
 sky 3 "$home/Downloads/fond-écran.jpg"
 # The wallpaper as large as a real one (1920 x 1200), so the wide preview fits it, not its own pixels
 sed -i "s/width='320' height='200'>/width='1920' height='1200' viewBox='0 0 320 200'>/" "$home/Downloads/fond-écran.jpg"
+# A made-up album for the folder columns (face.qml's states "columns..."): eight tracks, a
+# cover, a booklet and the words, a hidden file that is never listed; beside it an empty folder
+album="$home/Musique/Nuit Blanche (2024)"
+mkdir -p "$album" "$home/Musique/Lives"
+for t in "01 - Aube" "02 - Les quais" "03 - Néons" "04 - Dernier métro" "05 - Insomnie" "06 - Toits" "07 - Petit matin" "08 - Minuit"; do
+    : >"$album/$t.flac"
+done
+sky 4 "$album/cover.jpg"
+sed -i "s/width='320' height='200'>/width='1200' height='1200' viewBox='60 0 200 200'>/" "$album/cover.jpg"
+: >"$album/livret.pdf"
+printf '%s\n' "Aube" "" "La ville dort encore un peu," "les quais comptent leurs bateaux." >"$album/paroles.txt"
+: >"$album/.directory"
+printf '%s\n' "# Écoutes" "" "- Nuit Blanche, en entier" >"$home/Musique/notes.md"
 # A PDF page as pdftoppm draws one at 96 dpi (an A4 sheet, 794 x 1123): a title and lines of text
 {
     printf "%s" "<svg xmlns='http://www.w3.org/2000/svg' width='794' height='1123'><rect width='794' height='1123' fill='#ffffff'/><rect x='80' y='90' width='360' height='34' rx='4' fill='#1d2a44'/><rect x='560' y='90' width='154' height='60' rx='6' fill='#d8e2f4'/>"

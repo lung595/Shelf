@@ -9,7 +9,7 @@
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: demo.sh OUTDIR [clip,...] [light]}
-clips=${2:-drop,drop-light,running,tabs,ocr,empty,flash,compare,send,card,here,paste,hold,hold-clip,places,places-light,places-keys,proton-cold,places-drop,proton-changed,fs-ressort,fs-drop,fs-search,fs-cold,format,translate}
+clips=${2:-drop,drop-light,running,tabs,ocr,empty,flash,compare,send,card,here,paste,hold,hold-clip,places,places-light,places-keys,proton-cold,places-drop,proton-changed,fs-ressort,fs-drop,fs-search,fs-cold,format,translate,columns}
 theme=${3:-dark}
 size=${SIZE:-650x550}
 dms=${DMS_QML:-/usr/share/quickshell/dms}

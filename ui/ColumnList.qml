@@ -1,0 +1,319 @@
+import QtQuick
+import Quickshell.Widgets
+import qs.Common
+import qs.DCommon.Widgets
+import "../core/Actions.js" as Actions
+import "../core/Columns.js" as Rules
+import "../core/Parse.js" as Parse
+
+// One column of a folder's wide preview (ui/Columns.qml): the folder's entries, each with its
+// glyph or its picture, its name and its size, the chosen one on a tonal pill that glides from
+// row to row. A folder still being read says so after a moment; an empty one, one that may not
+// be read and one that went each say it in one line. Only the rows on view are built.
+Item {
+    id: column
+
+    required property var face
+    // The folder's name, said while it is read, and its path on this computer ("" on the
+    // drive): a picture there is its own thumbnail
+    property string name: ""
+    property string dir: ""
+    // { total, entries } or { error, gone }; null while it is read
+    property var listing: null
+    // A place showing its hidden files (Ctrl+H) lists them here too
+    property bool hidden: false
+    // The entry chosen, -1 for none
+    property int chosen: -1
+    // How far a file's preview is open beside it, 0 to 1 (ui/Columns.qml opening): the sizes
+    // fade and fold away with it, so the names keep the room. The glyphs' gutter stays as it
+    // is: a picture would sit glued to its name, and the glyphs would step aside as a file opens
+    property real tight: 0
+    readonly property real squeeze: Math.max(0, Math.min(1, tight))
+    readonly property var rows: Rules.rows(listing, hidden)
+    readonly property real rowHeight: Theme.buttonHeightS + Theme.spacingXS
+    // What PgUp and PgDn move by
+    readonly property int page: Math.max(1, Math.floor(view.height / rowHeight) - 1)
+    // What it says in place of rows: [glyph, words], null when it has rows to show
+    readonly property var said: listing === null ? (slow ? ["hourglass_empty", I18n.trFor("shelf", "Reading %1…").arg(name)] : ["", ""]) : listing.gone ? ["folder_off", I18n.trFor("shelf", "This folder is no longer there")] : listing.error !== undefined ? ["lock", listing.error] : rows.length === 0 ? ["folder_open", I18n.trFor("shelf", "Nothing inside")] : null
+    // A folder of this computer is read in a few milliseconds: nothing flashes for it
+    property bool slow: false
+
+    signal picked(int index)
+    signal opened(int index)
+
+    // The chosen entry is on view: when the choice moves, and when the rows come (a column
+    // built again on the way back up is already on the folder left). Its neighbours are too,
+    // so it never sits on the dimmed row of an edge (EdgeFade below) while more lies past it
+    function reveal() {
+        if (chosen < 0)
+            return;
+        view.positionViewAtIndex(Math.max(0, chosen - 1), ListView.Contain);
+        if (chosen >= view.count - 1)
+            view.positionViewAtEnd();
+        else
+            view.positionViewAtIndex(chosen + 1, ListView.Contain);
+    }
+
+    onChosenChanged: reveal()
+    onListingChanged: {
+        slow = false;
+        if (listing === null)
+            patience.restart();
+    }
+
+    Timer {
+        id: patience
+
+        interval: 150
+        running: true
+        onTriggered: column.slow = column.listing === null
+    }
+
+    Column {
+        anchors.centerIn: parent
+        width: parent.width - Theme.spacingL * 2
+        visible: column.said !== null
+        spacing: Theme.spacingS
+
+        DIcon {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: name !== ""
+            name: column.said?.[0] ?? ""
+            size: Theme.iconSize + Theme.spacingS
+            color: Theme.surfaceVariantText
+        }
+
+        StyledText {
+            objectName: "columnSaid"
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            text: column.said?.[1] ?? ""
+            color: Theme.surfaceVariantText
+        }
+    }
+
+    EdgeFade {
+        id: edges
+
+        target: view
+        // A whole row, and no blur: the row at an edge with more past it shows dimmed and still
+        // reads, where a blurred name is a smear
+        length: column.rowHeight
+        blurred: false
+    }
+
+    // The wheel leaves the list anywhere (DListView moves it by pixels): once it rests, it
+    // comes to a whole row, so no half row waits under the faded edge
+    Timer {
+        id: rest
+
+        interval: 120
+        onTriggered: {
+            if (view.moving || view.dragging)
+                return;
+            const most = Math.max(0, view.contentHeight - view.height);
+            const to = view.originY + Math.min(most, Math.round((view.contentY - view.originY) / column.rowHeight) * column.rowHeight);
+            if (Math.abs(to - view.contentY) < 0.5)
+                return;
+            settle.to = to;
+            if (column.face.moving)
+                settle.restart();
+            else
+                view.contentY = to;
+        }
+    }
+
+    NumberAnimation {
+        id: settle
+
+        target: view
+        property: "contentY"
+        duration: Theme.expressiveDurations.expressiveFastEffects
+        easing.type: Easing.OutCubic
+    }
+
+    DListView {
+        id: view
+
+        // Its edges melt into the card when it scrolls (ui/EdgeFade.qml)
+        fadeEdges: false
+        layer.enabled: edges.needed
+        layer.effect: edges.effect
+
+        // As tall as whole rows: with the snap, the first and the last row on view are whole
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: Math.floor(parent.height / column.rowHeight) * column.rowHeight
+        visible: column.said === null
+        clip: true
+        snapMode: ListView.SnapToItem
+        onContentYChanged: rest.restart()
+        model: column.rows
+        currentIndex: column.chosen
+        highlightFollowsCurrentItem: false
+        onCountChanged: column.reveal()
+
+        // The chosen entry's pill, under the rows: it glides to the next one, the echo of the
+        // list's own tab; it comes in with a small swell
+        Rectangle {
+            parent: view.contentItem
+            z: -1
+            y: Math.max(0, column.chosen) * column.rowHeight
+            width: view.width
+            height: column.rowHeight
+            radius: Theme.cornerRadiusM
+            color: Theme.withAlpha(column.face.accent, 0.16)
+            opacity: column.chosen >= 0 ? 1 : 0
+            scale: column.chosen >= 0 ? 1 : 0.94
+
+            Behavior on y {
+                enabled: column.face.moving && column.chosen >= 0
+
+                Motion.Spatial {}
+            }
+            Behavior on scale {
+                enabled: column.face.moving
+
+                Motion.Spatial {}
+            }
+            Behavior on opacity {
+                enabled: column.face.moving
+
+                Motion.Effect {}
+            }
+        }
+
+        delegate: Item {
+            id: entry
+
+            required property var modelData
+            required property int index
+            readonly property string kind: modelData.folder ? "folder" : Actions.kindOf(modelData.name)
+            // A picture of this computer is its own thumbnail
+            readonly property bool pictured: kind === "image" && column.dir !== ""
+
+            objectName: "columnRow"
+            width: ListView.view.width
+            height: column.rowHeight
+            // A folder that may not be read: it cannot be entered
+            opacity: modelData.denied ? 0.4 : 1
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Theme.cornerRadiusM
+                color: Theme.withAlpha(Theme.surfaceText, over.hovered && entry.index !== column.chosen ? Theme.stateLayerHover : 0)
+            }
+
+            ClippingRectangle {
+                id: mark
+
+                anchors.left: parent.left
+                anchors.leftMargin: Theme.spacingS
+                anchors.verticalCenter: parent.verticalCenter
+                width: Theme.iconSize + Theme.spacingXS
+                height: width
+                radius: Theme.cornerRadiusS
+                color: entry.pictured ? Theme.withAlpha(Theme.surfaceText, 0.08) : "transparent"
+
+                DIcon {
+                    anchors.centerIn: parent
+                    visible: !thumb.visible
+                    name: Actions.glyph[entry.kind] ?? "draft"
+                    filled: entry.modelData.folder === true
+                    size: Theme.iconSize - 4
+                    color: column.face.accent
+                }
+
+                Image {
+                    id: thumb
+
+                    anchors.fill: parent
+                    visible: status === Image.Ready
+                    source: entry.pictured ? Rules.row(entry.modelData, column.dir, "").url : ""
+                    asynchronous: true
+                    sourceSize: Qt.size(width * 2, height * 2)
+                    fillMode: Image.PreserveAspectCrop
+                }
+            }
+
+            // A name may hold a newline: one line here all the same. One too long for the column
+            // is cut in its middle, with "…": its extension stays, so a track still reads as
+            // one beside its neighbours
+            StyledText {
+                objectName: "columnLabel"
+                anchors.left: mark.right
+                anchors.leftMargin: Theme.spacingS
+                anchors.right: tail.left
+                anchors.rightMargin: entry.modelData.folder ? Theme.spacingS : Theme.spacingS * (1 - column.squeeze)
+                anchors.verticalCenter: parent.verticalCenter
+                text: entry.modelData.name.replace(/[\n\r\t]/g, " ")
+                textFormat: Text.PlainText
+                wrapMode: Text.NoWrap
+                elide: Text.ElideMiddle
+                font.pixelSize: Theme.fontSizeMedium
+                font.weight: entry.index === column.chosen ? Font.Medium : Font.Normal
+                color: Theme.surfaceText
+            }
+
+            // A file's size, or the arrow that says a folder opens to the right
+            Item {
+                id: tail
+
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.spacingS
+                anchors.verticalCenter: parent.verticalCenter
+                width: entry.modelData.folder ? into.width : weight.implicitWidth * (1 - column.squeeze)
+                height: parent.height
+                clip: true
+
+                DIcon {
+                    id: into
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: entry.modelData.folder === true
+                    name: "chevron_right"
+                    size: Theme.iconSize - 4
+                    color: Theme.surfaceVariantText
+                }
+
+                StyledText {
+                    id: weight
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: !entry.modelData.folder && opacity > 0
+                    opacity: 1 - column.squeeze
+                    text: Parse.size(entry.modelData.size ?? 0)
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                }
+            }
+
+            HoverHandler {
+                id: over
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: column.picked(entry.index)
+                onDoubleClicked: column.opened(entry.index)
+            }
+        }
+
+        // Past what is listed (core/Files.js cap): how many are not on view
+        footer: StyledText {
+            readonly property int beyond: Rules.count(column.listing, column.hidden) - column.rows.length
+
+            objectName: "columnMore"
+            width: view.width
+            height: beyond > 0 ? column.rowHeight : 0
+            visible: beyond > 0
+            leftPadding: Theme.spacingS
+            verticalAlignment: Text.AlignVCenter
+            text: I18n.trFor("shelf", "%1 more").arg(beyond)
+            font.pixelSize: Theme.fontSizeSmall
+            color: Theme.surfaceVariantText
+        }
+    }
+}

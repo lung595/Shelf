@@ -58,6 +58,9 @@ Item {
     // True from the shelf's own request for the Island until the Island opens; Mod+V (DMS's own clipboard call) finds it false
     property bool asked: false
     property var face: null
+    // The ids of what a drag just dropped on the shelf: the first of them to become a row is made
+    // the current one (landed), so Space widens what was dropped, not the row that was current
+    property var justDropped: []
     // Every face alive, newest last: two can show at once (the window and an Island, two Islands)
     property var faces: []
     // Kind of what is being dragged over the Island, to offer that kind's actions
@@ -328,6 +331,7 @@ Item {
                     "ids": w.ids.filter(i => i !== id)
                 })).filter(w => w.ids.length > 0);
             root.shared(id, false);
+            root.justDropped = root.justDropped.filter(i => i !== id);
             root.landed();
         }
     }
@@ -1647,6 +1651,16 @@ Item {
 
     // A row reached the shelf: a picture gets its colour, a drop on a tile its action
     function landed() {
+        // What was just dropped is the current row, the top one when several came, held as a
+        // clicked row is: the pointer still resting where it let go must not move the pane to the
+        // row under it. Only while the face shows the shelf's rows (a text dropped while a place
+        // is browsed moves nothing there)
+        const here = justDropped.map(id => store.indexOf(id)).filter(at => at >= 0);
+        if (here.length > 0) {
+            justDropped = justDropped.filter(id => store.indexOf(id) < 0);
+            if (face?.items === store.items)
+                face.select(Math.min(...here));
+        }
         for (let i = 0; i < store.items.count; i++) {
             const row = store.items.get(i);
             if (row.kind === "image" && row.hue === "" && !tinting.includes(row.id)) {
@@ -1894,8 +1908,19 @@ Item {
                 }));
     }
 
+    // A drag opened the sheet without the keyboard (dropZone): once it ends, the face takes the
+    // keys, so Space, the arrows and Enter act on what was dropped. Asking the Island again for
+    // the sheet already open only hands it the keyboard: no new session, nothing is reset.
+    function takeKeys() {
+        const c = face?.held;
+        if (c?.expanded && c.activeActivity === "clipboard")
+            c.requestActivity("clipboard", true, true);
+        Qt.callLater(() => face?.focusFace());
+    }
+
     function dragDrop(drop) {
         const target = face?.target() ?? null;
+        takeKeys();
         // On a place's tile, or on the folder being browsed: its files go there, not on the shelf.
         // (A text has no file to send: it is dropped as anywhere else.)
         const files = target?.place ? dragFiles(drop) : [];
@@ -1929,6 +1954,7 @@ Item {
             face?.land();
         dragging = false;
         const ids = accept(drop);
+        justDropped = justDropped.concat(ids.filter(id => !old.includes(id)));
         // Dropped on the pane's Move to, Copy to or a phone: done once they all landed
         if (ids.length > 0 && mapped && !tile)
             waiting = waiting.concat([{
