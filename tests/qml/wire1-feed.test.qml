@@ -204,7 +204,7 @@ Item {
         }, () => {
             tally.check("scrolling near the end loads the next page", dms.sent().filter(s => s.startsWith("clipboard.search")), ['clipboard.search {"query":"fill","limit":100,"offset":95}']);
             daemon.mock = true;
-            tally.check("mock on: the made-up rows, the feed asleep", [face.items.count, face.remote, daemon.feed.active], [7, false, false]);
+            tally.check("mock on: the made-up rows, the feed asleep", [face.items.count, face.remote, daemon.feed.active], [9, false, false]);
         }]
 
     Timer {

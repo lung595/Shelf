@@ -9,7 +9,7 @@ Everything Shelf will do, in detail. To install it and bind the keys, see the [R
 
 - [The panel](#the-panel)
 - [The Shelf tab](#the-shelf-tab) · [Previews of files](#previews-of-files) · [Text in pictures](#text-in-pictures) · [How long items stay](#how-long-items-stay)
-- [The Clipboard tab](#the-clipboard-tab) · [Copied code](#copied-code) · [The paste queue](#the-paste-queue)
+- [The Clipboard tab](#the-clipboard-tab) · [Copied code](#copied-code) · [Translation](#translation) · [The paste queue](#the-paste-queue)
 - [Ticking several rows](#ticking-several-rows)
 - [Dropping onto the Island](#dropping-onto-the-island) · [Actions by kind](#actions-by-kind) · [The action card](#the-action-card) · [Several files at once](#several-files-at-once) · [Missing tools](#missing-tools)
 - [Dragging out](#dragging-out)
@@ -181,6 +181,29 @@ A JSON entry (its kind pill says *JSON*) has its *Valid JSON* pill and its *Form
 A text longer than 500 lines or 64 KiB shows its first lines, and says so. Without `bat`, the card shows the same text in monospace, uncoloured. A [secret](#secrets), a 2FA code or an entry marked sensitive never gets this view: its pane stays masked and no program sees it.
 
 `bat` runs once per entry you look at, only while the pane shows it, and stops when you move to another row; an entry shown again uses the colours it got the first time.
+
+### Translation
+
+**Status:** works on `dev`.
+
+A copied text that is not in your language carries a small chip with its language on its row: `EN`, `DE`, `JA`... Shelf guesses the language by itself, from the text's script and its most common words; a text too short to be sure of, code, a link, a path and a [secret](#secrets) get no chip.
+
+Select such a row and the pane shows the text, a few lines of it, and its translation under it. The first translation takes a few seconds, while the translator starts; the next ones come in about a second, a paragraph at a time. A text longer than 5 000 characters has its start translated, and the card says so.
+
+| Key or button | What it does |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>T</kbd> | Chooses the translation: <kbd>Enter</kbd> pastes it and <kbd>Ctrl</kbd>+<kbd>C</kbd> copies it. Again, and the original is back |
+| The arrows button | Puts the translation on top |
+| The copy button | Copies the translation as a new entry |
+| The close button | Gives the row its plain preview back; in a narrow panel it is *Close the translation* in the row's menu. <kbd>Ctrl</kbd>+<kbd>T</kbd> brings the card again |
+| <kbd>Esc</kbd> | Closes a card you asked for (*Translate*, <kbd>Ctrl</kbd>+<kbd>T</kbd>); on a card that came by itself it closes Shelf as usual |
+| <kbd>Space</kbd> | Shows both texts whole, wide |
+
+*Translate*, in a row's menu and in the palette, does the same for a text or Markdown file on the shelf and for the first five pages of a PDF (with `pdftotext`). A short line whose language Shelf is not sure of gets no chip; *Translate* on it still translates, from its best guess.
+
+The translator is [Argos Translate](https://github.com/argosopentech/argos-translate). It is not part of Shelf: the first time a translation is offered, *Install translation* downloads it into `~/.local/share/dms-shelf/translate/` (about 1.4 GB, with `python3`), then the model of the language at hand (60 to 150 MB each; a pair without a model of its own goes through English, with two). After that everything works offline: the translator runs without network access, nothing you copy is sent anywhere, and translations are kept in memory only.
+
+Settings, **Translation**: *Offer translations* (on), *My language* (your system's), *Never translate* (languages you read well enough: *Add a language* finds one by its name), and the engine with its size and a *Remove* button.
 
 ### The paste queue
 
@@ -510,6 +533,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Ctrl</kbd>+<kbd>V</kbd> | Either tab, with the search closed: put what the clipboard holds on the shelf: copied files (a video too, never read), a picture or a text (a secret is never added). With the search open, it pastes into the search |
 | <kbd>Ctrl</kbd>+<kbd>A</kbd> | On a picture with text, with nothing typed in the search: select all its text (see [Text in pictures](#text-in-pictures)). Otherwise tick every row shown (the search applies; with words typed, the first press selects them in the field); again when all are ticked, untick them |
 | <kbd>Ctrl</kbd>+<kbd>E</kbd> | Clipboard tab, a copied command: edit it in its terminal card, the caret at the end (a click on the card does the same). <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or a click outside the card saves it to the same entry, <kbd>Esc</kbd> puts the text back, <kbd>Tab</kbd> reaches the card's copy button |
+| <kbd>Ctrl</kbd>+<kbd>T</kbd> | A text in another language (a copied text, a `.txt` or Markdown file, a PDF): translate it into your language, on this computer. Once translated: choose the translation, so <kbd>Enter</kbd> pastes it and <kbd>Ctrl</kbd>+<kbd>C</kbd> copies it; again to go back to the original |
 | <kbd>Ctrl</kbd>+<kbd>D</kbd> | Shelf tab, a file of yours: duplicate it beside the original as *name (copy).ext*, then *(copy 2)*, never over a file; the copy's row comes right under the original's |
 | <kbd>Ctrl</kbd>+<kbd>O</kbd> | Shelf tab: add files with the file picker, as **+** does |
 | Click, click again, drag, <kbd>Shift</kbd>+click on a picture | Select its text: a block, all of it, from letter to letter, up to a word |
@@ -607,11 +631,12 @@ Without an Island nothing at the top of the screen takes a drag, so Shelf puts a
 
 Every setting applies as soon as it is saved.
 
-Open DMS's Settings, then Plugins, then Shelf. A rail on the left lists six categories; the search field above it (<kbd>Ctrl</kbd>+<kbd>F</kbd> or <kbd>/</kbd>, <kbd>Esc</kbd> clears) filters every page at once and the rail counts the matches.
+Open DMS's Settings, then Plugins, then Shelf. A rail on the left lists seven categories; the search field above it (<kbd>Ctrl</kbd>+<kbd>F</kbd> or <kbd>/</kbd>, <kbd>Esc</kbd> clears) filters every page at once and the rail counts the matches.
 
 - **General**: on top, **Keyboard shortcuts**: *Bind* puts <kbd>Super</kbd>+<kbd>S</kbd> or <kbd>Super</kbd>+<kbd>V</kbd> in DMS's keybinds (niri, Hyprland, mango), *Bind all* both, and a key bound already shows its keycaps; then how long an unpinned item stays (1 hour to 1 week, 1 day by default), removing an item once it is dropped elsewhere (off), keeping the shelf across reboots (off), putting new screenshots on the shelf (off, see [Places](#places)), what a click on a clipboard row does (paste, or copy only; <kbd>Shift</kbd> does the other), **type filters in search** (on: a search that starts with `is:image`, `is:link`... shows that type only; off, `is:` is searched as words), and up to five **favourite folders** for *Copy to* (*Add a folder* opens DMS's folder picker; only the paths are saved).
 - **Secrets**: one switch per kind of secret (API keys and tokens, private keys, web tokens, payment cards, IBANs, 2FA codes, passwords that look generated, password-manager copies; all on), how long a 2FA code (1 min) and the other secrets (5 min) stay, *never on disk* (on), *ignore copies from* (no app), and how long private mode lasts (10 min).
 - **Actions**: what a quick drop does before you pick a choice: the picture format (WebP), the audio format (MP3), the hash (SHA-256), the quality (balanced; *smaller* or *better* changes the WebP, JPG, AVIF, MP3 and Ogg settings, the video and PDF shrink), and where results go (on the shelf, or next to the original file: `photo.webp`, else `photo-2.webp`, never over another file; a private copy's result and a PDF's pages stay on the shelf), the **Text languages** `tesseract` reads (French + English at first; *Install*, in Tools, brings a missing one) and **Live Text** (on; off, no picture is read on its own, the *Text* action still reads).
+- **Translation**: offer translations (on), your language (the system's), languages never to translate, and the engine: install or remove it. See [Translation](#translation).
 - **Cloud**: share by default (off), and where your accounts come from: Shelf uses your rclone remotes.
 - **Tools**: the programs behind the actions and the package of each, as your package manager names it. A package with a missing program has an *Install* button next to it (`pkexec` with `dnf`, `apt-get`, `pacman` or `zypper`, which asks for your password), and *Install all* on top installs every missing one at once; its action's choice in the drop pane and its pane button install it too. Live Text also needs the language packages of *Text languages*, which *Install* brings with `tesseract`.
 - **Advanced**: where Shelf opens (automatic, the Island or a window) and a **Reset** button that puts every setting back to its default.
@@ -636,6 +661,7 @@ The full list of programs Shelf starts is in the [README](../README.md#privacy).
   - <kbd>Ctrl</kbd>+<kbd>D</kbd>: `test -e`, then `cp -n -T` beside the file; *Move to*: `mv -n -T` into the folder, or `rclone copyto` to an account and then `gio trash` on the file, and on <kbd>Ctrl</kbd>+<kbd>Z</kbd> `mv -n -T` back or `rclone deletefile` of the account's copy; after a move to the Trash, <kbd>Ctrl</kbd>+<kbd>Z</kbd> reads the home Trash's `.trashinfo` files (`grep -rH`) and runs `mv -n -T` and `rm -f` in `~/.local/share/Trash/`, or else `gio trash --list` and `gio trash --restore`;
   - when you run a copied command: your terminal, only after you press *Run*;
   - when you compare two ticked texts: `python3 -I` with a short built-in script (difflib), both texts as JSON on its standard input, each cut past about 1 MB; never for a secret. A shelf text file is read first with `head -c 4000000`;
+  - for translation ([Translation](#translation)), only while *Offer translations* is on: at load, `unshare -rn true` (can a program run without network?) and Shelf's own Python with `scripts/translate.py status`, which lists the language models on the disk. When you press *Install translation* or *Download*: `python3 -I` with `scripts/translate.py install` or `model`, which uses the network to fetch Argos Translate from PyPI (and PyTorch's CPU build from download.pytorch.org) and the language models from Argos's index, into `~/.local/share/dms-shelf/translate/`; no text of yours is part of it. When the pane shows a text in another language, and only then: that Python with `scripts/translate.py serve`, inside `unshare -rn` (a network of its own, with no way out) where the kernel allows it, the text on its standard input (its first 5 000 characters), never in an argument; it is let go after two idle minutes. Never for a secret, code, a link or a path. Translations are kept in memory only. *Remove* in Settings: `rm -rf` of that one folder;
   - when the Clipboard tab's pane shows an entry that is [code](#copied-code): `bat` with fixed arguments and the entry's text on its standard input (its first 500 lines, 64 KiB at most), once per entry; for YAML also `python3 -I` with a short built-in script that checks it with PyYAML, the text on its standard input; the same script prints a tidy copy when you press *Format*. Never for a secret, a 2FA code or an entry marked sensitive;
   - for the places of the Shelf tab, each time their row shows (the panel opens on that tab, a place closes) and on <kbd>F5</kbd>, at most every 2 s: `find -H` one level of your Downloads and of `Pictures/Screenshots` (names, sizes and dates, never a content), `cat` of `~/.local/share/recently-used.xbel` then one `find` on the files it names, `lsblk -J` for a mounted USB drive, `kdeconnect-cli -a --id-name-only` when it is installed (5 s at most), `rclone listremotes --long` until a Proton Drive remote is known, then `rclone about REMOTE: --json` at most every ten minutes. When you open a place: `find -H` of the folder shown, or `rclone lsjson REMOTE:FOLDER` (60 s at most) with one `find` of that folder's downloads in `~/.cache/dms-shelf/drive/`; the same `rclone lsjson` of the drive's root when a drag of a file starts over the panel. When you open, keep, copy, drag or preview (<kbd>Space</kbd>, up to 5 MiB) a file of the drive: `install -d -m 700`, then `rclone copyto REMOTE:FILE` into that folder. `rclone copyto` back to the drive only after you confirm *Send back to Proton*, or when you put a file in one of its folders. `test -e` then `cp -n -T` when you drop a file on Downloads or a USB drive, `kdeconnect-cli --share=FILE` on the phone; `udisksctl mount -b PARTITION -o ro,noexec,nosymfollow` when you click *Mount* on a USB drive (without `ro` for a drive you trusted, and without the click when *Mount trusted drives when plugged* is on; only FAT, exFAT, NTFS and ext4), `udisksctl unmount` then `power-off` when you eject; `rclone about` again, then your terminal with `rclone config update REMOTE --all` if the session is still refused, when you press *Reconnect*. The drive's file names are kept in memory only, until the shell ends;
   - for the cloud: `rclone listremotes` and `rclone backend features` the first time you rest on *Share* or send a file, `rclone copyto` and `rclone link` when you send, and your terminal with `rclone config` when you press *Set up in a terminal*;

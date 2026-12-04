@@ -7,6 +7,10 @@
 # SHELF_LANG=fr pictures the plugin's French (translations/fr.json).
 # SHELF_ICONS=DIR pictures the systems' logos from that folder of SVGs (an icon theme's
 # scalable/apps); without it an ISO keeps its glyph, as with a theme that has no logo.
+# The translation card: --states translate,translate-loading,translate-partial,translate-swapped,
+# translate-chosen,translate-banner,translate-engine,translate-installing,translate-model,
+# translate-failed,translate-dismissed,translate-wide,translate-wide-whole,translate-file,clip-chips (made-up
+# texts, translate.py played by a stand-in).
 # Defaults: every size of DMS's clipboardSize setting, both themes, motion on and
 # off, all nine states. Motion off sets the stub Theme's animation speed to 0.
 set -eu

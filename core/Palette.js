@@ -36,7 +36,7 @@ function command(id, group, icon, label, more) {
 const groups = {
     "with": tr("Open with"), "copy": tr("Copy as"), "act": tr("Actions"), "install": tr("Actions"),
     "send": tr("Share"), "qr": tr("Share"), "save": tr("File"), "trash": tr("File"), "erase": tr("File"),
-    "sensitive": tr("Row"), "compare": tr("Actions")
+    "sensitive": tr("Row"), "compare": tr("Actions"), "translate": tr("Row"), "untranslate": tr("Row")
 };
 
 // The row menu's families a palette line opens, with that line's icon

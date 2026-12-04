@@ -25,6 +25,7 @@ eq("every typed word must be there", [Palette.score("Déplacer vers Proton Drive
 eq("Ctrl+M: each place to move to, the first with the key, a picked folder last", [labels(image, "move", ""), Palette.commands(image).find(c => c.id === "move").keys], [["Déplacer vers Téléchargements", "Déplacer vers Proton", "Déplacer vers another folder…"], "Ctrl+M"]);
 eq("\"pro\" finds the move to Proton first", labels(image, "", "dep pro")[0], "Déplacer vers Proton");
 eq("the row menu: an app, a submenu's choice, a device; never pin nor a greyed choice", Palette.fromMenu(menu).map(c => [c.group, c.choice, c.arg, c.plain]), [["Open with", "", undefined, true], ["Actions", "JPG", undefined, false], ["Share", "", "Pixel 8", false], ["File", "", undefined, false]]);
+eq("the row menu's Translate is a command of the row", Palette.fromMenu([{ "id": "translate", "icon": "translate", "label": "Translate" }]).map(c => [c.id, c.group, c.label, c.entry.id]), [["menu", "Row", "Translate", "translate"]]);
 eq("the Trash stays marked as a danger", Palette.fromMenu(menu).pop().danger, true);
 eq("a clipboard text: no move or copy to; private mode and the queue", Palette.commands(at({ shelf: false, file: false, kind: "text", places: [], menu: [] })).filter(c => c.id !== "key" && c.id !== "copy").map(c => c.what), ["private", "queue", "clear", "settings"]);
 eq("no row: only the panel's own", Palette.commands(at({ kind: "", file: false, places: [], menu: [] })).map(c => c.id), ["do", "do"]);

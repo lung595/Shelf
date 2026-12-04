@@ -3035,5 +3035,341 @@
   },
   "to the shelf": {
     "to the shelf": "vers le shelf"
+  },
+  "A copied text in another language wears its code, and its preview shows it in yours": {
+    "A copied text in another language wears its code, and its preview shows it in yours": "Un texte copié dans une autre langue porte son code, et son aperçu le montre dans la vôtre"
+  },
+  "About %1 GB, downloaded once. Nothing you copy is ever sent.": {
+    "About %1 GB, downloaded once. Nothing you copy is ever sent.": "Environ %1 Go, téléchargés une seule fois. Rien de ce que vous copiez n'est envoyé."
+  },
+  "Argos Translate, in Shelf's own folder; nothing you copy leaves this computer": {
+    "Argos Translate, in Shelf's own folder; nothing you copy leaves this computer": "Argos Translate, dans le dossier de Shelf ; rien de ce que vous copiez ne quitte cet ordinateur"
+  },
+  "now %1": {
+    "now %1": "actuellement %1"
+  },
+  "Add a language": {
+    "Add a language": "Ajouter une langue"
+  },
+  "Search a language": {
+    "Search a language": "Rechercher une langue"
+  },
+  "No language by that name": {
+    "No language by that name": "Aucune langue de ce nom"
+  },
+  "Close the translation": {
+    "Close the translation": "Fermer la traduction"
+  },
+  "Copy the translation": {
+    "Copy the translation": "Copier la traduction"
+  },
+  "Downloaded once, then it works offline.": {
+    "Downloaded once, then it works offline.": "Téléchargé une seule fois, puis tout fonctionne hors ligne."
+  },
+  "Downloading the language model…": {
+    "Downloading the language model…": "Téléchargement du modèle de langue…"
+  },
+  "Downloading the language model… %1 of %2 MB": {
+    "Downloading the language model… %1 of %2 MB": "Téléchargement du modèle de langue… %1 sur %2 Mo"
+  },
+  "Fetching Argos Translate…": {
+    "Fetching Argos Translate…": "Récupération d'Argos Translate…"
+  },
+  "Fetching Argos Translate… %1 %": {
+    "Fetching Argos Translate… %1 %": "Récupération d'Argos Translate… %1 %"
+  },
+  "Finishing…": {
+    "Finishing…": "Finalisation…"
+  },
+  "Install Python first": {
+    "Install Python first": "Installer Python d'abord"
+  },
+  "Install translation": {
+    "Install translation": "Installer la traduction"
+  },
+  "Installed. The translator runs with its network blocked.": {
+    "Installed. The translator runs with its network blocked.": "Installé. Le traducteur tourne sans accès au réseau."
+  },
+  "Installed. The translator works offline.": {
+    "Installed. The translator works offline.": "Installé. Le traducteur fonctionne hors ligne."
+  },
+  "My language": {
+    "My language": "Ma langue"
+  },
+  "Never translate": {
+    "Never translate": "Ne jamais traduire"
+  },
+  "Not installed. About %1 GB, downloaded once. Nothing you copy is ever sent.": {
+    "Not installed. About %1 GB, downloaded once. Nothing you copy is ever sent.": "Non installé. Environ %1 Go, téléchargés une seule fois. Rien de ce que vous copiez n'est envoyé."
+  },
+  "Nothing to translate: this text is in your language, or its language is not clear.": {
+    "Nothing to translate: this text is in your language, or its language is not clear.": "Rien à traduire : ce texte est dans votre langue, ou sa langue n'est pas claire."
+  },
+  "Offer translations": {
+    "Offer translations": "Proposer des traductions"
+  },
+  "Show all": {
+    "Show all": "Afficher tout"
+  },
+  "Show less": {
+    "Show less": "Réduire"
+  },
+  "On this computer": {
+    "On this computer": "Sur cet ordinateur"
+  },
+  "On this computer · first %1 characters": {
+    "On this computer · first %1 characters": "Sur cet ordinateur · %1 premiers caractères"
+  },
+  "Original": {
+    "Original": "Original"
+  },
+  "Original on top": {
+    "Original on top": "Original en haut"
+  },
+  "Preparing a private Python…": {
+    "Preparing a private Python…": "Préparation d'un Python privé…"
+  },
+  "Text in another language, translated on this computer": {
+    "Text in another language, translated on this computer": "Un texte dans une autre langue, traduit sur cet ordinateur"
+  },
+  "Text in these languages is left as it is": {
+    "Text in these languages is left as it is": "Un texte dans ces langues est laissé tel quel"
+  },
+  "Text is translated into it; Automatic follows the system's": {
+    "Text is translated into it; Automatic follows the system's": "Les textes sont traduits vers elle ; Automatique suit celle du système"
+  },
+  "The download failed. Check the connection.": {
+    "The download failed. Check the connection.": "Le téléchargement a échoué. Vérifiez la connexion."
+  },
+  "The translation took too long.": {
+    "The translation took too long.": "La traduction a pris trop de temps."
+  },
+  "The translator stopped.": {
+    "The translator stopped.": "Le traducteur s'est arrêté."
+  },
+  "There is no model for this language.": {
+    "There is no model for this language.": "Il n'existe pas de modèle pour cette langue."
+  },
+  "There is no text to translate in this file.": {
+    "There is no text to translate in this file.": "Ce fichier ne contient aucun texte à traduire."
+  },
+  "This text is too long to translate.": {
+    "This text is too long to translate.": "Ce texte est trop long pour être traduit."
+  },
+  "Translate": {
+    "Translate": "Traduire"
+  },
+  "Translate what you copy, on this computer.": {
+    "Translate what you copy, on this computer.": "Traduisez ce que vous copiez, sur cet ordinateur."
+  },
+  "Translating…": {
+    "Translating…": "Traduction…"
+  },
+  "Translation": {
+    "Translation": "Traduction"
+  },
+  "Translation copied": {
+    "Translation copied": "Traduction copiée"
+  },
+  "Translation engine": {
+    "Translation engine": "Moteur de traduction"
+  },
+  "Translation on top": {
+    "Translation on top": "Traduction en haut"
+  },
+  "Try again": {
+    "Try again": "Réessayer"
+  },
+  "pastes the translation": {
+    "pastes the translation": "colle la traduction"
+  },
+  "Albanian": {
+    "Albanian": "Albanais"
+  },
+  "Arabic": {
+    "Arabic": "Arabe"
+  },
+  "Azerbaijani": {
+    "Azerbaijani": "Azéri"
+  },
+  "Basque": {
+    "Basque": "Basque"
+  },
+  "Bengali": {
+    "Bengali": "Bengali"
+  },
+  "Bulgarian": {
+    "Bulgarian": "Bulgare"
+  },
+  "Catalan": {
+    "Catalan": "Catalan"
+  },
+  "Chinese": {
+    "Chinese": "Chinois"
+  },
+  "Chinese (traditional)": {
+    "Chinese (traditional)": "Chinois (traditionnel)"
+  },
+  "Czech": {
+    "Czech": "Tchèque"
+  },
+  "Danish": {
+    "Danish": "Danois"
+  },
+  "Dutch": {
+    "Dutch": "Néerlandais"
+  },
+  "Esperanto": {
+    "Esperanto": "Espéranto"
+  },
+  "Estonian": {
+    "Estonian": "Estonien"
+  },
+  "Finnish": {
+    "Finnish": "Finnois"
+  },
+  "Galician": {
+    "Galician": "Galicien"
+  },
+  "German": {
+    "German": "Allemand"
+  },
+  "Greek": {
+    "Greek": "Grec"
+  },
+  "Hebrew": {
+    "Hebrew": "Hébreu"
+  },
+  "Hindi": {
+    "Hindi": "Hindi"
+  },
+  "Hungarian": {
+    "Hungarian": "Hongrois"
+  },
+  "Indonesian": {
+    "Indonesian": "Indonésien"
+  },
+  "Irish": {
+    "Irish": "Irlandais"
+  },
+  "Italian": {
+    "Italian": "Italien"
+  },
+  "Japanese": {
+    "Japanese": "Japonais"
+  },
+  "Korean": {
+    "Korean": "Coréen"
+  },
+  "Kyrgyz": {
+    "Kyrgyz": "Kirghize"
+  },
+  "Latvian": {
+    "Latvian": "Letton"
+  },
+  "Lithuanian": {
+    "Lithuanian": "Lituanien"
+  },
+  "Malay": {
+    "Malay": "Malais"
+  },
+  "Norwegian": {
+    "Norwegian": "Norvégien"
+  },
+  "Persian": {
+    "Persian": "Persan"
+  },
+  "Polish": {
+    "Polish": "Polonais"
+  },
+  "Portuguese": {
+    "Portuguese": "Portugais"
+  },
+  "Portuguese (Brazil)": {
+    "Portuguese (Brazil)": "Portugais (Brésil)"
+  },
+  "Romanian": {
+    "Romanian": "Roumain"
+  },
+  "Russian": {
+    "Russian": "Russe"
+  },
+  "Slovak": {
+    "Slovak": "Slovaque"
+  },
+  "Slovenian": {
+    "Slovenian": "Slovène"
+  },
+  "Spanish": {
+    "Spanish": "Espagnol"
+  },
+  "Swahili": {
+    "Swahili": "Swahili"
+  },
+  "Swedish": {
+    "Swedish": "Suédois"
+  },
+  "Tagalog": {
+    "Tagalog": "Tagalog"
+  },
+  "Thai": {
+    "Thai": "Thaï"
+  },
+  "Turkish": {
+    "Turkish": "Turc"
+  },
+  "Ukrainian": {
+    "Ukrainian": "Ukrainien"
+  },
+  "Urdu": {
+    "Urdu": "Ourdou"
+  },
+  "Vietnamese": {
+    "Vietnamese": "Vietnamien"
+  },
+  "Translate a text in another language · Once translated: Enter and Ctrl+C take the translation": {
+    "Translate a text in another language · Once translated: Enter and Ctrl+C take the translation": "Traduire un texte dans une autre langue · Une fois traduit : Entrée et Ctrl+C prennent la traduction"
+  },
+  "%1 MB, downloaded once, then it works offline.": {
+    "%1 MB, downloaded once, then it works offline.": "%1 Mo, téléchargés une seule fois, puis tout fonctionne hors ligne."
+  },
+  "%1 / %2 MB": {
+    "%1 / %2 MB": "%1 / %2 Mo"
+  },
+  "%1 model missing": {
+    "%1 model missing": "Modèle %1 manquant"
+  },
+  "Download": {
+    "Download": "Télécharger"
+  },
+  "Download the %1 model": {
+    "Download the %1 model": "Télécharger le modèle %1"
+  },
+  "Download the %1 model (%2 MB)": {
+    "Download the %1 model (%2 MB)": "Télécharger le modèle %1 (%2 Mo)"
+  },
+  "Downloading the %1 model": {
+    "Downloading the %1 model": "Téléchargement du modèle %1"
+  },
+  "Fetching Argos Translate": {
+    "Fetching Argos Translate": "Récupération d'Argos Translate"
+  },
+  "Finishing": {
+    "Finishing": "Finalisation"
+  },
+  "Offline translation": {
+    "Offline translation": "Traduction hors ligne"
+  },
+  "Preparing a private Python": {
+    "Preparing a private Python": "Préparation d'un Python privé"
+  },
+  "Step %1 of %2": {
+    "Step %1 of %2": "Étape %1 sur %2"
+  },
+  "The %1 model is missing.": {
+    "The %1 model is missing.": "Il manque le modèle %1."
+  },
+  "Translate into %1": {
+    "Translate into %1": "Traduire en %1"
   }
 }

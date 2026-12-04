@@ -4,6 +4,7 @@
 .import "Parse.js" as Parse
 .import "Actions.js" as Actions
 .import "Code.js" as Code
+.import "Lang.js" as Lang
 
 // The clipboard feed's logic, kept out of store/ClipFeed.qml so gjs tests cover it: an entry of
 // clipboard.search turned into a row, the order of the rows, the base64 of getEntry decoded, the
@@ -27,7 +28,9 @@ function fields(entry) {
         "pixels": image ? image.w + "×" + image.h : "",
         "mime": entry.mimeType || "",
         "time": entry.timestamp || 0,
-        "pinned": entry.pinned === true
+        "pinned": entry.pinned === true,
+        // The language of a text that may be offered a translation (core/Lang.js), "" for none
+        "lang": entry.isImage ? "" : Lang.tag(text, kind)
     };
 }
 

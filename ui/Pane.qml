@@ -76,7 +76,8 @@ Item {
     }
     // What the wide preview shows now, for the glass behind it and the face's size (ShelfFace.want)
     // The editor first: the preview under it is hidden, so the wide one is sized from what is drawn
-    readonly property Item shown: editor.visible ? editor : peek.shows ? peek : source.visible ? source : hero
+    readonly property Item shown: editor.visible ? editor : translate.visible ? translate : peek.shows ? peek : source.visible ? source : hero
+    readonly property alias translate: translate
     readonly property Item stage: wide ? pane.face.zoomer(shown) : null
 
     // Ctrl+E: the terminal card's text edited in place, or a code file's card turned into its
@@ -291,7 +292,7 @@ Item {
             readonly property string glyph: said[1] === "error" ? "error" : said[1] === "warning" ? "warning" : said[1] === "success" ? "check_circle" : ""
 
             anchors.verticalCenter: parent.verticalCenter
-            visible: said[0] !== "" && (!top.tight || glyph !== "")
+            visible: said[0] !== "" && (!top.tight || glyph !== "") && !translate.heads
             // Wide, the name comes first
             width: top.tight ? height : natural
             height: word.implicitHeight + Theme.spacingXS * 2
@@ -332,7 +333,7 @@ Item {
             id: aloft
 
             readonly property string where: pane.face.onShelf ? pane.face.it?.cloud ?? "" : ""
-            readonly property bool shown: where !== ""
+            readonly property bool shown: where !== "" && !translate.heads
             // In words it would push a button of this kind into the three dots
             readonly property real wordy: Theme.fontSizeMedium + Theme.spacingXS + name.implicitWidth + Theme.spacingS * 3
             readonly property bool terse: Math.floor((pane.width - mark.width - wordy - Theme.spacingM * 2) / pane.button) - (pin.visible ? 2 : 1) < Actions.actions(pane.face.kind, pane.face.remote).length
@@ -399,7 +400,7 @@ Item {
 
         // Wide, those of the kind that fit, then the same few everywhere
         Repeater {
-            model: pane.wide ? pane.wideDeeds : pane.deeds
+            model: pane.wide ? pane.wideDeeds : translate.heads ? [] : pane.deeds
 
             // A missing tool greys the icon as DMS greys a disabled one; a click installs its package.
             // A missing file greys them all, and no click does anything.
@@ -446,7 +447,7 @@ Item {
             readonly property bool pinned: pane.face.it?.pinned ?? false
 
             anchors.verticalCenter: parent.verticalCenter
-            visible: pane.face.remote
+            visible: pane.face.remote && !translate.heads
             buttonSize: pane.button
             iconSize: Theme.iconSize - 4
             iconName: pinned ? "keep_off" : "keep"
@@ -523,7 +524,7 @@ Item {
         anchors.margins: pane.wide ? pane.gap : Theme.spacingM
         anchors.topMargin: pane.wide ? pane.gap + (pane.under ? pane.bar : 0) : 0
         anchors.bottomMargin: pane.wide ? pane.gap + (pane.under ? pane.low : 0) : Theme.spacingM
-        visible: !code.visible && !source.shows && !peek.shows && !pane.gone && !usb.visible && !editor.shows
+        visible: !code.visible && !source.shows && !peek.shows && !pane.gone && !usb.visible && !editor.shows && !translate.shows
         opacity: pane.fresh
         small: pane.face.fxGlide && pane.face.remote && pane.face.kind === "image" && pane.face.daemon.feed.smalls >= 0 ? String(pane.face.daemon.feed.thumb(pane.face.it.id)) : ""
         hold: pane.face.fxGlide
@@ -640,7 +641,7 @@ Item {
         id: source
 
         anchors.fill: hero
-        visible: shows && !code.visible && !usb.visible && !editor.shows
+        visible: shows && !code.visible && !usb.visible && !editor.shows && !translate.shows
         opacity: pane.fresh
         face: pane.face
         current: pane.current
@@ -656,7 +657,7 @@ Item {
         id: peek
 
         anchors.fill: hero
-        visible: !code.visible && !usb.visible && !editor.shows
+        visible: !code.visible && !usb.visible && !editor.shows && !translate.shows
         opacity: pane.fresh
         face: pane.face
         current: pane.current
@@ -673,10 +674,33 @@ Item {
         id: editor
 
         anchors.fill: hero
-        visible: shows && !code.visible && !usb.visible && !pane.gone
+        visible: shows && !code.visible && !usb.visible && !pane.gone && !translate.shows
         opacity: pane.fresh
         face: pane.face
         peek: peek
+
+        transform: Translate {
+            y: pane.way * pane.off * pane.slide
+        }
+    }
+
+    // A text in another language with its translation under it, where the preview was: a
+    // copied text whose row wears a language chip, or any row the menu's Translate was asked on
+    TranslateCard {
+        id: translate
+
+        // In the pane its header is the pane's own first row: the kind's word and tools stand
+        // down (they wait in the menu), so the two texts get their height
+        readonly property bool heads: visible && !pane.wide
+
+        anchors.fill: hero
+        anchors.topMargin: pane.wide ? 0 : -actions.height
+        inset: pane.wide ? 0 : pane.button + Theme.spacingS - Theme.spacingM
+        // Over the editor too: a copied text or a Markdown file opens in it at once
+        visible: shows && !code.visible && !usb.visible && !pane.gone
+        opacity: pane.fresh
+        face: pane.face
+        wide: pane.face.previewing
 
         transform: Translate {
             y: pane.way * pane.off * pane.slide
@@ -813,6 +837,20 @@ Item {
         // A missing file has no figures to give
         visible: !pane.gone
 
+        // A copied text in another language whose translation needs a download first: the plain
+        // preview stays, this one line offers the translation. It opens the card, which says
+        // what the download is before anything comes
+        DButton {
+            objectName: "translateBanner"
+            visible: translate.banner && !translate.visible && !pane.wide
+            variant: "text"
+            buttonHeight: Theme.buttonHeightXS
+            maximumWidth: parent.width
+            iconName: "translate"
+            text: I18n.trFor("shelf", "Translate into %1").arg(translate.inline(pane.face.daemon.translator.my))
+            onClicked: pane.face.translateRow(pane.face.it.id)
+        }
+
         Row {
             id: figures
 
@@ -825,8 +863,9 @@ Item {
 
             objectName: "figures"
             width: parent.width
-            // Wide, they are one small line in the bar (wideBar)
-            visible: !pane.wide
+            // Wide, they are one small line in the bar (wideBar); under the translation card
+            // they give their height to the two texts
+            visible: !pane.wide && !translate.heads
             spacing: Theme.spacingL
 
             component Figure: Column {

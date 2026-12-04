@@ -92,6 +92,14 @@ function entries(row, on) {
     }
     if (!file && !secret && !row.held)
         out.push(item("sensitive", "lock", tr("Mark sensitive")));
+    // A text in another language, in the user's own (on.translate: the feature is on): a copied
+    // text that is no secret, a shelf .txt or Markdown file, a PDF when pdftotext can read it
+    // (on.pdf). The pane's card does the work, on this machine; while it shows on the row
+    // (on.translated) the entry sends it away, as the card's close button does
+    const named = String(row.name ?? row.title ?? "");
+    if (on.translate && !secret && !row.held && !row.missing
+        && (on.shelf ? file && (["txt"].concat(Peek.markdown).includes(Peek.extOf(named)) || row.kind === "pdf" && on.pdf === true) : row.kind === "text"))
+        out.push(on.translated ? item("untranslate", "close", tr("Close the translation")) : item("translate", "translate", tr("Translate")));
     // Two texts ticked, this row one of them: the stack's Compare (core/Stack.js says when)
     if (on.compare)
         out.push(item("compare", "difference", tr("Compare")));

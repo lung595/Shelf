@@ -3,4 +3,5 @@ tests/out/
 scripts/preview/out/
 *.png.tmp
 *.orig
+# python bytecode left by a run of scripts/*.py
 __pycache__/

@@ -98,7 +98,7 @@ Item {
             // A picture that never gives a colour: its sampler still goes
             h.eye = daemon.tintFrom(-1, "file:///nowhere.heic");
             h.eye.expiry.interval = 50;
-            tally.check("made-up rows on both tabs", [daemon.shelfItems.count, daemon.clipItems.count], [6, 7]);
+            tally.check("made-up rows on both tabs", [daemon.shelfItems.count, daemon.clipItems.count], [6, 9]);
             tally.check("the shelf tab shows the shelf rows", face.items === daemon.shelfItems, true);
             tally.check("no drag, no target", face.target(), null);
             daemon.tab = "clipboard";

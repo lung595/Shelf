@@ -153,28 +153,6 @@ Item {
     onBatChanged: repaint.restart()
     Component.onDestruction: stop()
 
-    component Pill: Rectangle {
-        property string word
-        property color tone: Theme.surfaceVariantText
-        // A plain word in the same line height as the pills beside it
-        property bool bare: false
-
-        width: label.implicitWidth + (bare ? 0 : Theme.spacingM * 2)
-        height: label.implicitHeight + Theme.spacingXS * 2
-        radius: Math.min(height / 2, Theme.cornerRadiusFull)
-        color: bare ? "transparent" : Theme.withAlpha(tone, 0.18)
-
-        StyledText {
-            id: label
-
-            anchors.centerIn: parent
-            text: parent.word
-            font.pixelSize: Theme.fontSizeSmall
-            font.weight: parent.bare ? Font.Normal : Font.Medium
-            color: parent.tone
-        }
-    }
-
     // On the pane's own surface, where theme colours read in both themes
     Item {
         id: head
@@ -195,31 +173,31 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.spacingS
 
-            Pill {
+            Chip {
                 visible: !view.wide && word !== ""
                 word: view.lang?.label ?? ""
                 tone: view.face.accent
             }
 
-            Pill {
+            Chip {
                 visible: !view.wide
                 bare: true
                 word: !view.figures ? "" : (view.figures.lines === 1 ? I18n.trFor("shelf", "1 line") : I18n.trFor("shelf", "%1 lines").arg(view.figures.lines)) + " · " + (view.figures.chars === 1 ? I18n.trFor("shelf", "1 character") : I18n.trFor("shelf", "%1 characters").arg(view.figures.chars))
             }
 
-            Pill {
+            Chip {
                 visible: facts.indent.mixed
                 word: I18n.trFor("shelf", "Tabs and spaces mixed")
                 tone: Theme.warning
             }
 
-            Pill {
+            Chip {
                 visible: !facts.indent.mixed && facts.indent.kind !== ""
                 bare: true
                 word: facts.indent.kind === "tabs" ? I18n.trFor("shelf", "Tabs") : facts.indent.size === 1 ? I18n.trFor("shelf", "1 space") : I18n.trFor("shelf", "%1 spaces").arg(facts.indent.size)
             }
 
-            Pill {
+            Chip {
                 readonly property bool json: view.lang?.lang === "json"
                 readonly property bool good: json ? view.broken === null : view.yaml?.ok === true
                 readonly property var bad: json ? view.broken : view.yaml
@@ -230,7 +208,7 @@ Item {
                 word: good ? (json ? I18n.trFor("shelf", "Valid JSON") : I18n.trFor("shelf", "Valid YAML")) : !bad ? "" : bad.line > 0 ? I18n.trFor("shelf", "Line %1: %2").arg(bad.line).arg(json ? I18n.trFor("shelf", bad.error) : bad.error) : bad.error
             }
 
-            Pill {
+            Chip {
                 visible: view.capped?.cut ?? false
                 bare: true
                 word: I18n.trFor("shelf", "First %1 lines").arg(view.capped?.lines ?? 0)

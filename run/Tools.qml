@@ -10,7 +10,8 @@ QtObject {
     id: root
 
     // { spawn(argv, on) -> { kill() } }; on: { stdout(text), stderr(text), exit(code), chunks, input }.
-    // input is text for the program's stdin, so data never rides in argv. null = Process
+    // input is text for the program's stdin, so data never rides in argv. keep: stdin stays open
+    // and the handle gains write(text), for a worker that answers line after line. null = Process
     property var runner: null
     // tool -> true for each one found; replaced whole by each probe, so bindings on has() follow it.
     // null until the first probe answers: nothing is greyed before Shelf knows
@@ -129,6 +130,15 @@ QtObject {
                         p.stdinEnabled = false;
                     });
                 }
+                // A kept worker: what is written before it runs waits for it
+                let waiting = on.keep ? [] : null;
+                if (on.keep) {
+                    p.stdinEnabled = true;
+                    p.started.connect(() => {
+                        waiting.forEach(text => p.write(text));
+                        waiting = null;
+                    });
+                }
                 // A program that fails to start never sends exited; one that ran sends it before this lands
                 p.runningChanged.connect(() => {
                     if (!p.running)
@@ -143,6 +153,11 @@ QtObject {
                     "kill": () => {
                         if (!ended)
                             p.signal(15);
+                    },
+                    "write": text => {
+                        if (ended || !on.keep)
+                            return;
+                        waiting ? waiting.push(text) : p.write(text);
                     }
                 };
             }

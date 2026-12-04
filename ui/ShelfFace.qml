@@ -242,6 +242,15 @@ FocusScope {
     // The QR code the row menu made of a row's text, { id, rows } (core/Qr.js): the pane shows
     // it instead of the preview until Esc, its close button or another row
     property var qr: null
+    // The row menu's Translate on a row: { id, text }, its whole text (a file's start). The pane
+    // shows the translation card instead of the preview until Esc, its close button or another
+    // row. useTranslation: Ctrl+T, or a click on the translation, chose it for Enter and Ctrl+C
+    // on this row; the row's own text is never replaced
+    property var translating: null
+    property bool useTranslation: false
+    // The copied texts whose card the user sent away (Esc, its close button), by id: their plain
+    // preview stays, the editor with it, until Ctrl+T or the menu's Translate asks again
+    property var untranslated: ({})
     readonly property alias menu: menu
     // A sweep (ui/Row.qml: hold a row, then move): the row it started on, the ticks it started
     // from, the ids it can tick, the pointer's height in the list then and now; null when none runs
@@ -261,6 +270,8 @@ FocusScope {
     // cut (copyFile takes one, and no cut), then sets it and clears it on the paste
     property var cuts: []
     readonly property alias kbar: kbar
+    // The pane's translation card (ui/TranslateCard.qml): the keys and the tests reach it
+    readonly property alias translation: pane.translate
     readonly property real paneEdge: body.edge
 
     // The row the pane describes, read through its delegate so every change shows
@@ -443,9 +454,67 @@ FocusScope {
             renaming = id;
         } else if (entry.id === "qr") {
             daemon.textOf(model, model.get(at), text => showQr(id, text));
+        } else if (entry.id === "translate") {
+            translateRow(id);
+        } else if (entry.id === "untranslate") {
+            closeTranslation();
         } else {
             daemon.menuDo(model, id, entry);
         }
+    }
+
+    // Whether the current row's menu offers Translate (core/Menu.js decides)
+    function canTranslate() {
+        return !browsing && Menu.entries(Object.assign({}, it), {
+            "shelf": onShelf,
+            "translate": daemon.translator.on,
+            "pdf": daemon.tools.has("pdftotext")
+        }).some(e => e.id === "translate");
+    }
+
+    // The translation card on a row of the open tab (the menu's Translate, Ctrl+K, Ctrl+T): a
+    // copied text whole, the start of a .txt or Markdown file, the first pages of a PDF. The
+    // text is read here; the daemon's translator is asked by the card (ui/TranslateCard.qml)
+    function translateRow(id) {
+        const at = daemon.indexOf(items, id);
+        if (at < 0)
+            return;
+        const row = items.get(at);
+        const show = text => {
+            if (it?.id !== id)
+                return;
+            qr = null;
+            // Asked again: the card this row was sent away from may come by itself once more
+            if (untranslated[id]) {
+                const left = Object.assign({}, untranslated);
+                delete left[id];
+                untranslated = left;
+            }
+            translating = {
+                "id": id,
+                "text": String(text ?? "").trim()
+            };
+        };
+        const path = onShelf ? daemon.fileOf(items, at) : "";
+        if (path !== "")
+            daemon.translator.readFile(path, row.kind === "pdf", show);
+        else
+            daemon.textOf(items, row, show);
+    }
+
+    // The translation card gives the row its plain preview back (its close button, and Esc on a
+    // card the user asked for or chose): what the menu asked is let go, and a copied text's own
+    // card does not come again by itself
+    function closeTranslation() {
+        if (!translation.shows)
+            return false;
+        if (it && !onShelf)
+            untranslated = Object.assign({}, untranslated, {
+                [it.id]: true
+            });
+        translating = null;
+        useTranslation = false;
+        return true;
     }
 
     // The QR code of a row's text, drawn in the pane on this machine (the menu's, the pane's button)
@@ -536,6 +605,9 @@ FocusScope {
             "menu": one && !browsing ? Menu.entries(Object.assign({}, it, {
                 "own": onShelf && daemon.own(model, list.currentIndex)
             }), {
+                "translate": daemon.translator.on,
+                "translated": translation.shows,
+                "pdf": daemon.tools.has("pdftotext"),
                 "shelf": onShelf,
                 "real": remote,
                 "clouds": daemon.clouds,
@@ -570,7 +642,7 @@ FocusScope {
         if (c.id === "do")
             return panelDo(c.what);
         if (c.id === "menu")
-            return daemon.menuDo(items, it.id, c.entry);
+            return c.entry.id === "translate" ? translateRow(it.id) : c.entry.id === "untranslate" ? closeTranslation() : daemon.menuDo(items, it.id, c.entry);
         if (c.id === "link")
             return daemon.relink(items, list.currentIndex);
         if (c.pick)
@@ -1557,6 +1629,11 @@ FocusScope {
             root.daemon.browse();
         else if (k === Qt.Key_D && ctrl && root.onShelf && root.found > 0)
             root.daemon.duplicate(root.items, list.currentIndex);
+        // The translation was chosen (Ctrl+T): it is what Enter pastes, Shift only copies, and Ctrl+C copies it
+        else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && !ctrl && root.translation.chosen)
+            root.daemon.pasteText(root.translation.translated, ((event.modifiers & Qt.ShiftModifier) !== 0) !== root.daemon.copyFirst);
+        else if (k === Qt.Key_C && ctrl && !typed && root.translation.chosen)
+            root.translation.copy();
         else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && ctrl && !root.onShelf && root.kind === "path")
             root.daemon.use(root.items, list.currentIndex, Actions.actions("path").find(a => a.key === "reveal"));
         else if ((k === Qt.Key_Return || k === Qt.Key_Enter) && root.onShelf)
@@ -1624,6 +1701,16 @@ FocusScope {
         }
         else if (k === Qt.Key_Escape && root.qr)
             root.qr = null;
+        // Ctrl+T: the translation becomes what Enter pastes, or stops being it; on a row with no
+        // card yet, it asks for one, as the menu's Translate does
+        else if (k === Qt.Key_T && ctrl && root.translation.translated !== "")
+            root.useTranslation = !root.useTranslation;
+        else if (k === Qt.Key_T && ctrl && root.it && !root.translation.shows && root.canTranslate())
+            root.translateRow(root.it.id);
+        // Esc sends away only a card the user asked for (the menu, Ctrl+T) or chose for Enter:
+        // one that came by itself on a foreign text must not cost a press before Shelf closes
+        else if (k === Qt.Key_Escape && root.translation.shows && !root.previewing && (root.translating !== null || root.useTranslation))
+            root.closeTranslation();
         else if (k === Qt.Key_Escape && root.previewing)
             root.previewing = false;
         else if (k === Qt.Key_Escape && root.daemon.diff)
@@ -1799,6 +1886,9 @@ FocusScope {
         fetchFull();
         if (qr && qr.id !== it?.id)
             qr = null;
+        if (translating && translating.id !== it?.id)
+            translating = null;
+        useTranslation = false;
     }
     onListPathChanged: {
         if (listPath !== "")

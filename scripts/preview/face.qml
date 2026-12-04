@@ -191,6 +191,115 @@ Window {
         }
     }
 
+    // A stand-in for scripts/translate.py: the stub Process runs nothing, so the status, the
+    // worker's answers (a French written here for the made-up texts, paragraph by paragraph) and
+    // an install's progress lines are played. engine and pairs say what is "installed"; say is
+    // how much the worker answers: "all", "some" (the first paragraphs, then it waits), "none",
+    // "fail" (it ends), "slow" (a paragraph every 400 ms, for a film)
+    QtObject {
+        id: speaker
+
+        property bool engine: true
+        property var pairs: [["en", "fr"]]
+        property string say: "all"
+        // The install or download that runs, for a state or a clip to feed its lines
+        property var fetch: null
+        readonly property var french: ({
+                "Hi Camille,": "Bonjour Camille,",
+                "Thanks for sending the draft so quickly. I read it on the train this morning and I think the second part is much clearer than before.": "Merci d'avoir envoyé le brouillon si vite. Je l'ai lu dans le train ce matin et je trouve la deuxième partie bien plus claire qu'avant.",
+                "Could you add a short summary at the top before we share it with the others? Friday would be perfect.": "Pourrais-tu ajouter un court résumé en haut avant de le partager avec les autres ? Vendredi serait parfait.",
+                "Please restart the service before you apply the update, otherwise the changes will not take effect.": "Veuillez redémarrer le service avant d'appliquer la mise à jour, sinon les modifications ne prendront pas effet.",
+                "Bitte starten Sie den Dienst neu, bevor Sie das Update anwenden.": "Veuillez redémarrer le service avant d'appliquer la mise à jour.",
+                "# Meeting notes": "# Notes de réunion",
+                "The new release ships on Monday. Everyone tests the installer on a spare machine first.": "La nouvelle version sort lundi. Chacun teste d'abord l'installeur sur une machine de secours."
+            })
+        readonly property Timer pace: Timer {
+            property var todo: []
+            interval: 400
+            repeat: true
+            onTriggered: todo.length > 0 ? todo.shift()() : stop()
+        }
+
+        function spawn(argv, on) {
+            const command = argv.find(a => ["status", "serve", "install", "model"].includes(a)) ?? argv[0];
+            const handle = {
+                "kill": () => {},
+                "write": () => {}
+            };
+            if (command === "status") {
+                if (engine)
+                    on.stdout?.(JSON.stringify({
+                        "engine": true,
+                        "pairs": pairs
+                    }));
+                on.exit?.(engine ? 0 : -1);
+            } else if (command === "install" || command === "model") {
+                fetch = on;
+            } else if (command === "serve") {
+                handle.write = line => {
+                    const ask = JSON.parse(line);
+                    const parts = ask.text.split("\n").map(p => p.trim() === "" ? "" : french[p] ?? p);
+                    const sends = parts.map(part => () => on.stdout(JSON.stringify({
+                                "id": ask.id,
+                                "part": part
+                            })));
+                    const end = () => on.stdout(JSON.stringify({
+                            "id": ask.id,
+                            "ok": true,
+                            "text": parts.join("\n")
+                        }));
+                    if (say === "fail")
+                        on.exit(1);
+                    else if (say === "slow") {
+                        // An empty line goes with the paragraph after it, as the real worker's does at once
+                        const turns = [];
+                        let held = [];
+                        sends.forEach((send, i) => {
+                            held.push(send);
+                            if (parts[i] !== "") {
+                                const lot = held;
+                                turns.push(() => lot.forEach(one => one()));
+                                held = [];
+                            }
+                        });
+                        pace.todo = turns.concat([end]);
+                        pace.restart();
+                    } else if (say !== "none") {
+                        sends.slice(0, say === "some" ? 3 : sends.length).forEach(send => send());
+                        if (say === "all")
+                            end();
+                    }
+                };
+            } else {
+                on.exit?.(command === "unshare" ? 0 : 1);
+            }
+            return handle;
+        }
+    }
+    readonly property string letter: "Hi Camille,\n\nThanks for sending the draft so quickly. I read it on the train this morning and I think the second part is much clearer than before.\n\nCould you add a short summary at the top before we share it with the others? Friday would be perfect."
+
+    // The Clipboard tab with a made-up letter in English on top of the history (under the two
+    // held secrets), French as the user's language, translate.py played by `speaker`
+    function foreign(say, engine, pairs) {
+        speaker.say = say ?? "all";
+        speaker.engine = engine ?? true;
+        speaker.pairs = pairs ?? [["en", "fr"]];
+        daemon.tab = "clipboard";
+        daemon.settings = Object.assign({}, daemon.settings, {
+            "myLanguage": "fr"
+        });
+        daemon.tools.present = Object.assign({}, daemon.tools.present, {
+            "python3": true
+        });
+        daemon.tools.runner = speaker;
+        daemon.translator.probe();
+        daemon.clipItems.insert(2, daemon.item({
+            "title": letter,
+            "sub": daemon.mockLine("text", 0),
+            "lang": "en"
+        }));
+    }
+
     // Two made-up texts ticked and compared: python3 played by `differ`
     function compared(a, b, loose) {
         daemon.tab = "clipboard";
@@ -876,6 +985,49 @@ Window {
             // paste queue on, its second of three entries next)
             "stack": [() => daemon.tab = "clipboard", () => [2, 3, 6].forEach(i => daemon.tick(daemon.clipItems.get(i).id))],
             "queue": [() => daemon.tab = "clipboard", () => daemon.queue = Queue.next(Queue.start([3, 5, 6].map(i => daemon.clipItems.get(i)))).queue],
+            // The translation card (ui/TranslateCard.qml) on a made-up letter in English: translate
+            // (done), translate-loading (the soft bars), translate-partial (two paragraphs there, the
+            // bars under them), translate-swapped (the translation first, the original's line at the
+            // foot), translate-chosen (Ctrl+T: Enter pastes it), translate-banner (no engine: the
+            // plain preview and the line that offers the translation), translate-engine (asked
+            // there: the install offer), translate-installing (its model's download at 41 %),
+            // translate-model (a German row asked, its model missing), translate-failed (the worker
+            // stopped), translate-dismissed (the card sent away: the plain preview),
+            // translate-wide (after Space), translate-wide-whole (then "Show all"), translate-file (the menu's Translate on a made-up
+            // Markdown file), clip-chips (the list at rest: the language chips on the rows that
+            // are not in French)
+            "translate": [() => foreign(), () => face.show(2), () => {}],
+            "translate-loading": [() => foreign("none"), () => face.show(2), () => {}],
+            "translate-partial": [() => foreign("some"), () => face.show(2), () => {}],
+            "translate-swapped": [() => foreign(), () => face.show(2), () => face.translation.swap(), () => {}],
+            "translate-chosen": [() => foreign(), () => face.show(2), () => face.key({
+                        "key": Qt.Key_T,
+                        "modifiers": Qt.ControlModifier
+                    }), () => {}],
+            "translate-banner": [() => foreign("all", false), () => face.show(2), () => {}],
+            "translate-engine": [() => foreign("all", false), () => face.show(2), () => face.translateRow(face.it.id), () => {}],
+            "translate-installing": [() => foreign("all", false), () => face.show(2), () => face.translateRow(face.it.id), () => {
+                    daemon.translator.install("en");
+                    speaker.fetch.stdout("P model 27000000 65000000");
+                }, () => {}],
+            "translate-model": [() => foreign(), () => face.show(daemon.clipItems.count - 1), () => face.translateRow(face.it.id), () => {}],
+            "translate-failed": [() => foreign("fail"), () => face.show(2), () => {}],
+            "translate-dismissed": [() => foreign(), () => face.show(2), () => face.closeTranslation(), () => {}],
+            "translate-wide": [() => foreign(), () => face.show(2), () => face.previewing = true, () => {}],
+            "translate-wide-whole": [() => foreign(), () => face.show(2), () => face.previewing = true, () => {}, () => face.translation.whole = true, () => {}],
+            "translate-file": [() => {
+                    foreign();
+                    daemon.tab = "shelf";
+                    daemon.shelfItems.insert(0, daemon.item({
+                        "kind": "doc",
+                        "title": "meeting-notes.md",
+                        "sub": Actions.fileLine("doc", "meeting-notes.md", 912)
+                    }));
+                }, () => face.show(0), () => face.translating = {
+                    "id": daemon.shelfItems.get(0).id,
+                    "text": "# Meeting notes\n\nThe new release ships on Monday. Everyone tests the installer on a spare machine first."
+                }, () => {}],
+            "clip-chips": [() => foreign(), () => face.show(4), () => {}],
             "code": [() => {
                     daemon.tools.present = Object.assign({}, daemon.tools.present, {
                         "bat": true

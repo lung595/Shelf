@@ -150,7 +150,7 @@ Item {
             });
             tally.check("a dropped path becomes an encoded file URL", [shelf.get(0).title, shelf.get(0).url], ["notes 1#.txt", "file:///data/notes%201%23.txt"]);
             h.first.mock = true;
-            tally.check("mock on shows only made-up rows, the real drop kept aside", [h.first.shelfItems === shelf, h.first.shelfItems.count, h.first.clipItems.count, shelf.count], [false, 6, 7, 1]);
+            tally.check("mock on shows only made-up rows, the real drop kept aside", [h.first.shelfItems === shelf, h.first.shelfItems.count, h.first.clipItems.count, shelf.count], [false, 6, 9, 1]);
             h.first.mock = false;
             tally.check("mock off shows the real drop again", [h.first.shelfItems === shelf, shelf.count, h.first.clipItems.count, shelf.get(0).title], [true, 1, 0, "notes 1#.txt"]);
             h.first.destroy();
