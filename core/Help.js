@@ -83,7 +83,7 @@ function chord(h) {
 
 // What the chord's next key does for the face's state s: { shelf, row (a current row), file (a
 // file that is still there), own (a file of the user's), path (a copied path on the clipboard),
-// typed (words in the search), undo, queue, copyFirst, pinned, ticked }. Only what ShelfFace.key() would do now, the row's own
+// typed (words in the search), searching (the search field is open), undo, queue, copyFirst, pinned, ticked }. Only what ShelfFace.key() would do now, the row's own
 // keys first; a hint is [key, word, tone], tone "warn" for the key that takes the file away. At
 // most four, as hints(); none leaves the foot as it is.
 function held(chord, s, tr) {
@@ -102,10 +102,14 @@ function held(chord, s, tr) {
         out.push(["↵", tr("folder")]);
     if (s.shelf && s.row && !s.typed)
         out.push(["C", tr("copy")]);
+    // From either tab; an opened search keeps the key for itself. Two or three short words, so the
+    // narrowest panel (500 px) keeps them in French too. It stands before the pin and the tick on
+    // both tabs: the foot cuts from the right, so what goes is the tick, which F1 teaches, never
+    // this key
+    if (!s.typed && !s.searching)
+        out.push(["V", s.shelf ? tr("paste here") : tr("to the shelf")]);
     if (s.row)
         out.push(["S", s.pinned ? tr("unpin") : tr("pin")], [tr("Space"), s.ticked ? tr("untick") : tr("tick")]);
-    if (s.shelf && !s.typed)
-        out.push(["V", tr("add the clipboard")]);
     return out.slice(0, 4);
 }
 
@@ -119,6 +123,7 @@ function sheet(tr) {
         [[tr("Shift+↵")], tr("Clipboard: copy only")],
         [["Ctrl+↵"], tr("Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown")],
         [["Ctrl+C"], tr("Shelf: copy the file, or the ticked files · Clipboard: copy the entry again · Text selected on a picture: copy it")],
+        [["Ctrl+V"], tr("Search closed: put the clipboard on the shelf (files, a picture or a text)")],
         [["Ctrl+E"], tr("Clipboard: edit a copied command in its terminal card (Ctrl+↵ keeps it, Esc puts it back, Tab reaches its Copy button)")],
         // The mouse's ways to select a picture's text ride on Ctrl+A's line: the sheet lists keys
         [["Ctrl+A"], tr("Tick every row shown, again to untick them · A picture's text, search empty: select it all. Click a block, again for all; drag or Shift+click for part of it")],
@@ -126,7 +131,6 @@ function sheet(tr) {
         [["Ctrl+O"], tr("Shelf: add a file")],
         [["F2"], tr("Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry")],
         [["Ctrl+Alt+C"], tr("Shelf: copy the file's path as text")],
-        [["Ctrl+V"], tr("Shelf, search empty: put the newest clipboard entry on the shelf")],
         [[tr("Space")], tr("Widen or narrow the preview")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
         [["Ctrl+K"], tr("Open the palette: every action of the row, or of the ticked rows, and the panel's own")],

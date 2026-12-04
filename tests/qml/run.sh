@@ -30,8 +30,9 @@ for tool in qml6 qml-qt6 qml /usr/lib64/qt6/bin/qml; do
         # else is the engine speaking. Let through only a picture of a made-up file: the tests'
         # pretend disk under /d/, and the PDF page peek.test.qml's fake pdftoppm never drew
         # (Qt names the Image QQuickImage once QtQuick.Controls is loaded, as ui/Editor.qml does).
+        # A row removed while its picture loads speaks as the pane's Loader (clippaste.test.qml).
         # Qt's player (ui/peek/Player.qml) says which video drivers it found: none is the test's.
-        if grep -v '^qml: ' "$out" | grep -vE 'QML (QQuick)?Image: Cannot open: file://(/d/|.*/dms-shelf/preview/.*\.png$)|^Failed to open VDPAU backend' | grep -q .; then
+        if grep -v '^qml: ' "$out" | grep -vE 'QML (QQuickImage|Image|Loader \(parent or ancestor of QQuickImage\)): Cannot open: file://(/d/|.*/dms-shelf/preview/.*\.png$)|^Failed to open VDPAU backend' | grep -q .; then
             echo "FAIL ${test##*/}: QML warnings (listed in the output above)" >&2
             exit 1
         fi

@@ -9,6 +9,7 @@ import "core/Actions.js" as Actions
 import "core/Arrivals.js" as NewRules
 import "core/Batch.js" as Batch
 import "core/Catalogue.js" as Catalogue
+import "core/Clip.js" as Clip
 import "core/Code.js" as Code
 import "core/Cloud.js" as CloudRules
 import "core/Detect.js" as Detect
@@ -28,6 +29,7 @@ import "core/Private.js" as Private
 import "core/Queue.js" as Queue
 import "core/Rename.js" as Rename
 import "core/Stack.js" as Stack
+import "core/Store.js" as Store
 import "settings/Keys.js" as Keys
 import "run"
 import "store"
@@ -179,6 +181,7 @@ Item {
     readonly property alias tools: tools
     readonly property alias cloud: cloud
     readonly property alias files: files
+    readonly property alias selection: selection
     readonly property alias ocr: ocr
     // What the face shows: with mock on, only made-up rows, so a grab never pictures real data
     readonly property var shelfItems: mock ? mockShelf : store.items
@@ -194,6 +197,13 @@ Item {
     // its rows are there: one row runs it, several make a batch. A row that never comes
     // (store.failed) leaves its entry, so nothing waits forever.
     property var waiting: []
+    // Ctrl+V is at work, reading the clipboard or waiting for its rows (a large picture still
+    // being written): a second press waits for the first, and the face says so past a moment
+    readonly property bool pasting: reading || waiting.some(w => w.said !== undefined)
+    property bool reading: false
+    // The last Ctrl+V that landed, { serial, types, ids }: the same selection pasted again only
+    // points at its rows (a picture or a text has no path to know it by)
+    property var pasted: null
     // The batch (core/Batch.js): one action over several shelf files, two at a time, plus
     // { action, choice, label, fromTile, against, said, ok }; the pane's card follows it. null when
     // none; it stays once over, with what it says, until another starts or the card is closed.
@@ -347,7 +357,12 @@ Item {
 
     // A password manager's copy never reaches DMS's history: it is held as a secret straight away
     Watch {
-        enabled: !root.mock && root.settings.detectPasswordManagers
+        id: selection
+
+        // Always on: it also counts the selections, which is how Ctrl+V knows a picture or a
+        // text pasted twice (pasteHere()). The setting only stops the read of a secret.
+        enabled: !root.mock
+        secrets: root.settings.detectPasswordManagers
         onSensitive: text => secrets.hold(text)
     }
 
@@ -1615,6 +1630,17 @@ Item {
             return;
         waiting = waiting.filter(w => !ready.includes(w));
         for (const w of ready) {
+            // Ctrl+V's rows: on the Shelf tab the new row is the message, the list goes to it;
+            // anywhere else a toast says what landed, never its content
+            // Several rows on the Shelf tab are counted too: only the first one is selected
+            if (w.said !== undefined) {
+                const shown = tab === "shelf" && face !== null;
+                if (shown)
+                    face.select(store.indexOf(w.ids[0]));
+                if (w.said !== "" && (!shown || w.ids.length > 1))
+                    ToastService.showInfo(w.said);
+                continue;
+            }
             if (w.mapped) {
                 dropDo(store.items, w.ids, w.mapped.family, w.mapped.choice);
                 continue;
@@ -3161,7 +3187,141 @@ Item {
         here = ids;
         hereFade.restart();
     }
-    // Ctrl+V on the Shelf tab: DMS's newest history entry lands as a drop of it would (accept()),
+    // Ctrl+V in the face: what the clipboard holds now lands on the shelf, as a drop of it would
+    // (accept()). Read from the live selection with wl-paste, not from DMS's history, which keeps
+    // no usable file and never sees a private or a password manager's copy. Files are referenced
+    // where they are (a video is never read), a picture's bytes go straight to the cache file,
+    // a text lands as a dropped text; a secret is never added. Without wl-paste: shelveNewest().
+    // With made-up rows shown (mock) the key does nothing: the real shelf is hidden behind them.
+    function pasteHere() {
+        if (mock || pasting)
+            return;
+        reading = true;
+        const info = words => {
+            reading = false;
+            ToastService.showInfo(words);
+        };
+        // A failure wears the error toast, as everywhere in the daemon
+        const unread = () => {
+            reading = false;
+            ToastService.showError(I18n.trFor("shelf", "Could not read the clipboard"));
+        };
+        // The shelf's rows are in view: a row that lands or pulses is the message, no toast
+        const shown = tab === "shelf" && face !== null;
+        // ids: the rows on their way; said: the toast where no row shows them ("": said already)
+        const land = (types, ids, said) => {
+            reading = false;
+            if (ids.length === 0)
+                return;
+            pasted = {
+                "serial": selection.serial,
+                types,
+                ids
+            };
+            waiting = waiting.concat([{
+                    ids,
+                    said
+                }]);
+            landed();
+        };
+        files.run(Clip.listArgv(), (code, types) => {
+            // No wl-paste (127, or -1 without timeout), or one that cannot work here (the
+            // watcher gave up): DMS's history
+            if (code === -1 || code === 127 || code !== 0 && !selection.available) {
+                reading = false;
+                return shelveNewest();
+            }
+            // The compositor never answered
+            if (code === 124)
+                return unread();
+            const pick = Clip.pick(code === 0 ? types : "");
+            if (pick.kind === "empty")
+                return info(I18n.trFor("shelf", "The clipboard is empty"));
+            // A password manager's copy: not even read
+            if (pick.kind === "secret")
+                return info(I18n.trFor("shelf", "A secret is never put on the shelf"));
+            // The same selection again (the watcher counts each new one): its rows say so
+            if (pasted && selection.live && pasted.serial === selection.serial && pasted.types === types && pasted.ids.every(id => store.indexOf(id) >= 0)) {
+                reading = false;
+                point(pasted.ids, true);
+                return shown || ToastService.showInfo(I18n.trFor("shelf", "Already on the shelf"));
+            }
+            if (pick.kind === "image") {
+                const name = "image-" + Store.stamp(Date.now()) + "." + Store.extOf(pick.type);
+                // The row waits before its save starts: a save that fails at once (store.failed)
+                // must find the entry to drop, or the key would stay taken
+                const id = store.newId();
+                land(types, [id], I18n.trFor("shelf", "Picture put on the shelf"));
+                return store.addFrom(name, dest => Clip.saveArgv(pick.type, dest), id);
+            }
+            files.run(Clip.readArgv(pick.type), (read, out) => {
+                const text = String(out ?? "");
+                // Before the exit code: a read cut at the cap may end in a failure of its own
+                if (Clip.tooLong(text))
+                    return info(pick.kind === "files" ? I18n.trFor("shelf", "Too many files copied at once for the shelf") : I18n.trFor("shelf", "This text is too long for the shelf"));
+                if (read !== 0)
+                    return unread();
+                if (pick.kind === "text") {
+                    if (text.trim() === "")
+                        return info(I18n.trFor("shelf", "The clipboard is empty"));
+                    // A held secret, or one the store just took to hold: never a row
+                    const id = secrets.heldAs(text) === null ? store.addText(text) : "";
+                    if (id === "")
+                        return info(I18n.trFor("shelf", "A secret is never put on the shelf"));
+                    return land(types, [id], I18n.trFor("shelf", "Text put on the shelf"));
+                }
+                const urls = Clip.uris(text);
+                if (urls.length === 0)
+                    return info(I18n.trFor("shelf", "The clipboard is empty"));
+                // A sandboxed app's copy names the document portal's stand-ins: the real files land
+                const paths = urls.map(url => Outgoing.pathOf(url));
+                const stand = paths.filter(path => Clip.portal(path));
+                const check = real => {
+                    let n = 0;
+                    const list = urls.map((url, i) => paths[i] === "" ? url : Clip.portal(paths[i]) ? real[n++] : paths[i]);
+                    files.run(Clip.checkArgv(list.filter(at => at.startsWith("/"))), (_, lines) => {
+                        const found = Clip.checked(lines, list);
+                        // Rows already on the shelf point at themselves (accept): only the new ones wait
+                        const known = found.ok.map(url => store.idOfPath(url));
+                        const ids = accept({
+                            "urls": found.ok
+                        });
+                        const fresh = ids.filter(id => !known.includes(id));
+                        reading = false;
+                        const put = fresh.length === 1 ? I18n.trFor("shelf", "File put on the shelf") : I18n.trFor("shelf", "%1 files put on the shelf").arg(fresh.length);
+                        // One toast for one key press, whatever the mix. Files that stayed out
+                        // are said on the Shelf tab too (no row shows them); alone they keep
+                        // their full sentence, beside others a short count each.
+                        const gone = found.gone === 0 ? [] : [found.gone === 1 ? I18n.trFor("shelf", "1 gone") : I18n.trFor("shelf", "%1 gone").arg(found.gone)];
+                        const denied = found.denied === 0 ? [] : [found.denied === 1 ? I18n.trFor("shelf", "1 unreadable") : I18n.trFor("shelf", "%1 unreadable").arg(found.denied)];
+                        const out = gone.concat(denied);
+                        if (out.length === 0) {
+                            if (fresh.length > 0)
+                                land(types, fresh, put);
+                            else if (ids.length > 0 && !shown)
+                                ToastService.showInfo(I18n.trFor("shelf", "Already on the shelf"));
+                            return;
+                        }
+                        const there = fresh.length > 0 ? [put] : ids.length > 0 ? [I18n.trFor("shelf", "Already on the shelf")] : [];
+                        // The rows still land and take the list; "": their toast is this one
+                        land(types, fresh, "");
+                        if (there.length > 0)
+                            ToastService.showInfo(there.concat(out).join(" · "));
+                        else if (out.length > 1)
+                            ToastService.showError(out.join(" · "));
+                        else if (found.gone > 0)
+                            ToastService.showError(found.gone === 1 ? I18n.trFor("shelf", "The file is gone") : I18n.trFor("shelf", "%1 files are gone").arg(found.gone));
+                        else
+                            ToastService.showError(found.denied === 1 ? I18n.trFor("shelf", "No permission to read this file") : I18n.trFor("shelf", "No permission to read %1 files").arg(found.denied));
+                    });
+                };
+                stand.length > 0 ? files.run(Clip.hostArgv(stand), (_, hosts) => check(Clip.hosts(hosts, stand))) : check([]);
+            });
+        });
+    }
+
+    // Ctrl+V where the live clipboard cannot be read (no wl-paste): DMS's newest history entry
+    // lands as a drop of it would (accept()),
     // a secret held by the store instead. A held one, a password no pattern knows among them, stays only held.
     // An entry removed and held for undo is skipped: the user deleted it already.
     function shelveNewest() {

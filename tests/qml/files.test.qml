@@ -27,8 +27,12 @@ Item {
     property var said: []
     property var wrote: []
 
-    function fake(argv, done) {
+    // What the last program read on its stdin (the copy helper's job)
+    property var fed: null
+
+    function fake(argv, done, input) {
         ran.push(argv);
+        fed = input;
         const p = argv[0];
         if (p === "mv") {
             // -n: never over a file that is there
@@ -233,11 +237,39 @@ Item {
             tally.check("nothing without a scheme reaches a program", ran.length, 0);
 
             // --- copy ---
-            let copied = false;
-            files.copyFile("/d/-a.txt", () => copied = true);
-            tally.check("the file goes on the clipboard as a file", [sent, copied], [[["clipboard.copyFile", {
+            // scripts/clip.py owns the selection: its job on stdin, DMS not asked
+            let copied = 0;
+            ran = [];
+            files.copyFile("/d/a b.png", () => copied++);
+            const job = JSON.parse(fed);
+            tally.check("a copied file goes to the helper: its job on stdin, said only once it is taken", [ran.map(a => a.slice(0, 2)), ran[0][2].endsWith("/scripts/clip.py"), job.paths, job.image, job.offers.map(o => o.text), sent, copied], [[["python3", "-I"]], true, ["/d/a b.png"], "/d/a b.png", ["copy\nfile:///d/a%20b.png", "file:///d/a%20b.png\r\n", "/d/a b.png"], [], 1]);
+            files.copyFiles(["/d/a.mp4", "/d/b.pdf"], () => copied++);
+            tally.check("several files: one job, every path, no picture", [JSON.parse(fed).paths, JSON.parse(fed).image, JSON.parse(fed).offers[2].text, copied], [["/d/a.mp4", "/d/b.pdf"], "", "/d/a.mp4\n/d/b.pdf", 2]);
+            // The helper says the file is gone (5): one sentence, no other way tried
+            codes = {
+                "python3": 5
+            };
+            said = [];
+            ran = [];
+            files.copyFile("/d/gone.png", () => copied++);
+            tally.check("a file gone meanwhile: said, nothing copied", [said, ran.length, sent, copied], [["The file is gone"], 1, [], 2]);
+            // No python3 (-1) or no data-control protocol (3): the older ways, DMS for one file, wl-copy for several
+            codes = {
+                "python3": -1
+            };
+            files.copyFile("/d/-a.txt", () => copied++);
+            tally.check("without the helper one file goes through DMS", [sent, copied], [[["clipboard.copyFile", {
                                 "filePath": "/d/-a.txt"
-                            }]], true]);
+                            }]], 3]);
+            codes = {
+                "python3": 3
+            };
+            ran = [];
+            files.copyFiles(["/d/a #1.pdf", "/d/b"], () => copied++);
+            tally.check("and several through wl-copy, as one uri-list", [ran[1], copied], [["wl-copy", "--type", "text/uri-list", "--", "file:///d/a%20%231.pdf\r\nfile:///d/b\r\n"], 4]);
+            files.copyFiles([], () => copied++);
+            tally.check("nothing to copy: said, nothing run", [said.slice(-1), copied], [["Could not copy the file"], 4]);
+            codes = {};
 
             // --- listing ---
             ran = [];

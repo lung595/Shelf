@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Common
 import "../core/Files.js" as Rules
+import "../core/Clip.js" as Clip
 import "../core/Rename.js" as Batch
 
 // What the Shelf tab's keys do to a file: open it with its default app, copy it as a file,
@@ -14,8 +15,11 @@ QtObject {
 
     // DMSService, or a test's fake: sendRequest(method, params, callback)
     property var service: null
-    // runner(argv, done(code, stdout)); a missing program gives -1
+    // runner(argv, done(code, stdout), input); a missing program gives -1; input, when given,
+    // is what the program reads on its stdin
     property var runner: null
+    // scripts/clip.py, the owner of a copied file's selection
+    readonly property string clipPy: decodeURIComponent(Qt.resolvedUrl("../scripts/clip.py").toString().replace(/^file:\/\//, ""))
     // path -> { stamp, total, entries } or { stamp, error }: replaced, never changed in place,
     // so the face's bindings see each new one. The last 16 paths only.
     property var listings: ({})
@@ -65,19 +69,36 @@ QtObject {
         run(argv, code => done(code === 0));
     }
 
-    // The file itself on the clipboard, as a file manager's copy puts it
-    function copyFile(path, then) {
-        if (!service)
-            return;
-        service.sendRequest("clipboard.copyFile", {
-            "filePath": path
-        }, r => r?.error ? failed(I18n.trFor("shelf", "Could not copy the file")) : then());
+    // Files on the clipboard, as a file manager's copy puts them and more: scripts/clip.py owns
+    // the selection and serves each reader its own type (core/Clip.js, job()): the real file
+    // URIs, the plain path for a terminal, one picture's bytes for an app that pastes pictures.
+    // then() only once the selection is really taken. Without python3, or on a compositor
+    // without the data-control protocol, the copy is the older one below.
+    function copy(paths, then) {
+        const job = Clip.job(paths);
+        if (!job)
+            return failed(I18n.trFor("shelf", "Could not copy the file"));
+        run(Clip.copyArgv(clipPy), code => {
+            if (code === 0)
+                then();
+            else if (code === 5)
+                failed(I18n.trFor("shelf", "The file is gone"));
+            else if (job.paths.length > 1)
+                run(Rules.copyFiles(job.paths), other => other === 0 ? then() : failed(I18n.trFor("shelf", "Could not copy the files")));
+            else if (service)
+                service.sendRequest("clipboard.copyFile", {
+                    "filePath": job.paths[0]
+                }, r => r?.error ? failed(I18n.trFor("shelf", "Could not copy the file")) : then());
+        }, JSON.stringify(job));
     }
 
-    // Several files at once (Ctrl+C on the ticked rows): clipboard.copyFile takes one path, so
-    // wl-copy offers them as one uri-list (core/Files.js)
+    function copyFile(path, then) {
+        copy([path], then);
+    }
+
+    // Several files at once (Ctrl+C on the ticked rows)
     function copyFiles(paths, then) {
-        run(Rules.copyFiles(paths), code => code === 0 ? then() : failed(I18n.trFor("shelf", "Could not copy the files")));
+        copy(paths, then);
     }
 
     // Ctrl+Z after a move to the Trash: each path back from the Trash. The home Trash's own
@@ -282,10 +303,10 @@ QtObject {
         listings = next;
     }
 
-    // Copied from store/ShelfStore.qml's run(), without stdin
-    function run(argv, done) {
+    // Copied from store/ShelfStore.qml's run(): input is written to the program's stdin, when given
+    function run(argv, done, input) {
         if (runner)
-            return runner(argv, done);
+            return runner(argv, done, input);
         const p = Qt.createQmlObject("import Quickshell.Io\nProcess { stdout: StdioCollector {} }", files);
         let code = null, out = null, started = false, ended = false;
         const end = () => {
@@ -295,7 +316,13 @@ QtObject {
             p.destroy();
             done(code, out);
         };
-        p.started.connect(() => started = true);
+        p.started.connect(() => {
+            started = true;
+            if (input !== undefined) {
+                p.write(input);
+                p.stdinEnabled = false;
+            }
+        });
         p.exited.connect(c => {
             code = c;
             end();
@@ -311,6 +338,7 @@ QtObject {
                 end();
             }
         });
+        p.stdinEnabled = input !== undefined;
         p.command = argv;
         p.running = true;
     }

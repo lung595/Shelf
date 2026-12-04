@@ -116,8 +116,9 @@ function unhome(home, name, path) {
     return [["mv", "-n", "-T", "--", dir + "/files/" + name, path], ["rm", "-f", "--", dir + "/info/" + name + ".trashinfo"]];
 }
 
-// Ctrl+C on several ticked files: DMS's clipboard.copyFile takes one, so wl-copy puts them on the
-// clipboard as one uri-list (CRLF lines, as a file manager copies them; text/plain is offered too)
+// Several files on the clipboard where scripts/clip.py cannot own it (no python3, no data-control
+// protocol): DMS's clipboard.copyFile takes one, so wl-copy offers them as one uri-list (CRLF
+// lines, as a file manager copies them). wl-copy serves that same list under text/plain too.
 function copyFiles(paths) {
     return ["wl-copy", "--type", "text/uri-list", "--", paths.map(p => Drag.uri(p) + "\r\n").join("")];
 }

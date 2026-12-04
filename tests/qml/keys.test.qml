@@ -17,6 +17,8 @@ Item {
     width: 650
     height: 550
 
+    // What the last program read on its stdin (the copy helper's job)
+    property var fed: null
     // Every argv the fake files runner got
     property var ran: []
     // Paths the fake test -e finds
@@ -98,8 +100,9 @@ Item {
                     })
             };
             daemon.store.runner = (argv, input, done) => done && done(0, argv[0] === "stat" ? "1000 regular file" : "");
-            daemon.files.runner = (argv, done) => {
+            daemon.files.runner = (argv, done, input) => {
                 h.ran.push(argv);
+                h.fed = input;
                 if (argv[0] === "test")
                     return done(h.taken.includes(argv[2]) ? 0 : 1, "");
                 if (argv[0] === "grep")
@@ -170,7 +173,7 @@ Item {
             daemon.ticks = [h.ids["c.png"], h.ids["b.pdf"]];
             h.ran = [];
             h.ctrl(Qt.Key_C);
-            tally.check("Ctrl+C on ticked rows: their files together, one uri-list through wl-copy", h.ran, [["wl-copy", "--type", "text/uri-list", "--", "file:///made/up/c.png\r\nfile:///made/up/b.pdf\r\n"]]);
+            tally.check("Ctrl+C on ticked rows: their files together, one job for the copy helper", [h.ran.map(a => a.slice(0, 2)), JSON.parse(h.fed).offers[1].text, JSON.parse(h.fed).offers[2].text, JSON.parse(h.fed).image], [[["python3", "-I"]], "file:///made/up/c.png\r\nfile:///made/up/b.pdf\r\n", "/made/up/c.png\n/made/up/b.pdf", ""]);
             // Shift+Delete on the ticked files: one confirmation that counts them, then the Trash
             const asks = daemon.confirm;
             h.ran = [];

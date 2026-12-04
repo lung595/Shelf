@@ -51,11 +51,21 @@ const heldAt = (chord, more) => Help.held(chord, Object.assign({}, row, more), t
 eq("Shift on a file of the user's: Del moves it to the Trash, marked", heldAt("shift", {}), [["Del", "to the Trash", "warn"]]);
 eq("Shift says nothing for Shelf's own copy, no row, or words in the search", [heldAt("shift", { own: false }), heldAt("shift", { row: false }), heldAt("shift", { typed: true })], [[], [], []]);
 eq("Shift on the clipboard: Enter copies only, or pastes when a click copies; nothing while the queue has Enter", [heldAt("shift", { shelf: false }), heldAt("shift", { shelf: false, copyFirst: true }), heldAt("shift", { shelf: false, queue: ["", 1, 2] }), heldAt("shift", { shelf: false, row: false })], [[["↵", "copy only"]], [["↵", "paste"]], [], []]);
-eq("Ctrl on a shelf file: folder, copy, pin, tick; the clipboard's Ctrl+V has no room", heldAt("ctrl", {}), [["↵", "folder"], ["C", "copy"], ["S", "pin"], ["Space", "tick"]]);
-eq("Ctrl on a shelf text: no folder, so Ctrl+V shows; a pinned, ticked row says unpin and untick", [keys(heldAt("ctrl", { file: false })), heldAt("ctrl", { pinned: true, ticked: true }).slice(2)], [["C", "S", "Space", "V"], [["S", "unpin"], ["Space", "untick"]]]);
+eq("Ctrl on a shelf file: folder, copy, Ctrl+V, pin; the tick has no room", heldAt("ctrl", {}), [["↵", "folder"], ["C", "copy"], ["V", "paste here"], ["S", "pin"]]);
+eq("Ctrl on a shelf text: no folder, so the tick shows too; a pinned, ticked row says unpin and untick", [keys(heldAt("ctrl", { file: false })), heldAt("ctrl", { file: false, pinned: true, ticked: true }).slice(2)], [["C", "V", "S", "Space"], [["S", "unpin"], ["Space", "untick"]]]);
+eq("Ctrl on any shelf row with the search closed names Ctrl+V, a removal waiting or not", [{}, { file: false }, { own: false }, { pinned: true, ticked: true }, { undo: true }].map(m => keys(heldAt("ctrl", m)).includes("V")), [true, true, true, true, true]);
 eq("Ctrl with words in the search: no copy and no Ctrl+V, they go to the search", keys(heldAt("ctrl", { typed: true })), ["↵", "S", "Space"]);
-eq("Ctrl on the clipboard: pin and tick; on an empty shelf: Ctrl+V alone; on an empty clipboard: nothing", [keys(heldAt("ctrl", { shelf: false, file: false })), heldAt("ctrl", { row: false, file: false }), heldAt("ctrl", { shelf: false, row: false, file: false })], [["S", "Space"], [["V", "add the clipboard"]], []]);
-eq("Ctrl on a copied path on the clipboard: its folder, first", keys(heldAt("ctrl", { shelf: false, file: false, path: true })), ["↵", "S", "Space"]);
+eq("Ctrl on the clipboard: Ctrl+V, pin and tick; on an empty shelf or an empty clipboard: Ctrl+V alone", [keys(heldAt("ctrl", { shelf: false, file: false })), heldAt("ctrl", { row: false, file: false }), heldAt("ctrl", { shelf: false, row: false, file: false })], [["V", "S", "Space"], [["V", "paste here"]], [["V", "to the shelf"]]]);
+eq("Ctrl with the search open, even empty: Ctrl+V is the field's", keys(heldAt("ctrl", { file: false, searching: true })), ["C", "S", "Space"]);
+eq("Ctrl on a copied path on the clipboard: its folder, first", keys(heldAt("ctrl", { shelf: false, file: false, path: true })), ["↵", "V", "S", "Space"]);
+// The narrowest panel (500 px) cuts the foot from the right: Ctrl+V stands before the pin and the
+// tick on both tabs, so it is never what goes, and its words stay as short as "coller ici" allows
+const fr = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(root + "/translations/fr.json")[1]));
+const cases = [{}, { file: false }, { undo: true }, { shelf: false, file: false }, { shelf: false, file: false, path: true }, { shelf: false, file: false, pinned: true, ticked: true }];
+eq("Ctrl+V survives the narrow foot on both tabs: before the pin and the tick, in short words", cases.map(m => {
+    const ks = keys(heldAt("ctrl", m));
+    return ks.includes("V") && !ks.slice(0, ks.indexOf("V")).some(k => k === "S" || k === "Space");
+}).concat(["paste here", "to the shelf"].map(w => fr[w][w].length <= 13)), cases.map(() => true).concat([true, true]));
 eq("Ctrl while a removal waits: Z undoes it, first", heldAt("ctrl", { undo: true })[0], ["Z", "undo"]);
 eq("Ctrl+Alt on a shelf file: C copies its path; nothing for a text or on the clipboard", [heldAt("alt+ctrl", {}), heldAt("alt+ctrl", { file: false }), heldAt("alt+ctrl", { shelf: false })], [[["C", "copy path"]], [], []]);
 eq("never more than four, and none without a chord", [["shift", "ctrl", "alt+ctrl"].every(c => [{}, { undo: true }, { shelf: false }, { file: false }].every(m => heldAt(c, m).length <= 4)), heldAt("", {})], [true, []]);

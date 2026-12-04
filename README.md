@@ -67,7 +67,7 @@ The packages below are Fedora's names; Shelf uses the name your package manager 
 | --- | --- | --- |
 | `ffmpeg`, `ffprobe` | `ffmpeg-free` | Picture convert, shrink and resize; video to GIF, shrink, audio; audio convert; durations |
 | `7z` | `7zip` | ZIP, extract and list archives |
-| `python3` | `python3` (and `python3-pyyaml` for YAML) | Checksums with progress; dragging a file into a Flatpak app; checking and formatting copied YAML |
+| `python3` | `python3` (and `python3-pyyaml` for YAML, `python3-gobject` for a copied picture's PNG twin) | Checksums with progress; copying a file in every format (file, path, picture; a JPEG, WebP or GIF also as PNG with `python3-gobject`); dragging a file into a Flatpak app; checking and formatting copied YAML |
 | `tesseract` | `tesseract`, and a `tesseract-langpack-` package per language set (`fra` and `eng` at first) | The *Text* action (OCR); Live Text, a picture's text selectable on it |
 | `gs` | `ghostscript` | Shrink a PDF |
 | `pdftoppm`, `pdftotext`, `pdfinfo` | `poppler-utils` | PDF pages to images, PDF text, the first page as preview, a shelf PDF's preview page by page, with its text selectable on the page |
@@ -172,7 +172,7 @@ Hold <kbd>Shift</kbd>, <kbd>Ctrl</kbd> or <kbd>Ctrl</kbd>+<kbd>Alt</kbd> alone f
 | <kbd>Ctrl</kbd>+<kbd>A</kbd> | Tick every row shown; again to untick them (on a picture with text, search empty: select its text) |
 | **+** or <kbd>Ctrl</kbd>+<kbd>O</kbd> (Shelf tab) | Add files with DMS's file picker |
 | Right-click on the USB drive's tile, or <kbd>Menu</kbd> with the keys on it | *Open*, *Format…* (its sheet, then a confirmation), *Eject* |
-| <kbd>Ctrl</kbd>+<kbd>V</kbd> on the Shelf tab | Put the newest clipboard entry on the shelf |
+| <kbd>Ctrl</kbd>+<kbd>V</kbd>, search closed | Put what the clipboard holds on the shelf: files, a picture or a text |
 | The sweep icon in the header | Clear the tab: press it, then *Clear all?* within 4 seconds. Pinned items stay, your files too; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings the rows back |
 | The queue button (Clipboard tab) | Start or stop the paste queue |
 | The eye button (Clipboard tab) | Private mode: nothing copied is kept for 10 minutes; it counts the minutes left, a click ends it |
@@ -235,7 +235,9 @@ The `shelf` target has more commands, for working on Shelf only: see [Developer 
   - at load and after an install: a check of which tools exist (`command -v` for each), then `tesseract --list-langs` for the languages it has;
   - while *Show new files above the shelf* is on (on by default; Settings, Places): one `find -H` of your Pictures, Videos and Downloads folders (and of the folders you added) that lists the folders there, then `gio monitor --` on Pictures and Videos, the folders right in them, and Downloads, which prints the names of the files that change there; for a file made since, `find` reads its type and size (never its content) until the size holds. Nothing is kept on disk;
   - while *Put new screenshots on the shelf* is on (off by default): `gio monitor -- ~/Pictures/Screenshots`, which prints the names of the files that change there; a new picture lands on the shelf;
-  - while the password-manager watch is on: `wl-paste --watch wl-paste --list-types`, which prints only the MIME types of each new copy (the regular clipboard; the primary selection only for tests). When a copy carries `x-kde-passwordManagerHint`, one `wl-paste --no-newline --type text` reads its text, which is kept in memory as a secret. If `wl-paste` keeps dying at start, the watch retries after 2 s, 4 s and so on, and stops after 7 quick deaths in a row;
+  - when you copy a file: `python3 -I` with `scripts/clip.py`, the file's path, its URI and nothing else on its standard input. It holds the clipboard and stays until the next copy replaces it, even after the shell ends; it opens a file only when it is one picture, to hand its bytes to the app that pastes it, and passes the files to the document portal for Flatpak apps. Where it cannot run: DMS's own `clipboard.copyFile`, or `wl-copy --type text/uri-list` for several files;
+  - when you press <kbd>Ctrl</kbd>+<kbd>V</kbd> in the panel: `timeout 5 wl-paste --list-types`, then one read of the clipboard, never both: `timeout 10 wl-paste --type TYPE | head -c` for a text or a list of files (1 MiB at most), or `timeout 30 wl-paste --type image/…` straight into a new file (0600) of `~/.cache/dms-shelf/` for a picture. For copied files, one `sh` loop of `[ -r FILE ]` that tells which ones can be read, and `python3 -I` with a three-line built-in script that reads the real path behind a document portal's path (its `user.document-portal.host-path` attribute). A password manager's copy is not read;
+  - while the plugin runs: `wl-paste --watch wl-paste --list-types`, which prints only the MIME types of each new copy (the regular clipboard; the primary selection only for tests), never its content. It counts the copies, so that <kbd>Ctrl</kbd>+<kbd>V</kbd> knows a picture or a text it already took. While the password-manager watch is on, when a copy carries `x-kde-passwordManagerHint`, one `wl-paste --no-newline --type text` reads its text, which is kept in memory as a secret. If `wl-paste` keeps dying at start, the watch retries after 2 s, 4 s and so on, and stops after 7 quick deaths in a row;
   - for the shelf's own files, all inside `~/.cache/dms-shelf/`: `install -d` makes that folder (0700) before a copy; `install -m 600` copies a dropped file there when it has no stable original; `sh` with `scripts/cache.sh` writes dropped or pasted text, or picture data, into a new file there; `find` lists that folder at load, so files no item uses are removed; `realpath` and `rm` delete such a file, or an action's failed result, only when it resolves inside that folder; `mkdir` makes an action's output folder there;
   - at load: `mkdir` of an empty `dms-shelf` folder in your session's runtime folder (`$XDG_RUNTIME_DIR`), which tells a new session from a plugin reload;
   - when you drop a file, and for the shelf's items each time the panel opens: `stat` reads its size and type, never its content;
@@ -258,6 +260,16 @@ The `shelf` target has more commands, for working on Shelf only: see [Developer 
 
 In detail: [Privacy](docs/GUIDE.md#privacy) in the user guide.
 
+### Copy and paste files
+
+**Copy** on a file (<kbd>Ctrl</kbd>+<kbd>C</kbd>, the palette, the card of a new file) puts the file on the clipboard for every kind of app at once: a file manager pastes the file itself, a terminal or a text field pastes its full path, and an app that takes pictures pastes a picture's own bytes (as PNG too, when it is another format). A video, a PDF or a folder is never offered as a picture. Flatpak apps get the file through the document portal.
+
+In Claude Code, <kbd>Ctrl</kbd>+<kbd>V</kbd> attaches a copied **picture** (PNG, JPEG, GIF, WebP). It cannot attach a video or any other file: paste its path instead with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, which Claude Code can then read.
+
+<kbd>Ctrl</kbd>+<kbd>V</kbd> in the panel, with the search closed, puts what the clipboard holds on the shelf: copied files (a video of any size is only referenced, never read), a copied picture, or a text. A file, a picture or a text already taken is not added twice, a file that is gone or unreadable is said, and a secret is never added. A large picture takes a moment: a thin line above the list says the key was heard. While a place (a folder, a drive) is browsed, <kbd>Ctrl</kbd>+<kbd>V</kbd> only moves a file cut there with <kbd>Ctrl</kbd>+<kbd>X</kbd>; go back to the shelf to paste the clipboard.
+
+Limits: this needs `python3` and a compositor with the data-control protocol (niri, Hyprland, Sway, KDE); without them the copy goes through DMS, which offers the file under the document portal's path and no plain picture. The PNG copy of a JPEG, WebP or GIF needs `python3-gobject` (GdkPixbuf); without it such a picture pastes only where its own format is taken, and Claude Code, which asks for PNG, does not attach it. A PNG file always pastes. A name with a line break pastes as two lines in a terminal. An entry of the Clipboard tab made by such an older copy still carries the portal's path.
+
 ## Troubleshooting
 
 | Problem | Solution |
@@ -270,6 +282,7 @@ In detail: [Privacy](docs/GUIDE.md#privacy) in the user guide.
 | `dms ipc call shelf status` says `"incompatible"` above 0 | That Island lacks something Shelf needs (often after a DMS update): it keeps DMS's own view |
 | The bar's clipboard button opens DMS's clipboard | It always does: only the Island hosts Shelf |
 | Pasting from Shelf, a text action or the paste queue fails | Private mode is on (the eye button counts the minutes left): click it, or run `dms ipc call shelf private off` |
+| A copied video does not paste in Claude Code | Claude Code attaches pictures only: paste the path with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>. See [Copy and paste files](#copy-and-paste-files) |
 | An action is greyed out | Its program is missing: press *Install* on it, or install the package named in [Requirements](#requirements) |
 | A picture shows *Text selection needs tesseract*, or no text | Press the greyed button to install `tesseract` with its French and English packages; a blurry or tiny text may stay unread |
 | *Flash to USB* says it could not tell which drive holds the image | The ISO is on a network, FUSE or loop filesystem: copy it to your home folder first |

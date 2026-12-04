@@ -5,7 +5,8 @@ import "core/Watch.js" as Rules
 // store/Watch.qml against the inert Process stand-in (scripts/preview/imports/Quickshell/Io): the
 // test plays wl-paste itself. The watcher restarts after 2 s, 4 s... on quick deaths, after 1 s
 // following a healthy run, and gives up past maxFails; a hint line asks for one read, whose text
-// goes out through sensitive() only while enabled. Made-up text only. Run with tests/qml/run.sh.
+// goes out through sensitive() only while enabled, and never with secrets off; serial counts
+// every line of a new selection and live follows the watcher. Made-up text only. Run with tests/qml/run.sh.
 Item {
     id: h
 
@@ -57,9 +58,15 @@ Item {
             tally.check("and no sync starts it again", w._watcher.running, false);
         }, () => {
             tally.check("the primary watcher watches the primary", p._watcher.command, Rules.watchArgv(true));
+            tally.check("live while the watcher runs, nothing counted yet", [p.live, p.serial], [true, 0]);
             p._watcher.stdout.read("text/plain;charset=utf-8");
-            tally.check("a text type asks for no read", p._reader.running, false);
+            tally.check("a text type asks for no read; the selection is counted", [p._reader.running, p.serial], [false, 1]);
+            p.secrets = false;
             p._watcher.stdout.read("x-kde-passwordManagerHint");
+            tally.check("secrets off: a hint is counted, never read", [p._reader.running, p.serial], [false, 2]);
+            p.secrets = true;
+            p._watcher.stdout.read("x-kde-passwordManagerHint");
+            tally.check("each line of a new selection moves the count", p.serial, 3);
             tally.check("the hint asks for one read of the primary", [p._reader.running, p._reader.command], [true, Rules.readArgv(true)]);
             p._reader.running = false;
             p._reader.stdout.text = h.madeUp;
@@ -69,14 +76,14 @@ Item {
             p._reader.stdout.streamFinished();
             tally.check("an empty read sends nothing", h.caught.length, 1);
             p.enabled = false;
-            tally.check("disabled: the watcher stops", p._watcher.running, false);
+            tally.check("disabled: the watcher stops, and is not live", [p._watcher.running, p.live], [false, false]);
             p._reader.stdout.text = h.madeUp;
             p._reader.stdout.streamFinished();
             tally.check("a read finishing after that sends nothing", h.caught.length, 1);
             p._watcher.exited(0, 0);
             tally.check("a death while disabled schedules no retry", p._retry.running, false);
             p.enabled = true;
-            tally.check("enabled again: the watcher starts", p._watcher.running, true);
+            tally.check("enabled again: the watcher starts, live again", [p._watcher.running, p.live], [true, true]);
         }]
 
     Timer {

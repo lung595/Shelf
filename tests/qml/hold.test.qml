@@ -73,7 +73,7 @@ Item {
             h.down(Qt.Key_Control, Qt.ControlModifier);
         }, () => {
             const rest = find(face, "restHint");
-            tally.check("Ctrl held on a shelf file: folder, copy, pin, tick, where the foot's hints were", [face.hinted, h.keys(), foot.on, foot.chord, foot.y === rest.y, foot.height === rest.height], ["ctrl", ["↵", "C", "S", "Space"], true, "ctrl", true, true]);
+            tally.check("Ctrl held on a shelf file: folder, copy, Ctrl+V, pin, where the foot's hints were", [face.hinted, h.keys(), foot.on, foot.chord, foot.y === rest.y, foot.height === rest.height], ["ctrl", ["↵", "C", "V", "S"], true, "ctrl", true, true]);
             h.down(Qt.Key_Alt, Qt.ControlModifier | Qt.AltModifier);
             const joined = [face.hinted, face.heldHints];
             h.up(Qt.Key_Alt, Qt.ControlModifier);
@@ -99,7 +99,7 @@ Item {
             h.up(Qt.Key_Shift);
             h.down(Qt.Key_Control, Qt.ControlModifier);
         }, () => {
-            tally.check("Ctrl held on the clipboard: pin and tick only", h.keys(), ["S", "Space"]);
+            tally.check("Ctrl held on the clipboard: Ctrl+V that puts the clipboard on the shelf, first, then pin and tick", h.keys(), ["V", "S", "Space"]);
             h.up(Qt.Key_Control);
             h.down(Qt.Key_Menu);
             h.down(Qt.Key_Shift, Qt.ShiftModifier);
