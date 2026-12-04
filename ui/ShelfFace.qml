@@ -1162,10 +1162,15 @@ FocusScope {
         };
     }
 
-    // A dropped thing flies from the pointer to the top of the list, where its row appears
+    // A dropped thing flies from the pointer to the top of the list, where its row appears.
+    // Nothing that would hide that row stays: the wide preview, a search, a QR code
     function land() {
         const to = body.mapToItem(root, Theme.spacingS, (rowHeight - flyer.height) / 2);
         flyX.from = dragPos.x - flyer.width / 2;
+        previewing = false;
+        search.text = "";
+        wantSearch = false;
+        qr = null;
         flyX.to = to.x;
         flyY.from = dragPos.y - flyer.height / 2;
         flyY.to = to.y;

@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **Space right after a drop.** After dropping something on the Island, <kbd>Space</kbd> did nothing until Shelf was closed and opened again: the sheet a drag opens never had the keyboard, and the row that was current before the drop stayed current. The face now takes the keys when the drag ends, and what was dropped is the current row (the top one when several files came), so <kbd>Space</kbd>, the arrows and <kbd>Enter</kbd> act on it at once. A drop while the preview is wide or while searching closes them, so the new row shows.
+
 - **A password prompt is no longer hidden behind Shelf.** When an action asks for your password (Flash to USB, installing a missing tool), Shelf steps aside while DMS's prompt shows, then comes back on the same tab.
 - **No more crash after copying a video.** DMS keeps a copied file in the clipboard history as the file's own bytes; the Clipboard tab read a fresh recording (tens of MB) as text, which crashed the shell. Such an entry now shows no text.
 
