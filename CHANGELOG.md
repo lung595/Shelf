@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Added
+
+- **Live Text: handles, a bubble and smart actions.** A selection on a picture now has a handle at each end to pull, and a bubble beside it, inside the picture: **Copy**, **Select all**, **Search the web** (the engine is a new *Web search* setting in Actions, DuckDuckGo at first), and **Translate** where Shelf has a translator. A date opens **Add to calendar**, a postal address **Open in Maps**, next to the links, e-mail addresses and phone numbers already known. <kbd>Shift</kbd> with an arrow stretches the selection by a word or a line.
+- **QR codes in pictures.** With `zbarimg` installed (package `zbar`, offered from the Text button and the Tools page), a QR code in a picture gets a chip that opens or copies what it holds. A Wi-Fi password or a sign-in key is never shown, only copied.
+
+### Changed
+
+- **Live Text is quiet until you want it.** Nothing is painted over a picture at rest any more: a small **Text** button sits in a corner that holds no text, the paragraph under the pointer is highlighted, and the button shows them all. A paragraph is one soft rounded shape instead of a box per line, with its lines aligned and no line around it. While the picture is read a soft sheen crosses it, without dimming it, and the paragraphs light up once when they arrive; with animations off there is neither.
+- **Fewer stray boxes.** Words `tesseract` is unsure of, icons read as a letter or two, half-read lines and lines read from a blurred background are left out. The punctuation French sets apart (` : `, ` ? `) stays in the text you copy.
+- **Small text is read twice.** A screenshot's labels, too small for `tesseract`, are read again on a copy `ffmpeg` draws three times larger in Shelf's private folder and deletes at once; without `ffmpeg`, with `tesseract`'s sparse mode.
+- **The line under the picture is gone.** What it said is in the Text button's tooltip and in the selection's bubble, so the picture no longer moves when its text arrives. <kbd>Ctrl</kbd>+<kbd>A</kbd> and <kbd>Esc</kbd> are the picture's only while its text is shown or selected.
+
 ### Fixed
 
 - **A password prompt is no longer hidden behind Shelf.** When an action asks for your password (Flash to USB, installing a missing tool), Shelf steps aside while DMS's prompt shows, then comes back on the same tab.
