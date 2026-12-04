@@ -497,7 +497,12 @@ Item {
         property var files: []
 
         interval: 60000
-        onTriggered: files.splice(0).forEach(file => store.erase(file))
+        // By its id: a bare `files` is the daemon's Files (run/Files.qml), which the id hides
+        onTriggered: {
+            const gone = eventGone.files;
+            eventGone.files = [];
+            gone.forEach(file => store.erase(file));
+        }
     }
 
     // A text in another language, in the user's own: asked by the pane's card, the row menu's
