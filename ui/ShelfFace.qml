@@ -60,6 +60,14 @@ FocusScope {
     // The typing opened that folder from the shelf: the shelf comes back once the words are no
     // path any more (Esc, another word, the other tab). Enter into a folder makes it a place as any
     property bool typedPlace: false
+    // The folder browsed when a path was typed in it (Enter went into it before): the words gone,
+    // it is back, wherever they led meanwhile; null while no path is typed there
+    property var addressFrom: null
+    // The current row is only the best match of the path typed, not one chosen: its file is not
+    // read (its preview, a folder's listing) until ↑ ↓, the pointer or Enter choose it, as the
+    // Privacy section says. Each letter typed guesses again; widened, the row is chosen
+    property bool guessed: false
+    readonly property bool guessing: guessed && !previewing
     onPathTypedChanged: {
         if (pathTyped && (places.at === "" || places.at === "folder")) {
             if (places.at === "") {
@@ -67,23 +75,28 @@ FocusScope {
                 wentWay = 0;
                 // As openPlace: the shelf's ticks are not the place's rows
                 daemon.ticks = [];
-            }
+            } else if (!typedPlace && addressFrom === null)
+                addressFrom = places.path.slice();
             places.address(pathTyped.parts, pathTyped.name);
             // The best match is the current row, as each letter typed sorts them anew
             list.currentIndex = 0;
+            guessed = true;
             whole(0);
         } else if (!pathTyped)
             leaveAddress();
     }
     // The words are no path any more: a folder they opened from the shelf closes, one browsed
-    // since (Enter went into it) shows every entry again
+    // before them is back, with every entry
     function leaveAddress() {
+        guessed = false;
         if (typedPlace) {
             typedPlace = false;
             previewing = false;
             places.close();
-        } else if (places.at === "folder" && places.wanted !== "")
-            places.address(places.path, "");
+        } else if (addressFrom !== null) {
+            places.address(addressFrom, "");
+            addressFrom = null;
+        }
     }
     // Inside the drive while it is formatted: its files are going, a card says how far it is. A
     // format cancelled or failed there keeps the card, with what that left and the way on, until
@@ -319,7 +332,7 @@ FocusScope {
     readonly property color accent: accentOf(it)
     // The current folder or archive of the shelf, and its entries once the daemon read them:
     // { total, entries } or { error }; null until then
-    readonly property string listPath: onShelf && (kind === "folder" || kind === "archive") && it?.missing !== true ? Outgoing.pathOf(it?.url ?? "") : ""
+    readonly property string listPath: onShelf && !guessing && (kind === "folder" || kind === "archive") && it?.missing !== true ? Outgoing.pathOf(it?.url ?? "") : ""
     readonly property var listing: listPath === "" ? null : daemon.files.listings[listPath] ?? null
     // The current clipboard row's whole text, once the backend gives it; "" until then
     property string full: ""
@@ -825,6 +838,7 @@ FocusScope {
     function select(at) {
         if (renaming !== null)
             finishRename(null);
+        guessed = false;
         dwell.stop();
         lead = -1;
         pointerSpeed = 0;
@@ -1396,6 +1410,8 @@ FocusScope {
     function arrived(way) {
         // A folder entered from a path typed stays open as any place once its words go
         typedPlace = false;
+        addressFrom = null;
+        guessed = false;
         search.text = "";
         wantSearch = false;
         previewing = false;
@@ -1457,9 +1473,14 @@ FocusScope {
         // A path typed (address): Tab completes the chosen entry's name (a folder's with its "/",
         // so the typing goes on inside it), Enter goes into a folder as in any place or widens a
         // file's preview, Ctrl+Enter puts the entry on the shelf, a folder too. With nothing
-        // listed Tab stays here: it would change the tab under the words
+        // listed Tab stays here: it would change the tab under the words. Enter after a "/" (Tab
+        // left one) opens the folder typed itself, not its first entry
         if (address && !previewing && (enter || k === Qt.Key_Tab && !ctrl && !alt)) {
             const at = list.currentIndex;
+            if (enter && !ctrl && address.name === "" && !places.fault) {
+                places.goto(address.parts);
+                return true;
+            }
             if (found === 0 || !it)
                 return true;
             if (k === Qt.Key_Tab)
@@ -1672,6 +1693,9 @@ FocusScope {
             if (!(ctrl && k === Qt.Key_A))
                 root.textAll = false;
         }
+        // A row moved to is a row chosen: a path's best match is read from then on (guessing)
+        if ([Qt.Key_Down, Qt.Key_Up, Qt.Key_PageDown, Qt.Key_PageUp].includes(k))
+            root.guessed = false;
         // A place's rows tick too (places.ticks): Shift+↑↓, Ctrl+A and Ctrl+Space work there as on the shelf
         if ((k === Qt.Key_Down || k === Qt.Key_Up) && shift && root.it)
             root.extend(k === Qt.Key_Down ? 1 : -1);
@@ -1849,7 +1873,12 @@ FocusScope {
     // layout, then the host grows, so the two motions never fight
     onWideAspectChanged: regrowing.restart()
     onWideNaturalChanged: regrowing.restart()
-    onPreviewingChanged: previewing ? regrowing.restart() : regrow()
+    onPreviewingChanged: {
+        // Widened, a path's best match is a row chosen: narrowed again, its preview stays
+        if (previewing)
+            guessed = false;
+        previewing ? regrowing.restart() : regrow();
+    }
     onWidthChanged: regrowing.restart()
     onHeightChanged: regrowing.restart()
 
@@ -2134,6 +2163,7 @@ FocusScope {
             }
             // Before the row changes: the list follows the current row as soon as it does
             root.byPointer = choosing = true;
+            root.guessed = false;
             list.currentIndex = at;
             choosing = false;
             root.lead = -1;
@@ -2931,7 +2961,8 @@ FocusScope {
                 "private": !root.onShelf && root.daemon.privateOn,
                 "tiles": root.tileFocus >= 0,
                 "browse": root.browsing ? {
-                    "folder": root.it?.folder === true,
+                    // After a path's "/", ↵ opens the folder typed (placeKey)
+                    "folder": root.it?.folder === true || root.address?.name === "",
                     "offline": root.places.offline,
                     "stuck": root.it !== null && (root.it.lock === true && !root.it.folder && root.it.cloud !== "online" || root.it.denied === true),
                     "asking": root.places.ask !== null,

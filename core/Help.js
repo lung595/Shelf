@@ -146,7 +146,7 @@ function sheet(tr) {
         [["↑", "↓"], tr("Move between rows")],
         [[tr("Home"), tr("End"), tr("PgUp"), tr("PgDn")], tr("First or last row (search empty), a page up or down")],
         [[tr("Shift+↑"), tr("Shift+↓")], tr("Tick on from the current row")],
-        [["↵"], tr("Shelf: open the file · Clipboard: paste, or the paste queue's next entry · A path typed in the search: go into the folder, or widen the file's preview")],
+        [["↵"], tr("Shelf: open the file · Clipboard: paste, or the paste queue's next entry · A path typed in the search: go into the folder (after a /, the one typed), or widen the file's preview")],
         [[tr("Shift+↵")], tr("Clipboard: copy only")],
         [["Ctrl+↵"], tr("Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown · A path typed in the search: put the entry on the shelf")],
         [["Ctrl+C"], tr("Shelf: copy the file, or the ticked files · Clipboard: copy the entry again · Text selected on a picture: copy it")],

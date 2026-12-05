@@ -3573,8 +3573,8 @@
   "A video seen wide: the frame before or after, or 5 s back or on while it plays": {
     "A video seen wide: the frame before or after, or 5 s back or on while it plays": "Une vidéo en grand : l'image d'avant ou d'après, ou 5 s en arrière ou en avant pendant la lecture"
   },
-  "Shelf: open the file · Clipboard: paste, or the paste queue's next entry · A path typed in the search: go into the folder, or widen the file's preview": {
-    "Shelf: open the file · Clipboard: paste, or the paste queue's next entry · A path typed in the search: go into the folder, or widen the file's preview": "Shelf : ouvrir le fichier · Clipboard : coller, ou l'entrée suivante de la file de collage · Un chemin tapé dans la recherche : entrer dans le dossier, ou agrandir l'aperçu du fichier"
+  "Shelf: open the file · Clipboard: paste, or the paste queue's next entry · A path typed in the search: go into the folder (after a /, the one typed), or widen the file's preview": {
+    "Shelf: open the file · Clipboard: paste, or the paste queue's next entry · A path typed in the search: go into the folder (after a /, the one typed), or widen the file's preview": "Shelf : ouvrir le fichier · Clipboard : coller, ou l'entrée suivante de la file de collage · Un chemin tapé dans la recherche : entrer dans le dossier (après un /, celui tapé), ou agrandir l'aperçu du fichier"
   },
   "Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown · A path typed in the search: put the entry on the shelf": {
     "Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown · A path typed in the search: put the entry on the shelf": "Shelf : montrer le fichier dans son dossier · Presse-papiers : le dossier d'un chemin copié · Un fichier qui attend un dossier du drive : le ranger dans le dossier affiché · Un chemin tapé dans la recherche : mettre l'élément sur le shelf"

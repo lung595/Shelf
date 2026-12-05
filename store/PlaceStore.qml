@@ -365,6 +365,8 @@ Item {
     // The current folder's rows: one read before shows at once and is read again behind; one
     // never read has nothing to show until its listing comes
     function load() {
+        // Any read now stands for the one a path typed still waited to make (address)
+        reading.stop();
         const want = key;
         const had = seen[want];
         const before = JSON.stringify([had, copies[want]]);

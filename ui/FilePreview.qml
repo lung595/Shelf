@@ -32,8 +32,9 @@ Item {
     // The place pane's own (ui/PlacePane.qml): it previews the rows of a place being browsed
     property bool place: false
     // Only a file of the real shelf, or of a place being browsed that is on this computer (a
-    // file of the drive once downloaded): never a dropped text, a made-up row or one gone missing
-    readonly property bool real: it !== null && face.onShelf && (place ? face.browsing && !daemon.mock : face.items === store.items) && Actions.files.includes(it.kind)
+    // file of the drive once downloaded): never a dropped text, a made-up row or one gone missing,
+    // nor the best match of a path typed before it is chosen (ShelfFace.guessing)
+    readonly property bool real: it !== null && face.onShelf && (place ? face.browsing && !daemon.mock && !face.guessing : face.items === store.items) && Actions.files.includes(it.kind)
                                  && it.missing !== true && (it.path ?? "") !== ""
     readonly property string form: !real ? "" : it.folder === true || it.kind === "folder" ? "folder" : Peek.form(it.name || it.path, "")
     readonly property string path: form !== "" ? it.path : ""
@@ -91,7 +92,8 @@ Item {
     // path|mtime -> its page count, 0 when pdfinfo could not tell
     property var counted: ({})
 
-    // ← or → while wide: the loaded family's view takes it (true) or lets it go (false)
+    // Shift+← or Shift+→ while wide (a plain ← narrows the preview, ShelfFace.key): the loaded
+    // family's view takes it (true) or lets it go (false)
     function key(k) {
         return family !== "" && (kin.item?.key?.(k) ?? false);
     }

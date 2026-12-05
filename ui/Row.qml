@@ -39,8 +39,9 @@ Item {
     readonly property int at: index
     // The clipboard's backend already searched its rows
     // A row on its way out has no title any more
-    // (and while a file waits for its folder, the places did the search: every row they give shows)
-    readonly property bool shown: line.face.placing || Stack.shows(model.title ?? "", line.face.search.text, line.face.remote)
+    // (and while a file waits for its folder, or a path is typed, the places did the search: every
+    // row they give shows, as ShelfFace.kept counts them)
+    readonly property bool shown: line.face.placing || line.face.address !== null || Stack.shows(model.title ?? "", line.face.search.text, line.face.remote)
     readonly property bool secret: model.kind === "secret" || model.kind === "otp"
     // A copied text the pane shows as code (Code.detect, never on a secret: Source.qml's guard):
     // the code glyph, a monospace title and Code in the status line.
