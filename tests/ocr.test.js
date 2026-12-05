@@ -151,6 +151,17 @@ const vie = Ocr.shape(Ocr.clean(Ocr.parse(fixture("vie.tsv"))));
 eq("a Vietnamese paragraph: no word is left out for its stacked marks", [vie.words.length, Ocr.text(vie, 0, 12)], [44, "Tất cả mọi người sinh ra đều được tự do và bình dang"]);
 eq("Select all (Ctrl+A, the bubble's) marks every line of a Japanese and a Vietnamese text, and copies them whole", [kana, vie].map(t => [t.lines.every(l => Ocr.mark(t, l, 0, t.words.length - 1, 0, 0) !== null), Ocr.text(t, 0, t.words.length - 1) === Ocr.all(t)]), [[true, true], [true, true]]);
 eq("a small Vietnamese word at an end of its line is no icon", lined(laid([[10, ["Tôi", 95, 10, 40], ["ở", 95, 80, 16]], [40, ["đi", 95, 10, 20], ["đâu", 95, 60, 40]]])).map(l => l[1]), ["Tôi ở", "đi đâu"]);
+// --- vertical text (real tesseract answers: jpn and jpn_vert read kana-vert.png, three columns,
+// as a page and as one block of vertical text)
+const vertRaw = Ocr.parse(fixture("kana-vert.tsv")), vert = Ocr.shape(Ocr.clean(Ocr.turn(Ocr.parse(fixture("kana-vert-up.tsv")))));
+eq("text in columns is told by its lines, only in languages with a vertical pack; a note across is not", [Ocr.upright(vertRaw, "jpn+jpn_vert"), Ocr.upright(vertRaw, "jpn"), Ocr.upright(vertRaw, "chi_sim+chi_sim_vert"), Ocr.upright(kanaRaw, "jpn+jpn_vert"), Ocr.upright(Ocr.parse(""), "jpn_vert")],
+   [true, false, true, false, false]);
+eq("read as one block of columns and turned: each column a line, the right-hand one first, every character kept",
+   [vert.turned, vert.width, vert.height, Ocr.all(vert)], [true, 300, 1100, "人権宣言\n\nすべての人間は、生まれながらにして自由であり、\n\nかつ、尊厳と権利とについて平等である。"]);
+eq("its first line, the heading, runs down the picture's right-hand column; the next one beside it, to its left", (at => [0, 1].map(n => Ocr.place(Ocr.bounds(Ocr.marks(vert, vert.lines[n].from, vert.lines[n].to)), at)).map(b => [b.x > 200, b.h > b.w * 3]))(Ocr.fit(300, 1100, 300, 1100, true)),
+   [[true, true], [false, true]]);
+eq("Select all marks every column, and copies them whole", [vert.lines.every(l => Ocr.mark(vert, l, 0, vert.words.length - 1, 0, 0) !== null), Ocr.text(vert, 0, vert.words.length - 1) === Ocr.all(vert)], [true, true]);
+eq("a box turned a quarter to the left: what stood on the right is at the top", Ocr.turnBox({ "x": 300, "y": 10, "w": 30, "h": 80, "text": "す" }, 400), { "x": 10, "y": 70, "w": 80, "h": 30, "text": "す" });
 // --- small text: the second read (a real window on a large screen, read at its size and three times larger)
 const uiRaw = Ocr.parse(fixture("ui.tsv")), uiBig = Ocr.shrunk(Ocr.parse(fixture("ui-big.tsv")), 3);
 const ui = Ocr.shape(Ocr.both(Ocr.clean(uiRaw), Ocr.clean(uiBig)));
@@ -176,8 +187,8 @@ eq("Latin letters, or no script told: the user's languages that are there, then 
    [Ocr.pick("Latin", "fra+eng", there), Ocr.pick("", "fra+eng", there), Ocr.pick("Latin", "deu+eng", ["eng", "osd"]), Ocr.pick("", "eng+fra", ["fra", "eng"]), Ocr.pick("Latin", "fra+eng", ["eng", "fra", "deu", "spa", "ita", "pol", "vie"]), Ocr.pick("Latin", "fra+eng+jpn", ["eng", "fra"]), Ocr.pick("Latin", "deu+eng", [])],
    [{ "langs": "fra+eng+vie", "need": [] }, { "langs": "fra+eng+vie", "need": [] }, { "langs": "eng", "need": [] }, { "langs": "eng+fra", "need": [] }, { "langs": "fra+eng+vie", "need": [] }, { "langs": "fra+eng", "need": [] }, { "langs": "deu+eng", "need": [] }]);
 eq("another script: only its packs that are there (Japanese with its vertical one), not the user's",
-   [Ocr.pick("Japanese", "fra+eng", there), Ocr.pick("Cyrillic", "fra+eng", there), Ocr.pick("Han", "fra+eng", ["eng", "chi_tra"])],
-   [{ "langs": "jpn+jpn_vert", "need": [] }, { "langs": "rus", "need": [] }, { "langs": "chi_tra", "need": [] }]);
+   [Ocr.pick("Japanese", "fra+eng", there), Ocr.pick("Cyrillic", "fra+eng", there), Ocr.pick("Han", "fra+eng", ["eng", "chi_tra"]), Ocr.pick("Han", "eng", ["eng", "chi_tra", "chi_tra_vert"])],
+   [{ "langs": "jpn+jpn_vert", "need": [] }, { "langs": "rus", "need": [] }, { "langs": "chi_tra", "need": [] }, { "langs": "chi_tra+chi_tra_vert", "need": [] }]);
 eq("a script with no pack there: the user's languages read what is in Latin letters, and its packs are needed; nothing needed where the probe listed no pack",
    [Ocr.pick("Japanese", "fra+eng", ["eng", "fra", "osd"]), Ocr.pick("Han", "eng", ["eng"]), Ocr.pick("Korean", "eng", ["eng"]), Ocr.pick("Arabic", "fra+eng", []), Ocr.pick("Klingon", "eng", ["eng"])],
    [{ "langs": "fra+eng", "need": ["jpn", "jpn_vert"] }, { "langs": "eng", "need": ["chi_sim", "chi_tra"] }, { "langs": "eng", "need": ["kor"] }, { "langs": "fra+eng", "need": [] }, { "langs": "eng", "need": [] }]);
@@ -198,7 +209,8 @@ const bold = made([[["gay", 90], ["wa", 95], ["dem", 90], ["hoa", 90], ["vao", 9
 eq("Vietnamese whose n reads as u still asks for Vietnamese's pack", Ocr.lacking(bold, Ocr.clean(bold), ["eng", "fra"]), { "script": "Vietnamese", "packs": ["vie"] });
 eq("a screenshot with a Vietnamese paragraph under English words still asks for Vietnamese", Ocr.lacking(vieLatinRaw, Ocr.both(Ocr.clean(made([[["Nothing", 96], ["to", 97], ["translate", 95], ["here", 96]]])), vieLatin), ["eng"])?.packs, ["vie"]);
 eq("a script is called by its name, Han Chinese", [Ocr.scriptName("Han"), Ocr.scriptName("Japanese"), Ocr.scriptName("Vietnamese"), Ocr.scriptName("Latin")], ["Chinese", "Japanese", "Vietnamese", "Latin"]);
-eq("the second read on the picture itself: tesseract's sparse mode", Ocr.argv("/a.png", "fra+eng", true), ["tesseract", "/a.png", "stdout", "-l", "fra+eng", "--psm", "11", "tsv"]);
+eq("the second read on the picture itself: tesseract's sparse mode; vertical text: its mode for one block of columns; no other mode", [Ocr.argv("/a.png", "fra+eng", 11), Ocr.argv("/a.png", "jpn+jpn_vert", 5), Ocr.argv("/a.png", "eng", "3; rm")],
+   [["tesseract", "/a.png", "stdout", "-l", "fra+eng", "--psm", "11", "tsv"], ["tesseract", "/a.png", "stdout", "-l", "jpn+jpn_vert", "--psm", "5", "tsv"], ["tesseract", "/a.png", "stdout", "-l", "eng", "tsv"]]);
 eq("a line unsure in the middle goes; one of two junk letters goes; digits alone stay, and so does a short word tesseract is sure of", left(made([[["Sure", 95], ["text", 94]], [["mavbe", 62], ["th1s", 64], ["good", 90]], [["EO", 71]], [["42", 85]], [["OK", 96]]])), ["Sure", "text", "42", "OK"]);
 eq("blurred text behind a window: more junk than words, so the whole block goes, its few sure words too", left(made([[["Title", 96], ["here", 95]]], [[["kemel:", 31], ["usb", 88], ["3-2", 20], ["dev1ce", 44]], [["desc", 91], ["r~ad", 12], ["err", 35]]])), ["Title", "here"]);
 eq("a block unsure in the middle goes whole", left(made([[["these", 58], ["words", 96], ["are", 60]], [["all", 62], ["dim", 97], ["ones", 61]]])), []);
@@ -290,13 +302,19 @@ eq("text or a code there: the bottom left corner, then the top right one, the bo
 eq("at the left and the right edge: kept inside", [Ocr.float({ "x": 0, "y": 100, "w": 20, "h": 20 }, bubble, room, 8).x, Ocr.float({ "x": 380, "y": 100, "w": 20, "h": 20 }, bubble, room, 8).x], [0, 280]);
 
 // --- the picture as drawn ----------------------------------------------------------------
-eq("a view of the same shape: the page fills it", Ocr.fit(400, 200, 200, 100), { "x": 0, "y": 0, "w": 200, "h": 100, "scale": 0.5 });
-eq("a wider view: bands left and right", Ocr.fit(400, 200, 600, 100), { "x": 200, "y": 0, "w": 200, "h": 100, "scale": 0.5 });
-eq("a taller view: bands above and under", Ocr.fit(400, 200, 800, 1000), { "x": 0, "y": 300, "w": 800, "h": 400, "scale": 2 });
-eq("no page or no view: nothing, and no division by zero", [Ocr.fit(0, 0, 100, 100), Ocr.fit(400, 200, 0, 100)], [{ "x": 0, "y": 0, "w": 0, "h": 0, "scale": 0 }, { "x": 0, "y": 0, "w": 0, "h": 0, "scale": 0 }]);
+eq("a view of the same shape: the page fills it", Ocr.fit(400, 200, 200, 100), { "x": 0, "y": 0, "w": 200, "h": 100, "scale": 0.5, "turned": false });
+eq("a wider view: bands left and right", Ocr.fit(400, 200, 600, 100), { "x": 200, "y": 0, "w": 200, "h": 100, "scale": 0.5, "turned": false });
+eq("a taller view: bands above and under", Ocr.fit(400, 200, 800, 1000, true), { "x": 0, "y": 300, "w": 800, "h": 400, "scale": 2, "turned": true });
+eq("no page or no view: nothing, and no division by zero", [Ocr.fit(0, 0, 100, 100), Ocr.fit(400, 200, 0, 100)], [{ "x": 0, "y": 0, "w": 0, "h": 0, "scale": 0, "turned": false }, { "x": 0, "y": 0, "w": 0, "h": 0, "scale": 0, "turned": false }]);
 const at = Ocr.fit(400, 200, 600, 100);
 eq("a word box lands on the picture as drawn", Ocr.place(scan.words[0], at), { "x": 210, "y": 10, "w": 30, "h": 10 });
 eq("a point of the view, back on the page", [Ocr.toPage(210, 10, at), Ocr.toPage(0, 0, at), Ocr.toPage(5, 5, Ocr.fit(0, 0, 9, 9))], [{ "x": 20, "y": 20 }, { "x": -400, "y": 0 }, { "x": -1, "y": -1 }]);
+// A page of 400 x 200 read in columns, drawn at half its size beside a band 10 wide
+const turnedAt = Object.assign(Ocr.fit(400, 200, 220, 100, true), { "x": 10 });
+eq("a turned box lands back on its column: its top on the picture's right", Ocr.place({ "x": 10, "y": 70, "w": 80, "h": 30 }, turnedAt), { "x": 160, "y": 5, "w": 15, "h": 40 });
+eq("a point of the view comes back in the scan's own turn", [Ocr.toPage(165, 25, turnedAt), Ocr.toPage(0, 0, Ocr.fit(0, 0, 9, 9, true))], [{ "x": 50, "y": 90 }, { "x": -1, "y": -1 }]);
+eq("kept as the scan has it, a box is only scaled; its outline is turned back onto the view", [Ocr.place({ "x": 10, "y": 70, "w": 80, "h": 30 }, turnedAt, true), Ocr.turnPath("M5 35L45 35Z", turnedAt), Ocr.place({ "x": 2, "y": 4, "w": 6, "h": 8 }, at, true)],
+   [{ "x": 5, "y": 35, "w": 40, "h": 15 }, "M175 5L175 45Z", Ocr.place({ "x": 2, "y": 4, "w": 6, "h": 8 }, at)]);
 
 // --- the pointer -------------------------------------------------------------------------
 eq("the word under the pointer", [Ocr.wordAt(scan, 25, 25, 0), Ocr.wordAt(scan, 160, 60, 0), Ocr.wordAt(scan, 100, 130, 0)], [0, 3, 5]);
@@ -390,6 +408,7 @@ eq("the code of a poster: its payload, the box around its corners, what it is", 
 const symbol = (data, more) => "<symbol type='QR-Code' quality='1'>" + (more ?? "<polygon points='+10,+10 +10,+50 +50,+50 +50,+10'/>") + "<data><![CDATA[" + data + "]]></data></symbol>";
 const wrap = body => "<barcodes xmlns='http://zbar.sourceforge.net/2008/barcode'><source href='a.png'><index num='0'>" + body + "</index></source></barcodes>";
 eq("no polygon (an older zbar): no box", Ocr.codes(wrap(symbol("hello", "")), 100, 100), [{ "box": null, "data": "hello", "kind": "text", "hidden": false }]);
+eq("in a picture read in columns, a code's box is turned with the words", Ocr.codes(fixture("qr.xml"), 900, 600, true)[0].box, { "x": 298, "y": 98, "w": 204, "h": 204 });
 eq("8 codes at most, a payload cut at 4096 characters, a box kept inside the picture", [Ocr.codes(wrap(symbol("a").repeat(12)), 100, 100).length, Ocr.codes(wrap(symbol("a".repeat(9999))), 100, 100)[0].data.length, Ocr.codes(wrap(symbol("a", "<polygon points='-5,-5 -5,+150 +150,+150 +150,-5'/>")), 100, 100)[0].box], [Ocr.most.codes, Ocr.most.code, { "x": 0, "y": 0, "w": 100, "h": 100 }]);
 eq("another kind of code, bytes that are no text, an empty payload, no XML: nothing", [Ocr.codes(wrap(symbol("123").replace("QR-Code", "EAN-13")), 9, 9), Ocr.codes(wrap("<symbol type='QR-Code'><data format='base64' length='2'><![CDATA[AAE=]]></data></symbol>"), 9, 9), Ocr.codes(wrap(symbol("")), 9, 9), Ocr.codes("", 9, 9), Ocr.codes(null, 9, 9)], [[], [], [], [], []]);
 eq("a payload outside CDATA has its entities read", Ocr.codes(wrap("<symbol type='QR-Code'><data>a &amp; b &lt;c&gt;</data></symbol>"), 9, 9)[0].data, "a & b <c>");

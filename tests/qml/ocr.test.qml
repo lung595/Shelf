@@ -986,7 +986,7 @@ Item {
         }, () => {
             answer(take("tesseract")[0], h.tiny);
             const sparse = take();
-            tally.check("without ffmpeg the second read is tesseract's sparse mode, on the picture itself", sparse.map(r => r.argv), [Ocr.argv(path("tiny2.png"), daemon.ocrLangs, true)]);
+            tally.check("without ffmpeg the second read is tesseract's sparse mode, on the picture itself", sparse.map(r => r.argv), [Ocr.argv(path("tiny2.png"), daemon.ocrLangs, 11)]);
             answer(sparse[0], h.tinySparse);
             tally.check("what it alone made out joins the first read", text().scan.words.map(o => o.text), ["Label", "More"]);
             h.add("tiny3.png");
@@ -1075,6 +1075,28 @@ Item {
             tally.check("less than half of its words kept: read once more in the other scripts' packs there", again.map(r => r.argv), [Ocr.argv(path("labels.png"), "jpn+jpn_vert")]);
             answer(again[0], h.row(400, 200, [[1, 1, 20, 20, 90, 20, 92, "Settings:"], [1, 1, 120, 20, 100, 20, 95, "設定を開く"], [1, 2, 20, 50, 50, 20, 95, "Shelf"], [1, 2, 80, 50, 20, 20, 95, "は"], [1, 2, 110, 50, 20, 20, 95, "12"], [1, 2, 140, 50, 120, 20, 95, "個のファイル"]]));
             tally.check("the two reads make one, and nothing is offered", [Ocr.all(ocr.done?.scan), ocr.done?.scan.need], ["Settings: 設定を開く\nShelf は 12 個のファイル", null]);
+            h.add("columns.png");
+            pick("columns.png");
+        }, () => {
+            answer(take()[0], "Script: Japanese\n");
+            const run = take();
+            tally.check("Japanese: its packs", run.map(r => r.argv), [Ocr.argv(path("columns.png"), "jpn+jpn_vert")]);
+            // Two columns, the right-hand one first: the page mode reads each as a tall line
+            answer(run[0], h.row(400, 200, [[1, 1, 300, 10, 30, 120, 93, "すべて"], [2, 1, 250, 10, 30, 90, 92, "人間は"]]));
+            const up = take();
+            tally.check("its lines stand in columns: read once more as one block of vertical text", up.map(r => r.argv), [Ocr.argv(path("columns.png"), "jpn+jpn_vert", 5)]);
+            answer(up[0], h.row(400, 200, [[1, 1, 300, 10, 30, 80, 95, "すべ"], [1, 1, 300, 90, 30, 40, 96, "て"], [1, 2, 250, 10, 30, 60, 94, "人間"], [1, 2, 250, 70, 30, 30, 95, "は"]]));
+            const scan = ocr.done?.scan;
+            tally.check("its columns are its lines, the right-hand one first", [scan?.turned, Ocr.all(scan)], [true, "すべて\n人間は"]);
+            const t = text(), first = Ocr.place(scan.words[0], t.box), third = Ocr.place(scan.words[2], t.box);
+            tally.check("each word lies back on its column: the first on the right, top down", [t.box.turned, first.x > third.x, first.h > first.w, Math.round(first.y) === Math.round(t.box.y + 10 * t.box.scale)], [true, true, true, true]);
+            tally.check("a point on a word of the second column finds it", t.wordAt(third.x + third.w / 2, third.y + third.h / 2), 2);
+            copies();
+            ocr.selectAll();
+            ocr.copy();
+            tally.check("Select all takes both columns, and copies them in order", [ocr.chosen, copies()], ["すべて\n人間は", ["すべて\n人間は"]]);
+            tally.check("the handles lie across the columns", [named("liveHandleStart")?.visible, named("liveHandleStart")?.height > 0], [true, true]);
+            ocr.clear();
             // No script detection, Russian's pack there
             daemon.tools.present = {
                 "tesseract": true,

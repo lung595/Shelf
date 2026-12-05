@@ -73,10 +73,11 @@ function tempName(stamp, n, ext) {
 }
 
 // tesseract PICTURE stdout -l fra+eng tsv: one line per box, words with their place, in the
-// languages pick() chose (Catalogue.langs keeps anything odd out). sparse: --psm 11, which looks
-// for text anywhere rather than for a page of paragraphs (the second read of a screenshot)
-function argv(path, langs, sparse) {
-    return ["tesseract", Catalogue.safe(path), "stdout", "-l", Catalogue.langs(langs)].concat(sparse ? ["--psm", "11"] : [], ["tsv"]);
+// languages pick() chose (Catalogue.langs keeps anything odd out). psm, tesseract's page mode
+// when it is not its own: 11 looks for text anywhere rather than for a page of paragraphs (the
+// second read of a screenshot), 5 reads one block of vertical text (upright)
+function argv(path, langs, psm) {
+    return ["tesseract", Catalogue.safe(path), "stdout", "-l", Catalogue.langs(langs)].concat(psm === 5 || psm === 11 ? ["--psm", String(psm)] : [], ["tsv"]);
 }
 
 // --- which languages -------------------------------------------------------------------------
@@ -95,7 +96,7 @@ const scripts = {
               + "jav kmr lat lav lit ltz mlt mri msa nld nor oci pol por que ron slk slv spa spa_old sqi srp_latn sun swa swe ton tur uzb vie yor"],
     "Vietnamese": ["vie", ""],
     "Japanese": ["jpn jpn_vert", ""],
-    "Han": ["chi_sim chi_tra", ""],
+    "Han": ["chi_sim chi_tra", "chi_sim_vert chi_tra_vert"],
     "Korean": ["kor", "kor_vert"],
     "Cyrillic": ["rus", "ukr bel bul mkd srp kaz kir mon tat tgk uzb_cyrl aze_cyrl"],
     "Greek": ["ell", "grc"],
@@ -227,6 +228,41 @@ function both(a, b) {
         more.words.slice(l.from, l.to + 1).forEach(o => out.words.push(Object.assign({}, o, { "line": out.lines.length - 1 })));
     }
     return out;
+}
+
+// --- vertical text ---------------------------------------------------------------------------
+// Japanese, Chinese and Korean are also written in columns, read from the right-hand one to
+// the left. tesseract's page mode cuts such columns into short rows of a letter or two, out of
+// order; its mode for one block of vertical text (argv's psm 5) reads them whole. Whether a
+// read in languages that hold a vertical pack (jpn_vert, chi_sim_vert...) stands in columns:
+// its lines more than twice as tall as wide hold more letters than those more than twice as
+// wide as tall. A label or a line of kana stands across.
+function upright(scan, langs) {
+    if (!/_vert(\+|$)/.test(String(langs ?? "")))
+        return false;
+    let up = 0, across = 0;
+    for (const l of scan.lines) {
+        const n = alnum(scan.words.slice(l.from, l.to + 1).map(o => o.text).join(""));
+        if (l.h > l.w * 2)
+            up += n;
+        else if (l.w > l.h * 2)
+            across += n;
+    }
+    return up > across;
+}
+
+// A box of a picture of width wide, turned a quarter to the left: what stood at its right
+// edge is at the top
+function turnBox(box, wide) {
+    return Object.assign({}, box, { "x": box.y, "y": wide - box.x - box.w, "w": box.h, "h": box.w });
+}
+
+// A read in columns (argv's psm 5), turned a quarter to the left: each column becomes a line,
+// its top letter first, the right-hand column the first line. So clean(), shape(), the text,
+// the carets and the selection work on it as on lines across. The page keeps its size; turned
+// says its words are turned, and place() and toPage() turn them back on the picture.
+function turn(scan) {
+    return { "width": scan.width, "height": scan.height, "turned": true, "words": scan.words.map(o => turnBox(o, scan.width)), "lines": scan.lines.map(l => turnBox(l, scan.width)) };
 }
 
 // tesseract's TSV (level, page, block, par, line, word, left, top, width, height, conf, text)
@@ -428,6 +464,8 @@ function clean(scan) {
         }
     }
     const out = { "width": scan.width, "height": scan.height, "words": [], "lines": [] };
+    if (scan.turned)
+        out.turned = true;
     let before = null;
     blocks.forEach((rows, n) => {
         // A block of one line beside the last line laid: one line with it
@@ -579,22 +617,37 @@ function loop(rows, pad, radius, rise) {
 
 // --- the picture as drawn ----------------------------------------------------------------
 // Where a page of pw x ph sits in a view of vw x vh that shows it whole (PreserveAspectFit):
-// { x, y, w, h, scale }, centred, the bands beside or above it left out
-function fit(pw, ph, vw, vh) {
+// { x, y, w, h, scale, turned }, centred, the bands beside or above it left out. turned: the
+// scan's words are turned (turn), and place() and toPage() turn them back
+function fit(pw, ph, vw, vh, turned) {
     if (!(pw > 0) || !(ph > 0) || !(vw > 0) || !(vh > 0))
-        return { "x": 0, "y": 0, "w": 0, "h": 0, "scale": 0 };
+        return { "x": 0, "y": 0, "w": 0, "h": 0, "scale": 0, "turned": false };
     const scale = Math.min(vw / pw, vh / ph);
-    return { "x": (vw - pw * scale) / 2, "y": (vh - ph * scale) / 2, "w": pw * scale, "h": ph * scale, "scale": scale };
+    return { "x": (vw - pw * scale) / 2, "y": (vh - ph * scale) / 2, "w": pw * scale, "h": ph * scale, "scale": scale, "turned": turned === true };
 }
 
-// A box of the page, in the view
-function place(box, at) {
-    return { "x": at.x + box.x * at.scale, "y": at.y + box.y * at.scale, "w": box.w * at.scale, "h": box.h * at.scale };
+// A box of the page, in the view. A turned scan's box is turned back a quarter to the right
+// first: its top edge lies on the picture's right. keep: a turned box stays as the scan has
+// it, only scaled, for outline() to draw it as the lines across it is, then turnPath()
+function place(box, at, keep) {
+    if (at.turned && keep)
+        return { "x": box.x * at.scale, "y": box.y * at.scale, "w": box.w * at.scale, "h": box.h * at.scale };
+    const b = at.turned && at.scale > 0 ? { "x": at.w / at.scale - box.y - box.h, "y": box.x, "w": box.h, "h": box.w } : box;
+    return { "x": at.x + b.x * at.scale, "y": at.y + b.y * at.scale, "w": b.w * at.scale, "h": b.h * at.scale };
 }
 
-// A point of the view, on the page
+// An outline() of boxes placed and kept turned (place's keep), turned back onto the view
+function turnPath(d, at) {
+    const f = v => String(Math.round(v * 100) / 100);
+    return String(d).replace(/(-?[\d.]+) (-?[\d.]+)/g, (m, x, y) => f(at.x + at.w - Number(y)) + " " + f(at.y + Number(x)));
+}
+
+// A point of the view, on the page (in a turned scan's own turn)
 function toPage(x, y, at) {
-    return at.scale > 0 ? { "x": (x - at.x) / at.scale, "y": (y - at.y) / at.scale } : { "x": -1, "y": -1 };
+    if (!(at.scale > 0))
+        return { "x": -1, "y": -1 };
+    const px = (x - at.x) / at.scale, py = (y - at.y) / at.scale;
+    return at.turned ? { "x": py, "y": at.w / at.scale - px } : { "x": px, "y": py };
 }
 
 // --- the pointer -------------------------------------------------------------------------
@@ -1136,8 +1189,9 @@ function codeHost(code) {
 // zbarimg's XML answer as the codes of a picture of width x height: [{ box: { x, y, w, h } or
 // null, data, kind, hidden }], 8 at most, a payload cut at 4096 characters. The box is the
 // one around the code's corners (<polygon points>); an older zbar gives none (null). Only QR
-// codes whose payload is text.
-function codes(xml, width, height) {
+// codes whose payload is text. turned: the picture's words are turned (turn), and its codes'
+// boxes are turned the same way, for place() to turn them all back.
+function codes(xml, width, height, turned) {
     const out = [], re = /<symbol\b([^>]*)>([\s\S]*?)<\/symbol>/g, src = String(xml ?? "");
     for (let m; (m = re.exec(src)) !== null && out.length < most.codes;) {
         const data = /<data(?:\s[^>]*)?>(?:<!\[CDATA\[([\s\S]*?)\]\]>|([^<]*))<\/data>/.exec(m[2]);
@@ -1154,6 +1208,8 @@ function codes(xml, width, height) {
             box = { "x": x, "y": y, "w": far(Math.max(...pts.map(p => p[0])), width) - x, "h": far(Math.max(...pts.map(p => p[1])), height) - y };
             if (!(box.w > 0) || !(box.h > 0))
                 box = null;
+            else if (turned)
+                box = turnBox(box, width);
         }
         out.push(Object.assign({ "box": box, "data": text }, codeKind(text)));
     }

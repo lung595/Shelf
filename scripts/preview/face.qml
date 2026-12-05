@@ -45,7 +45,9 @@ import "../../core/Queue.js" as Queue
 // fixtures a real tesseract gave for them (tests/fixtures/ocr): ocr-desk-rest, ocr-desk-on and
 // ocr-desk-select (a desktop with blurred text behind a note), ocr-ui-on and ocr-ui-wide (a
 // real window's small labels, read a second time three times larger), ocr-doc-on (a photographed
-// page; ocr-doc-select a selection over three of its turned lines, ocr-doc-wide after Space), ocr-qr (a poster with a QR code, text mode on), shelf-empty, clip-empty and search-empty (no row: how to
+// page; ocr-doc-select a selection over three of its turned lines, ocr-doc-wide after Space), ocr-qr (a poster with a QR code, text mode on),
+// ocr-vert-on and ocr-vert-select (a Japanese note in columns, read once more as one block of
+// them: its columns shown, then a selection from one column to the next), shelf-empty, clip-empty and search-empty (no row: how to
 // fill the tab, or a search that found nothing), keys (the F1 sheet), undo (Delete on the first
 // shelf row: the hint offers Ctrl+Z), expiry (store rows in their last 2 hours say when they go),
 // flash-drives (Flash to USB… on a store ISO: the drives a stand-in lsblk lists, a large one
@@ -418,6 +420,17 @@ Window {
         reader.tsv = fixture("tests/fixtures/ocr/" + name + ".tsv");
         reader.big = name === "ui" ? fixture("tests/fixtures/ocr/ui-big.tsv") : "";
         reader.xml = name === "qr" ? fixture("tests/fixtures/ocr/qr.xml") : "";
+        // Text in columns: tesseract with its script detection and the Japanese packs
+        if (name === "kana-vert") {
+            reader.up = fixture("tests/fixtures/ocr/kana-vert-up.tsv");
+            daemon.tools.present = Object.assign({}, daemon.tools.present, {
+                "lang:eng": true,
+                "lang:fra": true,
+                "lang:osd": true,
+                "lang:jpn": true,
+                "lang:jpn_vert": true
+            });
+        }
         daemon.store.items.insert(0, Object.assign(daemon.store.row("i1", "image", "capture-" + name + ".png", fake.root + "/ocr/" + name + ".png", 204510, Date.now(), false, ""), {
             "src": "file://" + fake.root + "/ocr/" + name + ".png"
         }));
@@ -702,14 +715,18 @@ Window {
         // What zbarimg says, and whether tesseract never ends (the picture is being read)
         property string xml: ""
         property bool slow: false
+        // What it reads as one block of vertical text (--psm 5); its script detection (--psm 0)
+        // says Japanese
+        property string up: ""
 
         function spawn(argv, on) {
             if (argv[0] === "tesseract" && slow)
                 return {
                     "kill": () => {}
                 };
+            const psm = argv.includes("--psm") ? argv[argv.indexOf("--psm") + 1] : "";
             if (argv[0] === "tesseract")
-                on.stdout?.(argv[1].startsWith(daemon.store.cacheRoot + "/") ? big : tsv);
+                on.stdout?.(psm === "0" ? "Script: Japanese\n" : psm === "5" ? up : argv[1].startsWith(daemon.store.cacheRoot + "/") ? big : tsv);
             if (argv[0] === "zbarimg")
                 on.stdout?.(xml);
             on.exit?.(0);
@@ -1198,6 +1215,14 @@ Window {
             "ocr-qr": [() => pictured("qr"), () => {
                     calm();
                     daemon.ocr.toggle();
+                }, () => {}],
+            "ocr-vert-on": [() => pictured("kana-vert"), () => {
+                    calm();
+                    daemon.ocr.toggle();
+                }, () => {}],
+            "ocr-vert-select": [() => pictured("kana-vert"), () => {
+                    calm();
+                    daemon.ocr.take(8, 26);
                 }, () => {}],
             "ocr-dark": [() => scanned(shot().tsv, true, true), () => {
                     daemon.ocr.anchor = 4;

@@ -10,7 +10,8 @@ import "../core/PdfText.js" as PdfText
 // the row is still the one, zbarimg (it answers in tens of milliseconds) then tesseract run on
 // the shelf file itself, or on a private copy of a copied picture (written under
 // ~/.cache/dms-shelf/ and deleted as soon as the last of them ends). A picture whose text is
-// small (a screenshot) is read once more on a larger copy (larger). Before the words, OSD names
+// small (a screenshot) is read once more on a larger copy (larger), one in columns (Japanese,
+// Chinese, Korean written vertically) once more as one block of columns. Before the words, OSD names
 // the picture's script where its pack is there, which says which languages tesseract reads it
 // in (core/Ocr.js pick); a script or a language whose pack is missing is noted on the words
 // (scan.need) for the Text button to offer. Aiming elsewhere, closing
@@ -223,8 +224,8 @@ QtObject {
             guard.stop();
             ticket = null;
             reading = false;
-            // null: zbarimg did not run
-            read.codes = xml === null ? null : Rules.codes(xml, read.width, read.height);
+            // null: zbarimg did not run. A read in columns has its codes turned with its words
+            read.codes = xml === null ? null : Rules.codes(xml, read.width, read.height, read.turned === true);
             Peek.put(kept, key, read);
             done = { "key": key, "scan": read };
         };
@@ -233,9 +234,16 @@ QtObject {
         const read = (codes, then) => listen(Rules.argv(path, codes), Rules.most.answer, out => {
             if (out === null || ticket !== mine)
                 return then(null, null);
+            const first = Rules.parse(out), k = Rules.enlarge(first);
+            // Text in columns is read once more as one block of them, then turned (Rules.turn),
+            // so its columns are lines; when that read keeps nothing, the first one turned
+            if (Rules.upright(first, codes))
+                return listen(Rules.argv(path, codes, 5), Rules.most.answer, up => {
+                    const kept = up === null ? null : Rules.clean(Rules.turn(Rules.parse(up)));
+                    then(first, kept !== null && kept.words.length > 0 ? kept : Rules.clean(Rules.turn(first)));
+                });
             // Small text (a screenshot's labels) is read once more, larger, and the two
             // reads make one (Rules.both). No second read (null): the first one stands
-            const first = Rules.parse(out), k = Rules.enlarge(first);
             const keep = second => {
                 if (ticket === mine)
                     again = false;
@@ -294,7 +302,7 @@ QtObject {
     function larger(mine, path, k, codes, keep) {
         again = true;
         if (!tools.has("ffmpeg"))
-            return listen(Rules.argv(path, codes, true), Rules.most.answer, out => keep(out === null ? null : Rules.parse(out)));
+            return listen(Rules.argv(path, codes, 11), Rules.most.answer, out => keep(out === null ? null : Rules.parse(out)));
         const big = store.cacheRoot + "/" + Rules.tempName(Date.now(), made++, "png");
         step(["install", "-d", "-m", "700", "--", store.cacheRoot], {}, code => {
             if (ticket !== mine || code !== 0)
