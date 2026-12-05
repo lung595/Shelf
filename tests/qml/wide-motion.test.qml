@@ -1,0 +1,128 @@
+import QtQuick
+import qs.Common
+import "ui"
+
+// Space's motion lays nothing out frame by frame: the body, the list and the pane take their
+// new size once, as the wide preview opens or closes, and only the surface and the pane's
+// drawing (its window, its scale) follow the header, the places and the edge on their way.
+// The same with a tab switch, which moves the split and folds the places. Made-up rows,
+// motion on. Run with tests/qml/run.sh.
+Item {
+    id: h
+    width: 650
+    height: 550
+
+    // Every size change in the pane and in the list, by frame (0: the frame the switch came in)
+    property var sizes: ({})
+    property int frames: 0
+    property bool counting: false
+    property int armed: 0
+    // What the surface and the pane's drawing did on the way
+    property var edges: []
+    property real least: 1
+    property real most: 1
+    property var bodySizes: []
+    property Item pane: null
+    property Item list: null
+    property Item body: null
+
+    function walk(item, out) {
+        out.push(item);
+        for (const child of item.children)
+            walk(child, out);
+        return out;
+    }
+    function find(test) {
+        return walk(face, []).find(test) ?? null;
+    }
+    // Starts counting, then switches
+    function watch(go) {
+        const gen = ++armed;
+        for (const item of walk(h.pane, []).concat(walk(h.list, []))) {
+            const bump = () => {
+                if (h.counting && h.armed === gen)
+                    h.sizes[h.frames] = (h.sizes[h.frames] ?? 0) + 1;
+            };
+            item.widthChanged.connect(bump);
+            item.heightChanged.connect(bump);
+        }
+        sizes = {};
+        frames = 0;
+        edges = [];
+        bodySizes = [];
+        least = most = 1;
+        counting = true;
+        go();
+    }
+    // Size changes after the switch's own frame
+    function later() {
+        return Object.keys(sizes).filter(f => Number(f) > 0).reduce((n, f) => n + sizes[f], 0);
+    }
+
+    FrameAnimation {
+        running: h.counting
+        onTriggered: {
+            h.frames++;
+            h.edges.push(Math.round(h.body.edge));
+            h.bodySizes.push(h.body.width + "x" + h.body.height);
+            h.least = Math.min(h.least, h.body.zoom);
+            h.most = Math.max(h.most, h.body.zoom);
+        }
+    }
+
+    ShelfDaemon {
+        id: daemon
+    }
+    ShelfFace {
+        id: face
+        anchors.fill: parent
+        daemon: daemon
+    }
+    Tally {
+        id: tally
+    }
+
+    readonly property var steps: [() => {
+            face.show(0);
+        }, () => {
+            h.pane = h.find(o => o.objectName === "paneBack").parent;
+            h.list = h.find(o => o.model === face.items && o.delegate !== undefined);
+            h.body = h.find(o => o.objectName === "body");
+            tally.check("motion is on, a picture is the current row", [face.moving, face.it.kind], [true, "image"]);
+            h.watch(() => face.previewing = true);
+        }, () => {
+            h.counting = false;
+            tally.check("Space: the pane's edge sweeps over many frames", new Set(h.edges).size > 3, true);
+            tally.check("…the pane drawn smaller first, grown to its size", [h.least < 0.95, h.body.zoom, h.body.zooming], [true, 1, false]);
+            tally.check("…the body keeps one size all the way", new Set(h.bodySizes).size, 1);
+            tally.check("…nothing in the pane or the list changes size after the first frame", h.later(), 0);
+            tally.check("at rest, the wide pane fills the body and nothing is clipped", [h.pane.width, h.pane.height, h.body.still], [h.body.width, h.body.height, true]);
+            h.watch(() => face.previewing = false);
+        }, () => {
+            h.counting = false;
+            tally.check("Space again: the pane drawn larger first, shrunk to its size", [h.most > 1.05, h.body.zoom, h.body.zooming], [true, 1, false]);
+            tally.check("…nothing in the pane or the list changes size after the first frame", h.later(), 0);
+            tally.check("…the body keeps one size all the way", new Set(h.bodySizes).size, 1);
+            h.watch(() => daemon.tab = "clipboard");
+        }, () => {
+            h.counting = false;
+            tally.check("a tab switch: the split moves and the places fold over many frames", [new Set(h.edges).size > 3, h.body.edge, h.body.side], [true, h.body.split, h.body.split]);
+            tally.check("…the pane is not scaled", [h.least, h.most], [1, 1]);
+            tally.check("…the list is laid out at its new width at once", h.list.width, h.body.split);
+            tally.check("…the body keeps one size all the way", new Set(h.bodySizes).size, 1);
+            Theme.currentAnimationBaseDuration = 0;
+            face.previewing = true;
+        }, () => {
+            tally.check("motion off: Space opens at once, nothing scaled or clipped", [h.body.edge, h.body.zooming, h.body.zoom, h.body.still], [0, false, 1, true]);
+            face.previewing = false;
+            Theme.currentAnimationBaseDuration = 500;
+        }]
+
+    Timer {
+        property int step: 0
+        interval: 900
+        running: true
+        repeat: true
+        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+    }
+}

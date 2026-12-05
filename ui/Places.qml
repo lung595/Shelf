@@ -120,8 +120,11 @@ Item {
         };
     }
 
-    // The wide preview (Space) takes its room meanwhile
-    height: !shown || strip.face.previewing ? 0 : rail ? Theme.buttonHeightS : Theme.buttonHeightM
+    // The wide preview (Space) takes its room meanwhile. `room` is its height once folded or
+    // unfolded: the face lays its body out under that at once, its height only moves the row
+    readonly property real room: !shown || strip.face.previewing ? 0 : rail ? Theme.buttonHeightS : Theme.buttonHeightM
+
+    height: room
     visible: height > 0
     opacity: shown && !strip.face.previewing ? 1 : 0
     clip: true

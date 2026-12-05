@@ -274,7 +274,8 @@ FocusScope {
     readonly property alias kbar: kbar
     // The pane's translation card (ui/TranslateCard.qml): the keys and the tests reach it
     readonly property alias translation: pane.translate
-    readonly property real paneEdge: body.edge
+    // Where the pane rests (the palette takes its place there), not where it is drawn on the way
+    readonly property real paneEdge: body.side
 
     // The row the pane describes, read through its delegate so every change shows
     // null too when the search kept no row: the current one is hidden then
@@ -1782,7 +1783,13 @@ FocusScope {
     // layout, then the host grows, so the two motions never fight
     onWideAspectChanged: regrowing.restart()
     onWideNaturalChanged: regrowing.restart()
-    onPreviewingChanged: previewing ? regrowing.restart() : regrow()
+    onPreviewingChanged: {
+        // The pane is drawn scaled to the surface until it has grown or shrunk (body.zoom); with
+        // nothing to move (motion off), not at all once the bindings have followed
+        body.zooming = true;
+        Qt.callLater(body.settle);
+        previewing ? regrowing.restart() : regrow();
+    }
     onWidthChanged: regrowing.restart()
     onHeightChanged: regrowing.restart()
 
@@ -2089,6 +2096,12 @@ FocusScope {
         onTriggered: root.pointerSpeed = 0
     }
 
+    // The gap over the places and over the new files: it closes as they fold, so the body does
+    // not jump as they go
+    function gapOver(h) {
+        return Theme.spacingS * Math.min(1, h / Theme.buttonHeightS);
+    }
+
     Head {
         id: head
 
@@ -2102,8 +2115,10 @@ FocusScope {
         // search, which bring it back. Never hidden nor disabled, so the search field keeps the
         // keyboard; clipped, nothing of it takes a click meanwhile
         readonly property bool folded: root.previewing && search.text === ""
+        // Its height once folded or unfolded: the body is laid out under that at once (body.lift)
+        readonly property real room: folded ? 0 : Theme.buttonHeightS
 
-        height: folded ? 0 : Theme.buttonHeightS
+        height: room
         opacity: folded ? 0 : 1
         clip: folded
 
@@ -2163,7 +2178,7 @@ FocusScope {
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
         // Its gap closes with it, so the body does not jump as the row goes
-        anchors.topMargin: Theme.spacingS * Math.min(1, height / Theme.buttonHeightS)
+        anchors.topMargin: root.gapOver(height)
         face: root
     }
 
@@ -2181,7 +2196,7 @@ FocusScope {
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
         // Its gap closes with it, as the places' does
-        anchors.topMargin: Theme.spacingS * Math.min(1, height / Theme.buttonHeightS)
+        anchors.topMargin: root.gapOver(height)
         face: root
         reachable: !root.dropHot && search.text === "" && (root.found === 0 || list.currentIndex === 0)
     }
@@ -2255,7 +2270,7 @@ FocusScope {
         anchors.bottom: body.top
         anchors.leftMargin: root.bend
         anchors.rightMargin: root.bend
-        anchors.bottomMargin: Theme.spacingXXS
+        anchors.bottomMargin: Theme.spacingXXS - body.lift
         height: Theme.spacingXXS
         clip: true
         opacity: root.browsing && root.places.refreshing || root.pasteSlow ? 1 : 0
@@ -2292,10 +2307,34 @@ FocusScope {
         // row is a line of text: its list gets more room than the shelf's names and icons
         // A folder's names want more room than the shelf's: half each
         readonly property real split: Math.round(width * (root.browsing ? 0.5 : root.onShelf ? 0.44 : 0.55))
-        property real edge: root.previewing ? 0 : split
-        // The list's width: it moves with the edge when a tab switch moves the split, so no row
-        // runs under the pane meanwhile; previewing leaves it as it is (the list only fades)
+        // Where the pane starts at rest: it is laid out there at once, never again on the way.
+        // `edge` is where the surface draws it meanwhile, and the pane's window follows it
+        readonly property real side: root.previewing ? 0 : split
+        property real edge: side
+        // The list's width as drawn: it moves with the edge when a tab switch moves the split, so
+        // no row runs under the pane meanwhile; previewing leaves it as it is (the list only fades).
+        // The list itself is laid out at the split at once
         property real cut: split
+        // How far the surface's top still is below the body's: the header, the places and the new
+        // files fold or unfold above it (their heights on the way to their `room`). The body is
+        // laid out at its new top at once; only the surface and the window on what it holds follow
+        // them. 0 at rest, below 0 while they unfold
+        readonly property real lift: head.height - head.room + root.gapOver(strip.height) - root.gapOver(strip.room) + strip.height - strip.room + root.gapOver(news.height) - root.gapOver(news.room) + news.height - news.room
+        // The surface's height as drawn
+        readonly property real tall: height - lift
+        // Nothing moves: the window on the body is the body again
+        readonly property bool still: lift === 0 && edge === side && cut === split
+        // Space opened or closed the wide preview: the pane, laid out at its new size at once, is
+        // drawn scaled to the surface on its way (zoom), as it grows or shrinks; until all is still
+        property bool zooming: false
+        readonly property real zoom: zooming ? (width - edge) / (width - side) : 1
+
+        function settle() {
+            if (still)
+                zooming = false;
+        }
+
+        onStillChanged: settle()
         // The row the tab joins to the pane: the one under the pointer (fxShapeFirst), else the current one
         readonly property Item aimed: root.fxShapeFirst && root.lead >= 0 ? list.itemAtIndex(root.lead) ?? list.currentItem : list.currentItem
         // Where the top of the tab goes, counted in the list's content so that it scrolls with
@@ -2319,8 +2358,8 @@ FocusScope {
         readonly property var slow: quick && root.fxLiquid ? Hover.lively(Theme.springPreset("defaultSpatial", Theme.currentAnimationBaseDuration), 0.9, 0.6) : quick
         // The tab as drawn: from its edges (never over 2.4 rows), as far as it shows
         readonly property var span: Hover.stretch(e0, e1 + root.rowHeight, goal, root.rowHeight, 2.4)
-        readonly property real tab: Math.max(0, Math.min(height - root.rowHeight, span[0] - list.contentY))
-        readonly property real tabEnd: Math.max(tab + root.rowHeight, Math.min(height, span[1] - list.contentY))
+        readonly property real tab: Math.max(0, Math.min(tall - root.rowHeight, span[0] - list.contentY))
+        readonly property real tabEnd: Math.max(tab + root.rowHeight, Math.min(tall, span[1] - list.contentY))
         // A new goal: at once when nothing may move, else the spring takes it (it keeps its
         // speed), else the curve starts again, slower for the edge behind (fxLiquid)
         function chase() {
@@ -2404,12 +2443,14 @@ FocusScope {
 
         // The tests find it by this name
         objectName: "body"
-        anchors.top: news.bottom
+        // Where it rests under the header, the places and the new files (their `room`), at once:
+        // `lift` draws it from where they are on their way
+        anchors.top: parent.top
         anchors.bottom: foot.top
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
-        anchors.topMargin: Theme.spacingS
+        anchors.topMargin: Theme.spacingM + head.room + root.gapOver(strip.room) + strip.room + root.gapOver(news.room) + news.room + Theme.spacingS
         // The bar of a file that waits for its folder docks under the body
         anchors.bottomMargin: Theme.spacingS + (stow.docked ? stow.dock : 0)
 
@@ -2454,9 +2495,11 @@ FocusScope {
             Motion.Spatial {}
         }
 
-        // The shared surface, in the colour of what it shows
+        // The shared surface, in the colour of what it shows, drawn where the motion is
         Shape {
-            anchors.fill: parent
+            y: body.lift
+            width: parent.width
+            height: body.tall
             visible: root.it !== null
             preferredRendererType: Shape.CurveRenderer
 
@@ -2469,240 +2512,293 @@ FocusScope {
                 }
 
                 PathSvg {
-                    path: Actions.outline(body.width, body.height, body.edge, body.tab, body.tabEnd, root.bend)
+                    path: Actions.outline(body.width, body.tall, body.edge, body.tab, body.tabEnd, root.bend)
                 }
             }
         }
 
-        EdgeFade {
-            id: listEdges
+        // The body as drawn while the header, the places or the new files fold or unfold above it
+        // (lift): a window on the body laid out at rest, gliding with the surface's top and cut at its
+        // foot. What it holds is laid out once, at its new size, and only moves meanwhile: nothing
+        // in it is laid out again frame by frame. Clipped only while something moves
+        Item {
+            y: body.lift
+            width: body.width
+            height: body.tall
+            clip: !body.still || body.zooming
 
-            target: list
-        }
+            Item {
+                id: laid
 
-        DListView {
-            id: list
+                width: body.width
+                height: body.height
 
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            width: body.cut
-            // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
-            fadeEdges: false
-            layer.enabled: listEdges.needed
-            layer.effect: listEdges.effect
-            // Gone at once on Space: the pane grows over it and its text would show through the
-            // pane's tint; it fades back in when the pane shrinks
-            visible: !root.previewing
-            opacity: root.previewing ? 0 : 1
-            enabled: !root.previewing
-            clip: true
-            model: root.items
-            delegate: row
-            // The list scrolls to its current row by itself, which a row taken by a pointer
-            // at rest must not do
-            highlightFollowsCurrentItem: !root.byPointer
+                // The list's window, as wide as the list is drawn (cut): the list is laid out at the
+                // split at once
+                Item {
+                    width: body.cut
+                    height: parent.height
+                    clip: body.cut !== body.split
 
-            HoverHandler {
-                onHoveredChanged: hovered || root.leave()
-                onPointChanged: {
-                    root.aim(point.position.x, point.position.y, Date.now());
-                    root.follow(point.position.y, Date.now());
-                }
-            }
+                    EdgeFade {
+                        id: listEdges
 
-            Behavior on opacity {
-                Motion.Effect {}
-            }
-            // Motion off (DMS's None): no transitions at all, as 0 ms remove and displaced ones
-            // never finish and leave every other removed row drawn (Theme.snapListModelChanges)
-            add: Theme.currentAnimationBaseDuration > 0 ? addIn : null
-            remove: Theme.currentAnimationBaseDuration > 0 ? removeOut : null
-            displaced: Theme.currentAnimationBaseDuration > 0 ? displacedBy : null
-            // The new row waits, unseen, until the rows it pushes have left its place (they
-            // slide over the spatial time, most of the way in its first third), then fades in:
-            // two names are never drawn on top of each other
-            Transition {
-                id: addIn
-                SequentialAnimation {
-                    PropertyAction {
-                        property: "opacity"
-                        value: 0
+                        target: list
                     }
-                    PauseAnimation {
-                        duration: Theme.expressiveDurations.expressiveDefaultSpatial / 3
+
+                    DListView {
+                        id: list
+
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        width: body.split
+                        // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
+                        fadeEdges: false
+                        layer.enabled: listEdges.needed
+                        layer.effect: listEdges.effect
+                        // Gone at once on Space: the pane grows over it and its text would show through the
+                        // pane's tint; it fades back in when the pane shrinks
+                        visible: !root.previewing
+                        opacity: root.previewing ? 0 : 1
+                        enabled: !root.previewing
+                        clip: true
+                        model: root.items
+                        delegate: row
+                        // The list scrolls to its current row by itself, which a row taken by a pointer
+                        // at rest must not do
+                        highlightFollowsCurrentItem: !root.byPointer
+
+                        HoverHandler {
+                            onHoveredChanged: hovered || root.leave()
+                            onPointChanged: {
+                                root.aim(point.position.x, point.position.y, Date.now());
+                                root.follow(point.position.y, Date.now());
+                            }
+                        }
+
+                        Behavior on opacity {
+                            Motion.Effect {}
+                        }
+                        // Motion off (DMS's None): no transitions at all, as 0 ms remove and displaced ones
+                        // never finish and leave every other removed row drawn (Theme.snapListModelChanges)
+                        add: Theme.currentAnimationBaseDuration > 0 ? addIn : null
+                        remove: Theme.currentAnimationBaseDuration > 0 ? removeOut : null
+                        displaced: Theme.currentAnimationBaseDuration > 0 ? displacedBy : null
+                        // The new row waits, unseen, until the rows it pushes have left its place (they
+                        // slide over the spatial time, most of the way in its first third), then fades in:
+                        // two names are never drawn on top of each other
+                        Transition {
+                            id: addIn
+                            SequentialAnimation {
+                                PropertyAction {
+                                    property: "opacity"
+                                    value: 0
+                                }
+                                PauseAnimation {
+                                    duration: Theme.expressiveDurations.expressiveDefaultSpatial / 3
+                                }
+                                Motion.Effect {
+                                    property: "opacity"
+                                    to: 1
+                                }
+                            }
+                            Motion.Spatial {
+                                property: "scale"
+                                from: 0.8
+                                to: 1
+                            }
+                        }
+                        // The row says what shrink and rise mean for it (ui/Row.qml): one that only passed
+                        // through leaves upward while the rows under it close the gap, any other shrinks away
+                        Transition {
+                            id: removeOut
+                            Motion.Effect {
+                                property: "opacity"
+                                to: 0
+                            }
+                            Motion.Effect {
+                                property: "shrink"
+                                to: 1
+                            }
+                            Motion.Spatial {
+                                property: "rise"
+                                to: 1
+                            }
+                        }
+                        // A row pushed down while it still fades in loses its add transition: finish the fade
+                        // here, or it stays see-through (Qt's ViewTransition docs, interrupted animations)
+                        Transition {
+                            id: displacedBy
+                            Motion.Spatial {
+                                properties: "y"
+                            }
+                            Motion.Effect {
+                                property: "opacity"
+                                to: 1
+                            }
+                            Motion.Spatial {
+                                property: "scale"
+                                to: 1
+                            }
+                        }
+                        onCurrentIndexChanged: {
+                            root.byPointer = dwell.choosing;
+                            pane.freshen(currentIndex);
+                        }
+                        // The next page comes while three screens of rows are still ahead
+                        onContentYChanged: {
+                            if (root.remote && contentY + height * 3 >= originY + contentHeight)
+                                root.daemon.feed.loadMore();
+                        }
                     }
-                    Motion.Effect {
-                        property: "opacity"
-                        to: 1
+                }
+
+                // The pane's window, from where the surface draws the pane's edge (edge): the pane is
+                // laid out where it rests (side) at once. Space scales it meanwhile (zoom), so it
+                // grows or shrinks with the surface instead of being laid out again at each frame
+                Item {
+                    x: body.edge
+                    width: parent.width - x
+                    height: parent.height
+                    clip: body.edge !== body.side
+
+                    Item {
+                        x: -body.edge
+                        width: body.width
+                        height: body.height
+                        // From the pane's right edge, centred on the surface as drawn
+                        transform: [
+                            Scale {
+                                origin.x: body.width
+                                xScale: body.zoom
+                                yScale: body.zoom
+                            },
+                            Translate {
+                                y: body.zooming ? (body.tall - body.height * body.zoom) / 2 : 0
+                            }
+                        ]
+
+                        Pane {
+                            id: pane
+
+                            anchors.fill: parent
+                            anchors.leftMargin: body.side
+                            face: root
+                            current: list.currentIndex
+                            // Its own `visible` hides it while formatting and while a place is browsed: setting
+                            // it here would replace that binding and draw it under ui/PlacePane.qml
+                            // The palette and the drop pane take the pane's place, on the row's own surface
+                            opacity: kbar.shown && kbar.inPane || root.mapOn ? 0 : 1
+
+                            Behavior on opacity {
+                                Motion.Effect {}
+                            }
+                        }
+
+                        // A place's row has its own pane
+                        PlacePane {
+                            id: placePane
+
+                            anchors.fill: parent
+                            anchors.leftMargin: body.side
+                            face: root
+                            current: list.currentIndex
+                        }
                     }
                 }
-                Motion.Spatial {
-                    property: "scale"
-                    from: 0.8
-                    to: 1
-                }
-            }
-            // The row says what shrink and rise mean for it (ui/Row.qml): one that only passed
-            // through leaves upward while the rows under it close the gap, any other shrinks away
-            Transition {
-                id: removeOut
-                Motion.Effect {
-                    property: "opacity"
-                    to: 0
-                }
-                Motion.Effect {
-                    property: "shrink"
-                    to: 1
-                }
-                Motion.Spatial {
-                    property: "rise"
-                    to: 1
-                }
-            }
-            // A row pushed down while it still fades in loses its add transition: finish the fade
-            // here, or it stays see-through (Qt's ViewTransition docs, interrupted animations)
-            Transition {
-                id: displacedBy
-                Motion.Spatial {
-                    properties: "y"
-                }
-                Motion.Effect {
-                    property: "opacity"
-                    to: 1
-                }
-                Motion.Spatial {
-                    property: "scale"
-                    to: 1
-                }
-            }
-            onCurrentIndexChanged: {
-                root.byPointer = dwell.choosing;
-                pane.freshen(currentIndex);
-            }
-            // The next page comes while three screens of rows are still ahead
-            onContentYChanged: {
-                if (root.remote && contentY + height * 3 >= originY + contentHeight)
-                    root.daemon.feed.loadMore();
-            }
-        }
 
-        Pane {
-            id: pane
-
-            anchors.fill: parent
-            anchors.leftMargin: body.edge
-            face: root
-            current: list.currentIndex
-            // Its own `visible` hides it while formatting and while a place is browsed: setting
-            // it here would replace that binding and draw it under ui/PlacePane.qml
-            // The palette and the drop pane take the pane's place, on the row's own surface
-            opacity: kbar.shown && kbar.inPane || root.mapOn ? 0 : 1
-
-            Behavior on opacity {
-                Motion.Effect {}
-            }
-        }
-
-        // A place's row has its own pane
-        PlacePane {
-            id: placePane
-
-            anchors.fill: parent
-            anchors.leftMargin: body.edge
-            face: root
-            current: list.currentIndex
-        }
-
-        // Two ticked texts compared, in the pane's place while it shows
-        Compare {
-            anchors.fill: parent
-            anchors.leftMargin: body.edge
-            face: root
-        }
-
-        // No row: how to fill the shelf, the empty history, or a search that found nothing
-        Empty {
-            anchors.fill: parent
-            // Under the palette's glass it would show through it (Ctrl+K on an empty shelf)
-            visible: root.found === 0 && !root.dropHot && !(root.remote && root.daemon.feed.loading) && !(root.browsing && root.places.loading) && !root.formatting && !kbar.shown
-            face: root
-        }
-
-        // The drive being formatted, in the list's place: the whole body, as the list and its
-        // pane (both hidden meanwhile) share it; body.edge is where the pane starts, not a margin
-        FormatCard {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            face: root
-        }
-
-        // A cloud folder's first listing is on its way
-        Loading {
-            anchors.fill: parent
-            face: root
-            split: body.split
-        }
-
-        KeySheet {
-            id: sheet
-
-            anchors.fill: parent
-            face: root
-        }
-
-        KeyPalette {
-            id: kbar
-
-            // The tests find it by this name
-            objectName: "palette"
-            anchors.fill: parent
-            face: root
-        }
-
-        // What a drop or Alt and a digit can do, in the pane's place
-        DropPane {
-            id: dropPane
-
-            anchors.fill: parent
-            anchors.leftMargin: body.edge
-            face: root
-        }
-
-        // The rows that joined the drag, and the one about to, ringed in the list
-        Repeater {
-            model: !root.mapOn || !root.dropHot ? [] : root.mapMates.concat(root.mapOver === null || root.mapMates.includes(root.mapOver) ? [] : [root.mapOver])
-
-            Rectangle {
-                required property var modelData
-                readonly property Item row: list.itemAtIndex(root.daemon.indexOf(root.items, modelData))
-                readonly property bool joined: root.mapMates.includes(modelData)
-
-                y: (row?.y ?? 0) - list.contentY
-                width: list.width
-                height: root.rowHeight
-                visible: row !== null
-                radius: root.bend
-                color: Theme.withAlpha(Theme.primary, joined ? 0.12 : 0.05)
-                border.width: 1
-                border.color: Theme.withAlpha(Theme.primary, joined ? 0.9 : 0.4)
-
-                Behavior on color {
-                    Motion.Tint {}
+                // Two ticked texts compared, in the pane's place while it shows
+                Compare {
+                    anchors.fill: parent
+                    anchors.leftMargin: body.side
+                    face: root
                 }
 
-                DIcon {
+                // No row: how to fill the shelf, the empty history, or a search that found nothing
+                Empty {
+                    anchors.fill: parent
+                    // Under the palette's glass it would show through it (Ctrl+K on an empty shelf)
+                    visible: root.found === 0 && !root.dropHot && !(root.remote && root.daemon.feed.loading) && !(root.browsing && root.places.loading) && !root.formatting && !kbar.shown
+                    face: root
+                }
+
+                // The drive being formatted, in the list's place: the whole body, as the list and its
+                // pane (both hidden meanwhile) share it; body.edge is where the pane starts, not a margin
+                FormatCard {
+                    anchors.top: parent.top
+                    anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.rightMargin: Theme.spacingS
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: "stacks"
-                    size: Theme.fontSizeLarge
-                    color: Theme.primary
-                    scale: parent.joined ? 1 : 0
+                    face: root
+                }
 
-                    Behavior on scale {
-                        Motion.Spatial {}
+                // A cloud folder's first listing is on its way
+                Loading {
+                    anchors.fill: parent
+                    face: root
+                    split: body.split
+                }
+
+                KeySheet {
+                    id: sheet
+
+                    anchors.fill: parent
+                    face: root
+                }
+
+                KeyPalette {
+                    id: kbar
+
+                    // The tests find it by this name
+                    objectName: "palette"
+                    anchors.fill: parent
+                    face: root
+                }
+
+                // What a drop or Alt and a digit can do, in the pane's place
+                DropPane {
+                    id: dropPane
+
+                    anchors.fill: parent
+                    anchors.leftMargin: body.side
+                    face: root
+                }
+
+                // The rows that joined the drag, and the one about to, ringed in the list
+                Repeater {
+                    model: !root.mapOn || !root.dropHot ? [] : root.mapMates.concat(root.mapOver === null || root.mapMates.includes(root.mapOver) ? [] : [root.mapOver])
+
+                    Rectangle {
+                        required property var modelData
+                        readonly property Item row: list.itemAtIndex(root.daemon.indexOf(root.items, modelData))
+                        readonly property bool joined: root.mapMates.includes(modelData)
+
+                        y: (row?.y ?? 0) - list.contentY
+                        width: list.width
+                        height: root.rowHeight
+                        visible: row !== null
+                        radius: root.bend
+                        color: Theme.withAlpha(Theme.primary, joined ? 0.12 : 0.05)
+                        border.width: 1
+                        border.color: Theme.withAlpha(Theme.primary, joined ? 0.9 : 0.4)
+
+                        Behavior on color {
+                            Motion.Tint {}
+                        }
+
+                        DIcon {
+                            anchors.right: parent.right
+                            anchors.rightMargin: Theme.spacingS
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: "stacks"
+                            size: Theme.fontSizeLarge
+                            color: Theme.primary
+                            scale: parent.joined ? 1 : 0
+
+                            Behavior on scale {
+                                Motion.Spatial {}
+                            }
+                        }
                     }
                 }
             }
@@ -2717,7 +2813,9 @@ FocusScope {
             // What a drop does, in the palette's words (a row that joined, a quick drop); null for the plain line
             readonly property var said: root.mapPill()
 
+            // On the surface as drawn: a drag over the places folds their row a little (rail)
             anchors.fill: parent
+            anchors.topMargin: body.lift
             opacity: root.dropHot ? 1 : 0
             visible: opacity > 0
 
@@ -2742,7 +2840,7 @@ FocusScope {
                         x: 1
                         y: 1
                         width: body.width - 2
-                        height: body.height - 2
+                        height: body.tall - 2
                         radius: root.bend
                     }
                 }

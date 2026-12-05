@@ -74,9 +74,10 @@ Item {
         face.mapOpen = f;
         face.mapAim(f, face.dropMap[f].choices.findIndex(c => c.drive));
     }
-    // The middle of the list row of that name
+    // The middle of the list row of that name, where the list is drawn: on its way to its place
+    // while the places' row folds (the body itself is laid out at its new top at once)
     function overRow(name) {
-        const top = named("body").mapToItem(face, 0, 0);
+        const top = walk(face, c => c.model === face.items && c.delegate !== undefined, [])[0].mapToItem(face, 0, 0);
         return Qt.point(top.x + 100, top.y + (h.at(name) + 0.5) * Theme.listItemHeight);
     }
 
