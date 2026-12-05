@@ -5,9 +5,10 @@ import "scripts/preview"
 
 // A place's arrows, as in a file manager (ui/ShelfFace.qml placeKey): → opens a folder or widens
 // a file's preview (a file on the drive only comes down for it, as Space does), ← and ⌫ go up
-// onto the folder just left and out of the place from its root; the wide preview keeps its
-// arrows, a held ⌫ or one in the open search goes nowhere, Del alone only says how. A folder
-// seen wide has its columns (ui/Columns.qml): the drive lists them, nothing comes down from one.
+// onto the folder just left and out of the place from its root; with the preview wide ← narrows
+// it, a held ⌫ or one in the open search goes nowhere, Del alone only says how. A folder
+// seen wide has its columns (ui/Columns.qml): the drive lists them, nothing comes down from one,
+// and ← from the first column narrows the preview.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -82,7 +83,7 @@ Item {
             face.select(h.at("Passeport.pdf"));
             h.press(Qt.Key_Right);
             tally.check("→ on a file widens its preview; a file on the drive only comes down for it", [face.previewing, places.path, h.downloads() - before], [true, [], 1]);
-            tally.check("the wide preview keeps ← and →", [h.press(Qt.Key_Left), h.press(Qt.Key_Right), face.previewing, places.path, face.browsing], [false, false, true, [], true]);
+            tally.check("← narrows the wide preview, → widens it again; the place stays where it is", [h.press(Qt.Key_Left), face.previewing, h.press(Qt.Key_Right), face.previewing, places.path, face.browsing], [true, false, true, true, [], true]);
             h.press(Qt.Key_Escape);
             tally.check("Esc narrows it", face.previewing, false);
             face.search.text = "pass";
@@ -122,6 +123,15 @@ Item {
             tally.check("← closes it and stays in the columns", [h.press(Qt.Key_Left), cols.panelOn, face.previewing, places.path], [true, false, true, []]);
             h.press(Qt.Key_Return);
             tally.check("↵ on it: the place goes to its folder, where it comes down as usual", [face.previewing, places.path], [false, ["Documents", "Factures"]]);
+            face.select(h.at("2025"));
+            h.press(Qt.Key_Space);
+        }, () => {
+            h.press(Qt.Key_Right);
+            h.press(Qt.Key_Left, Qt.NoModifier, {
+                "isAutoRepeat": true
+            });
+            tally.check("a held ← in the first column leaves the preview open", [face.previewing, face.columns?.entered], [true, true]);
+            tally.check("← in the first column narrows the preview; the place stays in its folder", [h.press(Qt.Key_Left), face.previewing, places.path], [true, false, ["Documents", "Factures"]]);
         }]
 
     Timer {

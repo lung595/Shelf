@@ -11,7 +11,7 @@ import "../../core/peek/Media.js" as Media
 // over it, its pixels and size, and wide (Space) what exiftool says of the shot (camera, lens,
 // exposure, ISO, focal length, date, and whether a GPS position is there, never where); without
 // exiftool its pixels come from the picture itself. A video is drawn here: ffprobe's facts, a
-// poster frame by ffmpeg, which zooms too, and a bar that scrubs it, Left and Right too (key()),
+// poster frame by ffmpeg, which zooms too, and a bar that scrubs it, Shift+Left and Shift+Right too (key()),
 // each frame drawn once into the row's cache folder (Peek.pagesDir), which goes with the row.
 // Play plays it right here, sound and picture, by Qt's own player (ui/peek/Player.qml), on M3's
 // wave bar; it stops when the selection moves or the panel hides. Every program goes through Runs, its path read as
@@ -71,8 +71,8 @@ Item {
         tools: view.host ? view.host.tools : null
     }
 
-    // Left or Right in the wide preview (ShelfFace's keys): a step back or on; false when there
-    // is nothing to scrub
+    // Shift+Left or Shift+Right in the wide preview (ShelfFace's keys; plain Left closes the
+    // preview): a step back or on; false when there is nothing to scrub
     function key(k) {
         // Played: 5 s back or on, as a player does
         if (film && (k === Qt.Key_Left || k === Qt.Key_Right)) {

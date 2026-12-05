@@ -17,15 +17,15 @@ eq("a pinned clipboard row: F2 names it, in the palette's place", at({ shelf: fa
 eq("no row: only Tab and F1", keys(at({ empty: true })), ["Tab", "F1"]);
 eq("a missing file: Delete removes it", keys(at({ gone: true })), ["Del", "Tab", "F1"]);
 eq("the paste queue: Enter says which entry it pastes", at({ shelf: false, queue: ["%1 of %2", 2, 3] })[0], ["↵", "paste 2 of 3"]);
-eq("previewing: back, next, open", keys(at({ previewing: true })), ["Space", "↑↓", "↵", "F1"]);
-eq("a folder seen wide, at rest: → opens its columns, Space still leaves the preview", at({ previewing: true, column: "rest" }), [["Space", "back"], ["→", "open"], ["↑↓", "next"], ["↵", "open in app"]]);
+eq("previewing: ← or Space back, next, open", keys(at({ previewing: true })), [["←", "Space"], "↑↓", "↵", "F1"]);
+eq("a folder seen wide, at rest: → opens its columns, ← or Space still leaves the preview", at({ previewing: true, column: "rest" }), [[["←", "Space"], "back"], ["→", "open"], ["↑↓", "next"], ["↵", "open in app"]]);
 eq("at rest on the clipboard tab ↵ still pastes", at({ previewing: true, column: "rest", shelf: false })[3], ["↵", "paste"]);
 eq("in its columns, on a folder: → opens it, ← is the parent", at({ previewing: true, column: "folder" }), [["→", "open"], ["←", "parent"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
 eq("on a file: Space previews it beside the list, the other keys by the same words", at({ previewing: true, column: "file" }), [["Space", "preview"], ["←", "parent"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
 eq("its preview open: ← or Space closes it, ↵ opens the file, on the clipboard tab's wording never", at({ previewing: true, column: "open", shelf: false }), [[["←", "Space"], "close file"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
 eq("in an empty folder: only the way back", at({ previewing: true, column: "none" }), [["←", "parent"], ["F1", "help"]]);
-eq("in the folder previewed itself there is no parent: Esc is the way back, on a folder", at({ previewing: true, column: "folder", depth: 1 }), [["→", "open"], ["Esc", "back"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
-eq("and on a file", at({ previewing: true, column: "file", depth: 1 }), [["Space", "preview"], ["Esc", "back"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
+eq("in the folder previewed itself there is no parent: ← leaves the preview, on a folder", at({ previewing: true, column: "folder", depth: 1 }), [["→", "open"], ["←", "back"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
+eq("and on a file", at({ previewing: true, column: "file", depth: 1 }), [["Space", "preview"], ["←", "back"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
 eq("a folder below it has its parent again", at({ previewing: true, column: "folder", depth: 2 })[1], ["←", "parent"]);
 eq("the columns say nothing once the preview is closed", keys(at({ column: "folder" })), ["↵", "Tab", "F1"]);
 eq("a removal held: the undo hint alone, no keycap before its word", at({ undo: true, renaming: true }), [["", "Removed ·"], ["Ctrl+Z", "undo"]]);
@@ -40,11 +40,13 @@ eq("a file of a place: open, expand, keep, back", browse({}), [["↵", "open"], 
 eq("a folder: → opens, ← back, Tab, F1", keys(browse({ folder: true })), ["→", "←", "Tab", "F1"]);
 eq("a row that cannot be opened offers no Enter", keys(browse({ stuck: true })), ["←", "Tab", "F1"]);
 eq("a filter typed: Backspace is the field's, Esc clears", browse({ typing: true })[3], ["Esc", "clear"]);
+eq("a path typed: Tab completes, ↵ goes in or widens, Ctrl+↵ to the shelf, Esc clears", [browse({ typing: true, address: true, folder: true }), browse({ typing: true, address: true })[1]], [[["Tab", "complete"], ["↵", "open"], ["Ctrl+↵", "to the shelf"], ["Esc", "clear"]], ["↵", "preview"]]);
+eq("a path typed that lists nothing: Esc clears", keys(at({ empty: true, browse: { typing: true, address: true } })), ["Esc", "F5", "F1"]);
 eq("offline says so first", browse({ offline: true }), [["", "Offline · downloaded files only"], ["←", "back"], ["F5", "retry"]]);
 eq("a drive being formatted: back and help, no F5", keys(at({ empty: true, browse: { folder: false, formatting: true } })), ["←", "F1"]);
 eq("an empty folder: back, read again", keys(at({ empty: true, browse: { folder: false } })), ["←", "F5", "F1"]);
 eq("Send back waits for its yes: the question, Enter, Esc", browse({ asking: true }), [["", "Replace the online version?"], ["↵", "replace"], ["Esc", "cancel"]]);
-eq("the wide preview keeps its own hints in a place", keys(at({ previewing: true, browse: { folder: false } })), ["Space", "↑↓", "↵", "F1"]);
+eq("the wide preview keeps its own hints in a place", keys(at({ previewing: true, browse: { folder: false } })), [["←", "Space"], "↑↓", "↵", "F1"]);
 eq("never more than four hints", [{}, { shelf: false }, { gone: true }, { previewing: true }, { shelf: false, queue: ["", 1, 2], nameable: true }, { shelf: false, private: true }].every(s => at(s).length <= 4), true);
 
 // A modifier held alone: the state the face keeps, and what the foot then says

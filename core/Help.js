@@ -27,10 +27,11 @@ function hints(s, tr) {
     // The row of places has the keys (↑ from the first row of the shelf)
     if (s.tiles)
         return [["←→", tr("place")], ["↵", tr("open")], ["↓", tr("shelf")], help];
-    // A place is browsed (s.browse: { folder, offline, stuck, asking, typing }): ← goes up a
+    // A place is browsed (s.browse: { folder, offline, stuck, asking, typing, address }): ← goes up a
     // folder, then back to the shelf, → opens a folder; while a filter is typed the arrows are the
     // field's, so Esc is shown.
-    // stuck: a row that cannot be opened now. asking: "Send back" waits for its yes.
+    // stuck: a row that cannot be opened now. asking: "Send back" waits for its yes. address: the
+    // words typed are a path (ShelfFace.address): Tab completes, ↵ goes in or widens, Ctrl+↵ keeps.
     if (s.browse && !s.previewing) {
         if (s.browse.asking)
             return [["", tr("Replace the online version?")], ["↵", tr("replace")], [tr("Esc"), tr("cancel")]];
@@ -42,6 +43,8 @@ function hints(s, tr) {
             return [["", tr("Offline · downloaded files only")], back, ["F5", tr("retry")]];
         if (s.empty)
             return [back, ["F5", tr("refresh")], help];
+        if (s.browse.address)
+            return [["Tab", tr("complete")], ["↵", s.browse.folder ? tr("open") : tr("preview")], ["Ctrl+↵", tr("to the shelf")], back];
         if (s.browse.stuck)
             return [back, tab, help];
         return s.browse.folder ? [["→", tr("open")], back, tab, help] : [["↵", tr("open")], [tr("Space"), tr("expand")], ["Ctrl+S", tr("keep")], back];
@@ -59,14 +62,14 @@ function hints(s, tr) {
     // then the entry chosen is a "folder" or a "file" ("none" in a folder with nothing to choose),
     // or a file's preview is "open" beside the list. One word for one deed in all of them: →
     // "open", ← "parent", ↑↓ "choose", ↵ "open in app" (never the tab's "paste": the entry is
-    // a file of the folder). Space says "back" only where it leaves the wide preview, as for
-    // any other row; beside the list it says "preview", then "close file" (Esc closes the whole preview). Five hints here: the
+    // a file of the folder). ← and Space say "back" where they leave the wide preview, as for
+    // any other row; beside the list Space says "preview", then "close file" (Esc closes the whole preview). Five hints here: the
     // foot leaves out, from the right, those that do not fit.
-    // In the folder previewed itself (s.depth 1) there is no parent: ← only lets go of the entry
-    // chosen. The way out is Esc, which leaves the preview from anywhere, so the foot says that
-    const parent = s.depth === 1 ? [tr("Esc"), tr("back")] : ["←", tr("parent")], choose = ["↑↓", tr("choose")], app = ["↵", tr("open in app")];
+    // In the folder previewed itself (s.depth 1) there is no parent: ← leaves the wide preview
+    const parent = ["←", s.depth === 1 ? tr("back") : tr("parent")], choose = ["↑↓", tr("choose")], app = ["↵", tr("open in app")];
+    const leave = [["←", tr("Space")], tr("back")];
     if (s.previewing && s.column === "rest")
-        return [[tr("Space"), tr("back")], ["→", tr("open")], ["↑↓", tr("next")], ["↵", s.shelf ? tr("open in app") : done]];
+        return [leave, ["→", tr("open")], ["↑↓", tr("next")], ["↵", s.shelf ? tr("open in app") : done]];
     // An empty folder, or one that could not be read: only the way back
     if (s.previewing && s.column === "none")
         return [parent, help];
@@ -78,7 +81,7 @@ function hints(s, tr) {
     if (s.previewing && s.column === "open")
         return [[["←", tr("Space")], tr("close file")], choose, app, help];
     if (s.previewing)
-        return [[tr("Space"), tr("back")], ["↑↓", tr("next")], ["↵", done], help];
+        return [leave, ["↑↓", tr("next")], ["↵", done], help];
     const enter = s.queue ? ["↵", tr("paste %1 of %2").replace("%1", s.queue[1]).replace("%2", s.queue[2])] : ["↵", done];
     // A pinned entry: naming it says more than widening it. The palette's Ctrl+K has its own
     // place at the right of the foot (ui/ShelfFace.qml), whatever this line says.
@@ -143,9 +146,9 @@ function sheet(tr) {
         [["↑", "↓"], tr("Move between rows")],
         [[tr("Home"), tr("End"), tr("PgUp"), tr("PgDn")], tr("First or last row (search empty), a page up or down")],
         [[tr("Shift+↑"), tr("Shift+↓")], tr("Tick on from the current row")],
-        [["↵"], tr("Shelf: open the file · Clipboard: paste, or the paste queue's next entry")],
+        [["↵"], tr("Shelf: open the file · Clipboard: paste, or the paste queue's next entry · A path typed in the search: go into the folder (after a /, the one typed), or widen the file's preview")],
         [[tr("Shift+↵")], tr("Clipboard: copy only")],
-        [["Ctrl+↵"], tr("Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown")],
+        [["Ctrl+↵"], tr("Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown · A path typed in the search: put the entry on the shelf")],
         [["Ctrl+C"], tr("Shelf: copy the file, or the ticked files · Clipboard: copy the entry again · Text selected on a picture: copy it")],
         [["Ctrl+V"], tr("Search closed: put the clipboard on the shelf (files, a picture or a text)")],
         [["Ctrl+E"], tr("Clipboard: edit a copied command in its terminal card (Ctrl+↵ keeps it, Esc puts it back, Tab reaches its Copy button)")],
@@ -156,8 +159,9 @@ function sheet(tr) {
         [["Ctrl+O"], tr("Shelf: add a file")],
         [["F2"], tr("Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry")],
         [["Ctrl+Alt+C"], tr("Shelf: copy the file's path as text")],
-        [[tr("Space")], tr("Widen or narrow the preview")],
-        [["→", "←"], tr("In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back")],
+        [[tr("Space"), "→", "←"], tr("Widen or narrow the preview: → widens it as Space does, ← narrows it")],
+        [["→", "←"], tr("In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview")],
+        [[tr("Shift+←"), tr("Shift+→")], tr("A video seen wide: the frame before or after, or 5 s back or on while it plays")],
         [["↵"], tr("In a folder's wide preview: ↵ opens the chosen entry in its app")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
         [["Ctrl+K"], tr("Open the palette: every action of the row, or of the ticked rows, and the panel's own")],
@@ -165,7 +169,7 @@ function sheet(tr) {
         [["Alt+1", "Alt+9"], tr("Alt held: the drop pane of the row or the ticked rows; a digit runs a line, or opens it and then picks its choice")],
         [["Menu", tr("Shift+F10")], tr("Open the row menu")],
         [["/", "Ctrl+F"], tr("Search (or just type)")],
-        [["Tab"], tr("Switch tabs")],
+        [["Tab"], tr("Switch tabs · A path typed in the search: complete the chosen name (a folder's ends in /, to type on inside it)")],
         [["Ctrl+1", "Ctrl+2"], tr("Go to the Shelf or Clipboard tab")],
         [[tr("Del"), "⌫"], tr("Remove the row, or the ticked rows (⌫ with the search closed)")],
         [[tr("Shift+Del")], tr("Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation · Clipboard: as Del")],

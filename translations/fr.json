@@ -1331,17 +1331,11 @@
   "Move between rows": {
     "Move between rows": "Passer d'une ligne à l'autre"
   },
-  "Shelf: open the file · Clipboard: paste, or the paste queue's next entry": {
-    "Shelf: open the file · Clipboard: paste, or the paste queue's next entry": "Shelf : ouvrir le fichier · Clipboard : coller, ou l'entrée suivante de la file de collage"
-  },
   "Clipboard: copy only": {
     "Clipboard: copy only": "Clipboard : copier seulement"
   },
   "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry": {
     "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry": "Shelf : renommer le fichier, ou les fichiers cochés d'un coup · Clipboard : nommer une entrée épinglée"
-  },
-  "Widen or narrow the preview": {
-    "Widen or narrow the preview": "Agrandir ou réduire l'aperçu"
   },
   "Ctrl+Space": {
     "Ctrl+Space": "Ctrl+Espace"
@@ -1351,9 +1345,6 @@
   },
   "Open the row menu": {
     "Open the row menu": "Ouvrir le menu de la ligne"
-  },
-  "Switch tabs": {
-    "Switch tabs": "Changer d'onglet"
   },
   "Pin or unpin the row, or the ticked rows · In a place: keep the file on the shelf": {
     "Pin or unpin the row, or the ticked rows · In a place: keep the file on the shelf": "Épingler ou désépingler la ligne, ou les lignes cochées · Dans un lieu : garder le fichier sur le shelf"
@@ -2176,9 +2167,6 @@
   },
   "Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation · Clipboard: as Del": {
     "Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation · Clipboard: as Del": "Shelf : mettre le fichier lui-même, ou les fichiers cochés, à la corbeille, après une confirmation · Presse-papiers : comme Suppr"
-  },
-  "Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown": {
-    "Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown": "Shelf : montrer le fichier dans son dossier · Presse-papiers : le dossier d'un chemin copié · Un fichier qui attend un dossier du drive : le ranger dans le dossier affiché"
   },
   "Shift+↑": {
     "Shift+↑": "Maj+↑"
@@ -3321,9 +3309,6 @@
   "Translate into %1": {
     "Translate into %1": "Traduire en %1"
   },
-  "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back": {
-    "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back": "Dans l'aperçu agrandi d'un dossier : → y entre, ↑ ↓ choisissent, → ou Espace ouvre l'élément à côté, ← revient"
-  },
   "In a folder's wide preview: ↵ opens the chosen entry in its app": {
     "In a folder's wide preview: ↵ opens the chosen entry in its app": "Dans l'aperçu agrandi d'un dossier : ↵ ouvre l'élément choisi dans son application"
   },
@@ -3590,5 +3575,38 @@
   },
   "Text in pictures, with the language packs of your languages": {
     "Text in pictures, with the language packs of your languages": "Texte dans les images, avec les paquets de vos langues"
+  },
+  "Widen or narrow the preview: → widens it as Space does, ← narrows it": {
+    "Widen or narrow the preview: → widens it as Space does, ← narrows it": "Agrandir ou réduire l'aperçu : → l'agrandit comme Espace, ← le réduit"
+  },
+  "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview": {
+    "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview": "Dans l'aperçu agrandi d'un dossier : → y entre, ↑ ↓ choisissent, → ou Espace ouvre l'élément à côté, ← revient, et depuis la première colonne réduit l'aperçu"
+  },
+  "Shift+←": {
+    "Shift+←": "Maj+←"
+  },
+  "Shift+→": {
+    "Shift+→": "Maj+→"
+  },
+  "A video seen wide: the frame before or after, or 5 s back or on while it plays": {
+    "A video seen wide: the frame before or after, or 5 s back or on while it plays": "Une vidéo en grand : l'image d'avant ou d'après, ou 5 s en arrière ou en avant pendant la lecture"
+  },
+  "Shelf: open the file · Clipboard: paste, or the paste queue's next entry · A path typed in the search: go into the folder (after a /, the one typed), or widen the file's preview": {
+    "Shelf: open the file · Clipboard: paste, or the paste queue's next entry · A path typed in the search: go into the folder (after a /, the one typed), or widen the file's preview": "Shelf : ouvrir le fichier · Clipboard : coller, ou l'entrée suivante de la file de collage · Un chemin tapé dans la recherche : entrer dans le dossier (après un /, celui tapé), ou agrandir l'aperçu du fichier"
+  },
+  "Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown · A path typed in the search: put the entry on the shelf": {
+    "Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown · A path typed in the search: put the entry on the shelf": "Shelf : montrer le fichier dans son dossier · Presse-papiers : le dossier d'un chemin copié · Un fichier qui attend un dossier du drive : le ranger dans le dossier affiché · Un chemin tapé dans la recherche : mettre l'élément sur le shelf"
+  },
+  "Switch tabs · A path typed in the search: complete the chosen name (a folder's ends in /, to type on inside it)": {
+    "Switch tabs · A path typed in the search: complete the chosen name (a folder's ends in /, to type on inside it)": "Changer d'onglet · Un chemin tapé dans la recherche : compléter le nom choisi (celui d'un dossier finit par /, pour continuer à taper dedans)"
+  },
+  "complete": {
+    "complete": "compléter"
+  },
+  "Computer": {
+    "Computer": "Ordinateur"
+  },
+  "No folder “%1”": {
+    "No folder “%1”": "Aucun dossier « %1 »"
   }
 }

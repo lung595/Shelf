@@ -216,7 +216,7 @@ Item {
                         DIcon {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: crumb.root
-                            name: crumbs.tile?.icon ?? "folder"
+                            name: crumbs.tile?.icon ?? (crumbs.source.at === "folder" ? "computer" : "folder")
                             size: Theme.fontSizeLarge + 2
                             color: text.color
                         }

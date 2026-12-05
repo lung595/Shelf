@@ -5,8 +5,8 @@ import "ui"
 
 // The columns of a folder's wide preview (ui/Columns.qml) on a real store row and a made-up
 // tree: at rest every key is the face's; → goes in, ↑ ↓ choose, → or Space opens a folder as
-// the next column or a file's own preview beside the list, ← goes back onto the folder left,
-// ↵ opens the entry in its app; hidden files are not listed; an empty folder, one that may not
+// the next column or a file's own preview beside the list, ← goes back onto the folder left
+// and from the first column closes the wide preview, ↵ opens the entry in its app; hidden files are not listed; an empty folder, one that may not
 // be read and one that went say so; a click chooses, a double click opens; Ctrl+Space, Ctrl+K
 // and F1 stay the face's; a song chosen in a column shows the music card on the daemon's
 // player; with motion off the strip is in place at once. Nothing is read.
@@ -238,8 +238,12 @@ Item {
         }, () => {
             tally.check("a double click opens it beside the list", [at(), cols.shown?.kind, cols.shown?.src], [["Musique", "photo.png", true], "image", "file:///d/Musique/photo.png"]);
             key(Qt.Key_Left);
+            tally.check("← closes the file's preview, the columns stay", [at(), face.previewing], [["Musique", "photo.png", false], true]);
             key(Qt.Key_Left);
-            tally.check("← from the first column: back to rest", [cols.entered, face.previewing], [false, true]);
+            tally.check("← from the first column closes the wide preview", [face.previewing, face.columns], [false, null]);
+            tally.check("→ on the row opens it again, at rest", [key(Qt.Key_Right), face.previewing], [true, true]);
+        }, () => {
+            tally.check("its columns come back at rest", [cols !== null, cols.entered], [true, false]);
             Theme.currentAnimationBaseDuration = 0;
             keys([Qt.Key_Right, Qt.Key_Right]);
             tally.check("motion off: the strip is in place at once", [at()[0], strip().x], ["Musique/Album", cols.pad - strip().step]);

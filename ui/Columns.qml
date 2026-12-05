@@ -11,7 +11,8 @@ import "../core/Places.js" as Places
 // in: ↑ ↓ choose an entry, → or Space opens it to the right (a folder lists what it holds, a
 // file shows its own preview beside the list: the pane's own ui/Preview.qml and
 // ui/FilePreview.qml, so a picture, a PDF, code, music or a video each get their usual card),
-// ← goes back, ↵ opens the entry in its app. A breadcrumb says where we are from the folder
+// ← goes back (from the first column it is the face's: the wide preview closes), ↵ opens the
+// entry in its app. A breadcrumb says where we are from the folder
 // previewed. Two things show at most, the list and the chosen file's preview; the folders
 // above live in the breadcrumb. A folder is read only once it is the column shown (run/Files.qml
 // on this computer, store/PlaceStore.qml on the drive), never ahead; a file only once its
