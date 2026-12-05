@@ -89,7 +89,10 @@ Item {
     }
     Component.onCompleted: take(true)
 
-    height: shown ? Theme.buttonHeightS : 0
+    // Its height once come or gone: the face lays its body out under that at once
+    readonly property real room: shown ? Theme.buttonHeightS : 0
+
+    height: room
     visible: height > 0
     opacity: shown ? 1 : 0
     clip: true

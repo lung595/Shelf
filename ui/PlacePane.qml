@@ -168,6 +168,8 @@ Item {
         opacity: pane.wide ? 1 : 0
         visible: opacity > 0
         active: visible
+        // Built in the background, not in Space's first frame: it joins the fade where it is
+        asynchronous: true
         sourceComponent: Ambient {
             radius: pane.face.bend
             on: true
@@ -197,6 +199,8 @@ Item {
         opacity: pane.wide ? 1 : 0
         visible: opacity > 0
         active: visible
+        // Built in the background, not in Space's first frame: it joins the fade where it is
+        asynchronous: true
         sourceComponent: Glass {
             look: pane.shown
         }
@@ -608,6 +612,8 @@ Item {
         opacity: pane.wide && !pane.face.dropHot ? 1 : 0
         visible: opacity > 0
         active: visible
+        // Built in the background, not in Space's first frame: it joins the fade where it is
+        asynchronous: true
         sourceComponent: WideBar {
             look: pane.shown
             roomTop: pane.room
