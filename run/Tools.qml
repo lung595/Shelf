@@ -24,9 +24,12 @@ QtObject {
     property string installing: ""
     property string installError: ""
     readonly property var tools: Object.keys(Catalogue.pkgs)
-    // The user's text languages (core/Catalogue.js langs): tesseract counts as there only with
-    // each of them
+    // The system's language and English (core/Catalogue.js langs): tesseract counts as there
+    // only with each of them, and Install brings them with it
     property string langs: ""
+    // The languages typed in the "Text languages" setting, as tesseract's codes ("jpn+vie"):
+    // the Tools page offers those that are not there
+    property string typed: ""
     // The scripts Live Text met in pictures since Shelf started (core/Ocr.js scripts), in that
     // order: the Tools page lists their language packs
     property var scripts: []

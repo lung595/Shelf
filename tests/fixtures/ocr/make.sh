@@ -27,10 +27,10 @@ done
 # enlarge and enlargeArgv, whose line this is)
 ffmpeg -nostdin -y -v error -i "$pics/ui.png" -frames:v 1 -vf "scale=iw*3:ih*3:flags=lanczos" "$pics/ui-big.png"
 tesseract "$pics/ui-big.png" stdout -l fra+eng tsv >"$here/ui-big.tsv" 2>/dev/null
-# A Japanese note in the languages Live Text picks for Japanese (core/Ocr.js pick: jpn, jpn_vert,
-# then the user's own), a Vietnamese one in English, French and Vietnamese, the packs there
+# A Japanese note in the languages Live Text picks for Japanese (core/Ocr.js pick: jpn and
+# jpn_vert alone), a Vietnamese one in English, French and Vietnamese
 if tesseract --list-langs 2>/dev/null | grep -qx jpn_vert && tesseract --list-langs 2>/dev/null | grep -qx vie; then
-    tesseract "$pics/kana.png" stdout -l jpn+jpn_vert+eng tsv >"$here/kana.tsv" 2>/dev/null
+    tesseract "$pics/kana.png" stdout -l jpn+jpn_vert tsv >"$here/kana.tsv" 2>/dev/null
     tesseract "$pics/vie.png" stdout -l eng+fra+vie tsv >"$here/vie.tsv" 2>/dev/null
 fi
 for name in kana vie; do

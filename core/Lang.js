@@ -206,13 +206,14 @@ const vietWords = new Set("va cua khong nhu mot cac nhung duoc trong nguoi voi n
 // ("nguoi", "duoc"), seven words in ten or more are one syllable as Vietnamese spells it, with
 // one at least that starts with ng, nh or kh or ends with nh, or two of its common small words
 // ("va", "toi"), as English and French have neither. Five words at least for that: "I can go to
-// the top" has the shape, not the words
+// the top" has the shape, not the words. tesseract often reads a bold font's n as u ("khoug",
+// "uhau" for "không", "nhau"): a last "ug" and a first "uh" count as the "ng" and "nh" they were
 function vietnamese(text) {
     const words = String(text ?? "").normalize("NFC").toLowerCase().split(/[^a-zà-ɏ\u1e00-\u1eff]+/).filter(w => w !== "");
     const own = words.filter(w => viet.test(w)).length;
     if (own > 0 && own >= words.length / 6)
         return true;
-    const flat = words.map(w => w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d"));
+    const flat = words.map(w => w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/ug$/, "ng").replace(/^uh/, "nh"));
     const small = new Set(flat.filter(w => vietWords.has(w))).size;
     return words.length >= 5 && flat.filter(w => syllable.test(w)).length >= words.length * 0.7 && (small >= 2 || flat.some(w => /^(?:ng|nh|kh)|nh$/.test(w)));
 }

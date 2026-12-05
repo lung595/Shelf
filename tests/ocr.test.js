@@ -145,6 +145,8 @@ eq("two kana or two Han make a word, never too slight to be text; one alone in i
 eq("a kana or a Han is no icon, however far from the next: a word on its own", lined(laid([[10, ["日本語", 95, 10, 90], ["を", 95, 140, 30, 30]]])), [["0", "日本語を"]]);
 eq("a word of Japanese beside a Latin one keeps its space", Ocr.text(lay("Shelf の 設定"), 0, 2), "Shelf の設定");
 eq("an opening and a closing Japanese quote stay around the words", Ocr.all(Ocr.clean(made([[["「", 91], ["はい", 95], ["」", 91], ["。", 92]]]))), "「はい」。");
+eq("a Japanese comma jpn boxes as tall as its line stays; a Latin mark that tall is an icon's and goes",
+   [Ocr.all(Ocr.clean(laid([[10, ["すべての", 96, 10, 116, 29], ["、", 90, 130, 20, 45], ["生まれ", 95, 155, 87, 29]]]))), Ocr.all(Ocr.clean(laid([[10, ["Save", 96, 10, 60], ["(", 90, 75, 10, 45], ["file", 95, 90, 50]]])))], ["すべての、生まれ", "Save file"]);
 const vie = Ocr.shape(Ocr.clean(Ocr.parse(fixture("vie.tsv"))));
 eq("a Vietnamese paragraph: no word is left out for its stacked marks", [vie.words.length, Ocr.text(vie, 0, 12)], [44, "Tất cả mọi người sinh ra đều được tự do và bình dang"]);
 eq("Select all (Ctrl+A, the bubble's) marks every line of a Japanese and a Vietnamese text, and copies them whole", [kana, vie].map(t => [t.lines.every(l => Ocr.mark(t, l, 0, t.words.length - 1, 0, 0) !== null), Ocr.text(t, 0, t.words.length - 1) === Ocr.all(t)]), [[true, true], [true, true]]);
@@ -170,8 +172,9 @@ eq("OSD: the picture, stdout, its page mode 0", Ocr.osdArgv("-x.png"), ["tessera
 eq("OSD's answer names the script; Hangul is Korean; no answer, none", [Ocr.script("Page number: 0\nOrientation in degrees: 0\nRotate: 0\nOrientation confidence: 2.33\nScript: Japanese\nScript confidence: 1.29\n"), Ocr.script("Script: Hangul\n"), Ocr.script("Script: Latin"), Ocr.script(""), Ocr.script(null), Ocr.script("Script: $(rm)")],
    ["Japanese", "Korean", "Latin", "", "", ""]);
 const there = ["eng", "fra", "osd", "jpn", "jpn_vert", "vie", "rus"];
-eq("Latin letters, or no script told: the user's languages, then each other Latin pack there", [Ocr.pick("Latin", "fra+eng", there), Ocr.pick("", "fra+eng", there), Ocr.pick("Latin", "deu+eng", ["eng", "osd"]), Ocr.pick("", "eng+fra", ["fra", "eng"])],
-   [{ "langs": "fra+eng+vie", "need": [] }, { "langs": "fra+eng+vie", "need": [] }, { "langs": "deu+eng", "need": [] }, { "langs": "eng+fra", "need": [] }]);
+eq("Latin letters, or no script told: the user's languages that are there, then Vietnamese's pack when it is there, never every Latin pack; all of them where the probe listed none",
+   [Ocr.pick("Latin", "fra+eng", there), Ocr.pick("", "fra+eng", there), Ocr.pick("Latin", "deu+eng", ["eng", "osd"]), Ocr.pick("", "eng+fra", ["fra", "eng"]), Ocr.pick("Latin", "fra+eng", ["eng", "fra", "deu", "spa", "ita", "pol", "vie"]), Ocr.pick("Latin", "fra+eng+jpn", ["eng", "fra"]), Ocr.pick("Latin", "deu+eng", [])],
+   [{ "langs": "fra+eng+vie", "need": [] }, { "langs": "fra+eng+vie", "need": [] }, { "langs": "eng", "need": [] }, { "langs": "eng+fra", "need": [] }, { "langs": "fra+eng+vie", "need": [] }, { "langs": "fra+eng", "need": [] }, { "langs": "deu+eng", "need": [] }]);
 eq("another script: only its packs that are there (Japanese with its vertical one), not the user's",
    [Ocr.pick("Japanese", "fra+eng", there), Ocr.pick("Cyrillic", "fra+eng", there), Ocr.pick("Han", "fra+eng", ["eng", "chi_tra"])],
    [{ "langs": "jpn+jpn_vert", "need": [] }, { "langs": "rus", "need": [] }, { "langs": "chi_tra", "need": [] }]);
@@ -179,7 +182,7 @@ eq("a script with no pack there: the user's languages read what is in Latin lett
    [Ocr.pick("Japanese", "fra+eng", ["eng", "fra", "osd"]), Ocr.pick("Han", "eng", ["eng"]), Ocr.pick("Korean", "eng", ["eng"]), Ocr.pick("Arabic", "fra+eng", []), Ocr.pick("Klingon", "eng", ["eng"])],
    [{ "langs": "fra+eng", "need": ["jpn", "jpn_vert"] }, { "langs": "eng", "need": ["chi_sim", "chi_tra"] }, { "langs": "eng", "need": ["kor"] }, { "langs": "fra+eng", "need": [] }, { "langs": "eng", "need": [] }]);
 eq("the other scripts' packs, for a doubtful read with no script told: never the script detection's or a Latin one", [Ocr.others("fra+eng", there), Ocr.others("fra+eng", ["eng", "fra", "osd"])], ["jpn+jpn_vert+rus", ""]);
-eq("every script's packs are tesseract's codes", Object.values(Ocr.scripts).every(([offer, rest]) => (offer + " " + rest).trim().split(" ").every(code => /^[a-z_]{3,8}$/.test(code))), true);
+eq("every script's packs are tesseract's codes", Object.values(Ocr.scripts).every(([offer, rest]) => (offer + " " + rest).trim().split(" ").every(code => Catalogue.code.test(code))), true);
 const kanaLatinRaw = Ocr.parse(fixture("kana-latin.tsv")), kanaLatin = Ocr.clean(kanaLatinRaw);
 const vieLatinRaw = Ocr.parse(fixture("vie-latin.tsv")), vieLatin = Ocr.clean(vieLatinRaw);
 // What tesseract made of a photo of grass: a few short scraps
@@ -190,6 +193,9 @@ eq("a read gone wrong: Japanese read in Latin letters keeps nothing of many unsu
 eq("what a Latin read lacked: Vietnamese's pack for Vietnamese words; the script detection for a read gone wrong; nothing once they are there, for a clean page, or where the probe listed no pack",
    [Ocr.lacking(vieLatinRaw, vieLatin, ["eng", "fra", "osd"]), Ocr.lacking(kanaLatinRaw, kanaLatin, ["eng", "fra"]), Ocr.lacking(kanaLatinRaw, kanaLatin, ["eng", "fra", "osd"]), Ocr.lacking(vieLatinRaw, vieLatin, ["eng", "vie"]), Ocr.lacking(docRaw, Ocr.clean(docRaw), ["eng"]), Ocr.lacking(vieLatinRaw, vieLatin, [])],
    [{ "script": "Vietnamese", "packs": ["vie"] }, { "script": "", "packs": ["osd"] }, null, null, null, null]);
+// A Vietnamese typeface's specimen read by a tesseract without Vietnamese: its bold n read as u
+const bold = made([[["gay", 90], ["wa", 95], ["dem", 90], ["hoa", 90], ["vao", 90], ["bau", 92]]], [[["hoaug", 88], ["hou", 83], ["sou;", 80], ["mat", 80], ["roi", 80]]], [[["m0", 80], ["do", 80], ["dao", 95], ["doug", 87], ["va", 86], ["Joi", 80], ["khoug", 84], ["thay", 80]], [["boug", 80], ["dang", 83], ["sao", 81], ["mao.", 80]]]);
+eq("Vietnamese whose n reads as u still asks for Vietnamese's pack", Ocr.lacking(bold, Ocr.clean(bold), ["eng", "fra"]), { "script": "Vietnamese", "packs": ["vie"] });
 eq("a screenshot with a Vietnamese paragraph under English words still asks for Vietnamese", Ocr.lacking(vieLatinRaw, Ocr.both(Ocr.clean(made([[["Nothing", 96], ["to", 97], ["translate", 95], ["here", 96]]])), vieLatin), ["eng"])?.packs, ["vie"]);
 eq("a script is called by its name, Han Chinese", [Ocr.scriptName("Han"), Ocr.scriptName("Japanese"), Ocr.scriptName("Vietnamese"), Ocr.scriptName("Latin")], ["Chinese", "Japanese", "Vietnamese", "Latin"]);
 eq("the second read on the picture itself: tesseract's sparse mode", Ocr.argv("/a.png", "fra+eng", true), ["tesseract", "/a.png", "stdout", "-l", "fra+eng", "--psm", "11", "tsv"]);

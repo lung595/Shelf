@@ -31,7 +31,7 @@ QtObject {
     required property var clips
     readonly property string pkg: Catalogue.pkgs.tesseract
     // The "Live Text" and "Text languages" settings: off, no picture is read; the user's
-    // languages (core/Catalogue.js langs, with the system's), each picture's own added to them.
+    // languages (core/Catalogue.js own: the system's, then those typed), each picture's own added to them.
     // Words read in other languages are not kept
     property bool on: true
     property string langs: ""
@@ -43,7 +43,7 @@ QtObject {
     readonly property bool reads: tools.has("tesseract")
     // tesseract's language packs, by their codes ("eng", "jpn", "osd"): a pack that comes (the
     // Text button installed it) has what was read without it read again
-    readonly property var packs: Object.keys(tools.present ?? {}).filter(name => /^lang:[a-z_]{3,8}$/.test(name)).map(name => name.slice(5))
+    readonly property var packs: Object.keys(tools.present ?? {}).filter(name => name.startsWith("lang:") && Catalogue.code.test(name.slice(5))).map(name => name.slice(5))
     readonly property string packed: packs.join("+")
     // The languages a picture of no known script is read in; also the Text action's
     readonly property string latin: Rules.pick("", langs, packs).langs
@@ -245,8 +245,11 @@ QtObject {
         });
         // The words in the languages of the script OSD named ("" for none): a picture no
         // script was told for whose read went wrong (Rules.doubtful) is read once more in the
-        // other scripts' packs there, and the two reads make one. What the read lacked (a pack
-        // of its script, Vietnamese's, OSD's own) is noted on it, need, for the Text button
+        // other scripts' packs there, and the two reads make one; so is one OSD found too few
+        // letters in (a few Japanese labels) that kept less than half of its words, a cheap
+        // read. What the read lacked (a pack of its script, Vietnamese's, OSD's own) is noted
+        // on it, need, for the Text button; a script's packs only where the read saw words,
+        // as OSD names a script for a photo with no text too
         const lang = (xml, script) => {
             const choice = Rules.pick(script, langs, packs);
             read(choice.langs, (raw, kept) => {
@@ -261,9 +264,12 @@ QtObject {
                 if (script !== "Latin" && Rules.scripts[script] !== undefined)
                     tools.saw(script);
                 const more = script === "" ? Rules.others(langs, packs) : "";
-                if (more === "" || !Rules.doubtful(raw, kept))
-                    return end(kept, choice.need.length > 0 ? { script, "packs": choice.need } : Rules.lacking(raw, kept, packs));
-                read(more, (raw2, kept2) => end(kept2 === null ? kept : Rules.both(kept, kept2), null));
+                if (more === "" || !(Rules.doubtful(raw, kept) || packs.includes("osd") && kept.words.length * 2 < raw.words.length))
+                    return end(kept, choice.need.length > 0 && raw.words.length > 0 ? { script, "packs": choice.need } : Rules.lacking(raw, kept, packs));
+                read(more, (raw2, kept2) => {
+                    const both = kept2 === null ? kept : Rules.both(kept, kept2);
+                    end(both, Rules.lacking(raw, both, packs));
+                });
             });
         };
         const text = xml => {

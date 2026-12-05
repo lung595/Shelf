@@ -8,8 +8,9 @@ import "SettingsIndex.js" as Index
 // The programs behind the actions: each Fedora package, the commands Shelf runs from it
 // and what for (core/Catalogue.js). With the daemon's probe (tools, run/Tools.qml), a
 // package with a missing command is greyed and offers Install, as its greyed tile does.
-// Once tesseract is there, its language packs follow: the script detection's, and those of
-// each script Live Text met in a picture since Shelf started (run/Tools.qml scripts).
+// Once tesseract is there, its language packs follow: the script detection's, those of the
+// languages typed in Actions, and those of each script Live Text met in a picture since Shelf
+// started (run/Tools.qml scripts).
 // Without the daemon (Shelf off), the list stays static.
 CategoryPage {
     id: page
@@ -36,6 +37,9 @@ CategoryPage {
         }
         const pack = (codes, use) => ({ "pkg": Catalogue.langpack(codes[0]), "tools": codes, use, codes });
         rows.push(pack(["osd"], I18n.trFor("shelf", "Tells which script a picture's text is in, so Live Text reads it in its language")));
+        const typed = (page.tools?.typed ?? "").split("+").filter(code => code !== "" && !(page.tools?.langs ?? "").split("+").includes(code));
+        if (typed.length > 0)
+            rows.push(pack(typed, I18n.trFor("shelf", "Text in pictures: the languages you typed")));
         for (const script of page.tools?.scripts ?? [])
             rows.push(pack(Ocr.scripts[script][0].split(" "), I18n.trFor("shelf", "Text in pictures: %1").arg(I18n.trFor("shelf", Ocr.scriptName(script)))));
         return rows;

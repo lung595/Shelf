@@ -43,17 +43,32 @@ const tongues = (() => {
     return out;
 })();
 
-// The languages tesseract reads, as its -l takes them ("fra+eng"): the codes of the "Text
-// languages" setting, typed by hand; with none, the system's language (locale) and English,
-// English alone where tesseract has no pack for it. Anything odd is left out the same way, so
-// nothing odd ever reaches an argv or a package name. Live Text adds the language of each
-// picture's script to these (core/Ocr.js pick).
+// One of tesseract's language codes: three letters, then one or two parts ("jpn_vert",
+// "chi_sim_vert"). A language's name ("french", "japanese") is none, so it is never offered
+// as a package that cannot exist
+const code = /^[a-z]{3}(?:_[a-z]{3,4}){0,2}$/;
+
+// The languages tesseract reads, as its -l takes them ("fra+eng"): set when it is codes joined
+// by "+"; else the system's language (locale) and English, English alone where tesseract has
+// no pack for it. Anything odd is left out the same way, so nothing odd ever reaches an argv or
+// a package name.
 function langs(set, locale) {
-    if (/^[a-z_]{3,8}(\+[a-z_]{3,8})*$/.test(String(set ?? "")))
-        return String(set);
-    const [code, region] = String(locale ?? "").toLowerCase().split(/[.@]/)[0].split(/[_-]/);
-    const own = code === "zh" && ["tw", "hk", "mo"].includes(region) ? "chi_tra" : tongues[code];
+    const list = String(set ?? "").split("+");
+    if (list.every(c => code.test(c)))
+        return list.join("+");
+    const [tongue, region] = String(locale ?? "").toLowerCase().split(/[.@]/)[0].split(/[_-]/);
+    const own = tongue === "zh" && ["tw", "hk", "mo"].includes(region) ? "chi_tra" : tongues[tongue];
     return own && own !== "eng" ? own + "+eng" : "eng";
+}
+
+// The languages Live Text reads every picture in: the system's and English (langs), then the
+// codes typed in the "Text languages" setting (typed), each once. Only the first ones make
+// tesseract count as installed (run/Tools.qml has) and come with it; a typed one that is not
+// there is left out of the read (core/Ocr.js pick) and offered in Settings, Tools. Live Text
+// adds the language of each picture's script to these.
+function own(typed, locale) {
+    const list = langs("", locale).split("+").concat(String(typed ?? "").split("+").filter(c => code.test(c) && c !== "osd"));
+    return list.filter((c, i) => list.indexOf(c) === i).join("+");
 }
 
 // The Fedora package of one of tesseract's language packs, by its code ("jpn"); the script
@@ -100,7 +115,7 @@ function manager(has) {
 // The manager's name for one of pkgs' packages or a language pack (langpack); null for an
 // unknown manager or package, or none there
 function nameFor(mgr, pkg) {
-    const pack = /^tesseract-(?:langpack-([a-z_]{3,8})|(osd))$/.exec(String(pkg));
+    const pack = /^tesseract-(?:langpack-([a-z_]{3,12})|(osd))$/.exec(String(pkg));
     if (pack && langpacks[mgr])
         return mgr === "dnf" ? pkg : langpacks[mgr] + (pack[1] ?? pack[2]).replace(/_/g, mgr === "apt-get" ? "-" : "_");
     if (!renames[mgr] || !Object.values(pkgs).includes(pkg))

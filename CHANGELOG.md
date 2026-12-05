@@ -7,17 +7,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
-- **Live Text reads each picture in its language.** Where `tesseract` has its script detection (`tesseract-osd`), it first names the script of the picture's text: Japanese is read with the Japanese packs, Chinese, Korean, Cyrillic, Greek, Arabic... with theirs, and Latin letters in your languages with every other Latin pack there is, Vietnamese's included. Without it, a picture that reads as nonsense is read again in the other scripts' packs.
-- **The language pack a picture needs is offered.** A picture that kept no word for want of its pack shows the **Text** button greyed (*Install tesseract-langpack-jpn tesseract-langpack-jpn_vert to read Japanese*); words read without their pack (Vietnamese without its marks) get a small button beside **Text** in text mode. One click, one password prompt, and the picture is read again. Settings, Tools, lists the script detection and the packs of each script met, each with *Install*; installing `tesseract` brings `tesseract-osd` too.
-- **Translation knows Vietnamese.** A Vietnamese text, even read without its marks, is offered a translation (or its model) instead of *its language is not clear*.
+- **Live Text reads each picture in its language.** Where `tesseract` has its script detection (`tesseract-osd`), it first names the script of the picture's text: Japanese is read with the Japanese packs, Chinese, Korean, Cyrillic, Greek, Arabic... with theirs, and Latin letters in your languages, with Vietnamese's pack when it is there. Without it, a picture that reads as nonsense is read again in the other scripts' packs, and so is a picture with too few letters for the script detection to tell (a few Japanese labels in a screenshot).
+- **The language pack a picture needs is offered.** A picture that kept no word for want of its pack shows the **Text** button greyed (*Install tesseract-langpack-jpn tesseract-langpack-jpn_vert to read Japanese*; without the script detection, *Install tesseract-osd to tell each picture's language* comes first); a picture with no text offers nothing; words read without their pack (Vietnamese without its marks) get a small button beside **Text** in text mode. One click, one password prompt, and the picture is read again. Settings, Tools, lists the script detection, the packs of the languages you typed and those of each script met, each with *Install*; installing `tesseract` brings `tesseract-osd` too.
+- **Translation knows Vietnamese.** A Vietnamese text, even read without its marks or with a bold font's n read as u (*khoug*), is offered a translation (or its model) instead of *its language is not clear*.
 
 ### Changed
 
-- **Text languages is a field.** Empty at first: your system's language and English (`fra+eng` on a French system), then each picture's own. Type `tesseract`'s codes (`jpn vie`) to always read them.
+- **Text languages is a field.** Empty at first: your system's language and English (`fra+eng` on a French system), then each picture's own. Type `tesseract`'s codes (`jpn vie`) to read them too, beside those: a code whose pack is missing is left out of the read and offered in Settings, Tools, and a language's name (`french`) is no code.
 
 ### Fixed
 
-- **Japanese and Vietnamese words were dropped from Live Text.** Kana and Han characters counted as no letters, and Vietnamese's stacked marks as junk, so whole lines were left out as noise. They are words now: Select all and Ctrl+A take every line, and two Japanese words copy without a space between them.
+- **Japanese and Vietnamese words were dropped from Live Text.** Kana and Han characters counted as no letters, and Vietnamese's stacked marks as junk, so whole lines were left out as noise. They are words now: Select all and Ctrl+A take every line, two Japanese words copy without a space between them, and the Japanese comma (、), which `tesseract` boxes as tall as its line, is kept.
 
 ## 2.0.0 - 2026-12-04
 

@@ -113,9 +113,9 @@ Item {
     property var settings: Keys.read(null)
     // The Advanced setting: the shelf's own window even where an Island could host the face
     readonly property bool windowForced: settings.host === "window"
-    // The user's text languages, as tesseract's codes: those typed in Actions, else the system's
-    // language and English (core/Catalogue.js langs). Live Text adds each picture's own
-    readonly property string ocrLangs: Catalogue.langs(settings.ocrLangs, Qt.locale().name)
+    // The user's text languages, as tesseract's codes: the system's language and English, then
+    // those typed in Actions (core/Catalogue.js own). Live Text adds each picture's own
+    readonly property string ocrLangs: Catalogue.own(settings.ocrLangs, Qt.locale().name)
     // Islands hosting the face now; with none, every open goes to the shelf's window
     property int hosted: 0
     // The plugged drive the Island's card shows (ui/UsbCard.qml), null when none
@@ -382,7 +382,8 @@ Item {
     Tools {
         id: tools
 
-        langs: root.ocrLangs
+        langs: Catalogue.langs("", Qt.locale().name)
+        typed: root.settings.ocrLangs
 
         // An install that failed says why, in one toast; the probe that follows un-greys what it brought
         onInstalled: (pkg, ok) => {

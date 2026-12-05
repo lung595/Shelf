@@ -3570,8 +3570,8 @@
   "Telugu": {
     "Telugu": "Télougou"
   },
-  "Empty: yours, then each picture's own. tesseract codes typed here (jpn vie) are always read": {
-    "Empty: yours, then each picture's own. tesseract codes typed here (jpn vie) are always read": "Vide : les vôtres, puis celle de chaque image. Les codes tesseract tapés ici (jpn vie) sont toujours lus"
+  "Empty: yours, then each picture's own. tesseract codes typed here (jpn vie) are read too": {
+    "Empty: yours, then each picture's own. tesseract codes typed here (jpn vie) are read too": "Vide : les vôtres, puis celle de chaque image. Les codes tesseract saisis ici (jpn vie) sont lus aussi"
   },
   "Install %1 to read %2": {
     "Install %1 to read %2": "Installer %1 pour lire ce texte (%2)"
@@ -3584,6 +3584,9 @@
   },
   "Text in pictures: %1": {
     "Text in pictures: %1": "Texte des images : %1"
+  },
+  "Text in pictures: the languages you typed": {
+    "Text in pictures: the languages you typed": "Texte des images : les langues que vous avez saisies"
   },
   "Text in pictures, with the language packs of your languages": {
     "Text in pictures, with the language packs of your languages": "Texte dans les images, avec les paquets de vos langues"

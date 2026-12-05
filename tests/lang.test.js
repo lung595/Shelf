@@ -76,6 +76,10 @@ eq("Vietnamese: by its own letters, even in a few words; read without its marks 
     "Tat ca moi ngudi sinh ra déu dudc tu do va binh dang", "va hoa vao bau sang mau Tham, saug ruc hoaug hou som; mat vet rung riuh choi saug m0 do dao doug va khôug thay"].map(t => Lang.identify(t).lang), ["vi", "vi", "vi", "vi", "vi", "vi"]);
 eq("English, French and Indonesian of short words are no Vietnamese; nor are two words of it", ["I can go to the top of the hill", "the thing on the bank is long and big", "la nuit on chante tout bas", "yang dan di ke dari ini itu untuk dengan tidak", "Xin chào"].map(t => Lang.vietnamese(t)),
    [false, false, false, false, false]);
+// A Vietnamese typeface's specimen as tesseract read it without Vietnamese: a bold n read as u
+const bold = "gay wa dem hoa vao bau\n\nhoaug hou sou; mat roi\n\nm0 do dao doug va Joi khoug thay\nboug dang sao mao.";
+eq("Vietnamese whose n tesseract read as u (khoug, boug): its last paragraph, and all of it", [...bold.split("\n\n").map(Lang.vietnamese), Lang.identify(bold).lang], [false, false, true, "vi"]);
+eq("English words ending in ug or starting with uh stay English", ["we hug a bug and a mug", "uh oh the dog dug a bug", "the bug was dug up by a pug"].map(t => [Lang.vietnamese(t), Lang.identify(t).lang]), [[false, "en"], [false, "en"], [false, "en"]]);
 eq("a few words of Japanese, as Live Text reads them on a label, are Japanese", [Lang.identify("保存する").lang, Lang.identify("すべての人間は、生まれながらにして自由であり").lang], ["ja", "ja"]);
 eq("too short, or two languages in equal parts: unsure, no tag", [
     Lang.identify("de la").lang, Lang.identify("OK").lang, Lang.identify("").lang, Lang.identify("12345 67890 !!! ???").lang,

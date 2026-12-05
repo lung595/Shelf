@@ -131,23 +131,25 @@ function script(out) {
 
 // The languages a picture is read in, as -l takes them, and the packs it lacks: { langs, need }.
 // script: what OSD named, "" where OSD is not installed or could not tell; own: the user's
-// languages (Catalogue.langs); installed: the codes `tesseract --list-langs` gave, [] when it
-// listed none (an old tesseract: own alone is read, as before). Latin letters, or no script
-// known: own, then every other Latin pack there is (a Vietnamese one is there because Live
-// Text offered it). Another script: only its own packs that are there, as the user's would
-// slow the read for nothing (jpn reads a screenshot's Latin words as well); with none there,
-// own, which still finds what is in Latin letters, and need names that script's packs.
+// languages (Catalogue.own), those of them that are there; installed: the codes `tesseract
+// --list-langs` gave, [] when it listed none (an old tesseract: own alone is read, as before).
+// Latin letters, or no script known: own, and Vietnamese's pack when it is there, as Live Text
+// offered it; not every Latin pack there, each of which slows every read by a tenth. Another
+// script: only its own packs that are there, as the user's would slow the read for nothing
+// (jpn reads a screenshot's Latin words as well); with none there, own, which still finds what
+// is in Latin letters, and need names that script's packs.
 function pick(script, own, installed) {
-    const mine = Catalogue.langs(own).split("+"), group = scripts[script];
+    const typed = Catalogue.langs(own).split("+"), group = scripts[script];
+    const found = typed.filter(c => installed.length === 0 || installed.includes(c)), mine = found.length > 0 ? found : typed;
     const join = list => list.filter((c, i) => list.indexOf(c) === i).join("+");
     if (!group || script === "Latin" || script === "Vietnamese")
-        return { "langs": join(mine.concat(installed.filter(c => scripts.Latin[1].split(" ").includes(c)))), "need": [] };
+        return { "langs": join(mine.concat(scripts.Vietnamese[0].split(" ").filter(c => installed.includes(c)))), "need": [] };
     const there = (group[0] + " " + group[1]).split(" ").filter(c => installed.includes(c));
     return there.length > 0 ? { "langs": join(there), "need": [] } : { "langs": join(mine), "need": installed.length > 0 ? group[0].split(" ") : [] };
 }
 
 // The packs of every other script that are there, for a picture no script was told for and
-// whose read went wrong (doubtful); "" for none
+// whose read went wrong (doubtful, or OSD found too few letters to tell); "" for none
 function others(own, installed) {
     const latin = pick("Latin", own, installed).langs.split("+");
     return installed.filter(c => c !== "osd" && !latin.includes(c) && Object.keys(scripts).some(k => k !== "Latin" && (scripts[k][0] + " " + scripts[k][1]).split(" ").includes(c))).join("+");
@@ -394,10 +396,11 @@ function clean(scan) {
     // The lines left, each with its words: those kept, and the punctuation among them. A mark
     // stays between two words that stay, what ends a sentence or closes a quote after the
     // last one (。 and 」 too), and an opening quote or a dash before the first; never when it is taller than
-    // the words (a bracket-shaped icon). Then each tesseract block's lines by paragraph: a line goes under the line of
+    // the words (a bracket-shaped icon), except a sign of Japanese or Chinese (、。「), which
+    // jpn boxes as tall as its line. Then each tesseract block's lines by paragraph: a line goes under the line of
     // its block it follows closely (apart), else it starts a block of its own, so the rows of
     // two columns make two blocks, each read from its top to its bottom.
-    const mark = (i, c) => !ok[i] && sure[i] && alnum(words[i].text) === 0 && words[i].h <= c.tall * 1.3;
+    const mark = (i, c) => !ok[i] && sure[i] && alnum(words[i].text) === 0 && (dense.test(words[i].text) || words[i].h <= c.tall * 1.3);
     const blocks = [];
     let own = [], last = null;
     for (const c of cuts) {

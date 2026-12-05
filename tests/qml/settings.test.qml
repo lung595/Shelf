@@ -73,6 +73,8 @@ Item {
         readonly property var missing: present === null ? [] : ["a", "b"]
         property var asked: []
         property var scripts: []
+        property string langs: "fra+eng"
+        property string typed: ""
         function has(tool) {
             return present?.[tool] === true;
         }
@@ -263,6 +265,15 @@ Item {
             tally.check("Install brings all of a script's packs in one prompt", fakeTools.asked[fakeTools.asked.length - 1], "jpn+jpn_vert");
             fakeTools.installing = "";
             fakeTools.scripts = [];
+            // Languages typed in Actions: those beside the system's own are offered
+            fakeTools.typed = "eng+kor+chi_sim_vert";
+        }, () => {
+            const typed = installs().filter(b => b.visible && walk(b.parent, c => c.text === "kor, chi_sim_vert", []).length > 0);
+            tally.check("the languages typed that are not the system's are listed and offered", [walk(pages[6], c => c.text === "Text in pictures: the languages you typed" && c.visible, []).length, typed.length], [1, 1]);
+            typed[0]?.clicked();
+            tally.check("Install brings them in one prompt", fakeTools.asked[fakeTools.asked.length - 1], "kor+chi_sim_vert");
+            fakeTools.installing = "";
+            fakeTools.typed = "";
             // The page's fade-in and the found setting's highlight follow DMS's animation speed
             Theme.currentAnimationBaseDuration = 1000;
             view.open("secrets");

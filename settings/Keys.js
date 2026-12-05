@@ -13,7 +13,7 @@
 // ignored apps their app ids (letters, digits, dot, dash, underscore), twenty at most; the
 // languages never translated their codes, only those the Argos index has. The text languages,
 // typed by hand, become tesseract's codes joined by "+" ("jpn, Vie" is "jpn+vie"), each once,
-// anything else left out.
+// anything else left out: a language's name ("french") and the script detection's osd too.
 
 var SETTINGS = {
     // General
@@ -110,7 +110,7 @@ function value(key, raw) {
         return key === "placesHidden" ? known : known.concat(PLACES.filter(p => known.indexOf(p) < 0));
     }
     if (key === "ocrLangs")
-        return String(typeof raw === "string" ? raw : "").toLowerCase().split(/[\s,;+]+/).filter((c, i, all) => /^[a-z_]{3,8}$/.test(c) && all.indexOf(c) === i).join("+");
+        return String(typeof raw === "string" ? raw : "").toLowerCase().split(/[\s,;+]+/).filter((c, i, all) => /^[a-z]{3}(?:_[a-z]{3,4}){0,2}$/.test(c) && c !== "osd" && all.indexOf(c) === i).join("+");
     if (Array.isArray(s.def))
         return Array.isArray(raw) ? raw.filter((p, i) => typeof p === "string" && (key === "ignoreApps" ? /^[\w.-]+$/.test(p) : key === "neverTranslate" ? Translate.langs.indexOf(p) >= 0 : key === "usbTrusted" ? /^[^|\n]*\|[^|\n]+\|[^|\n]*$/.test(p) : p.startsWith("/")) && raw.indexOf(p) === i).slice(0, s.max || 5) : s.def.slice();
     if (typeof s.def === "boolean")
