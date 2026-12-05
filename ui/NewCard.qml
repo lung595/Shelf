@@ -15,10 +15,12 @@ import "../core/Parse.js" as Parse
 // kind's own Shelf actions, the Cloud, a phone). The cross lets it go. A screenshot that "Put
 // new screenshots on the shelf" added shows here too, said to be on the shelf, with Remove from
 // shelf. A click on the name renames the file there; the badge can be dragged into another app.
-// It never takes the keys by itself: whatever is being typed goes on. Only the name's field
-// does while it is open, and the card once it was clicked (F2 renames, Delete moves to the
-// Trash, Escape folds, the arrows and Enter walk its open menu); `dms ipc call shelf renameNew`
-// opens the field from a key of the user's.
+// It never takes the keys by itself: whatever is being typed goes on, even when it opens under
+// the pointer. The pointer moved over it takes them (F2 renames, Delete moves to the Trash,
+// Escape folds, the arrows and Enter walk its open menu) until it leaves, unless a name is
+// being typed or the menu is open; a click on the card keeps them until it folds; the name's
+// field has them while it is open. `dms ipc call shelf renameNew` opens the field from a key of
+// the user's.
 // The name comes from the disk: plain text, as the drive's label is.
 UsbCard {
     id: card
@@ -90,6 +92,8 @@ UsbCard {
     act: id => id === "more" ? more() : daemon.newAct(id, drive.path)
     closable: true
     keyed: false
+    // Its open menu's keys come through the card: they stay with it when the pointer goes to the menu
+    kept: menu.renderActive
     // (what its three English words ask for: the French card and the short names match it)
     least: 530
     // Under its open menu the keys are the menu's (as the shelf's own, ui/ShelfFace.qml key):
