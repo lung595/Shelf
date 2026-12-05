@@ -2322,6 +2322,10 @@ FocusScope {
         readonly property real lift: head.height - head.room + root.gapOver(strip.height) - root.gapOver(strip.room) + strip.height - strip.room + root.gapOver(news.height) - root.gapOver(news.room) + news.height - news.room
         // The surface's height as drawn
         readonly property real tall: height - lift
+        // How far below the surface's top what the body holds is drawn: while they unfold it stays
+        // where it rests, its foot on the surface's, and only the surface's top comes down to it.
+        // As they fold it glides up with the surface's top (0)
+        readonly property real rest: Math.max(0, -lift)
         // Nothing moves: the window on the body is the body again
         readonly property bool still: lift === 0 && edge === side && cut === split
         // Space opened or closed the wide preview: the pane, laid out at its new size at once, is
@@ -2358,8 +2362,8 @@ FocusScope {
         readonly property var slow: quick && root.fxLiquid ? Hover.lively(Theme.springPreset("defaultSpatial", Theme.currentAnimationBaseDuration), 0.9, 0.6) : quick
         // The tab as drawn: from its edges (never over 2.4 rows), as far as it shows
         readonly property var span: Hover.stretch(e0, e1 + root.rowHeight, goal, root.rowHeight, 2.4)
-        readonly property real tab: Math.max(0, Math.min(tall - root.rowHeight, span[0] - list.contentY))
-        readonly property real tabEnd: Math.max(tab + root.rowHeight, Math.min(tall, span[1] - list.contentY))
+        readonly property real tab: Math.max(0, Math.min(tall - root.rowHeight, span[0] - list.contentY + rest))
+        readonly property real tabEnd: Math.max(tab + root.rowHeight, Math.min(tall, span[1] - list.contentY + rest))
         // A new goal: at once when nothing may move, else the spring takes it (it keeps its
         // speed), else the curve starts again, slower for the edge behind (fxLiquid)
         function chase() {
@@ -2519,8 +2523,8 @@ FocusScope {
 
         // The body as drawn while the header, the places or the new files fold or unfold above it
         // (lift): a window on the body laid out at rest, gliding with the surface's top and cut at its
-        // foot. What it holds is laid out once, at its new size, and only moves meanwhile: nothing
-        // in it is laid out again frame by frame. Clipped only while something moves
+        // foot. What it holds is laid out once, at its new size, and only moves meanwhile (rest):
+        // nothing in it is laid out again frame by frame. Clipped only while something moves
         Item {
             y: body.lift
             width: body.width
@@ -2530,6 +2534,7 @@ FocusScope {
             Item {
                 id: laid
 
+                y: body.rest
                 width: body.width
                 height: body.height
 
@@ -2654,20 +2659,23 @@ FocusScope {
                     }
                 }
 
-                // The pane's window, from where the surface draws the pane's edge (edge): the pane is
-                // laid out where it rests (side) at once. Space scales it meanwhile (zoom), so it
-                // grows or shrinks with the surface instead of being laid out again at each frame
+                // The pane's window, from where the surface draws the pane's edge (edge) and over all
+                // of the surface's height: the pane is laid out where it rests (side) at once. Space
+                // scales it meanwhile (zoom), so it grows or shrinks with the surface instead of
+                // being laid out again at each frame
                 Item {
                     x: body.edge
+                    y: -body.rest
                     width: parent.width - x
-                    height: parent.height
+                    height: body.tall
                     clip: body.edge !== body.side
 
                     Item {
                         x: -body.edge
                         width: body.width
                         height: body.height
-                        // From the pane's right edge, centred on the surface as drawn
+                        // From the pane's right edge, centred on the surface as drawn; else where
+                        // the rest of the body is drawn
                         transform: [
                             Scale {
                                 origin.x: body.width
@@ -2675,7 +2683,7 @@ FocusScope {
                                 yScale: body.zoom
                             },
                             Translate {
-                                y: body.zooming ? (body.tall - body.height * body.zoom) / 2 : 0
+                                y: body.zooming ? (body.tall - body.height * body.zoom) / 2 : body.rest
                             }
                         ]
 
@@ -2724,7 +2732,7 @@ FocusScope {
                 }
 
                 // The drive being formatted, in the list's place: the whole body, as the list and its
-                // pane (both hidden meanwhile) share it; body.edge is where the pane starts, not a margin
+                // pane (both hidden meanwhile) share it; body.side is where the pane rests, not a margin
                 FormatCard {
                     anchors.top: parent.top
                     anchors.left: parent.left

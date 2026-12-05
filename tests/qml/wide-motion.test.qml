@@ -22,6 +22,11 @@ Item {
     property real least: 1
     property real most: 1
     property var bodySizes: []
+    // How far above the surface's foot the pane and the list stop being drawn, at worst
+    property real paneGap: 0
+    property real listGap: 0
+    // How far the surface's tab strays from the row it joins, at worst
+    property real tabOff: 0
     property Item pane: null
     property Item list: null
     property Item body: null
@@ -50,9 +55,18 @@ Item {
         frames = 0;
         edges = [];
         bodySizes = [];
+        paneGap = listGap = tabOff = 0;
         least = most = 1;
         counting = true;
         go();
+    }
+    // Where an item stops being drawn in the body: its foot, cut by every clipping item above it
+    function drawnFoot(item) {
+        let y = item.mapToItem(h.body, 0, item.height).y;
+        for (let p = item.parent; p !== h.body; p = p.parent)
+            if (p.clip)
+                y = Math.min(y, p.mapToItem(h.body, 0, p.height).y);
+        return y;
     }
     // Size changes after the switch's own frame
     function later() {
@@ -67,6 +81,12 @@ Item {
             h.bodySizes.push(h.body.width + "x" + h.body.height);
             h.least = Math.min(h.least, h.body.zoom);
             h.most = Math.max(h.most, h.body.zoom);
+            if (h.pane.visible)
+                h.paneGap = Math.max(h.paneGap, h.body.height - h.drawnFoot(h.pane));
+            if (h.list.visible)
+                h.listGap = Math.max(h.listGap, h.body.height - h.drawnFoot(h.list));
+            if (h.list.visible && h.list.currentItem)
+                h.tabOff = Math.max(h.tabOff, Math.abs(h.body.tab - (h.list.currentItem.mapToItem(h.body, 0, 0).y - h.body.lift)));
         }
     }
 
@@ -103,6 +123,11 @@ Item {
             tally.check("Space again: the pane drawn larger first, shrunk to its size", [h.most > 1.05, h.body.zoom, h.body.zooming], [true, 1, false]);
             tally.check("…nothing in the pane or the list changes size after the first frame", h.later(), 0);
             tally.check("…the body keeps one size all the way", new Set(h.bodySizes).size, 1);
+            // The header unfolds over it meanwhile: the list rests where it goes, its foot on the
+            // surface's, and the pane drawn larger reaches the foot too (but for a few px where the
+            // header's curve and the edge's part)
+            tally.check("…the list and the pane reach the surface's foot all the way", [h.listGap, h.paneGap < 4], [0, true]);
+            tally.check("…the surface's tab stays on its row", h.tabOff < 0.5, true);
             h.watch(() => daemon.tab = "clipboard");
         }, () => {
             h.counting = false;
