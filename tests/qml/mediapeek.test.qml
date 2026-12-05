@@ -10,7 +10,8 @@ import "core/peek/Media.js" as Media
 // gets its pixels and size laid over it, wide the shot's EXIF, a GPS position said only to be
 // there; without exiftool nothing runs. A video is probed (its path after "--"), its poster drawn a
 // tenth in to the row's cache folder, the bar scrubs it a step at a time, debounced, with at most
-// two frames drawn at once (the oldest killed), Left and Right step it, a frame drawn once is not
+// two frames drawn at once (the oldest killed), Left and Right step it (through the face, wide,
+// Shift+Left and Shift+Right; a plain Left narrows the preview), a frame drawn once is not
 // drawn again, Play opens it in its app, and moving on kills what still runs. Every file is made
 // up and nothing is read. Run with tests/qml/run.sh.
 Item {
@@ -110,6 +111,16 @@ Item {
     function button(tip) {
         return find(peek, o => o.iconName !== undefined && o.tooltipText === tip && o.visible);
     }
+    // An arrow through the face: whether it took it, whether the preview is wide, the video's step
+    function arrow(k, modifiers) {
+        const e = {
+            "key": k,
+            "modifiers": modifiers ?? Qt.NoModifier,
+            "accepted": false
+        };
+        face.key(e);
+        return [e.accepted, face.previewing, media().step];
+    }
     function frame(name, step) {
         return Media.frameFile(daemon.store.cacheRoot, String(h.ids[name]), path(name), "1700000000", step);
     }
@@ -190,17 +201,16 @@ Item {
             // Through the face, wide: the plain arrows are the preview's own (Shift and an arrow
             // step, ShelfFace.key), never the video's: ← narrows it, → widens it again
             face.previewing = true;
-            const arrow = k => {
-                const e = {
-                    "key": k,
-                    "modifiers": Qt.NoModifier,
-                    "accepted": false
-                };
-                face.key(e);
-                return [e.accepted, face.previewing, media().step];
-            };
-            tally.check("wide, a plain ← narrows the preview, the frame stays", arrow(Qt.Key_Left), [true, false, 31]);
-            tally.check("→ widens it again, the frame stays", arrow(Qt.Key_Right), [true, true, 31]);
+            tally.check("wide, a plain ← narrows the preview, the frame stays", h.arrow(Qt.Key_Left), [true, false, 31]);
+            tally.check("→ widens it again, the frame stays", h.arrow(Qt.Key_Right), [true, true, 31]);
+            // The wide preview is the video's once its frame shows (covers): here a picture that
+            // loads stands for the frames ffmpeg never drew
+            const still = Qt.resolvedUrl("scripts/preview/mock/wallpaper.png").toString();
+            media().made[31] = media().made[32] = media().shot = still;
+        }, () => {
+            tally.check("the frame shows: the wide preview is the video's", face.wideShown === peek, true);
+            tally.check("wide, Shift+→ reaches the video through the face: a step on, still wide", h.arrow(Qt.Key_Right, Qt.ShiftModifier), [true, true, 32]);
+            tally.check("Shift+← a step back", h.arrow(Qt.Key_Left, Qt.ShiftModifier), [true, true, 31]);
             face.previewing = false;
             media().step = 4;
             tally.check("a frame drawn already: shown at once, nothing drawn", [media().shot, take().length], ["file://" + frame("clip.mkv", 4), 0]);

@@ -8,7 +8,8 @@ import "core/Actions.js" as Actions
 // with rows ticked pins them all, or unpins them all when every one is pinned already; Ctrl+C on
 // a clipboard row puts that entry back on the clipboard and leaves the face open (not with words
 // in the search). → widens the preview and ← narrows it, on both tabs; with words typed → is the
-// field's. Made-up rows and entries only, nothing runs.
+// field's, and an arrow the pane's editor let pass is the text's. Made-up rows and entries only,
+// nothing runs.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -145,6 +146,21 @@ Item {
             tally.check("held, neither does it again", [held(Qt.Key_Right), (face.previewing = true, held(Qt.Key_Left))], [false, true]);
             face.previewing = false;
             tally.check("Shift+→ widens nothing", [h.key(Qt.Key_Right, Qt.ShiftModifier), face.previewing], [false, false]);
+            // The caret at the text's end or start: the pane's editor lets the arrow pass to the face
+            const area = h.find(face, "editorArea");
+            let ed = area;
+            while (ed.undos === undefined)
+                ed = ed.parent;
+            ed.visible = true;
+            area.forceActiveFocus();
+            h.key(Qt.Key_Right);
+            tally.check("an → the pane's editor let pass stays the text's: nothing widens", [face.focused === area, face.previewing], [true, false]);
+            face.previewing = true;
+            h.key(Qt.Key_Left);
+            tally.check("nor does an ← it let pass narrow the wide preview", face.previewing, true);
+            face.previewing = false;
+            ed.visible = false;
+            face.focusFace();
             face.search.text = "a";
         }, () => {
             tally.check("with words typed → is the field's", [h.key(Qt.Key_Right), face.previewing], [false, false]);
