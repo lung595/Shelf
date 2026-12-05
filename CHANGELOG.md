@@ -3,6 +3,12 @@
 All notable changes to Shelf are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- **Space opens the wide preview smoothly.** The preview no longer stutters as it widens over the list or narrows back: it takes its new size at once, then grows or shrinks with the pane as one picture instead of being laid out again at every frame, and its glass bars are built in the background. A tab switch, a place opened or closed and the places' row folding away move the same way. The durations and curves are the same.
+
 ## 2.0.0 - 2026-12-04
 
 ### Added
