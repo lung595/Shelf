@@ -37,8 +37,8 @@ Item {
     readonly property var codes: scan?.codes ?? []
     // Text mode: the Text button is on
     readonly property bool shown: scan !== null && live.shown
-    // Where the page sits in this item
-    readonly property var box: Ocr.fit(scan?.width ?? 0, scan?.height ?? 0, width, height)
+    // Where the page sits in this item; turned: text in columns, read turned (core/Ocr.js turn)
+    readonly property var box: Ocr.fit(scan?.width ?? 0, scan?.height ?? 0, width, height, scan?.turned === true)
     // The selection, [first, last] word, null for none
     readonly property var pick: has ? Ocr.range(scan, live.anchor, live.head) : null
     // Its rows on the page, one per line (core/Ocr.js rows), and its two carets
@@ -111,10 +111,12 @@ Item {
     // Rows of the page as one outline on this item (core/Ocr.js outline), its corners rounded
     // by a share of a line's height
     // rise: its margin above and under, the same as on its sides when not given (0: a
-    // selection, whose sides take the smaller margin of edge())
+    // selection, whose sides take the smaller margin of edge()). Columns are outlined as the
+    // lines they are read as, then turned back (turnPath), so a paragraph stays one shape
     function trace(rows, rise) {
-        const at = rows.map(r => Ocr.place(r, text.box));
-        return Ocr.outline(at, rise === 0 ? text.edge(at[0]?.h ?? 0) : text.margin(at[0]?.h ?? 0), Math.min(Theme.cornerRadiusS / text.zoom, (at[0]?.h ?? 0) / 2.5), rise);
+        const at = rows.map(r => Ocr.place(r, text.box, true));
+        const d = Ocr.outline(at, rise === 0 ? text.edge(at[0]?.h ?? 0) : text.margin(at[0]?.h ?? 0), Math.min(Theme.cornerRadiusS / text.zoom, (at[0]?.h ?? 0) / 2.5), rise);
+        return text.box.turned ? Ocr.turnPath(d, text.box) : d;
     }
     // The outline of the parts of one wave of six: part i is in wave floor(i * 6 / n), so a
     // dense screenshot costs six shapes, as a short note does
@@ -396,11 +398,13 @@ Item {
             required property var modelData
             readonly property var entity: modelData.entity
             readonly property var at: Ocr.place(modelData.mark ?? text.none, text.box)
+            // Its thickness; in a column, the line runs down its left side
+            readonly property real thick: Math.max(1, Math.min(2, (text.box.turned ? at.w : at.h) * text.zoom * 0.07)) / text.zoom
 
-            x: at.x
-            y: at.y + at.h + 1 / text.zoom
-            width: at.w
-            height: Math.max(1, Math.min(2, at.h * text.zoom * 0.07)) / text.zoom
+            x: text.box.turned ? at.x - 1 / text.zoom - thick : at.x
+            y: text.box.turned ? at.y : at.y + at.h + 1 / text.zoom
+            width: text.box.turned ? thick : at.w
+            height: text.box.turned ? at.h : thick
             radius: height / 2
             color: Theme.withAlpha(text.ink, 0.7)
             // By its first word: the model holds a copy of the entity, not the entity itself
@@ -614,16 +618,23 @@ Item {
             readonly property bool last: index === 1
             readonly property var caret: text.carets ? Ocr.caretBox(text.scan, text.carets[index]) : null
             readonly property var at: Ocr.place(caret ? { "x": caret.x, "y": caret.y, "w": 0, "h": caret.h } : text.none, text.box)
-            // The line's height on screen
-            readonly property real line: at.h * text.zoom
+            // In a column the handle lies across it, a quarter turned: its stem from the
+            // column's right edge, the start's knob to its right, the end's to its left
+            readonly property bool turned: text.box.turned
+            // How thick its line is, on this item and on screen
+            readonly property real thick: turned ? at.w : at.h
+            readonly property real line: thick * text.zoom
             // The knob grows a little while it is held
             property real knob: (grip.pressed ? 14 : 12) / text.zoom
             readonly property bool on: text.pick !== null && (!text.dragging || text.pinned !== null)
 
             objectName: last ? "liveHandleEnd" : "liveHandleStart"
-            x: at.x + (last ? 1 : -1) * text.edge(at.h)
-            y: at.y
-            height: at.h
+            x: turned ? at.x + at.w : at.x + (last ? 1 : -1) * text.edge(thick)
+            y: turned ? at.y + (last ? 1 : -1) * text.edge(thick) : at.y
+            height: thick
+            transform: Rotation {
+                angle: handle.turned ? 90 : 0
+            }
             visible: on || scale > 0
             scale: on ? 1 : 0
             transformOrigin: last ? Item.Bottom : Item.Top
@@ -694,14 +705,16 @@ Item {
                 property real lift: 0
 
                 preventStealing: true
-                cursorShape: Qt.SizeHorCursor
+                cursorShape: handle.turned ? Qt.SizeVerCursor : Qt.SizeHorCursor
+                // Across a column: how far left or right of its middle
                 onPressed: mouse => {
-                    lift = handle.y + handle.height / 2 - mapToItem(text, mouse.x, mouse.y).y;
+                    const p = mapToItem(text, mouse.x, mouse.y);
+                    lift = handle.turned ? handle.x - handle.height / 2 - p.x : handle.y + handle.height / 2 - p.y;
                     text.grab(handle.index);
                 }
                 onPositionChanged: mouse => {
                     const p = mapToItem(text, mouse.x, mouse.y);
-                    text.pull(p.x, p.y + lift);
+                    handle.turned ? text.pull(p.x + lift, p.y) : text.pull(p.x, p.y + lift);
                 }
                 onReleased: text.drop()
                 onCanceled: text.drop()

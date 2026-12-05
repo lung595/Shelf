@@ -113,6 +113,9 @@ Item {
     property var settings: Keys.read(null)
     // The Advanced setting: the shelf's own window even where an Island could host the face
     readonly property bool windowForced: settings.host === "window"
+    // The user's text languages, as tesseract's codes: the system's language and English, then
+    // those typed in Actions (core/Catalogue.js own). Live Text adds each picture's own
+    readonly property string ocrLangs: Catalogue.own(settings.ocrLangs, Qt.locale().name)
     // Islands hosting the face now; with none, every open goes to the shelf's window
     property int hosted: 0
     // The plugged drive the Island's card shows (ui/UsbCard.qml), null when none
@@ -379,7 +382,8 @@ Item {
     Tools {
         id: tools
 
-        langs: root.settings.ocrLangs
+        langs: Catalogue.langs("", Qt.locale().name)
+        typed: root.settings.ocrLangs
 
         // An install that failed says why, in one toast; the probe that follows un-greys what it brought
         onInstalled: (pkg, ok) => {
@@ -456,7 +460,7 @@ Item {
         shelf: store.items
         clips: feed.rows
         on: root.settings.liveText
-        langs: root.settings.ocrLangs
+        langs: root.ocrLangs
         engine: root.settings.webSearch
         onCopied: text => feed.put(text, () => ToastService.showInfo(I18n.trFor("shelf", "Text copied")))
         // A link or an address read in a picture, clicked there: in its app, as a dropped link
@@ -1136,7 +1140,7 @@ Item {
             "title": found.label,
             "against": inBatch(row.id) ? batch.against : clipText(),
             "quality": settings.quality,
-            "langs": settings.ocrLangs
+            "langs": ocr.latin
         });
         if (typeof pluginService?.savePluginState === "function")
             pluginService.savePluginState(pluginId, "lastChoices", jobs.remembered());

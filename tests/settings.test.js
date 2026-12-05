@@ -41,6 +41,9 @@ eq("tile lists: known ids each once; the order gets the missing ones at its end"
    [["usb", "proton", "recents", "downloads", "screenshots", "phone"], Keys.DEFAULTS.placeOrder, ["phone"], []]);
 eq("languages never translated: codes of the Argos index, each once; my language: one of them or auto", [Keys.value("neverTranslate", ["en", "de", "en", "xx", "EN", "../x", 3]), Keys.value("neverTranslate", "en"), Keys.value("myLanguage", "fr"), Keys.value("myLanguage", "klingon"), Keys.value("myLanguage", 3), Keys.DEFAULTS.translate],
    [["en", "de"], [], "fr", "auto", "auto", true]);
+eq("text languages typed by hand: tesseract's codes joined by \"+\", each once, in small letters; a language's name, the script detection and anything else left out; none by default (the system's language and English)",
+   [Keys.value("ocrLangs", "jpn, Vie  jpn"), Keys.value("ocrLangs", "fra+eng"), Keys.value("ocrLangs", "chi_sim;x;$(rm) ../a"), Keys.value("ocrLangs", "french japanese osd chi_tra_vert"), Keys.value("ocrLangs", 3), Keys.value("ocrLangs", null), Keys.DEFAULTS.ocrLangs],
+   ["jpn+vie", "fra+eng", "chi_sim", "chi_tra_vert", "", "", ""]);
 eq("ignored apps: app ids, each once, twenty at most; anything else none", [Keys.value("ignoreApps", ["org.keepassxc.KeePassXC", "kitty", "kitty", "a b", "/bin/sh", "x;rm", "", 3]), Keys.value("ignoreApps", Array.from({ length: 25 }, (_, i) => "app" + i)).length, Keys.value("ignoreApps", "kitty"), Keys.DEFAULTS.ignoreApps],
     [["org.keepassxc.KeePassXC", "kitty"], 20, [], []]);
 eq("read without a loader is every default", Keys.read(), Keys.DEFAULTS);

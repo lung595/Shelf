@@ -1,12 +1,16 @@
 #!/bin/sh
-# Draws the four made-up pictures Live Text is tried on, with ffmpeg (drawtext): desk.png (a
+# Draws the made-up pictures Live Text is tried on, with ffmpeg (drawtext): desk.png (a
 # dark desktop: a blurred terminal behind, a light note window with a heading, a date, an
 # address, an e-mail, a phone number and a link, a menu bar, a dock of icons), ui.png (a real
 # app window over that desk on a large screen: tiles, a list of files and key caps in small
 # letters, an icon before most labels), doc.png (a
 # photographed page: a little turned, unevenly lit, a heading and two paragraphs) and qr.png
 # (a poster: two lines and a QR code from the plugin's own encoder, core/Qr.js, when gjs is
-# there). Nothing in them is anyone's. The preview harness shows them (pictures.sh), and
+# there), then kana.png (a Japanese note: a heading over two lines, no space between words),
+# kana-vert.png (the same note written in columns, read from the right-hand one) and
+# vie.png (a Vietnamese paragraph, every vowel with its marks), in the system's own fonts for
+# those languages. Nothing in them is anyone's: the two notes are the first article of the
+# Universal Declaration of Human Rights. The preview harness shows them (pictures.sh), and
 # tests/fixtures/ocr/make.sh has tesseract read them for the tests' fixtures.
 #   sh scripts/preview/ocr-pictures.sh DIR
 set -eu
@@ -73,3 +77,19 @@ if [ -n "$gjs" ]; then
     run -f lavfi -i "color=c=0x20335c:s=900x600" -i "$code" -frames:v 1 -filter_complex "[1:v]scale=260:260:flags=neighbor[q];[0:v]$(t "$sans" 54 0xffffff 70 110 "Summer concert")$(t "$sans" 28 0xc8d4f0 70 210 "Saturday 12 June 2027 at 20:00")$(t "$sans" 28 0xc8d4f0 70 256 "Tickets on example.org/concert")$(t "$sans" 20 0x93a3cc 70 500 "Scan the code to book a seat")null[p];[p][q]overlay=570:270" "$out/qr.png"
     rm -f "$code"
 fi
+
+# --- kana and vie: the scripts Live Text picks its languages for (core/Ocr.js pick)
+cjk=$(font sans:lang=ja)
+# A font of fixed weight: drawtext spaces a variable one's stacked marks apart from their letter
+latin=$(font "Adwaita Sans:lang=vi")
+run -f lavfi -i "color=c=0xfbf8f1:s=900x340" -frames:v 1 -vf "$(t "$cjk" 46 0x1d1b18 60 50 "人権宣言")$(t "$cjk" 30 0x2b2925 60 150 "すべての人間は、生まれながらにして自由であり、")$(t "$cjk" 30 0x2b2925 60 205 "かつ、尊厳と権利とについて平等である。")null" "$out/kana.png"
+# In columns: one character a line, drawtext's lines spaced a little apart
+column() { printf '%s' "$1" | LC_ALL=C.UTF-8 sed 's/./&\n/g' | head -c -1; }
+run -f lavfi -i "color=c=0xfbf8f1:s=300x1100" -frames:v 1 -vf "$(t "$cjk" 36 0x1d1b18 220 30 "$(column "人権宣言")")$(t "$cjk" 28 0x2b2925 140 30 "$(column "すべての人間は、生まれながらにして自由であり、")")$(t "$cjk" 28 0x2b2925 70 30 "$(column "かつ、尊厳と権利とについて平等である。")")null" "$out/kana-vert.png"
+viet=""
+y=60
+for line in "Tất cả mọi người sinh ra đều được tự do và bình đẳng" "về nhân phẩm và quyền lợi. Mọi con người đều được tạo hóa" "ban cho lý trí và lương tâm, và cần phải đối xử" "với nhau trong tình bằng hữu."; do
+    viet="$viet$(t "$latin" 28 0x24211d 60 $y "$line")"
+    y=$((y + 48))
+done
+run -f lavfi -i "color=c=0xf6f4ef:s=900x290" -frames:v 1 -vf "${viet}null" "$out/vie.png"

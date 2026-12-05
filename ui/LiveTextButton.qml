@@ -2,6 +2,7 @@ import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
 import "../core/Catalogue.js" as Catalogue
+import "../core/Ocr.js" as Rules
 
 // The Text button of a picture (ui/Zoomable.qml puts it in a corner of the picture that holds
 // no text and no code, over it and never zoomed with it; it stands down while the selection's
@@ -12,7 +13,9 @@ import "../core/Catalogue.js" as Catalogue
 // Its tooltip says what was found, or how many words the face's search finds, with a small
 // count on the button while a search is typed. Without tesseract it is greyed, and a click
 // installs it; a picture tesseract cannot read says so. In text mode, a second small button
-// offers zbar where QR codes cannot be read yet.
+// offers zbar where QR codes cannot be read yet, and another the language pack a picture's
+// text needs (run/Ocr.qml need: its script's, Vietnamese's, the script detection's); a picture
+// that kept no word for want of one shows the button greyed, and a click installs the pack.
 Item {
     id: button
 
@@ -45,13 +48,26 @@ Item {
     property bool late: false
     readonly property bool on: scan !== null && live.shown
     readonly property bool small: room < 96
-    readonly property bool shows: room >= 64 && (found || codes > 0 || lacking || failed || reading && late)
+    readonly property bool shows: room >= 64 && (found || codes > 0 || lacking || wanting || failed || reading && late)
     // The pointer is on it, or the keys: it says its name
     readonly property bool wide: !small && (found || codes > 0) && (on || hover.hovered || act.activeFocus)
     // zbarimg is missing and could be installed: offered in text mode only, so the rest stays clean
     readonly property string zbar: Catalogue.pkgs.zbarimg
     readonly property bool codeless: on && aim !== null && aim.page === null && tools !== null && tools.present !== null && !tools.has("zbarimg") && tools.can(zbar)
-    readonly property color ink: on ? Theme.onSecondaryContainer : lacking ? Theme.onSurface_38 : Theme.surfaceText
+    // The language packs this picture's text needs, as tesseract's codes, when the manager can
+    // bring them: [] for none. wanting: no word was kept for want of them; packing: they come
+    readonly property var packs: tools !== null && (scan?.need?.packs ?? []).every(code => tools.can(Catalogue.langpack(code))) ? scan?.need?.packs ?? [] : []
+    readonly property bool wanting: packs.length > 0 && !found && codes === 0
+    readonly property bool packing: packs.length > 0 && tools.installing === Catalogue.langpack(packs[0])
+    readonly property string packTip: {
+        if (packs.length === 0)
+            return "";
+        const names = packs.map(code => tools.nameOf(Catalogue.langpack(code))).join(" ");
+        if (packing)
+            return I18n.trFor("shelf", "Installing %1…").arg(names);
+        return scan.need.script === "" ? I18n.trFor("shelf", "Install %1 to tell each picture's language").arg(names) : I18n.trFor("shelf", "Install %1 to read %2").arg(names).arg(I18n.trFor("shelf", Rules.scriptName(scan.need.script)));
+    }
+    readonly property color ink: on ? Theme.onSecondaryContainer : lacking || wanting ? Theme.onSurface_38 : Theme.surfaceText
 
     objectName: "liveButton"
     width: pill.width
@@ -85,6 +101,8 @@ Item {
     function press() {
         if (lacking)
             return tools.install(live.pkg);
+        if (wanting)
+            return tools.installLangs(packs);
         if (found || codes > 0)
             live.toggle();
     }
@@ -125,14 +143,16 @@ Item {
             buttonSize: pill.size
             iconSize: button.small ? Theme.iconSizeSmall : Theme.iconSize - 4
             // Still when DMS's motion is off: an hourglass in place of the ring
-            iconName: button.fetching ? "downloading" : button.reading && !button.stage.moving ? "hourglass_top" : !button.found && button.codes > 0 ? "qr_code_scanner" : "document_scanner"
+            iconName: button.fetching || button.wanting && button.packing ? "downloading" : button.reading && !button.stage.moving ? "hourglass_top" : !button.found && button.codes > 0 ? "qr_code_scanner" : "document_scanner"
             iconColor: button.ink
             focusPolicy: Qt.TabFocus
-            enabled: button.lacking ? button.tools.can(button.live.pkg) && !button.fetching && !(button.aim.face.busy ?? false) : !button.reading && !button.failed
+            enabled: button.lacking ? button.tools.can(button.live.pkg) && !button.fetching && !(button.aim.face.busy ?? false) : button.wanting ? button.tools.installing === "" && !(button.aim.face.busy ?? false) : !button.reading && !button.failed
             tooltipText: {
                 const live = button.live, aim = button.aim;
                 if (button.lacking)
                     return I18n.trFor("shelf", "Text selection needs %1").arg(live.pkg) + " · " + (!button.tools.can(live.pkg) ? I18n.trFor("shelf", "Install %1 with your package manager").arg(live.pkg) : (button.fetching ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(button.tools.nameOf(live.pkg)));
+                if (button.wanting)
+                    return button.packTip;
                 if (button.failed)
                     return aim?.page ? I18n.trFor("shelf", "pdftotext cannot read this page") : I18n.trFor("shelf", "tesseract cannot read this picture");
                 if (button.reading)
@@ -234,6 +254,33 @@ Item {
             enabled: button.codeless && button.tools.installing === "" && !(button.aim.face.busy ?? false)
             tooltipText: button.tools === null ? "" : (button.tools.installing === button.zbar ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1 to read QR codes")).arg(button.tools.nameOf(button.zbar))
             onClicked: button.tools.install(button.zbar)
+        }
+    }
+
+    // The words were read without the language pack they need: greyed as zbar's, a click
+    // installs it, and the picture is read again once it is there
+    Rectangle {
+        objectName: "liveButtonPack"
+        // Towards the picture's middle, past zbar's
+        readonly property real past: button.codeless ? width + Theme.spacingXS : 0
+        x: button.nook === 1 ? pill.width + Theme.spacingXS + past : -width - Theme.spacingXS - past
+        anchors.verticalCenter: pill.verticalCenter
+        visible: button.on && button.packs.length > 0
+        width: 28
+        height: 28
+        radius: 14
+        color: Theme.withAlpha(Theme.surfaceContainerHighest, 0.92)
+
+        DActionButton {
+            objectName: "liveButtonPackAct"
+            buttonSize: parent.width
+            iconSize: Theme.iconSizeSmall
+            iconName: button.packing ? "downloading" : "translate"
+            iconColor: Theme.onSurface_38
+            focusPolicy: Qt.TabFocus
+            enabled: parent.visible && button.tools.installing === "" && !(button.aim.face.busy ?? false)
+            tooltipText: button.packTip
+            onClicked: button.tools.installLangs(button.packs)
         }
     }
 }

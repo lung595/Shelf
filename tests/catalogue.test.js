@@ -38,8 +38,8 @@ eq("image to PNG, JPG, AVIF", ["png", "jpg", "avif"].map(c => argv("image", "con
    [["/c/job/photo.png"], ["-q:v", "3", "/c/job/photo.jpg"], ["-c:v", "libaom-av1", "-still-picture", "1", "-crf", "30", "/c/job/photo.avif"]]);
 eq("a still gives no progress and needs no probe", ["webp", "png", "jpg", "avif"].map(c => [pick("image", "convert", c).parser, pick("image", "convert", c).probe]),
    [[null, false], [null, false], [null, false], [null, false]]);
-eq("image text by OCR, on stdout", [argv("image", "ocr", "", "/h/scan.png"), pick("image", "ocr").out("/h/scan.png", D, opts)],
-   [["tesseract", "/h/scan.png", "stdout", "-l", "fra+eng"], ""]);
+eq("image text by OCR, on stdout, in the languages given (English when none is)", [argv("image", "ocr", "", "/h/scan.png"), pick("image", "ocr").argv("/h/scan.png", D, { "langs": "fra+eng+vie" }), pick("image", "ocr").out("/h/scan.png", D, opts)],
+   [["tesseract", "/h/scan.png", "stdout", "-l", "eng"], ["tesseract", "/h/scan.png", "stdout", "-l", "fra+eng+vie"], ""]);
 eq("image shrink never upscales", argv("image", "shrink", "", "/h/photo.png").slice(10), ["-vf", "scale='min(1920,iw)':-2", "-q:v", "3", "/c/job/photo-small.jpg"]);
 eq("image clean metadata writes a copy in outDir", argv("image", "clean", "", "/h/photo.jpg"), ["exiftool", "-all=", "-o", "/c/job/photo-clean.jpg", "/h/photo.jpg"]);
 eq("image resize to the given width, 1280 by default", [argv("image", "resize", "", "/h/a.png", { width: 800 }).slice(10), argv("image", "resize", "", "/h/a.png").slice(11, 12)],
@@ -215,12 +215,24 @@ eq("nameFor: Fedora's own on dnf, renamed elsewhere, null where there is none or
    ["ffmpeg-free", "ffmpeg", "python", "poppler-tools", "qpdf", null, null, null, null, null]);
 eq("every manager names every package, or says null", Object.keys(Cat.renames).map(m => [...new Set(Object.values(Cat.pkgs))].every(p => Cat.nameFor(m, p) === null || typeof Cat.nameFor(m, p) === "string")), [true, true, true, true]);
 eq("a rename only renames a package Shelf has", Object.values(Cat.renames).flatMap(r => Object.keys(r)).filter(p => !Object.values(Cat.pkgs).includes(p)), []);
-eq("installArgv: pkexec, each manager's non-interactive install, its names and tesseract's languages",
-   [Cat.installArgv("dnf", ["ghostscript", "tesseract"], "deu"), Cat.installArgv("apt-get", ["ffmpeg-free", "tesseract"]), Cat.installArgv("pacman", ["poppler-utils", "tesseract"], "eng"), Cat.installArgv("zypper", ["perl-Image-ExifTool"])],
-   [["pkexec", "dnf", "install", "-y", "ghostscript", "tesseract", "tesseract-langpack-deu"],
-    ["pkexec", "apt-get", "install", "-y", "ffmpeg", "tesseract-ocr", "tesseract-ocr-fra", "tesseract-ocr-eng"],
-    ["pkexec", "pacman", "-S", "--needed", "--noconfirm", "poppler", "tesseract", "tesseract-data-eng"],
+eq("installArgv: pkexec, each manager's non-interactive install, its names and tesseract's languages with its script detection",
+   [Cat.installArgv("dnf", ["ghostscript", "tesseract"], "deu"), Cat.installArgv("apt-get", ["ffmpeg-free", "tesseract"], "fra+eng"), Cat.installArgv("pacman", ["poppler-utils", "tesseract"], "eng"), Cat.installArgv("zypper", ["perl-Image-ExifTool"])],
+   [["pkexec", "dnf", "install", "-y", "ghostscript", "tesseract", "tesseract-langpack-deu", "tesseract-osd"],
+    ["pkexec", "apt-get", "install", "-y", "ffmpeg", "tesseract-ocr", "tesseract-ocr-fra", "tesseract-ocr-eng", "tesseract-ocr-osd"],
+    ["pkexec", "pacman", "-S", "--needed", "--noconfirm", "poppler", "tesseract", "tesseract-data-eng", "tesseract-data-osd"],
     ["pkexec", "zypper", "--non-interactive", "install", "exiftool"]]);
+eq("a language pack by its code: Fedora's name, Debian's with a dash for the underscore, Arch's; the script detection; none on openSUSE, which names them by language",
+   [["dnf", "jpn_vert"], ["apt-get", "jpn_vert"], ["pacman", "chi_sim"], ["dnf", "osd"], ["apt-get", "osd"], ["pacman", "osd"], ["zypper", "jpn"], ["", "jpn"], ["dnf", "chi_sim_vert"], ["apt-get", "chi_tra_vert"]].map(([m, code]) => Cat.nameFor(m, Cat.langpack(code))),
+   ["tesseract-langpack-jpn_vert", "tesseract-ocr-jpn-vert", "tesseract-data-chi_sim", "tesseract-osd", "tesseract-ocr-osd", "tesseract-data-osd", null, null, "tesseract-langpack-chi_sim_vert", "tesseract-ocr-chi-tra-vert"]);
+eq("language packs install alone, in one run; a made-up pack name is no package", [Cat.installArgv("dnf", ["jpn", "jpn_vert"].map(Cat.langpack)), Cat.installArgv("apt-get", [Cat.langpack("vie")]), Cat.installArgv("dnf", ["tesseract-langpack-x; rm"]), Cat.installArgv("dnf", ["tesseract-langpack-"])],
+   [["pkexec", "dnf", "install", "-y", "tesseract-langpack-jpn", "tesseract-langpack-jpn_vert"], ["pkexec", "apt-get", "install", "-y", "tesseract-ocr-vie"], null, null]);
+eq("the user's languages: those set by hand; else the system's language and English, English alone where tesseract has none, Chinese as Taiwan writes it",
+   [Cat.langs("jpn+vie", "fr_FR.UTF-8"), Cat.langs("", "fr_FR.UTF-8"), Cat.langs("", "en_US.UTF-8"), Cat.langs("", "vi"), Cat.langs("", "zh_TW.UTF-8"), Cat.langs("", "zh_CN"), Cat.langs("", "C"), Cat.langs("", ""), Cat.langs("x; rm", "de_DE"), Cat.langs(undefined, "nb_NO.UTF-8@euro")],
+   ["jpn+vie", "fra+eng", "eng", "vie+eng", "chi_tra+eng", "chi_sim+eng", "eng", "eng", "deu+eng", "nor+eng"]);
+eq("the languages Live Text reads every picture in: the system's and English, then those typed, each once; a language's name, the script detection or anything odd typed is none",
+   [Cat.own("jpn+vie", "fr_FR.UTF-8"), Cat.own("", "fr_FR.UTF-8"), Cat.own("eng+chi_sim_vert", "en_US"), Cat.own("french+japanese+osd+x; rm", "de_DE"), Cat.own(undefined, "")],
+   ["fra+eng+jpn+vie", "fra+eng", "eng+chi_sim_vert", "deu+eng", "eng"]);
+eq("tesseract's codes: three letters, then one or two parts; never a language's name", ["eng", "jpn_vert", "chi_sim_vert", "srp_latn", "french", "japanese", "Latin", "jpn+", "e"].map(c => Cat.code.test(c)), [true, true, true, true, false, false, false, false, false]);
 eq("mpv comes with its bridge in the same prompt, under the same names everywhere; the bridge alone, and curl, as they are",
    [Cat.installArgv("dnf", ["mpv"]), Cat.installArgv("apt-get", ["mpv"]).slice(-2), Cat.installArgv("pacman", ["mpv"]).slice(-2), Cat.installArgv("zypper", ["mpv"]).slice(-2), Cat.installArgv("dnf", ["mpv-mpris"]), Cat.installArgv("dnf", ["curl"]).slice(-1)],
    [["pkexec", "dnf", "install", "-y", "mpv", "mpv-mpris"], ["mpv", "mpv-mpris"], ["mpv", "mpv-mpris"], ["mpv", "mpv-mpris"], ["pkexec", "dnf", "install", "-y", "mpv-mpris"], ["curl"]]);

@@ -99,6 +99,11 @@ Item {
     readonly property string tinyBig: [[1, 1, 0, 0, 0, 0, 0, 0, 1200, 600, -1, ""], [5, 1, 1, 1, 1, 1, 60, 60, 90, 27, 95, "Label"], [5, 1, 1, 1, 1, 2, 165, 60, 60, 27, 95, "here"], [5, 1, 2, 1, 1, 1, 60, 300, 60, 27, 95, "More"]].map(r => r.join("\t")).join("\n") + "\n"
     readonly property string tinySparse: [[1, 1, 0, 0, 0, 0, 0, 0, 400, 200, -1, ""], [5, 1, 1, 1, 1, 1, 20, 20, 30, 9, 91, "Label"], [5, 1, 2, 1, 1, 1, 20, 100, 20, 9, 91, "More"]].map(r => r.join("\t")).join("\n") + "\n"
 
+    // tesseract's TSV for a page of w x h: words as [block, line, x, y, w, h, conf, text]
+    function row(w, h, words) {
+        return [[1, 1, 0, 0, 0, 0, 0, 0, w, h, -1, ""]].concat(words.map(([b, l, x, y, ww, hh, conf, text], i) => [5, 1, b, 1, l, i + 1, x, y, ww, hh, conf, text])).map(r => r.join("\t")).join("\n") + "\n";
+    }
+
     property var ids: ({})
     function add(name) {
         const store = daemon.store;
@@ -307,7 +312,7 @@ Item {
             pick("photo.jpg");
         }, () => {
             const run = take("tesseract");
-            tally.check("300 ms on a row: one tesseract, for that row only, never the one passed on the way", run.map(r => r.argv), [Ocr.argv(path("photo.jpg"))]);
+            tally.check("300 ms on a row: one tesseract, for that row only, never the one passed on the way", run.map(r => r.argv), [Ocr.argv(path("photo.jpg"), daemon.ocrLangs)]);
             tally.check("its picture by its path, nothing on its stdin", [run[0]?.on.input, run[0]?.argv[1]], [undefined, path("photo.jpg")]);
             tally.check("the Text button's tooltip says it reads", [ocr.reading, said()], [true, "Reading the text…"]);
             const sweep = named("liveSweep");
@@ -321,7 +326,7 @@ Item {
             tally.check("a killed run leaves no words", [ocr.done, ocr.kept.keys.length], [null, 0]);
         }, () => {
             const run = take("tesseract");
-            tally.check("the row the selection rests on is read", run.map(r => r.argv), [Ocr.argv(path("shot.png"))]);
+            tally.check("the row the selection rests on is read", run.map(r => r.argv), [Ocr.argv(path("shot.png"), daemon.ocrLangs)]);
             answer(run[0], h.tsv);
             const t = text();
             tally.check("its words lie over the picture, the unsure and empty ones left out", [t.visible, t.scan.words.map(w => w.text), t.box.scale > 0], [true, ["Hello", "world", "second", "here", "Total:", "42"], true]);
@@ -626,7 +631,7 @@ Item {
             ocr.on = true;
             install.clicked();
             const run = take();
-            tally.check("it brings tesseract with both languages, in one prompt", run.map(r => r.argv), [["pkexec", "dnf", "install", "-y", "tesseract", "tesseract-langpack-fra", "tesseract-langpack-eng"]]);
+            tally.check("it brings tesseract with the user's languages and its script detection, in one prompt", run.map(r => r.argv), [["pkexec", "dnf", "install", "-y", "tesseract"].concat(daemon.ocrLangs.split("+").map(code => "tesseract-langpack-" + code), ["tesseract-osd"])]);
             tally.check("installing is said", act()?.tooltipText, "Text selection needs tesseract · Installing tesseract…");
             answer(run[0], "", 0);
             const probe = take()[0];
@@ -668,7 +673,7 @@ Item {
                         [["sh", daemon.store.cacheScript, root], "base64", true, true, false]);
             answer(write[0], "");
             const run = take();
-            tally.check("tesseract reads that file", run.map(r => r.argv), [Ocr.argv(root + "/" + name)]);
+            tally.check("tesseract reads that file", run.map(r => r.argv), [Ocr.argv(root + "/" + name, daemon.ocrLangs)]);
             h.stored = [];
             answer(run[0], h.tsv);
             tally.check("its words lie over it", [text().visible, text().scan.words.length, said()], [true, 6, "Show text · 2 blocks · 6 words"]);
@@ -710,7 +715,7 @@ Item {
             // No code in it: zbarimg's exit 4, which fails nothing
             answer(first[0], "", 4);
             const then = take();
-            tally.check("then tesseract reads the same file, which is still there", [then.map(r => r.argv), h.stored.filter(a => a[0] === "realpath").length], [[Ocr.argv(file)], 0]);
+            tally.check("then tesseract reads the same file, which is still there", [then.map(r => r.argv), h.stored.filter(a => a[0] === "realpath").length], [[Ocr.argv(file, daemon.ocrLangs)], 0]);
             answer(then[0], h.tsv);
             tally.check("the private file is deleted once, after both; the words are there, with no code", [h.stored.filter(a => a[0] === "realpath").map(a => a[a.length - 1]), ocr.done?.scan.words.length, ocr.codes], [[file], 6, []]);
             holder.visible = false;
@@ -969,7 +974,7 @@ Item {
             tally.check("ffmpeg draws it three times larger, in a new file there", [draw.map(r => r.argv), new RegExp("^" + root + "/ocr-\\d+-\\d+\\.png$").test(big)], [[Ocr.enlargeArgv(path("tiny.png"), big, 3)], true]);
             answer(draw[0], "");
             const again = take();
-            tally.check("tesseract reads that copy", again.map(r => r.argv), [Ocr.argv(big)]);
+            tally.check("tesseract reads that copy", again.map(r => r.argv), [Ocr.argv(big, daemon.ocrLangs)]);
             h.stored = [];
             answer(again[0], h.tinyBig);
             tally.check("the larger read's words lie over the picture, in the picture's own pixels; the copy is deleted", [ocr.reading, text().scan.words.map(o => o.text), text().scan.words[0].x, text().scan.words[0].h, text().scan.width, h.stored.filter(a => a[0] === "realpath").map(a => a[a.length - 1])], [false, ["Label", "here", "More"], 20, 9, 400, [big]]);
@@ -981,7 +986,7 @@ Item {
         }, () => {
             answer(take("tesseract")[0], h.tiny);
             const sparse = take();
-            tally.check("without ffmpeg the second read is tesseract's sparse mode, on the picture itself", sparse.map(r => r.argv), [Ocr.argv(path("tiny2.png"), "", true)]);
+            tally.check("without ffmpeg the second read is tesseract's sparse mode, on the picture itself", sparse.map(r => r.argv), [Ocr.argv(path("tiny2.png"), daemon.ocrLangs, 11)]);
             answer(sparse[0], h.tinySparse);
             tally.check("what it alone made out joins the first read", text().scan.words.map(o => o.text), ["Label", "More"]);
             h.add("tiny3.png");
@@ -995,6 +1000,133 @@ Item {
             tally.check("a second read that takes too long is killed, and nothing is said to have failed", [kills(), ocr.failed, ocr.reading], [["tesseract"], false, true]);
             answer(sparse[0], "", 15);
             tally.check("the first read stands", [ocr.reading, ocr.failed, text().scan.words.map(o => o.text)], [false, false, ["Label"]]);
+            // --- which languages: tesseract has the script detection (osd), French and English
+            daemon.settings = Object.assign({}, daemon.settings, {
+                "ocrLangs": "fra+eng"
+            });
+            daemon.tools.present = {
+                "tesseract": true,
+                "lang:eng": true,
+                "lang:fra": true,
+                "lang:osd": true,
+                "dnf": true
+            };
+        }, () => {
+            take();
+            h.add("kana.png");
+            pick("kana.png");
+        }, () => {
+            const osd = take();
+            tally.check("OSD first: it names the picture's script", osd.map(r => r.argv), [Ocr.osdArgv(path("kana.png"))]);
+            answer(osd[0], "Page number: 0\nOrientation in degrees: 0\nScript: Japanese\nScript confidence: 1.29\n");
+            const run = take();
+            tally.check("Japanese, and no Japanese pack: the user's languages read it (the system's, then French typed), which find what is in Latin letters", [run.map(r => r.argv), daemon.ocrLangs.split("+").includes("fra")], [[Ocr.argv(path("kana.png"), daemon.ocrLangs)], true]);
+            // Kana read as Latin letters: long words tesseract is unsure of, none kept
+            answer(run[0], [[1, 1, 0, 0, 0, 0, 0, 0, 400, 200, -1, ""], [5, 1, 1, 1, 1, 1, 20, 20, 200, 20, 31, "BUSZABDESUZALTRE"], [5, 1, 1, 1, 1, 2, 230, 20, 150, 20, 22, "MNOPQRSTUV"]].map(r => r.join("\t")).join("\n") + "\n");
+            tally.check("no word kept: the Text button greyed offers the Japanese packs; the Tools page lists them", [ocr.done?.scan.words.length, ocr.done?.scan.need, button().shows, said(), act()?.iconColor === Theme.onSurface_38, daemon.tools.scripts],
+                        [0, { "script": "Japanese", "packs": ["jpn", "jpn_vert"] }, true, "Install tesseract-langpack-jpn tesseract-langpack-jpn_vert to read Japanese", true, ["Japanese"]]);
+            act().clicked();
+            const install = take();
+            tally.check("a click installs both packs, in one prompt, and says so", [install.map(r => r.argv), said()], [[["pkexec", "dnf", "install", "-y", "tesseract-langpack-jpn", "tesseract-langpack-jpn_vert"]], "Installing tesseract-langpack-jpn tesseract-langpack-jpn_vert…"]);
+            answer(install[0], "", 0);
+            const probe = take()[0];
+            ["tesseract", "lang:eng", "lang:fra", "lang:osd", "lang:jpn", "lang:jpn_vert", "dnf"].forEach(l => probe.on.stdout(l));
+            probe.on.exit(0);
+            tally.check("installed: the picture waits to be read again", [ocr.done, ocr.kept.keys.length, ocr.wait.running], [null, 0, true]);
+        }, () => {
+            answer(take()[0], "Script: Japanese\n");
+            tally.check("read again in Japanese alone", take().map(r => r.argv), [Ocr.argv(path("kana.png"), "jpn+jpn_vert")]);
+            h.add("viet.png");
+            pick("viet.png");
+        }, () => {
+            const osd = take();
+            answer(osd[0], "Script: Latin\n");
+            const run = take();
+            tally.check("Latin letters: the user's languages", run.map(r => r.argv), [Ocr.argv(path("viet.png"), daemon.ocrLangs)]);
+            // Vietnamese as a tesseract without Vietnamese reads it: its marks gone
+            answer(run[0], [[1, 1, 0, 0, 0, 0, 0, 0, 400, 200, -1, ""]].concat("Tat ca moi nguoi sinh ra deu duoc tu do va binh dang".split(" ").map((w, i) => [5, 1, 1, 1, 1, i + 1, 10 + i * 30, 20, 26, 20, 90, w])).map(r => r.join("\t")).join("\n") + "\n");
+            tally.check("its words are kept, and Vietnamese's pack is needed: no offer at rest", [ocr.done?.scan.words.length, ocr.done?.scan.need, said().startsWith("Show text"), named("liveButtonPack")?.visible], [13, { "script": "Vietnamese", "packs": ["vie"] }, true, false]);
+            ocr.toggle();
+            const offer = named("liveButtonPackAct");
+            tally.check("in text mode a small button beside Text offers it", [named("liveButtonPack")?.visible, offer?.tooltipText, daemon.tools.scripts], [true, "Install tesseract-langpack-vie to read Vietnamese", ["Japanese", "Vietnamese"]]);
+            offer.clicked();
+            const install = take();
+            tally.check("a click installs it", install.map(r => r.argv), [["pkexec", "dnf", "install", "-y", "tesseract-langpack-vie"]]);
+            answer(install[0], "", 126);
+            take();
+            ocr.toggle();
+            h.add("wall.png");
+            pick("wall.png");
+        }, () => {
+            // A wallpaper: OSD names a script for a picture with no text too
+            answer(take()[0], "Script: Arabic\nScript confidence: 5.00\n");
+            answer(take()[0], h.row(400, 200, []));
+            tally.check("no word read: no pack is offered, whatever script OSD named, and no button shows", [ocr.done?.scan.words.length, ocr.done?.scan.need, button().shows], [0, null, false]);
+            h.add("labels.png");
+            pick("labels.png");
+        }, () => {
+            // A few Japanese labels: OSD finds too few letters to tell their script (exit 1)
+            answer(take()[0], "", 1);
+            const run = take();
+            tally.check("no script told: the user's languages read it first", run.map(r => r.argv), [Ocr.argv(path("labels.png"), daemon.ocrLangs)]);
+            // One Latin word kept; the kana read as a few short unsure words, too few to call the read doubtful
+            answer(run[0], h.row(400, 200, [[1, 1, 20, 20, 90, 20, 92, "Settings:"], [2, 1, 20, 60, 50, 20, 93, "Shelf"], [2, 1, 80, 60, 40, 20, 31, "BUS"], [2, 1, 130, 60, 40, 20, 22, "ZAB"], [2, 1, 180, 60, 40, 20, 25, "DES"], [2, 1, 230, 60, 40, 20, 28, "UZA"]]));
+            const again = take();
+            tally.check("less than half of its words kept: read once more in the other scripts' packs there", again.map(r => r.argv), [Ocr.argv(path("labels.png"), "jpn+jpn_vert")]);
+            answer(again[0], h.row(400, 200, [[1, 1, 20, 20, 90, 20, 92, "Settings:"], [1, 1, 120, 20, 100, 20, 95, "設定を開く"], [1, 2, 20, 50, 50, 20, 95, "Shelf"], [1, 2, 80, 50, 20, 20, 95, "は"], [1, 2, 110, 50, 20, 20, 95, "12"], [1, 2, 140, 50, 120, 20, 95, "個のファイル"]]));
+            tally.check("the two reads make one, and nothing is offered", [Ocr.all(ocr.done?.scan), ocr.done?.scan.need], ["Settings: 設定を開く\nShelf は 12 個のファイル", null]);
+            h.add("columns.png");
+            pick("columns.png");
+        }, () => {
+            answer(take()[0], "Script: Japanese\n");
+            const run = take();
+            tally.check("Japanese: its packs", run.map(r => r.argv), [Ocr.argv(path("columns.png"), "jpn+jpn_vert")]);
+            // Two columns, the right-hand one first: the page mode reads each as a tall line
+            answer(run[0], h.row(400, 200, [[1, 1, 300, 10, 30, 120, 93, "すべて"], [2, 1, 250, 10, 30, 90, 92, "人間は"]]));
+            const up = take();
+            tally.check("its lines stand in columns: read once more as one block of vertical text", up.map(r => r.argv), [Ocr.argv(path("columns.png"), "jpn+jpn_vert", 5)]);
+            answer(up[0], h.row(400, 200, [[1, 1, 300, 10, 30, 80, 95, "すべ"], [1, 1, 300, 90, 30, 40, 96, "て"], [1, 2, 250, 10, 30, 60, 94, "人間"], [1, 2, 250, 70, 30, 30, 95, "は"]]));
+            const scan = ocr.done?.scan;
+            tally.check("its columns are its lines, the right-hand one first", [scan?.turned, Ocr.all(scan)], [true, "すべて\n人間は"]);
+            const t = text(), first = Ocr.place(scan.words[0], t.box), third = Ocr.place(scan.words[2], t.box);
+            tally.check("each word lies back on its column: the first on the right, top down", [t.box.turned, first.x > third.x, first.h > first.w, Math.round(first.y) === Math.round(t.box.y + 10 * t.box.scale)], [true, true, true, true]);
+            tally.check("a point on a word of the second column finds it", t.wordAt(third.x + third.w / 2, third.y + third.h / 2), 2);
+            copies();
+            ocr.selectAll();
+            ocr.copy();
+            tally.check("Select all takes both columns, and copies them in order", [ocr.chosen, copies()], ["すべて\n人間は", ["すべて\n人間は"]]);
+            tally.check("the handles lie across the columns", [named("liveHandleStart")?.visible, named("liveHandleStart")?.height > 0], [true, true]);
+            ocr.clear();
+            // No script detection, Russian's pack there
+            daemon.tools.present = {
+                "tesseract": true,
+                "lang:eng": true,
+                "lang:fra": true,
+                "lang:rus": true,
+                "dnf": true
+            };
+        }, () => {
+            take().forEach(r => answer(r, "", 0));
+            h.add("kana2.png");
+            pick("kana2.png");
+        }, () => {
+            // Kana read as Latin letters, then in Russian: long unsure words both times
+            const junk = h.row(400, 200, [[1, 1, 20, 20, 200, 20, 31, "BUSZABDESUZALTRE"], [1, 1, 230, 20, 150, 20, 22, "MNOPQRSTUV"]]);
+            answer(take()[0], junk);
+            const again = take();
+            tally.check("a read gone wrong with no script told: read again in the other scripts' packs", again.map(r => r.argv), [Ocr.argv(path("kana2.png"), "rus")]);
+            answer(again[0], junk);
+            tally.check("still nothing: the script detection is offered", [ocr.done?.scan.need, said()], [{ "script": "", "packs": ["osd"] }, "Install tesseract-osd to tell each picture's language"]);
+            daemon.settings = Object.assign({}, daemon.settings, {
+                "ocrLangs": ""
+            });
+            daemon.tools.present = {
+                "tesseract": true
+            };
+        }, () => {
+            // The picture read again in the languages back to the system's: it ends
+            take().forEach(r => answer(r, "", 0));
+            h.killed = [];
             pick("last.png");
         }, () => {
             tally.check("a picture is being read", [take("tesseract").length, ocr.reading], [1, true]);

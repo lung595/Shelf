@@ -35,10 +35,11 @@ eq("its private file's name says nothing of it", [Ocr.tempName(1700000000123, 4,
 eq("a key names its tab and row", [Ocr.owner(Ocr.key("shelf", "i1", "/a|b.png")), Ocr.owner(Ocr.key("clip", 7, ""))], [["shelf", "i1"], ["clip", "7"]]);
 
 // --- argv --------------------------------------------------------------------------------
-eq("tesseract: the picture, stdout, both languages, TSV", Ocr.argv("/h/-x $(rm) \"y\".png"), ["tesseract", "/h/-x $(rm) \"y\".png", "stdout", "-l", "fra+eng", "tsv"]);
+eq("tesseract: the picture, stdout, the languages, TSV", Ocr.argv("/h/-x $(rm) \"y\".png", "fra+eng"), ["tesseract", "/h/-x $(rm) \"y\".png", "stdout", "-l", "fra+eng", "tsv"]);
 eq("a path that could read as an option gets ./", Ocr.argv("-l.png")[1], "./-l.png");
-eq("the languages set are read; anything odd is French and English", [Ocr.argv("/a.png", "deu+eng")[4], Ocr.argv("/a.png", "x; rm")[4], Ocr.argv("/a.png", "-l")[4]], ["deu+eng", "fra+eng", "fra+eng"]);
-eq("Install brings the languages set with tesseract, nothing with another package", [Catalogue.extras(Catalogue.pkgs.tesseract), Catalogue.extras(Catalogue.pkgs.tesseract, "deu+eng"), Catalogue.extras("qpdf", "deu")], [["tesseract-langpack-fra", "tesseract-langpack-eng"], ["tesseract-langpack-deu", "tesseract-langpack-eng"], []]);
+eq("the languages given are read; anything odd is English", [Ocr.argv("/a.png", "deu+eng")[4], Ocr.argv("/a.png", "x; rm")[4], Ocr.argv("/a.png", "-l")[4]], ["deu+eng", "eng", "eng"]);
+eq("Install brings the languages set with tesseract, and its script detection; nothing with another package", [Catalogue.extras(Catalogue.pkgs.tesseract), Catalogue.extras(Catalogue.pkgs.tesseract, "deu+eng"), Catalogue.extras("qpdf", "deu")],
+   [["tesseract-langpack-eng", "tesseract-osd"], ["tesseract-langpack-deu", "tesseract-langpack-eng", "tesseract-osd"], []]);
 
 // --- the TSV -----------------------------------------------------------------------------
 const tsv = (...rows) => ["level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext"].concat(rows.map(r => r.join("\t"))).join("\n") + "\n";
@@ -133,6 +134,34 @@ eq("two lines of one block far under each other are two blocks", lined(laid([[10
 eq("two key caps side by side, each a block for tesseract, are one line; a word out of reach on the same row is not",
    lined(laid([[10, ["Ctrl", 80, 10, 40]]], [[10, ["K", 93, 90, 14]]], [[10, ["Actions", 96, 130, 60]]], [[10, ["Far", 96, 400, 30]]])), [["0", "Ctrl K Actions"], ["3", "Far"]]);
 eq("one character alone in its block is an icon and goes, a digit too; two stay", left(laid([[10, ["Q", 93, 10, 20]]], [[60, ["Title", 95, 10, 60]]], [[120, ["5", 95, 10, 12]]], [[180, ["42", 95, 10, 24]]])), ["Title", "42"]);
+// --- other scripts: Japanese and Vietnamese (real tesseract answers: jpn and vie read kana.png
+// and vie.png, eng and fra alone read vie.png as a tesseract without Vietnamese does)
+eq("letters and digits of every script count: kana, Han, Hangul, Vietnamese's stacked marks, Cyrillic, full-width; signs do not",
+   ["すべて", "人間", "한국어", "người", "đẳng", "Ещё", "ＡＢ１", "。、「」", "・"].map(Ocr.alnum), [3, 2, 3, 5, 4, 3, 3, 0, 0]);
+const kanaRaw = Ocr.parse(fixture("kana.tsv")), kana = Ocr.shape(Ocr.clean(kanaRaw));
+eq("a Japanese note: every word tesseract was sure of stays, and its lines read with no space between words, the commas and the full stop kept",
+   [kana.words.length, kanaRaw.words.length, Ocr.text(kana, 0, kana.words.length - 1)], [36, 38, "人権\n\nすべての人間は、生まれながらにして自由であり、\nかつ、尊厳と権利とについて平等である。"]);
+eq("two kana or two Han make a word, never too slight to be text; one alone in its block still goes", [left(laid([[10, ["日本", 92, 10, 40]]])), left(laid([[10, ["猫", 92, 10, 20]]]))], [["日本"], []]);
+eq("a kana or a Han is no icon, however far from the next: a word on its own", lined(laid([[10, ["日本語", 95, 10, 90], ["を", 95, 140, 30, 30]]])), [["0", "日本語を"]]);
+eq("a word of Japanese beside a Latin one keeps its space", Ocr.text(lay("Shelf の 設定"), 0, 2), "Shelf の設定");
+eq("an opening and a closing Japanese quote stay around the words", Ocr.all(Ocr.clean(made([[["「", 91], ["はい", 95], ["」", 91], ["。", 92]]]))), "「はい」。");
+eq("a Japanese comma jpn boxes as tall as its line stays; a Latin mark that tall is an icon's and goes",
+   [Ocr.all(Ocr.clean(laid([[10, ["すべての", 96, 10, 116, 29], ["、", 90, 130, 20, 45], ["生まれ", 95, 155, 87, 29]]]))), Ocr.all(Ocr.clean(laid([[10, ["Save", 96, 10, 60], ["(", 90, 75, 10, 45], ["file", 95, 90, 50]]])))], ["すべての、生まれ", "Save file"]);
+const vie = Ocr.shape(Ocr.clean(Ocr.parse(fixture("vie.tsv"))));
+eq("a Vietnamese paragraph: no word is left out for its stacked marks", [vie.words.length, Ocr.text(vie, 0, 12)], [44, "Tất cả mọi người sinh ra đều được tự do và bình dang"]);
+eq("Select all (Ctrl+A, the bubble's) marks every line of a Japanese and a Vietnamese text, and copies them whole", [kana, vie].map(t => [t.lines.every(l => Ocr.mark(t, l, 0, t.words.length - 1, 0, 0) !== null), Ocr.text(t, 0, t.words.length - 1) === Ocr.all(t)]), [[true, true], [true, true]]);
+eq("a small Vietnamese word at an end of its line is no icon", lined(laid([[10, ["Tôi", 95, 10, 40], ["ở", 95, 80, 16]], [40, ["đi", 95, 10, 20], ["đâu", 95, 60, 40]]])).map(l => l[1]), ["Tôi ở", "đi đâu"]);
+// --- vertical text (real tesseract answers: jpn and jpn_vert read kana-vert.png, three columns,
+// as a page and as one block of vertical text)
+const vertRaw = Ocr.parse(fixture("kana-vert.tsv")), vert = Ocr.shape(Ocr.clean(Ocr.turn(Ocr.parse(fixture("kana-vert-up.tsv")))));
+eq("text in columns is told by its lines, only in languages with a vertical pack; a note across is not", [Ocr.upright(vertRaw, "jpn+jpn_vert"), Ocr.upright(vertRaw, "jpn"), Ocr.upright(vertRaw, "chi_sim+chi_sim_vert"), Ocr.upright(kanaRaw, "jpn+jpn_vert"), Ocr.upright(Ocr.parse(""), "jpn_vert")],
+   [true, false, true, false, false]);
+eq("read as one block of columns and turned: each column a line, the right-hand one first, every character kept",
+   [vert.turned, vert.width, vert.height, Ocr.all(vert)], [true, 300, 1100, "人権宣言\n\nすべての人間は、生まれながらにして自由であり、\n\nかつ、尊厳と権利とについて平等である。"]);
+eq("its first line, the heading, runs down the picture's right-hand column; the next one beside it, to its left", (at => [0, 1].map(n => Ocr.place(Ocr.bounds(Ocr.marks(vert, vert.lines[n].from, vert.lines[n].to)), at)).map(b => [b.x > 200, b.h > b.w * 3]))(Ocr.fit(300, 1100, 300, 1100, true)),
+   [[true, true], [false, true]]);
+eq("Select all marks every column, and copies them whole", [vert.lines.every(l => Ocr.mark(vert, l, 0, vert.words.length - 1, 0, 0) !== null), Ocr.text(vert, 0, vert.words.length - 1) === Ocr.all(vert)], [true, true]);
+eq("a box turned a quarter to the left: what stood on the right is at the top", Ocr.turnBox({ "x": 300, "y": 10, "w": 30, "h": 80, "text": "す" }, 400), { "x": 10, "y": 70, "w": 80, "h": 30, "text": "す" });
 // --- small text: the second read (a real window on a large screen, read at its size and three times larger)
 const uiRaw = Ocr.parse(fixture("ui.tsv")), uiBig = Ocr.shrunk(Ocr.parse(fixture("ui-big.tsv")), 3);
 const ui = Ocr.shape(Ocr.both(Ocr.clean(uiRaw), Ocr.clean(uiBig)));
@@ -148,7 +177,40 @@ eq("even: the first read, and what the second alone holds; a read with nothing c
 const uiText = Ocr.all(ui).split("\n\n");
 eq("a window read larger: each tile, each file with its size under it (on its own where the two stand more than a line apart), the foot's keys as one line", ["Recents\nfacture-0412.pdf", "Downloads\n1 in progress", "capture-island.png\nPNG : 2.1 MiB", "rapport.docx\nDOCX 88 KiB", "sources.zip\nZIP 12 MiB", "Fedora-Workstation-45.iso", "ISO 2.4 GiB", "open Tab Clipboard Fi help"].map(t => uiText.includes(t)), [true, true, true, true, true, true, true, true]);
 eq("no icon is left among its words, no line is a fragment, and its labels make few blocks", [ui.words.filter(o => Ocr.alnum(o.text) > 0 && o.text.length <= 2 && !/^\d+$/.test(o.text)).map(o => o.text), ui.blocks.length], [["in", "GB", "Fi"], 24]);
-eq("the second read on the picture itself: tesseract's sparse mode", Ocr.argv("/a.png", "", true), ["tesseract", "/a.png", "stdout", "-l", "fra+eng", "--psm", "11", "tsv"]);
+// --- which languages: the script OSD names, the packs that are there (a real OSD answer for
+// kana.png; eng and fra alone read kana.png and vie.png as kana-latin.tsv and vie-latin.tsv)
+eq("OSD: the picture, stdout, its page mode 0", Ocr.osdArgv("-x.png"), ["tesseract", "./-x.png", "stdout", "--psm", "0"]);
+eq("OSD's answer names the script; Hangul is Korean; no answer, none", [Ocr.script("Page number: 0\nOrientation in degrees: 0\nRotate: 0\nOrientation confidence: 2.33\nScript: Japanese\nScript confidence: 1.29\n"), Ocr.script("Script: Hangul\n"), Ocr.script("Script: Latin"), Ocr.script(""), Ocr.script(null), Ocr.script("Script: $(rm)")],
+   ["Japanese", "Korean", "Latin", "", "", ""]);
+const there = ["eng", "fra", "osd", "jpn", "jpn_vert", "vie", "rus"];
+eq("Latin letters, or no script told: the user's languages that are there, then Vietnamese's pack when it is there, never every Latin pack; all of them where the probe listed none",
+   [Ocr.pick("Latin", "fra+eng", there), Ocr.pick("", "fra+eng", there), Ocr.pick("Latin", "deu+eng", ["eng", "osd"]), Ocr.pick("", "eng+fra", ["fra", "eng"]), Ocr.pick("Latin", "fra+eng", ["eng", "fra", "deu", "spa", "ita", "pol", "vie"]), Ocr.pick("Latin", "fra+eng+jpn", ["eng", "fra"]), Ocr.pick("Latin", "deu+eng", [])],
+   [{ "langs": "fra+eng+vie", "need": [] }, { "langs": "fra+eng+vie", "need": [] }, { "langs": "eng", "need": [] }, { "langs": "eng+fra", "need": [] }, { "langs": "fra+eng+vie", "need": [] }, { "langs": "fra+eng", "need": [] }, { "langs": "deu+eng", "need": [] }]);
+eq("another script: only its packs that are there (Japanese with its vertical one), not the user's",
+   [Ocr.pick("Japanese", "fra+eng", there), Ocr.pick("Cyrillic", "fra+eng", there), Ocr.pick("Han", "fra+eng", ["eng", "chi_tra"]), Ocr.pick("Han", "eng", ["eng", "chi_tra", "chi_tra_vert"])],
+   [{ "langs": "jpn+jpn_vert", "need": [] }, { "langs": "rus", "need": [] }, { "langs": "chi_tra", "need": [] }, { "langs": "chi_tra+chi_tra_vert", "need": [] }]);
+eq("a script with no pack there: the user's languages read what is in Latin letters, and its packs are needed; nothing needed where the probe listed no pack",
+   [Ocr.pick("Japanese", "fra+eng", ["eng", "fra", "osd"]), Ocr.pick("Han", "eng", ["eng"]), Ocr.pick("Korean", "eng", ["eng"]), Ocr.pick("Arabic", "fra+eng", []), Ocr.pick("Klingon", "eng", ["eng"])],
+   [{ "langs": "fra+eng", "need": ["jpn", "jpn_vert"] }, { "langs": "eng", "need": ["chi_sim", "chi_tra"] }, { "langs": "eng", "need": ["kor"] }, { "langs": "fra+eng", "need": [] }, { "langs": "eng", "need": [] }]);
+eq("the other scripts' packs, for a doubtful read with no script told: never the script detection's or a Latin one", [Ocr.others("fra+eng", there), Ocr.others("fra+eng", ["eng", "fra", "osd"])], ["jpn+jpn_vert+rus", ""]);
+eq("every script's packs are tesseract's codes", Object.values(Ocr.scripts).every(([offer, rest]) => (offer + " " + rest).trim().split(" ").every(code => Catalogue.code.test(code))), true);
+const kanaLatinRaw = Ocr.parse(fixture("kana-latin.tsv")), kanaLatin = Ocr.clean(kanaLatinRaw);
+const vieLatinRaw = Ocr.parse(fixture("vie-latin.tsv")), vieLatin = Ocr.clean(vieLatinRaw);
+// What tesseract made of a photo of grass: a few short scraps
+const scraps = made([[["~/", 12], ["ii", 30], ["Wv", 25]], [["=-", 9], ["yy", 20]]]);
+eq("a read gone wrong: Japanese read in Latin letters keeps nothing of many unsure letters; a page, a note, a window and a Vietnamese text read without its marks did not go wrong, nor does a photo's few scraps",
+   [Ocr.doubtful(kanaLatinRaw, kanaLatin), Ocr.doubtful(docRaw, Ocr.clean(docRaw)), Ocr.doubtful(deskRaw, Ocr.clean(deskRaw)), Ocr.doubtful(uiRaw, ui), Ocr.doubtful(vieLatinRaw, vieLatin), Ocr.doubtful(scraps, Ocr.clean(scraps))],
+   [true, false, false, false, false, false]);
+eq("what a Latin read lacked: Vietnamese's pack for Vietnamese words; the script detection for a read gone wrong; nothing once they are there, for a clean page, or where the probe listed no pack",
+   [Ocr.lacking(vieLatinRaw, vieLatin, ["eng", "fra", "osd"]), Ocr.lacking(kanaLatinRaw, kanaLatin, ["eng", "fra"]), Ocr.lacking(kanaLatinRaw, kanaLatin, ["eng", "fra", "osd"]), Ocr.lacking(vieLatinRaw, vieLatin, ["eng", "vie"]), Ocr.lacking(docRaw, Ocr.clean(docRaw), ["eng"]), Ocr.lacking(vieLatinRaw, vieLatin, [])],
+   [{ "script": "Vietnamese", "packs": ["vie"] }, { "script": "", "packs": ["osd"] }, null, null, null, null]);
+// A Vietnamese typeface's specimen read by a tesseract without Vietnamese: its bold n read as u
+const bold = made([[["gay", 90], ["wa", 95], ["dem", 90], ["hoa", 90], ["vao", 90], ["bau", 92]]], [[["hoaug", 88], ["hou", 83], ["sou;", 80], ["mat", 80], ["roi", 80]]], [[["m0", 80], ["do", 80], ["dao", 95], ["doug", 87], ["va", 86], ["Joi", 80], ["khoug", 84], ["thay", 80]], [["boug", 80], ["dang", 83], ["sao", 81], ["mao.", 80]]]);
+eq("Vietnamese whose n reads as u still asks for Vietnamese's pack", Ocr.lacking(bold, Ocr.clean(bold), ["eng", "fra"]), { "script": "Vietnamese", "packs": ["vie"] });
+eq("a screenshot with a Vietnamese paragraph under English words still asks for Vietnamese", Ocr.lacking(vieLatinRaw, Ocr.both(Ocr.clean(made([[["Nothing", 96], ["to", 97], ["translate", 95], ["here", 96]]])), vieLatin), ["eng"])?.packs, ["vie"]);
+eq("a script is called by its name, Han Chinese", [Ocr.scriptName("Han"), Ocr.scriptName("Japanese"), Ocr.scriptName("Vietnamese"), Ocr.scriptName("Latin")], ["Chinese", "Japanese", "Vietnamese", "Latin"]);
+eq("the second read on the picture itself: tesseract's sparse mode; vertical text: its mode for one block of columns; no other mode", [Ocr.argv("/a.png", "fra+eng", 11), Ocr.argv("/a.png", "jpn+jpn_vert", 5), Ocr.argv("/a.png", "eng", "3; rm")],
+   [["tesseract", "/a.png", "stdout", "-l", "fra+eng", "--psm", "11", "tsv"], ["tesseract", "/a.png", "stdout", "-l", "jpn+jpn_vert", "--psm", "5", "tsv"], ["tesseract", "/a.png", "stdout", "-l", "eng", "tsv"]]);
 eq("a line unsure in the middle goes; one of two junk letters goes; digits alone stay, and so does a short word tesseract is sure of", left(made([[["Sure", 95], ["text", 94]], [["mavbe", 62], ["th1s", 64], ["good", 90]], [["EO", 71]], [["42", 85]], [["OK", 96]]])), ["Sure", "text", "42", "OK"]);
 eq("blurred text behind a window: more junk than words, so the whole block goes, its few sure words too", left(made([[["Title", 96], ["here", 95]]], [[["kemel:", 31], ["usb", 88], ["3-2", 20], ["dev1ce", 44]], [["desc", 91], ["r~ad", 12], ["err", 35]]])), ["Title", "here"]);
 eq("a block unsure in the middle goes whole", left(made([[["these", 58], ["words", 96], ["are", 60]], [["all", 62], ["dim", 97], ["ones", 61]]])), []);
@@ -240,13 +302,19 @@ eq("text or a code there: the bottom left corner, then the top right one, the bo
 eq("at the left and the right edge: kept inside", [Ocr.float({ "x": 0, "y": 100, "w": 20, "h": 20 }, bubble, room, 8).x, Ocr.float({ "x": 380, "y": 100, "w": 20, "h": 20 }, bubble, room, 8).x], [0, 280]);
 
 // --- the picture as drawn ----------------------------------------------------------------
-eq("a view of the same shape: the page fills it", Ocr.fit(400, 200, 200, 100), { "x": 0, "y": 0, "w": 200, "h": 100, "scale": 0.5 });
-eq("a wider view: bands left and right", Ocr.fit(400, 200, 600, 100), { "x": 200, "y": 0, "w": 200, "h": 100, "scale": 0.5 });
-eq("a taller view: bands above and under", Ocr.fit(400, 200, 800, 1000), { "x": 0, "y": 300, "w": 800, "h": 400, "scale": 2 });
-eq("no page or no view: nothing, and no division by zero", [Ocr.fit(0, 0, 100, 100), Ocr.fit(400, 200, 0, 100)], [{ "x": 0, "y": 0, "w": 0, "h": 0, "scale": 0 }, { "x": 0, "y": 0, "w": 0, "h": 0, "scale": 0 }]);
+eq("a view of the same shape: the page fills it", Ocr.fit(400, 200, 200, 100), { "x": 0, "y": 0, "w": 200, "h": 100, "scale": 0.5, "turned": false });
+eq("a wider view: bands left and right", Ocr.fit(400, 200, 600, 100), { "x": 200, "y": 0, "w": 200, "h": 100, "scale": 0.5, "turned": false });
+eq("a taller view: bands above and under", Ocr.fit(400, 200, 800, 1000, true), { "x": 0, "y": 300, "w": 800, "h": 400, "scale": 2, "turned": true });
+eq("no page or no view: nothing, and no division by zero", [Ocr.fit(0, 0, 100, 100), Ocr.fit(400, 200, 0, 100)], [{ "x": 0, "y": 0, "w": 0, "h": 0, "scale": 0, "turned": false }, { "x": 0, "y": 0, "w": 0, "h": 0, "scale": 0, "turned": false }]);
 const at = Ocr.fit(400, 200, 600, 100);
 eq("a word box lands on the picture as drawn", Ocr.place(scan.words[0], at), { "x": 210, "y": 10, "w": 30, "h": 10 });
 eq("a point of the view, back on the page", [Ocr.toPage(210, 10, at), Ocr.toPage(0, 0, at), Ocr.toPage(5, 5, Ocr.fit(0, 0, 9, 9))], [{ "x": 20, "y": 20 }, { "x": -400, "y": 0 }, { "x": -1, "y": -1 }]);
+// A page of 400 x 200 read in columns, drawn at half its size beside a band 10 wide
+const turnedAt = Object.assign(Ocr.fit(400, 200, 220, 100, true), { "x": 10 });
+eq("a turned box lands back on its column: its top on the picture's right", Ocr.place({ "x": 10, "y": 70, "w": 80, "h": 30 }, turnedAt), { "x": 160, "y": 5, "w": 15, "h": 40 });
+eq("a point of the view comes back in the scan's own turn", [Ocr.toPage(165, 25, turnedAt), Ocr.toPage(0, 0, Ocr.fit(0, 0, 9, 9, true))], [{ "x": 50, "y": 90 }, { "x": -1, "y": -1 }]);
+eq("kept as the scan has it, a box is only scaled; its outline is turned back onto the view", [Ocr.place({ "x": 10, "y": 70, "w": 80, "h": 30 }, turnedAt, true), Ocr.turnPath("M5 35L45 35Z", turnedAt), Ocr.place({ "x": 2, "y": 4, "w": 6, "h": 8 }, at, true)],
+   [{ "x": 5, "y": 35, "w": 40, "h": 15 }, "M175 5L175 45Z", Ocr.place({ "x": 2, "y": 4, "w": 6, "h": 8 }, at)]);
 
 // --- the pointer -------------------------------------------------------------------------
 eq("the word under the pointer", [Ocr.wordAt(scan, 25, 25, 0), Ocr.wordAt(scan, 160, 60, 0), Ocr.wordAt(scan, 100, 130, 0)], [0, 3, 5]);
@@ -340,6 +408,7 @@ eq("the code of a poster: its payload, the box around its corners, what it is", 
 const symbol = (data, more) => "<symbol type='QR-Code' quality='1'>" + (more ?? "<polygon points='+10,+10 +10,+50 +50,+50 +50,+10'/>") + "<data><![CDATA[" + data + "]]></data></symbol>";
 const wrap = body => "<barcodes xmlns='http://zbar.sourceforge.net/2008/barcode'><source href='a.png'><index num='0'>" + body + "</index></source></barcodes>";
 eq("no polygon (an older zbar): no box", Ocr.codes(wrap(symbol("hello", "")), 100, 100), [{ "box": null, "data": "hello", "kind": "text", "hidden": false }]);
+eq("in a picture read in columns, a code's box is turned with the words", Ocr.codes(fixture("qr.xml"), 900, 600, true)[0].box, { "x": 298, "y": 98, "w": 204, "h": 204 });
 eq("8 codes at most, a payload cut at 4096 characters, a box kept inside the picture", [Ocr.codes(wrap(symbol("a").repeat(12)), 100, 100).length, Ocr.codes(wrap(symbol("a".repeat(9999))), 100, 100)[0].data.length, Ocr.codes(wrap(symbol("a", "<polygon points='-5,-5 -5,+150 +150,+150 +150,-5'/>")), 100, 100)[0].box], [Ocr.most.codes, Ocr.most.code, { "x": 0, "y": 0, "w": 100, "h": 100 }]);
 eq("another kind of code, bytes that are no text, an empty payload, no XML: nothing", [Ocr.codes(wrap(symbol("123").replace("QR-Code", "EAN-13")), 9, 9), Ocr.codes(wrap("<symbol type='QR-Code'><data format='base64' length='2'><![CDATA[AAE=]]></data></symbol>"), 9, 9), Ocr.codes(wrap(symbol("")), 9, 9), Ocr.codes("", 9, 9), Ocr.codes(null, 9, 9)], [[], [], [], [], []]);
 eq("a payload outside CDATA has its entities read", Ocr.codes(wrap("<symbol type='QR-Code'><data>a &amp; b &lt;c&gt;</data></symbol>"), 9, 9)[0].data, "a & b <c>");

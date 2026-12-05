@@ -72,6 +72,9 @@ Item {
         readonly property string all: "*"
         readonly property var missing: present === null ? [] : ["a", "b"]
         property var asked: []
+        property var scripts: []
+        property string langs: "fra+eng"
+        property string typed: ""
         function has(tool) {
             return present?.[tool] === true;
         }
@@ -88,6 +91,11 @@ Item {
         }
         function installAll() {
             return install(all);
+        }
+        function installLangs(codes) {
+            asked = asked.concat([codes.join("+")]);
+            installing = "tesseract-langpack-" + codes[0];
+            return true;
         }
     }
 
@@ -221,7 +229,7 @@ Item {
             };
         }, () => {
             const shown = installs().filter(b => b.visible);
-            tally.check("each package with a missing command offers Install; 7zip does not, nor bat the manager cannot bring", [shown.length, shown.map(b => b.text)[0], installs().length - shown.length], [26, "Install", 2]);
+            tally.check("each package with a missing command offers Install; 7zip does not, nor bat the manager cannot bring, nor tesseract's language packs while tesseract is not there", [shown.length, shown.map(b => b.text)[0], installs().length - shown.length], [26, "Install", 3]);
             tally.check("bat says how to get it instead", walk(pages[6], c => c.text === "Install bat with your package manager", []).length, 1);
             shown[0].clicked();
         }, () => {
@@ -243,6 +251,29 @@ Item {
             const shown = installs().filter(b => b.visible);
             tally.check("install all asks for the lot; every button says Installing and none starts another", [fakeTools.asked[fakeTools.asked.length - 1], shown.every(b => b.text === "Installing…" && !b.enabled), walk(pages[6], c => c.text === "Installing all…" && c.clicked !== undefined, []).length], ["*", true, 1]);
             fakeTools.installing = "";
+            // tesseract there: its script detection's pack, then those of each script Live Text met
+            fakeTools.present = {
+                "tesseract": true,
+                "lang:eng": true,
+                "lang:osd": true
+            };
+            fakeTools.scripts = ["Japanese", "Vietnamese"];
+        }, () => {
+            const packs = installs().filter(b => b.visible && walk(b.parent, c => c.text === "jpn, jpn_vert" || c.text === "vie" || c.text === "osd", []).length > 0);
+            tally.check("tesseract there: the script detection's pack is listed, installed; each script met offers its packs", [walk(pages[6], c => c.text === "osd" && c.visible, []).length, walk(pages[6], c => c.text === "Text in pictures: Japanese" && c.visible, []).length, packs.length], [1, 1, 2]);
+            packs[0].clicked();
+            tally.check("Install brings all of a script's packs in one prompt", fakeTools.asked[fakeTools.asked.length - 1], "jpn+jpn_vert");
+            fakeTools.installing = "";
+            fakeTools.scripts = [];
+            // Languages typed in Actions: those beside the system's own are offered
+            fakeTools.typed = "eng+kor+chi_sim_vert";
+        }, () => {
+            const typed = installs().filter(b => b.visible && walk(b.parent, c => c.text === "kor, chi_sim_vert", []).length > 0);
+            tally.check("the languages typed that are not the system's are listed and offered", [walk(pages[6], c => c.text === "Text in pictures: the languages you typed" && c.visible, []).length, typed.length], [1, 1]);
+            typed[0]?.clicked();
+            tally.check("Install brings them in one prompt", fakeTools.asked[fakeTools.asked.length - 1], "kor+chi_sim_vert");
+            fakeTools.installing = "";
+            fakeTools.typed = "";
             // The page's fade-in and the found setting's highlight follow DMS's animation speed
             Theme.currentAnimationBaseDuration = 1000;
             view.open("secrets");

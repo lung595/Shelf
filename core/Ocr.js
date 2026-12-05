@@ -2,6 +2,7 @@
 
 .import "Catalogue.js" as Catalogue
 .import "Detect.js" as Detect
+.import "Lang.js" as Lang
 
 // The text in a picture, laid over it where it is drawn (ui/LiveText.qml): which rows are read,
 // tesseract's fixed argv, its TSV answer turned into words and lines in reading order, where a
@@ -12,7 +13,8 @@
 // outline), the carets of a selection, where its bubble, a QR code's chip and the Text button
 // stand (float, beside, corner), the links, addresses, phone
 // numbers, dates and postal addresses among the words (entities), the QR codes zbarimg finds
-// (codes), and the words a search finds (matches).
+// (codes), and the words a search finds (matches). First of all, which languages a picture is
+// read in: the script tesseract's OSD names, and the packs that script needs (pick).
 
 // What one read takes or keeps at most: the picture's bytes, tesseract's answer, the words laid
 // out, how long it may run, how many pictures' words stay in memory, and the least confidence
@@ -71,10 +73,114 @@ function tempName(stamp, n, ext) {
 }
 
 // tesseract PICTURE stdout -l fra+eng tsv: one line per box, words with their place, in the
-// languages the "Text" action reads too (Catalogue.langs). sparse: --psm 11, which looks for
-// text anywhere rather than for a page of paragraphs (the second read of a screenshot)
-function argv(path, langs, sparse) {
-    return ["tesseract", Catalogue.safe(path), "stdout", "-l", Catalogue.langs(langs)].concat(sparse ? ["--psm", "11"] : [], ["tsv"]);
+// languages pick() chose (Catalogue.langs keeps anything odd out). psm, tesseract's page mode
+// when it is not its own: 11 looks for text anywhere rather than for a page of paragraphs (the
+// second read of a screenshot), 5 reads one block of vertical text (upright)
+function argv(path, langs, psm) {
+    return ["tesseract", Catalogue.safe(path), "stdout", "-l", Catalogue.langs(langs)].concat(psm === 5 || psm === 11 ? ["--psm", String(psm)] : [], ["tsv"]);
+}
+
+// --- which languages -------------------------------------------------------------------------
+// Marks a string the face translates later (I18n.trFor), so tests/i18n.test.js finds it
+function tr(s) {
+    return s;
+}
+
+// tesseract's languages by the script OSD names (script): [the packs Live Text offers for it,
+// the other packs of that script], as tesseract's codes; and what the Text button and the
+// Tools page call it. Vietnamese is no script of its own: Live Text tells it by its words
+// (lacking). Only the scripts OSD's own pack knows are here: a script it never names (Khmer,
+// Georgian...) could not be told.
+const scripts = {
+    "Latin": ["", "afr aze bos bre cat ceb ces cos cym dan deu eng enm epo est eus fao fil fin fra frm fry gla gle glg hat hrv hun ind isl ita ita_old "
+              + "jav kmr lat lav lit ltz mlt mri msa nld nor oci pol por que ron slk slv spa spa_old sqi srp_latn sun swa swe ton tur uzb vie yor"],
+    "Vietnamese": ["vie", ""],
+    "Japanese": ["jpn jpn_vert", ""],
+    "Han": ["chi_sim chi_tra", "chi_sim_vert chi_tra_vert"],
+    "Korean": ["kor", "kor_vert"],
+    "Cyrillic": ["rus", "ukr bel bul mkd srp kaz kir mon tat tgk uzb_cyrl aze_cyrl"],
+    "Greek": ["ell", "grc"],
+    "Arabic": ["ara", "fas urd pus snd uig"],
+    "Hebrew": ["heb", "yid"],
+    "Devanagari": ["hin", "mar nep san"],
+    "Bengali": ["ben", "asm"],
+    "Thai": ["tha", ""],
+    "Tamil": ["tam", ""],
+    "Telugu": ["tel", ""],
+    "Kannada": ["kan", ""],
+    "Malayalam": ["mal", ""],
+    "Fraktur": ["frk", ""]
+};
+const scriptNames = {
+    "Vietnamese": tr("Vietnamese"), "Japanese": tr("Japanese"), "Han": tr("Chinese"), "Korean": tr("Korean"), "Cyrillic": tr("Cyrillic"), "Greek": tr("Greek"),
+    "Arabic": tr("Arabic"), "Hebrew": tr("Hebrew"), "Devanagari": tr("Devanagari"), "Bengali": tr("Bengali"), "Thai": tr("Thai"), "Tamil": tr("Tamil"),
+    "Telugu": tr("Telugu"), "Kannada": tr("Kannada"), "Malayalam": tr("Malayalam"), "Fraktur": tr("Fraktur")
+};
+
+// tesseract PICTURE stdout --psm 0: which script the picture's text is in, from the script
+// detection's pack (osd), before the words are read. It fails (exit 1) on too few letters.
+function osdArgv(path) {
+    return ["tesseract", Catalogue.safe(path), "stdout", "--psm", "0"];
+}
+
+// The script OSD's answer names ("Latin", "Japanese", "Han", "Korean", "Cyrillic"...), "" for
+// none; OSD's own name for Korean, Hangul, is called Korean here
+function script(out) {
+    const name = /^Script: ([A-Za-z_]+)\s*$/m.exec(String(out ?? ""))?.[1] ?? "";
+    return name === "Hangul" ? "Korean" : name === "Hiragana" || name === "Katakana" ? "Japanese" : name;
+}
+
+// The languages a picture is read in, as -l takes them, and the packs it lacks: { langs, need }.
+// script: what OSD named, "" where OSD is not installed or could not tell; own: the user's
+// languages (Catalogue.own), those of them that are there; installed: the codes `tesseract
+// --list-langs` gave, [] when it listed none (an old tesseract: own alone is read, as before).
+// Latin letters, or no script known: own, and Vietnamese's pack when it is there, as Live Text
+// offered it; not every Latin pack there, each of which slows every read by a tenth. Another
+// script: only its own packs that are there, as the user's would slow the read for nothing
+// (jpn reads a screenshot's Latin words as well); with none there, own, which still finds what
+// is in Latin letters, and need names that script's packs.
+function pick(script, own, installed) {
+    const typed = Catalogue.langs(own).split("+"), group = scripts[script];
+    const found = typed.filter(c => installed.length === 0 || installed.includes(c)), mine = found.length > 0 ? found : typed;
+    const join = list => list.filter((c, i) => list.indexOf(c) === i).join("+");
+    if (!group || script === "Latin" || script === "Vietnamese")
+        return { "langs": join(mine.concat(scripts.Vietnamese[0].split(" ").filter(c => installed.includes(c)))), "need": [] };
+    const there = (group[0] + " " + group[1]).split(" ").filter(c => installed.includes(c));
+    return there.length > 0 ? { "langs": join(there), "need": [] } : { "langs": join(mine), "need": installed.length > 0 ? group[0].split(" ") : [] };
+}
+
+// The packs of every other script that are there, for a picture no script was told for and
+// whose read went wrong (doubtful, or OSD found too few letters to tell); "" for none
+function others(own, installed) {
+    const latin = pick("Latin", own, installed).langs.split("+");
+    return installed.filter(c => c !== "osd" && !latin.includes(c) && Object.keys(scripts).some(k => k !== "Latin" && (scripts[k][0] + " " + scripts[k][1]).split(" ").includes(c))).join("+");
+}
+
+// Whether a read went wrong for want of the right language: tesseract saw letters it was
+// unsure of, 20 at least (a script it has no pack for reads as long unsure words:
+// "BUSZABDESUZALTRE" for a line of kana), and less than half of its words were kept. A photo
+// without text reads a few short scraps instead, and a clean page keeps nearly all.
+function doubtful(raw, kept) {
+    const lost = raw.words.filter(o => (o.conf ?? 100) < most.conf).reduce((n, o) => n + alnum(o.text), 0);
+    return lost >= 20 && kept.words.length * 2 < raw.words.length;
+}
+
+// What a read in Latin letters shows it lacked: { script, packs } for the Text button to offer,
+// null for nothing. A paragraph of Vietnamese words (core/Lang.js; a screenshot may hold others
+// in English) where tesseract has no Vietnamese; a read gone wrong (doubtful) where it has no
+// script detection either, which would tell the script to offer. installed: as pick() takes
+// it; [] says nothing, so nothing is offered.
+function lacking(raw, kept, installed) {
+    if (installed.length === 0)
+        return null;
+    if (!installed.includes("vie") && all(kept).split(/\n\n+/).some(Lang.vietnamese))
+        return { "script": "Vietnamese", "packs": ["vie"] };
+    return !installed.includes("osd") && doubtful(raw, kept) ? { "script": "", "packs": ["osd"] } : null;
+}
+
+// What a script is called, in English (the face translates it): Japanese, Chinese, Cyrillic...
+function scriptName(name) {
+    return scriptNames[name] ?? String(name ?? "");
 }
 
 // --- small text: a second read -------------------------------------------------------------
@@ -122,6 +228,41 @@ function both(a, b) {
         more.words.slice(l.from, l.to + 1).forEach(o => out.words.push(Object.assign({}, o, { "line": out.lines.length - 1 })));
     }
     return out;
+}
+
+// --- vertical text ---------------------------------------------------------------------------
+// Japanese, Chinese and Korean are also written in columns, read from the right-hand one to
+// the left. tesseract's page mode cuts such columns into short rows of a letter or two, out of
+// order; its mode for one block of vertical text (argv's psm 5) reads them whole. Whether a
+// read in languages that hold a vertical pack (jpn_vert, chi_sim_vert...) stands in columns:
+// its lines more than twice as tall as wide hold more letters than those more than twice as
+// wide as tall. A label or a line of kana stands across.
+function upright(scan, langs) {
+    if (!/_vert(\+|$)/.test(String(langs ?? "")))
+        return false;
+    let up = 0, across = 0;
+    for (const l of scan.lines) {
+        const n = alnum(scan.words.slice(l.from, l.to + 1).map(o => o.text).join(""));
+        if (l.h > l.w * 2)
+            up += n;
+        else if (l.w > l.h * 2)
+            across += n;
+    }
+    return up > across;
+}
+
+// A box of a picture of width wide, turned a quarter to the left: what stood at its right
+// edge is at the top
+function turnBox(box, wide) {
+    return Object.assign({}, box, { "x": box.y, "y": wide - box.x - box.w, "w": box.h, "h": box.w });
+}
+
+// A read in columns (argv's psm 5), turned a quarter to the left: each column becomes a line,
+// its top letter first, the right-hand column the first line. So clean(), shape(), the text,
+// the carets and the selection work on it as on lines across. The page keeps its size; turned
+// says its words are turned, and place() and toPage() turn them back on the picture.
+function turn(scan) {
+    return { "width": scan.width, "height": scan.height, "turned": true, "words": scan.words.map(o => turnBox(o, scan.width)), "lines": scan.lines.map(l => turnBox(l, scan.width)) };
 }
 
 // tesseract's TSV (level, page, block, par, line, word, left, top, width, height, conf, text)
@@ -172,11 +313,18 @@ function parse(tsv) {
 }
 
 // --- what tesseract read that is no text ---------------------------------------------------
-// How many letters and digits a word holds (Latin, Greek and Cyrillic, by explicit ranges: the
-// same in gjs and in QML's engine)
+// How many letters and digits a word holds, in every script tesseract has a pack for: Latin
+// with the letters Vietnamese stacks two marks on (U+1E00 to U+1EFF), Greek, Cyrillic and
+// the scripts after them up to Georgian and Hangul's jamo, then kana, Han, Hangul and their
+// full-width forms. By explicit ranges: the same in gjs and in QML's engine, which knows no \p{L}
 function alnum(word) {
-    return String(word).replace(/[^0-9A-Za-zÀ-ɏͰ-ϿЀ-ӿ]/g, "").length;
+    return String(word).replace(/[^0-9A-Za-z\u00c0-\u024f\u0370-\u1fff\u3041-\u30fa\u30fc-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff\uff10-\uff19\uff21-\uff3a\uff41-\uff5a\uff66-\uff9f]/g, "").length;
 }
+
+// Kana and Han: Japanese and Chinese write a word in one or two of them, and no space between
+// words. dense adds their signs and the full-width forms, which no space parts either.
+const kanji = /[\u3041-\u30fa\u30fc-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f]/g;
+const dense = /[\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]/;
 
 // The middle value of a list of numbers, 0 for none; of two, the smaller when low is set (one
 // tall icon beside one word must not become the line's height)
@@ -186,10 +334,11 @@ function median(list, low) {
 }
 
 // Too little to be text: fewer than 3 letters or digits ("EO", "x", "|"), unless they are all
-// digits ("42") or tesseract is very sure of them
+// digits ("42") or tesseract is very sure of them. A kana or a Han counts twice: two of them
+// make a word (日本)
 function slight(words) {
     const letters = words.map(o => o.text).join("");
-    return alnum(letters) < 3 && !/^\D*\d[\d\W]*$/.test(letters) && Math.max(...words.map(o => o.conf ?? 100)) < 90;
+    return alnum(letters) + (letters.match(kanji) ?? []).length < 3 && !/^\D*\d[\d\W]*$/.test(letters) && Math.max(...words.map(o => o.conf ?? 100)) < 90;
 }
 
 // A word that is likely an icon beside a label ("C3 sources.zip", a cloud read as "a" before
@@ -197,11 +346,12 @@ function slight(words) {
 // further from its neighbour than words are from each other (gap, against the line's height
 // tall), and either no word a text would have there (not small letters, a number or a list's
 // "1." or "a)"), or letters taller than every other word of the line (peak), or one character very
-// far from the next.
+// far from the next. Small letters are those of every alphabet ("ở", "đi", "и"); a kana or a
+// Han is never an icon: each is as wide as tall, and one or two of them make a word.
 // shortcut: a capital alone at the end of a spaced-out row ("A    first answer") goes too, weigh the gap against the line's other gaps if it is ever missed
 function iconic(o, gap, tall, peak) {
-    const odd = !/^([a-zà-ÿ]+|\d+|[a-z0-9][.)])$/.test(o.text);
-    return o.text.length <= 2 && o.w >= o.h * 0.6 && o.w <= o.h * 1.6 && gap > tall * 0.6 && (odd || /\D/.test(o.text) && o.h > peak * 1.25 || o.text.length === 1 && gap > tall * 1.5);
+    const odd = !/^([a-zà-ɏͰ-῿]+|\d+|[a-z0-9][.)])$/.test(o.text);
+    return o.text.length <= 2 && !dense.test(o.text) && o.w >= o.h * 0.6 && o.w <= o.h * 1.6 && gap > tall * 0.6 && (odd || /\D/.test(o.text) && o.h > peak * 1.25 || o.text.length === 1 && gap > tall * 1.5);
 }
 
 // How far apart, in line heights, two words of one row may be and still be one line: nearer,
@@ -281,23 +431,24 @@ function clean(scan) {
     }
     // The lines left, each with its words: those kept, and the punctuation among them. A mark
     // stays between two words that stay, what ends a sentence or closes a quote after the
-    // last one, and an opening quote or a dash before the first; never when it is taller than
-    // the words (a bracket-shaped icon). Then each tesseract block's lines by paragraph: a line goes under the line of
+    // last one (。 and 」 too), and an opening quote or a dash before the first; never when it is taller than
+    // the words (a bracket-shaped icon), except a sign of Japanese or Chinese (、。「), which
+    // jpn boxes as tall as its line. Then each tesseract block's lines by paragraph: a line goes under the line of
     // its block it follows closely (apart), else it starts a block of its own, so the rows of
     // two columns make two blocks, each read from its top to its bottom.
-    const mark = (i, c) => !ok[i] && sure[i] && alnum(words[i].text) === 0 && words[i].h <= c.tall * 1.3;
+    const mark = (i, c) => !ok[i] && sure[i] && alnum(words[i].text) === 0 && (dense.test(words[i].text) || words[i].h <= c.tall * 1.3);
     const blocks = [];
     let own = [], last = null;
     for (const c of cuts) {
         if (c.from < 0 || kept(c.from, c.to).length === 0)
             continue;
         const list = [];
-        if (c.from > c.start && mark(c.from - 1, c) && /^[«“"—–-]+$/.test(words[c.from - 1].text))
+        if (c.from > c.start && mark(c.from - 1, c) && /^[«“"—–\-「『（【〔〈《]+$/.test(words[c.from - 1].text))
             list.push(c.from - 1);
         for (let i = c.from; i <= c.to; i++)
             if (ok[i] || mark(i, c))
                 list.push(i);
-        for (let i = c.to + 1; i <= c.end && mark(i, c) && /^[.,;:!?…»”"'’)\]]+$/.test(words[i].text); i++)
+        for (let i = c.to + 1; i <= c.end && mark(i, c) && /^[.,;:!?…»”"'’)\]。、，．！？：；」』）】〕〉》]+$/.test(words[i].text); i++)
             list.push(i);
         const row = { "list": list, "box": bounds(kept(c.from, c.to)) };
         if (c.block !== last) {
@@ -313,6 +464,8 @@ function clean(scan) {
         }
     }
     const out = { "width": scan.width, "height": scan.height, "words": [], "lines": [] };
+    if (scan.turned)
+        out.turned = true;
     let before = null;
     blocks.forEach((rows, n) => {
         // A block of one line beside the last line laid: one line with it
@@ -464,22 +617,37 @@ function loop(rows, pad, radius, rise) {
 
 // --- the picture as drawn ----------------------------------------------------------------
 // Where a page of pw x ph sits in a view of vw x vh that shows it whole (PreserveAspectFit):
-// { x, y, w, h, scale }, centred, the bands beside or above it left out
-function fit(pw, ph, vw, vh) {
+// { x, y, w, h, scale, turned }, centred, the bands beside or above it left out. turned: the
+// scan's words are turned (turn), and place() and toPage() turn them back
+function fit(pw, ph, vw, vh, turned) {
     if (!(pw > 0) || !(ph > 0) || !(vw > 0) || !(vh > 0))
-        return { "x": 0, "y": 0, "w": 0, "h": 0, "scale": 0 };
+        return { "x": 0, "y": 0, "w": 0, "h": 0, "scale": 0, "turned": false };
     const scale = Math.min(vw / pw, vh / ph);
-    return { "x": (vw - pw * scale) / 2, "y": (vh - ph * scale) / 2, "w": pw * scale, "h": ph * scale, "scale": scale };
+    return { "x": (vw - pw * scale) / 2, "y": (vh - ph * scale) / 2, "w": pw * scale, "h": ph * scale, "scale": scale, "turned": turned === true };
 }
 
-// A box of the page, in the view
-function place(box, at) {
-    return { "x": at.x + box.x * at.scale, "y": at.y + box.y * at.scale, "w": box.w * at.scale, "h": box.h * at.scale };
+// A box of the page, in the view. A turned scan's box is turned back a quarter to the right
+// first: its top edge lies on the picture's right. keep: a turned box stays as the scan has
+// it, only scaled, for outline() to draw it as the lines across it is, then turnPath()
+function place(box, at, keep) {
+    if (at.turned && keep)
+        return { "x": box.x * at.scale, "y": box.y * at.scale, "w": box.w * at.scale, "h": box.h * at.scale };
+    const b = at.turned && at.scale > 0 ? { "x": at.w / at.scale - box.y - box.h, "y": box.x, "w": box.h, "h": box.w } : box;
+    return { "x": at.x + b.x * at.scale, "y": at.y + b.y * at.scale, "w": b.w * at.scale, "h": b.h * at.scale };
 }
 
-// A point of the view, on the page
+// An outline() of boxes placed and kept turned (place's keep), turned back onto the view
+function turnPath(d, at) {
+    const f = v => String(Math.round(v * 100) / 100);
+    return String(d).replace(/(-?[\d.]+) (-?[\d.]+)/g, (m, x, y) => f(at.x + at.w - Number(y)) + " " + f(at.y + Number(x)));
+}
+
+// A point of the view, on the page (in a turned scan's own turn)
 function toPage(x, y, at) {
-    return at.scale > 0 ? { "x": (x - at.x) / at.scale, "y": (y - at.y) / at.scale } : { "x": -1, "y": -1 };
+    if (!(at.scale > 0))
+        return { "x": -1, "y": -1 };
+    const px = (x - at.x) / at.scale, py = (y - at.y) / at.scale;
+    return at.turned ? { "x": py, "y": at.w / at.scale - px } : { "x": px, "y": py };
 }
 
 // --- the pointer -------------------------------------------------------------------------
@@ -532,8 +700,9 @@ function range(scan, a, b) {
     return n === 0 || !(a >= 0) || !(b >= 0) ? null : [Math.min(a, b, n - 1), Math.min(Math.max(a, b), n - 1)];
 }
 
-// Its text: a space between two words of a line, a new line for each line of the picture, an
-// empty line between two blocks
+// Its text: a space between two words of a line (none between two of Japanese or Chinese,
+// which write none: tesseract still cuts their lines in words where the letters stand apart),
+// a new line for each line of the picture, an empty line between two blocks
 // lead and trail: how many characters the selection leaves out of its first word's start
 // and of its last word's end (0, or nothing given: whole words)
 function text(scan, lo, hi, lead, trail) {
@@ -541,7 +710,7 @@ function text(scan, lo, hi, lead, trail) {
     for (let i = Math.max(0, lo); i <= hi && i < scan.words.length; i++) {
         const o = scan.words[i], before = scan.words[i - 1];
         if (out !== "")
-            out += o.line === before.line ? " " : scan.lines[o.line].block === scan.lines[before.line].block ? "\n" : "\n\n";
+            out += o.line !== before.line ? (scan.lines[o.line].block === scan.lines[before.line].block ? "\n" : "\n\n") : dense.test(before.text.slice(-1)) && dense.test(o.text[0]) ? "" : " ";
         out += o.text.slice(i === lo ? lead || 0 : 0, o.text.length - (i === hi ? trail || 0 : 0));
     }
     return lead || trail ? out.trim() : out;
@@ -1020,8 +1189,9 @@ function codeHost(code) {
 // zbarimg's XML answer as the codes of a picture of width x height: [{ box: { x, y, w, h } or
 // null, data, kind, hidden }], 8 at most, a payload cut at 4096 characters. The box is the
 // one around the code's corners (<polygon points>); an older zbar gives none (null). Only QR
-// codes whose payload is text.
-function codes(xml, width, height) {
+// codes whose payload is text. turned: the picture's words are turned (turn), and its codes'
+// boxes are turned the same way, for place() to turn them all back.
+function codes(xml, width, height, turned) {
     const out = [], re = /<symbol\b([^>]*)>([\s\S]*?)<\/symbol>/g, src = String(xml ?? "");
     for (let m; (m = re.exec(src)) !== null && out.length < most.codes;) {
         const data = /<data(?:\s[^>]*)?>(?:<!\[CDATA\[([\s\S]*?)\]\]>|([^<]*))<\/data>/.exec(m[2]);
@@ -1038,6 +1208,8 @@ function codes(xml, width, height) {
             box = { "x": x, "y": y, "w": far(Math.max(...pts.map(p => p[0])), width) - x, "h": far(Math.max(...pts.map(p => p[1])), height) - y };
             if (!(box.w > 0) || !(box.h > 0))
                 box = null;
+            else if (turned)
+                box = turnBox(box, width);
         }
         out.push(Object.assign({ "box": box, "data": text }, codeKind(text)));
     }
