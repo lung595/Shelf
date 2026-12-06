@@ -15,7 +15,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Drag a folder of Proton Drive.** It comes down whole into Shelf's cache first, its row wearing the ring; <kbd>Esc</kbd> stops it. It then leaves with your next drag, as a folder of this computer.
 - **A place's rows have a file manager's menu.** Right-click a row of a place, or press <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd>: *Open*, *Open with*, *Show in folder*, *Copy*, *Copy path*, *Keep on the shelf*, *Rename*, *Send to* and *Move to Trash* (*Delete from the drive…* on Proton). What needs a file waits, greyed, while it is on the drive only. The palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>) lists the same entries there.
 - **Drag several files out of a place.** With rows ticked, dragging one of them carries every ticked file to the other app at once.
-- **Kept files land on the shelf visibly.** Files put on the shelf from a place show a short confirmation where they were.
+- **A folder's columns work as a file manager's.** In a folder's wide preview, drag an entry into another app, right-click it for the same menu as a place's rows, or press <kbd>Ctrl</kbd>+<kbd>S</kbd> to put it on the shelf.
+- **Kept files land on the shelf visibly.** Files put on the shelf from a place or a folder's columns show a short confirmation where they were.
 
 ### Changed
 

@@ -20,12 +20,12 @@ eq("the paste queue: Enter says which entry it pastes", at({ shelf: false, queue
 eq("previewing: ← or Space back, next, open", keys(at({ previewing: true })), [["←", "Space"], "↑↓", "↵", "F1"]);
 eq("a folder seen wide, at rest: → opens its columns, ← or Space still leaves the preview", at({ previewing: true, column: "rest" }), [[["←", "Space"], "back"], ["→", "open"], ["↑↓", "next"], ["↵", "open in app"]]);
 eq("at rest on the clipboard tab ↵ still pastes", at({ previewing: true, column: "rest", shelf: false })[3], ["↵", "paste"]);
-eq("in its columns, on a folder: → opens it, ← is the parent", at({ previewing: true, column: "folder" }), [["→", "open"], ["←", "parent"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
-eq("on a file: Space previews it beside the list, the other keys by the same words", at({ previewing: true, column: "file" }), [["Space", "preview"], ["←", "parent"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
-eq("its preview open: ← or Space closes it, ↵ opens the file, on the clipboard tab's wording never", at({ previewing: true, column: "open", shelf: false }), [[["←", "Space"], "close file"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
+eq("in its columns, on a folder: → opens it, ← is the parent, Ctrl+S to the shelf", at({ previewing: true, column: "folder" }), [["→", "open"], ["←", "parent"], ["↑↓", "choose"], ["↵", "open in app"], ["Ctrl+S", "to the shelf"], ["F1", "help"]]);
+eq("on a file: Space previews it beside the list, the other keys by the same words", at({ previewing: true, column: "file" }), [["Space", "preview"], ["←", "parent"], ["↑↓", "choose"], ["↵", "open in app"], ["Ctrl+S", "to the shelf"], ["F1", "help"]]);
+eq("its preview open: ← or Space closes it, ↵ opens the file, on the clipboard tab's wording never", at({ previewing: true, column: "open", shelf: false }), [[["←", "Space"], "close file"], ["↑↓", "choose"], ["↵", "open in app"], ["Ctrl+S", "to the shelf"], ["F1", "help"]]);
 eq("in an empty folder: only the way back", at({ previewing: true, column: "none" }), [["←", "parent"], ["F1", "help"]]);
-eq("in the folder previewed itself there is no parent: ← leaves the preview, on a folder", at({ previewing: true, column: "folder", depth: 1 }), [["→", "open"], ["←", "back"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
-eq("and on a file", at({ previewing: true, column: "file", depth: 1 }), [["Space", "preview"], ["←", "back"], ["↑↓", "choose"], ["↵", "open in app"], ["F1", "help"]]);
+eq("in the folder previewed itself there is no parent: ← leaves the preview, on a folder", at({ previewing: true, column: "folder", depth: 1 }).slice(0, 2), [["→", "open"], ["←", "back"]]);
+eq("and on a file", at({ previewing: true, column: "file", depth: 1 }).slice(0, 2), [["Space", "preview"], ["←", "back"]]);
 eq("a folder below it has its parent again", at({ previewing: true, column: "folder", depth: 2 })[1], ["←", "parent"]);
 eq("the columns say nothing once the preview is closed", keys(at({ column: "folder" })), ["↵", "Tab", "F1"]);
 eq("a removal held: the undo hint alone, no keycap before its word", at({ undo: true, renaming: true }), [["", "Removed ·"], ["Ctrl+Z", "undo"]]);

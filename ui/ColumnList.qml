@@ -9,7 +9,9 @@ import "../core/Parse.js" as Parse
 // One column of a folder's wide preview (ui/Columns.qml): the folder's entries, each with its
 // glyph or its picture, its name and its size, the chosen one on a tonal pill that glides from
 // row to row. A folder still being read says so after a moment; an empty one, one that may not
-// be read and one that went each say it in one line. Only the rows on view are built.
+// be read and one that went each say it in one line. Only the rows on view are built. An entry
+// is dragged into another app (dragged: the daemon carries the drag, never Drag.* here) and has
+// its menu on a right click (menu).
 Item {
     id: column
 
@@ -40,6 +42,18 @@ Item {
 
     signal picked(int index)
     signal opened(int index)
+    // A press that may become a drag, the drag itself (picture: the entry as it looked), a press
+    // let go without one; a right click at x, y in the face
+    signal pressing(int index)
+    signal dragged(int index, string picture)
+    signal letGo()
+    signal menu(int index, real x, real y)
+
+    // Where an entry is drawn, in the face; an empty rect when it is not built
+    function rectOf(index) {
+        const row = view.itemAtIndex(index);
+        return row ? row.mapToItem(column.face, 0, 0, row.width, row.height) : Qt.rect(0, 0, 0, 0);
+    }
 
     // The chosen entry is on view: when the choice moves, and when the rows come (a column
     // built again on the way back up is already on the folder left). Its neighbours are too,
@@ -294,10 +308,57 @@ Item {
                 id: over
             }
 
+            // Moved by the press area only, so it sees the drag start
+            Item {
+                id: ghost
+            }
+
             MouseArea {
+                id: press
+
+                // This press became a drag: its release leaves the portal job alone
+                property bool dragged: false
+                // The entry's picture, grabbed on press, for the drag to carry
+                property var shot: null
+
                 anchors.fill: parent
-                onClicked: column.picked(entry.index)
-                onDoubleClicked: column.opened(entry.index)
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                // Set at the press, never inside drag.onActiveChanged: Qt reads it again right after
+                drag.target: pressedButtons & Qt.LeftButton ? ghost : null
+                onPressed: mouse => {
+                    dragged = false;
+                    if (mouse.button !== Qt.LeftButton)
+                        return;
+                    entry.grabToImage(result => press.shot = result);
+                    column.pressing(entry.index);
+                }
+                onReleased: mouse => {
+                    if (!dragged && mouse.button === Qt.LeftButton)
+                        column.letGo();
+                }
+                onClicked: mouse => {
+                    if (dragged)
+                        return;
+                    if (mouse.button === Qt.RightButton) {
+                        const at = mapToItem(column.face, mouse.x, mouse.y);
+                        column.menu(entry.index, at.x, at.y);
+                    } else
+                        column.picked(entry.index);
+                }
+                onDoubleClicked: mouse => {
+                    if (!dragged && mouse.button === Qt.LeftButton)
+                        column.opened(entry.index);
+                }
+                drag.onActiveChanged: {
+                    // The ghost went where the pointer did: back to the entry for the next drag
+                    if (!drag.active) {
+                        ghost.x = 0;
+                        ghost.y = 0;
+                        return;
+                    }
+                    dragged = true;
+                    column.dragged(entry.index, shot?.url ?? "");
+                }
             }
         }
 

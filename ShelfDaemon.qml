@@ -2831,7 +2831,8 @@ Item {
     // file itself. DMS's confirmation names it in its title and its folder under it, Cancel first;
     // only the delete for good wears the danger style, the Trash gives the file back. Once it is
     // gone, every row of it leaves the shelf (Remove from the shelf only takes the row away).
-    function discard(model, index, forever) {
+    // then: called once the file went (a column reads its folder again)
+    function discard(model, index, forever, then) {
         if (gone(model, index))
             return;
         if (!own(model, index))
@@ -2854,7 +2855,10 @@ Item {
                     if (store.items.get(i).path === path)
                         store.remove(store.items.get(i).id);
                 ToastService.showInfo(I18n.trFor("shelf", "%1 deleted").arg(name));
-            }) : trash([path], () => ToastService.showInfo(I18n.trFor("shelf", "%1 moved to the Trash").arg(name)))
+            }) : trash([path], () => {
+                ToastService.showInfo(I18n.trFor("shelf", "%1 moved to the Trash").arg(name));
+                then?.();
+            })
         });
     }
 

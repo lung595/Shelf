@@ -116,6 +116,11 @@ Item {
     function at() {
         return [cols.nav.trail.map(t => t.name).join("/"), cols.entry?.name ?? "", cols.panelOn];
     }
+    function titles() {
+        return Array.from({
+            "length": daemon.store.items.count
+        }, (_, i) => daemon.store.items.get(i).title);
+    }
     function names() {
         return cols.rows.map(e => e.name);
     }
@@ -262,6 +267,39 @@ Item {
             Theme.currentAnimationBaseDuration = 500;
             key(Qt.Key_Escape);
             tally.check("Esc closes the whole preview from any depth", [face.previewing, face.columns], [false, null]);
+            face.select(daemon.store.indexOf("f1"));
+            key(Qt.Key_Space);
+            // The store probes a file it is given: here every one is a small file of the user's
+            daemon.store.runner = (argv, input, done) => {
+                h.ran.push(argv);
+                done(0, argv[0] === "stat" ? "12 regular file" : "");
+            };
+        }, () => {
+            keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Down, Qt.Key_Down, Qt.Key_Down]);
+            tally.check("on an entry, the foot offers Ctrl+S", [at()[1], find(face, o => o.objectName === "restHint").children.some(c => c.modelData?.[0] === "Ctrl+S")], ["notes.md", true]);
+            tally.check("Ctrl+S is the columns' on an entry, which stays chosen", [key(Qt.Key_S, Qt.ControlModifier), at()[1]], [true, "notes.md"]);
+            const fx = find(face, o => o.play !== undefined && o.look !== undefined && o.count !== undefined);
+            tally.check("and the face shows it landing (shelved): one file, its kind's icon", [fx.visible, fx.count, fx.look], [true, 1, "description"]);
+            // The drag itself is the daemon's, with the entry's file; ended before lift fires, so no real drag starts offscreen
+            const list = find(cols, o => o.objectName === "columnList" && o.visible && o.dir === "/d/Musique");
+            list.dragged(cols.nav.cursor, "");
+            const mime = Object.assign({}, daemon.data.find(c => c.Drag && c.Drag.dragType === Drag.Automatic).Drag.mimeData);
+            daemon.release(Qt.IgnoreAction);
+            tally.check("an entry dragged leaves as its file", mime["text/uri-list"].trim(), "file:///d/Musique/notes.md");
+            const row = rowOf("photo.png");
+            qt.mouseClick(row, row.width / 2, row.height / 2, Qt.RightButton);
+        }, () => {
+            tally.check("the entry went on the shelf (its file probed first)", h.titles().includes("notes.md"), true);
+            tally.check("a right click chooses the entry and opens a file manager's menu on it", [at()[1], face.menu.renderActive, face.menu.row.place, face.menu.tree.map(e => e.id).filter(id => ["open", "copyfile", "keep", "trash"].includes(id))], ["photo.png", true, true, ["open", "copyfile", "keep", "trash"]]);
+            face.picked(face.menu.model, face.menu.row.id, face.menu.tree.find(e => e.id === "keep"));
+            const fx = find(face, o => o.play !== undefined && o.look !== undefined && o.count !== undefined);
+            tally.check("its Keep shows a picture landing as itself", fx.look, "file:///d/Musique/photo.png");
+            face.menu.hide();
+            tally.check("Menu opens it from the keys", [key(Qt.Key_Menu), face.menu.renderActive, face.menu.row.id], [true, true, "column"]);
+            face.menu.hide();
+            key(Qt.Key_Escape);
+        }, () => {
+            tally.check("and puts it on the shelf", h.titles().includes("photo.png"), true);
         }]
 
     Timer {

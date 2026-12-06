@@ -66,10 +66,10 @@ function hints(s, tr) {
     // or a file's preview is "open" beside the list. One word for one deed in all of them: →
     // "open", ← "parent", ↑↓ "choose", ↵ "open in app" (never the tab's "paste": the entry is
     // a file of the folder). ← and Space say "back" where they leave the wide preview, as for
-    // any other row; beside the list Space says "preview", then "close file" (Esc closes the whole preview). Five hints here: the
-    // foot leaves out, from the right, those that do not fit.
+    // any other row; beside the list Space says "preview", then "close file" (Esc closes the whole preview). Ctrl+S puts the
+    // entry on the shelf. Up to six hints here: the foot leaves out, from the right, those that do not fit.
     // In the folder previewed itself (s.depth 1) there is no parent: ← leaves the wide preview
-    const parent = ["←", s.depth === 1 ? tr("back") : tr("parent")], choose = ["↑↓", tr("choose")], app = ["↵", tr("open in app")];
+    const parent = ["←", s.depth === 1 ? tr("back") : tr("parent")], choose = ["↑↓", tr("choose")], app = ["↵", tr("open in app")], keep = ["Ctrl+S", tr("to the shelf")];
     const leave = [["←", tr("Space")], tr("back")];
     if (s.previewing && s.column === "rest")
         return [leave, ["→", tr("open")], ["↑↓", tr("next")], ["↵", s.shelf ? tr("open in app") : done]];
@@ -77,12 +77,12 @@ function hints(s, tr) {
     if (s.previewing && s.column === "none")
         return [parent, help];
     if (s.previewing && s.column === "folder")
-        return [["→", tr("open")], parent, choose, app, help];
+        return [["→", tr("open")], parent, choose, app, keep, help];
     if (s.previewing && s.column === "file")
-        return [[tr("Space"), tr("preview")], parent, choose, app, help];
+        return [[tr("Space"), tr("preview")], parent, choose, app, keep, help];
     // ← closes the file's preview as Space does: the list is its parent
     if (s.previewing && s.column === "open")
-        return [[["←", tr("Space")], tr("close file")], choose, app, help];
+        return [[["←", tr("Space")], tr("close file")], choose, app, keep, help];
     if (s.previewing)
         return [leave, ["↑↓", tr("next")], ["↵", done], help];
     const enter = s.queue ? ["↵", tr("paste %1 of %2").replace("%1", s.queue[1]).replace("%2", s.queue[2])] : ["↵", done];
