@@ -526,7 +526,7 @@ A click opens the place in the panel: its folder in the list, a breadcrumb in th
 | <kbd>Esc</kbd> | Stops the current row's download, then back to the shelf |
 | <kbd>Space</kbd> | The preview; a file of the drive comes down for it up to 5 MiB, a larger one says *Too large for a preview* |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Puts the file or folder on the shelf, or every ticked one (one of the drive comes down first). <kbd>Ctrl</kbd>+<kbd>Enter</kbd> does it too while a path is typed |
-| <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> or right click | The row's menu: *Open*, *Open with*, *Show in folder*, *Copy*, *Copy path*, *Keep on the shelf*, *Rename*, *Send to*, and *Move to Trash* (*Delete from the drive…* on Proton) |
+| <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> or right click | The row's menu: *Open*, *Open with*, *Show in folder*, *Copy*, *Copy path*, *Keep on the shelf*, *Rename*, *Send to*, and *Move file to Trash…* (*Delete from the drive…* on Proton) |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copies the file |
 | <kbd>Ctrl</kbd>+<kbd>H</kbd> | Shows hidden files |
 | <kbd>F5</kbd> | Reads the folder again |
