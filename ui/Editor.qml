@@ -937,9 +937,9 @@ Item {
                         // Read when it is made (shapes tells no change): one that failed is not asked
                         // again on every key, where Qt would warn each time
                         readonly property bool gone: (editor.shapes[modelData.url] ?? 0) < 0
-                        // A copied note's text never goes into a log, and Qt's warning for a missing
-                        // picture would put its path there: FileView reads it first, quietly
-                        property bool sure: editor.doc?.path !== "" || (editor.shapes[modelData.url] ?? 0) > 0
+                        // Qt's warning for a missing picture would put its path in the log (a copied
+                        // note's text, a Proton file's name): FileView reads it first, quietly
+                        property bool sure: (editor.shapes[modelData.url] ?? 0) > 0
                         readonly property FileView probe: FileView {
                             path: pic.sure || pic.gone ? "" : decodeURIComponent(String(pic.modelData.url).slice(7))
                             printErrors: false
@@ -965,8 +965,9 @@ Item {
 
                             anchors.fill: parent
                             source: pic.sure && !pic.gone ? pic.modelData.url : ""
-                            // A camera's photo decoded at most this wide: the text is never wider
-                            sourceSize.width: 2048
+                            // A camera's photo decoded at most this wide: the text is never wider. A
+                            // drawing at its own size: a width would blow a small icon up
+                            sourceSize.width: String(pic.modelData.url).toLowerCase().endsWith(".svg") ? 0 : 2048
                             asynchronous: true
                             onStatusChanged: {
                                 if (status === Image.Error)

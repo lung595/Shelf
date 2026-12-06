@@ -14,8 +14,8 @@ import "core/Edit.js" as Edit
 // and chips come from Edit.decor; a callout's chevron, clicked, opens it in the view only; a
 // click on a task's box ticks it; bat colours the fenced block once, on stdin, and only that block;
 // a picture alone on its line, next to the note, takes its room under the line once loaded, its
-// source hidden off the cursor and shown on it; a copied note's picture at an absolute path is read
-// quietly first, a missing one never asked of Qt (whose warning would log its path). A stand-in face, no daemon. Run with tests/qml/run.sh.
+// source hidden off the cursor and shown on it; a copied note's picture at an absolute path too; a
+// picture is read quietly first, a missing one never asked of Qt (whose warning would log its path). A stand-in face, no daemon. Run with tests/qml/run.sh.
 Item {
     id: h
     width: 560
@@ -155,6 +155,7 @@ Item {
             area.cursorPosition = 3;
             ev.keyClick(Qt.Key_Z, Qt.NoModifier, 0);
             tally.check("a note's \\r\\n line ends stay as they are around a key", ed.src, "# Tz" + crlf.slice(3));
+            Disk.files[h.dir + "/wallpaper.png"] = "png";
             ed.open("f|" + h.dir + "/n.md", h.pics, h.dir + "/n.md", -1, "md");
         }, () => {
             h.pic = find(area, o => o.objectName === "editorPicture");
@@ -168,9 +169,8 @@ Item {
             const line = area.positionToRectangle(h.pics.indexOf(")"));
             h.pic = find(area, o => o.objectName === "editorPicture");
             tally.check("the cursor on its line shows its source, the picture under it still", [line.height > 8, h.pic.visible, h.pic.y >= line.y + line.height], [true, true, true]);
-            // A copied note: an absolute path, read first on the (pretend) disk; a missing one stays a link
+            // A copied note: an absolute path, read first on the (pretend) disk; a missing one stays a link, without a word in the log
             ed.shapes = {};
-            Disk.files[h.dir + "/wallpaper.png"] = "png";
             ed.open("c|9", "![w](" + h.dir + "/wallpaper.png)\n\n![m](/made/up/missing.png)", "", 9, "md");
         }, () => {
             tally.check("a copied note's picture at an absolute path shows once read; a missing one is never loaded, nor tried again",
