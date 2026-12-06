@@ -8,8 +8,8 @@ import "ui"
 // rest, the drop pane's line or choice under the pointer, a family's first choice on a quick
 // drop, the made-up accounts on Share, nothing once the drag ends. Drag all shows the ticked rows as
 // a hand of cards (ui/Fan.qml) with their count, and the same hand is what the pointer carries.
-// drop, the made-up accounts on Share, nothing once the drag ends. A plain click on Drag all says to
-// drag it; "+" is on the shelf tab only; a 2FA code keeps one line in the narrowest pane.
+// A plain click on Drag all says to drag it; "+" is on the shelf tab only; a 2FA code keeps one
+// line in the narrowest pane.
 // Run with tests/qml/run.sh.
 Item {
     id: h
