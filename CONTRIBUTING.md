@@ -110,6 +110,8 @@ sh scripts/preview/face.sh OUTDIR --sizes 650x550 --states shelf-rest,drag --the
 | `--themes` | `dark`, `light` | both |
 | `--motion` | `on`, `off` | both |
 
+`sh scripts/preview/markdown.sh OUTDIR [WIDTH]` pictures the pane's editor in Markdown's live preview on `scripts/preview/mock/note.md`, every element it draws, in both themes: away from the cursor, the cursor in the table, in a callout, a folded callout opened.
+
 The previews have no icon theme, so an ISO shows its glyph. `SHELF_ICONS=DIR` (a folder of SVGs, such as an icon theme's `scalable/apps`) shows the systems' logos; `sh scripts/preview/format.sh OUTDIR` pictures Format…'s sheet and pill the same way.
 
 Each render is written as `<state>-<W>x<H>-<theme>-<motion>.png` in `OUTDIR`, created 0700. Any engine warning fails the run. Look at every size and both themes after a change to the face.
