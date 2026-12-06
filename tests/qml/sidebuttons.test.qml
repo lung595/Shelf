@@ -106,11 +106,17 @@ Item {
         return [h.face.previewing, h.face.reopens];
     }
 
-    function find(node, test) {
+    // Each node once: data holds the children again, so a walk without `seen` doubles at every
+    // level and never ends on the window's deep tree
+    function find(node, test, seen) {
+        seen = seen ?? new Set();
+        if (!node || seen.has(node))
+            return null;
+        seen.add(node);
         if (test(node))
             return node;
         for (const kid of Array.from(node.children ?? []).concat(Array.from(node.data ?? []))) {
-            const hit = kid !== node && find(kid, test);
+            const hit = find(kid, test, seen);
             if (hit)
                 return hit;
         }
@@ -204,9 +210,14 @@ Item {
             h.face.sideButton(false);
         }, () => {
             tally.check("narrowed, the list comes back under the still pointer: its row is no choice, forward still widens the first", [h.face.it.title, h.wide()], ["c.txt", [false, true]]);
+            // The compositor sends the still pointer back a fraction off (fractional scaling)
+            const at = h.face.stillAt;
+            h.face.rest(2, Qt.point(at.x + 0.4, at.y - 0.3));
+        }, () => {
+            tally.check("a fraction of a pixel off is the same still pointer: still no choice", h.face.it.title, "c.txt");
             h.point(1, 0);
         }, () => {
-            tally.check("the pointer moves onto another row: it is chosen, forward forgets", [h.face.it.title, h.wide()], ["b.txt", [false, false]]);
+            tally.check("the pointer moves onto another row: it is chosen, forward forgets, the still point too", [h.face.it.title, h.wide(), h.face.stillAt], ["b.txt", [false, false], null]);
             h.face.destroy();
         }]
 

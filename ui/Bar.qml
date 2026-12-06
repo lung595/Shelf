@@ -215,7 +215,7 @@ Item {
                         return;
                     }
                     carry.dragged = true;
-                    bar.daemon.grabStack(bar.shot?.url ?? "");
+                    bar.daemon.grabStack(bar.shot?.url ?? "", Qt.point(stack.width / 2, stack.height / 2));
                 }
             }
 

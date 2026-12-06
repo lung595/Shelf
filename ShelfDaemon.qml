@@ -362,6 +362,8 @@ Item {
     property var devices: []
     // The file the row menu's "Save a copy…" copies once its folder is picked
     property string saving: ""
+    // What follows the save of `saving` (saveCopy's saved), null for none
+    property var savedThen: null
     // The shelf row whose missing file the pane's "Find…" looks for, while the picker is open
     property string finding: ""
     readonly property alias saver: saver
@@ -894,6 +896,7 @@ Item {
         };
         carrier.Drag.mimeData = Outgoing.mime(paths.map(p => Outgoing.uri(p)), key === portalFor ? portalKey : "");
         carrier.Drag.imageSource = picture ?? "";
+        carrier.Drag.hotSpot = carrier.spot;
         lift.restart();
     }
 
@@ -1882,12 +1885,14 @@ Item {
         else
             carrier.Drag.mimeData = url === "" ? mime : Outgoing.mime([Outgoing.uri(url)], url === portalFor ? portalKey : "");
         carrier.Drag.imageSource = picture;
+        carrier.Drag.hotSpot = carrier.spot;
         lift.restart();
     }
 
     // "Drag all": the ticked rows leave together, their files as one list and their texts joined
-    // in tick order; a text not read whole yet leaves as its preview
-    function grabStack(picture) {
+    // in tick order; a text not read whole yet leaves as its preview. The Bar's hand gives its
+    // centre as the spot under the pointer; a ticked row's own picture keeps the row's
+    function grabStack(picture, spot) {
         const rows = picked;
         const key = rows.filter(Stack.onDisk).map(r => r.path).join("\n");
         const texts = tab === "clipboard" ? rows.filter(Stack.isText).map(r => stackTexts[r.id] ?? r.plain ?? r.title) : [];
@@ -1898,6 +1903,7 @@ Item {
         };
         carrier.Drag.mimeData = Stack.mime(rows, texts, key !== "" && key === portalFor ? portalKey : "");
         carrier.Drag.imageSource = picture;
+        carrier.Drag.hotSpot = spot ?? carrier.spot;
         lift.restart();
     }
 
@@ -3052,10 +3058,11 @@ Item {
     }
 
     // The saver on one file. A Move or Copy to "another folder…" whose picker was cancelled must
-    // not take this folder instead (saveIn() reads `bound` first)
-    function saveCopy(path) {
+    // not take this folder instead (saveIn() reads `bound` first). saved(): once the copy is made
+    function saveCopy(path, saved) {
         bound = null;
         saving = path;
+        savedThen = saved ?? null;
         saver.open();
     }
 
@@ -3074,7 +3081,15 @@ Item {
         }
         if (saving === "" || path === "")
             return;
-        files.save(saving, path, to => to === "" ? ToastService.showError(I18n.trFor("shelf", "The copy could not be saved")) : ToastService.showInfo(I18n.trFor("shelf", "Copy saved")));
+        const then = savedThen;
+        savedThen = null;
+        files.save(saving, path, to => {
+            if (to === "")
+                ToastService.showError(I18n.trFor("shelf", "The copy could not be saved"));
+            else
+                ToastService.showInfo(I18n.trFor("shelf", "Copy saved"));
+            then?.();
+        });
         saving = "";
     }
 
@@ -3348,8 +3363,9 @@ Item {
         });
     }
 
-    // A picture as its data, so a web page takes the paste; the file itself where DMS cannot
-    function copyPicture(path, said) {
+    // A picture as its data, so a web page takes the paste; the file itself where DMS cannot.
+    // read(): DMS has the data, the file is no longer needed
+    function copyPicture(path, said, read) {
         const type = Menu.imageMime(path);
         const whole = () => files.copyFile(path, said);
         if (type === "" || !dms)
@@ -3357,7 +3373,12 @@ Item {
         dms.sendRequest("clipboard.copyFileContents", {
             "filePath": path,
             "mimeType": type
-        }, r => r?.error ? whole() : said());
+        }, r => {
+            if (r?.error)
+                return whole();
+            said();
+            read?.();
+        });
     }
 
     // The QR code's menu (core/Menu.js qrEntries), on the code the pane shows ({ rows, text }):
@@ -3371,22 +3392,28 @@ Item {
             return opened(Actions.target("link", code.text));
         if (entry.id === "send")
             return sendWith(Menu.shareText(entry.device.id, code.text), entry.device);
-        qrFile(code.rows, path => {
+        const name = "qr-" + Store.stamp(Date.now()) + ".png";
+        // Written straight into a row's file, as a pasted picture is
+        if (entry.id === "qrshelf") {
+            store.addData(Qr.png(code.rows), "image/png", name);
+            return ToastService.showInfo(I18n.trFor("shelf", "QR code put on the shelf"));
+        }
+        // The picture's folder goes once its use is done: copied as data, or saved. One the
+        // clipboard holds as a file, or a cancelled save's, waits for the next load's sweep
+        qrFile(code.rows, name, (path, dir) => {
             if (entry.id === "qrimage")
-                copyPicture(path, said);
+                copyPicture(path, said, () => store.erase(dir));
             else if (entry.id === "qrsave")
-                saveCopy(path);
-            else if (entry.id === "qrshelf" && store.addFile(path, "", true) !== "")
-                ToastService.showInfo(I18n.trFor("shelf", "QR code put on the shelf"));
+                saveCopy(path, () => store.erase(dir));
         });
     }
 
     // The QR code's picture (core/Qr.js png) as qr-STAMP.png, in a folder of its own in the cache
-    // so a saved or sent copy keeps that name; the next load sweeps it (Store.orphans). then(path)
-    function qrFile(rows, then) {
-        const dir = store.cacheRoot + "/" + store.newId(), name = "qr-" + Store.stamp(Date.now()) + ".png";
+    // so a saved or sent copy keeps that name; the next load sweeps it (Store.orphans). then(path, dir)
+    function qrFile(rows, name, then) {
+        const dir = store.cacheRoot + "/" + store.newId();
         const failed = () => ToastService.showError(I18n.trFor("shelf", "The QR code could not be saved"));
-        store.run(["install", "-d", "-m", "700", "--", store.cacheRoot, dir], null, made => made !== 0 ? failed() : store.run(["sh", store.cacheScript, dir, name, "base64"], Qr.png(rows), wrote => wrote !== 0 ? failed() : then(dir + "/" + name)));
+        store.run(["install", "-d", "-m", "700", "--", store.cacheRoot, dir], null, made => made !== 0 ? failed() : store.run(["sh", store.cacheScript, dir, name, "base64"], Qr.png(rows), wrote => wrote !== 0 ? failed() : then(dir + "/" + name, dir)));
     }
 
     // "Copy to ›" and the drag's tile: a copy into a favourite folder, made as "Save a copy…" makes
@@ -3470,10 +3497,14 @@ Item {
         return t === "~" || t.startsWith("~/") ? (Quickshell.env("HOME") ?? "") + t.slice(1) : t;
     }
 
-    // shortcut: needs a file manager that speaks FileManager1 (Nautilus, Dolphin, Thunar...); add an xdg-open of the folder if one is missed
+    // The file selected in a file manager that speaks FileManager1 (Nautilus, Dolphin, Thunar...);
+    // with none, its folder opens in the default app. files outlives the face close() frees
     function reveal(path) {
         close();
-        Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path", "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems", "['" + Outgoing.uri(path).replace(/'/g, "%27") + "']", ""]);
+        files.run(["gdbus", "call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path", "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems", "['" + Outgoing.uri(path).replace(/'/g, "%27") + "']", ""], code => {
+            if (code !== 0)
+                files.open(Outgoing.uri(path.slice(0, path.lastIndexOf("/")) || "/"));
+        });
     }
 
     // In the user's terminal, as DMS starts its own commands; a risky one asks there first
@@ -4208,9 +4239,13 @@ Item {
     Item {
         id: carrier
 
+        // A row's picture under the pointer at its icon; each grab sets it again, so a row
+        // dragged after the Bar's hand does not keep the hand's centre
+        readonly property point spot: Qt.point(28, 28)
+
         Drag.dragType: Drag.Automatic
         Drag.supportedActions: Qt.CopyAction
-        Drag.hotSpot: Qt.point(28, 28)
+        Drag.hotSpot: spot
         Drag.onDragFinished: action => root.release(action)
     }
 

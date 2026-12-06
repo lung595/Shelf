@@ -231,6 +231,23 @@ Item {
             tally.check("Save a copy asks for a folder", [d.saver.opens, d.saver.folderMode, d.saving], [1, true, "/d/a.pdf"]);
             d.saver.accepted(["file:///home/u/Docs"]);
             tally.check("the copy goes into it under its own name", [h.ran[1], ToastService.said[ToastService.said.length - 1].trim(), d.saving], [["cp", "-n", "-T", "--", "/d/a.pdf", "/home/u/Docs/a.pdf"], "Copy saved", ""]);
+            // Show in folder: the file manager that speaks FileManager1 selects it; with none, the folder opens
+            let manager = 0;
+            d.files.runner = (argv, done) => {
+                h.ran.push(argv);
+                done(argv[0] === "gdbus" ? manager : 0, "");
+            };
+            h.ran = [];
+            d.reveal("/d/my files/a.pdf");
+            tally.check("Show in folder asks the file manager to select the file, nothing else", [h.ran.length, h.ran[0][0], h.ran[0].slice(-2)[0]], [1, "gdbus", "['file:///d/my%20files/a.pdf']"]);
+            manager = 1;
+            h.ran = [];
+            d.reveal("/d/my files/a.pdf");
+            tally.check("no file manager answers: the folder opens in the default app", h.ran.slice(1), [["gio", "open", "file:///d/my%20files"]]);
+            d.files.runner = (argv, done) => {
+                h.ran.push(argv);
+                done(argv[0] === "test" ? 1 : 0, "");
+            };
             let held = -1;
             d.textOf(d.feed.rows, {
                 "id": -1,
@@ -255,9 +272,10 @@ Item {
             }, code);
             tally.check("Send to sends its text", h.spawned[h.spawned.length - 1], ["kdeconnect-cli", "--device=abc123", "--share-text=https://example.org/made-up"]);
             const wrote = [];
+            // realpath answers each path as it is, so the cache's erase goes on to rm
             d.store.runner = (argv, input, done) => {
                 wrote.push([argv, input]);
-                done(0, argv[0] === "stat" ? "1000 regular file" : "");
+                done(0, argv[0] === "stat" ? "1000 regular file" : argv[0] === "realpath" ? argv.slice(-2).join("\n") : "");
             };
             h.asked = [];
             d.qrDo({
@@ -265,6 +283,9 @@ Item {
             }, code);
             const png = h.asked[0]?.[1].filePath ?? "";
             tally.check("Copy image: a folder of its own in the cache, the PNG written there by cache.sh from base64, copied as image/png", [wrote[0][0].slice(0, 4), wrote[0][0][6].startsWith(d.store.cacheRoot + "/"), wrote[1][0][0], wrote[1][0].slice(-3, -2)[0] + "/" + wrote[1][0].slice(-2, -1)[0] === png, /\/qr-\d{8}-\d{6}\.png$/.test(png), wrote[1][0].slice(-1)[0], wrote[1][1].startsWith("iVBORw0KGgo"), h.asked[0][0], h.asked[0][1].mimeType], [["install", "-d", "-m", "700"], true, "sh", true, true, "base64", true, "clipboard.copyFileContents", "image/png"]);
+            const folder = png.slice(0, png.lastIndexOf("/"));
+            tally.check("DMS has its data: the picture's folder leaves the cache", wrote.slice(2).map(w => w[0]), [["realpath", "-e", "--", d.store.cacheRoot, folder], ["rm", "-rf", "--", folder]]);
+            wrote.length = 0;
             // A Move to "another folder…" whose picker was cancelled: the picture's folder is not for it
             d.bound = {
                 "model": d.shelfItems,
@@ -275,15 +296,25 @@ Item {
                 "id": "qrsave"
             }, code);
             tally.check("Save as PNG… asks for a folder for that picture, and for nothing else", [d.saver.opens, d.saving.endsWith(".png"), d.saving.startsWith(d.store.cacheRoot + "/"), d.bound], [2, true, true, null]);
-            d.saving = "";
+            const saved = d.saving.slice(0, d.saving.lastIndexOf("/"));
+            wrote.length = 0;
+            d.saver.accepted(["file:///home/u/Docs"]);
+            // Only the erase: the closed panel's state may be written meanwhile
+            const erased = wrote.map(w => w[0]).filter(a => a[0] === "realpath" || a[0] === "rm");
+            tally.check("saved: its folder leaves the cache after the copy", [h.ran[h.ran.length - 1][0], erased.map(a => a[0]), erased[1]?.slice(-1)[0]], ["cp", ["realpath", "rm"], saved]);
             d.destroy();
             // A daemon of its own: the made-up rows above have ids of another type than the store's
             const q = served.createObject(h);
-            q.store.runner = (argv, input, done) => done(0, argv[0] === "stat" ? "1000 regular file" : "");
+            const put = [];
+            q.store.runner = (argv, input, done) => {
+                put.push(argv);
+                done(0, argv[0] === "stat" ? "1000 regular file" : "");
+            };
             q.qrDo({
                 "id": "qrshelf"
             }, code);
             tally.check("Put on the shelf: the picture lands as a row of its own", [q.store.items.count, q.store.items.get(0).name.startsWith("qr-"), q.store.items.get(0).kind], [1, true, "image"]);
+            tally.check("written straight into the row's file, no folder of its own left behind", put.filter(a => a[0] === "sh").map(a => [a[2] === q.store.cacheRoot, a[4]]), [[true, "base64"]]);
             q.destroy();
         }]
 

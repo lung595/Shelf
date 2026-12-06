@@ -272,7 +272,7 @@ FocusScope {
     property bool settled: false
     // Where the pointer was (in the scene) when the wide preview narrowed: the list comes back
     // under a still pointer, and the row there is no choice either (or forward could not widen
-    // the preview again); null when it was not over the face
+    // the preview again); null when it was not over the face, and once it moved over a pixel
     property var stillAt: null
     // fxFollow: the pointer's height in the list and its speed there, px per ms; 0 once it
     // rests. `mark` is the height and the time (ms) the speed was last measured from.
@@ -968,7 +968,7 @@ FocusScope {
     function rest(at, scene) {
         // The list just moved under a still pointer (settled), or came back under it: the row that
         // slid under it is not a choice
-        if (pinned || settled || stillAt !== null && scene?.x === stillAt.x && scene?.y === stillAt.y)
+        if (pinned || settled || still(scene))
             return;
         // Back on the row the pane shows before the wait ended: the row left meanwhile is forgotten
         if (at === list.currentIndex) {
@@ -980,6 +980,12 @@ FocusScope {
         lead = Hover.heading(trail, Date.now()) ? -1 : at;
         dwell.at = at;
         dwell.restart();
+    }
+
+    // Within a pixel of stillAt: a compositor may send a still pointer back a fraction off
+    // under fractional scaling as the window narrows
+    function still(scene) {
+        return stillAt !== null && scene !== undefined && Math.abs(scene.x - stillAt.x) <= 1 && Math.abs(scene.y - stillAt.y) <= 1;
     }
 
     // fxFollow: the pointer moved to height y of the list, at `now` ms. The speed is measured
@@ -2512,7 +2518,11 @@ FocusScope {
     HoverHandler {
         id: pointer
 
-        onPointChanged: news.stirred()
+        onPointChanged: {
+            news.stirred();
+            if (root.stillAt !== null && !root.still(point.scenePosition))
+                root.stillAt = null;
+        }
         onHoveredChanged: news.pointed = hovered
     }
     Ui.Arrivals {

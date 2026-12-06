@@ -49,6 +49,8 @@ Item {
     property var made: ({})
     // What frames are drawn from: the file's mtime and the row, "" until stat answered
     property string stamp: ""
+    // stat's byte count: the row's own size may be a formatted string
+    property real bytes: 0
     property string row: ""
     // Frames being drawn, { step, run }, oldest first
     property var flying: []
@@ -111,6 +113,7 @@ Item {
         shot = "";
         made = {};
         stamp = "";
+        bytes = 0;
         flying = [];
         relabelled = false;
         copy = "";
@@ -172,6 +175,7 @@ Item {
                                 if (code !== 0)
                                     return;
                                 stamp = st.stamp;
+                                bytes = st.size;
                                 step = Media.poster(read.duration);
                                 frame(step);
                             }
@@ -198,7 +202,9 @@ Item {
         // relabelled: how this run asked it, as another frame's failure may relabel the rest meanwhile
         const one = { "step": wanted, "run": null, "dropped": false, "relabelled": relabelled };
         flying = flying.concat([one]);
-        one.run = runs.start(Media.frameArgv(path, Media.at(wanted, info.duration), file, relabelled), {
+        // Once the relabelled copy is made, frames come from it as they are: an ffmpeg older than
+        // 7.1 cannot relabel its input, only an output (playArgv)
+        one.run = runs.start(Media.frameArgv(copy || path, Media.at(wanted, info.duration), file, relabelled && copy === ""), {
             "exit": code => {
                 flying = flying.filter(f => f !== one);
                 // Killed for a newer frame: it says nothing of the video
@@ -337,23 +343,36 @@ Item {
     }
 
     // The relabelled copy (Media.playArgv), made into the row's folder, where it goes with the
-    // row, then played. shortcut: made again at each first Play, a copy takes a second per GiB;
-    // keep it by its mtime if large videos get played often
+    // row, then played. Kept by the file's mtime, so it is made once: written as <copy>.part, then
+    // it takes its name, so one killed half way is never played
     function recopy() {
         if (copying)
             return;
-        if (stamp === "" || !host.tools.has("ffmpeg") || Number(host.it.size) > Media.most.copy)
+        if (stamp === "" || !host.tools.has("ffmpeg"))
             return fault = I18n.trFor("shelf", "This video cannot be played");
         relabelled = true;
         copying = true;
         const file = Media.playFile(host.store.cacheRoot, row, path, stamp);
-        runs.start(Media.playArgv(path, file), {
+        const part = file + ".part";
+        const done = code => {
+            copying = false;
+            if (code !== 0)
+                return fault = I18n.trFor("shelf", "This video cannot be played");
+            copy = file;
+            view.play();
+        };
+        runs.start(Peek.statArgv(file), {
             "exit": code => {
-                copying = false;
-                if (code !== 0)
-                    return fault = I18n.trFor("shelf", "This video cannot be played");
-                copy = file;
-                view.play();
+                if (code === 0)
+                    return done(0);
+                // A copy takes about a second per GiB
+                if (bytes > Media.most.copy)
+                    return done(1);
+                runs.start(Media.playArgv(path, part), {
+                    "exit": code => code !== 0 ? done(code) : runs.start(["mv", "-T", "--", part, file], {
+                        "exit": done
+                    })
+                });
             }
         });
     }

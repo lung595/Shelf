@@ -201,6 +201,7 @@ eq("random-looking ids are held too", ["dQw4w9WgXcQ", "i7-13700K", "DSC-0042_Edi
 eq("the local part, the domain, the monogram's letter", Detect.address(" immich.atlantic843@passmail.com\n"), { "local": "immich.atlantic843", "domain": "passmail.com", "initial": "I", "alias": "Proton Pass" });
 eq("mailto: goes, the domain reads in lower case, the local part stays as typed", Detect.address("mailto:A_B@EXAMPLE.COM"), { "local": "A_B", "domain": "example.com", "initial": "A", "alias": "" });
 eq("the monogram skips a sign for the first letter or digit", [Detect.address("_.x@y.io").initial, Detect.address("9lives@y.io").initial, Detect.address("+@y.io").initial], ["X", "9", "+"]);
+eq("the monogram's letter may be any script's, an emoji is skipped, one letter only", ["élodie@x.fr", "_ñu@x.es", "中文@x.cn", "😀bob@x.io", "ßtraße@x.de"].map(a => Detect.address(a).initial), ["É", "Ñ", "中", "B", "S"]);
 eq("each alias service by its domains", ["a@passmail.com", "a@passmail.net", "a@passinbox.com", "a@passfwd.com", "a@simplelogin.com", "a@aleeas.com", "a@slmails.com", "a@silomails.com",
                                           "a@slmail.me", "a@8alias.com", "a@8shield.net", "a@mozmail.com", "a@privaterelay.appleid.com", "a@duck.com"].map(a => Detect.address(a).alias),
    ["Proton Pass", "Proton Pass", "Proton Pass", "Proton Pass", "SimpleLogin", "SimpleLogin", "SimpleLogin", "SimpleLogin", "SimpleLogin", "SimpleLogin", "SimpleLogin", "Firefox Relay", "Apple", "DuckDuckGo"]);

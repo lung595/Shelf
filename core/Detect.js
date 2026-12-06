@@ -270,7 +270,7 @@ const aliases = {
 };
 
 // A copied e-mail address in its parts, for its contact card (ui/Preview.qml): { local, domain
-// (lower case), initial (the local part's first letter or digit, upper case), alias (the
+// (lower case), initial (the local part's first letter or digit, any script, upper case), alias (the
 // service whose domain it is, a subdomain too; "" for none) }; null when it is not an address
 function address(text) {
     const t = String(text ?? "").trim().replace(/^mailto:/i, "");
@@ -281,7 +281,9 @@ function address(text) {
     return {
         "local": local,
         "domain": domain,
-        "initial": (/[A-Za-z0-9]/.exec(local) ?? [local.charAt(0)])[0].toUpperCase(),
+        // Any letter or digit, é and 中 too: everything but ASCII signs and surrogate halves (an
+        // emoji); not \p{L}, which QML's engine silently never matches. One letter: ß is not SS
+        "initial": (/[^\x00-\x2F\x3A-\x40\x5B-\x60\x7B-\x7F\uD800-\uDFFF]/.exec(local) ?? [local.charAt(0)])[0].toUpperCase().charAt(0),
         "alias": Object.keys(aliases).find(s => aliases[s].some(d => domain === d || domain.endsWith("." + d))) ?? ""
     };
 }

@@ -117,12 +117,13 @@ QtObject {
         run(["cat", "--", items.get(i).path], null, (code, out) => done(code === 0 ? String(out) : null));
     }
 
-    // Picture (or other) data as base64, as clipboard.getEntry gives it
-    function addData(base64, mime) {
+    // Picture (or other) data as base64, as clipboard.getEntry gives it; named: its file's name
+    // instead of one made from the type
+    function addData(base64, mime, named) {
         if (!base64)
             return "";
         const id = newId();
-        const name = (String(mime).startsWith("image/") ? "image-" : "data-") + Store.stamp(Date.now()) + "." + Store.extOf(mime);
+        const name = named ?? (String(mime).startsWith("image/") ? "image-" : "data-") + Store.stamp(Date.now()) + "." + Store.extOf(mime);
         copyIn(id, name, Actions.kindOf(name), (dest, file) => ["sh", cacheScript, cacheRoot, file, "base64"], base64);
         return id;
     }
