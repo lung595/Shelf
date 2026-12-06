@@ -587,6 +587,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Space</kbd>, <kbd>→</kbd> <kbd>←</kbd> | Widen or narrow the preview: <kbd>→</kbd> widens it as <kbd>Space</kbd> does, <kbd>←</kbd> narrows it (in a place, with the preview narrow, <kbd>←</kbd> and <kbd>→</kbd> are the place's, below). With words typed in the search, <kbd>→</kbd> moves in them; in an editor, both move the caret |
 | <kbd>→</kbd> <kbd>←</kbd> | In a folder's wide preview: <kbd>→</kbd> enters it, <kbd>↑</kbd> <kbd>↓</kbd> choose an entry, <kbd>→</kbd> or <kbd>Space</kbd> opens it beside the list, <kbd>←</kbd> goes back, and from the first column narrows the preview (see [Folders in columns](#folders-in-columns)) |
 | <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>Shift</kbd>+<kbd>→</kbd> | A video seen wide: the frame before or after; while it plays, 5 s back or on. On a picture's selected text, they stretch the selection instead |
+| <kbd>Shift</kbd>+<kbd>Space</kbd> | A video: play or pause it, in the pane or wide, as its round button and a click on its picture do |
 | <kbd>Enter</kbd> | In a folder's wide preview, an entry chosen: open that entry in its app |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
 | Hold still 0.4 s, then move up or down | Sweep: tick the row and every row up to the pointer (see [Ticking several rows](#ticking-several-rows)) |

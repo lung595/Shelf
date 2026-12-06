@@ -29,6 +29,8 @@ eq("the row menu's Translate is a command of the row", Palette.fromMenu([{ "id":
 eq("the Trash stays marked as a danger", Palette.fromMenu(menu).pop().danger, true);
 eq("a clipboard text: no move or copy to; private mode and the queue", Palette.commands(at({ shelf: false, file: false, kind: "text", places: [], menu: [] })).filter(c => c.id !== "key" && c.id !== "copy").map(c => c.what), ["private", "queue", "clear", "settings"]);
 eq("no row: only the panel's own", Palette.commands(at({ kind: "", file: false, places: [], menu: [] })).map(c => c.id), ["do", "do"]);
+eq("a video the pane can play: Play or pause, with its key; nothing for another row", [Palette.commands(at({ kind: "video", video: true })).filter(c => c.label === "Play or pause").map(c => [c.id, c.keys]), Palette.commands(image).some(c => c.label === "Play or pause")],
+   [[["key", "Shift+Space"]], false]);
 eq("a sent file copies its link again; ticked rows do not", [Palette.commands(at({ link: "proton" })).some(c => c.id === "link"), Palette.commands(at({ link: "proton", many: true })).some(c => c.id === "link")], [true, false]);
 eq("unscoped: the keys first, then the file's own actions, then Move to and Copy to", [...new Set(Palette.commands(image).map(c => c.id))], ["copy", "key", "menu", "scope", "move", "copyto", "do"]);
 eq("nothing typed: one Move to… and one Copy to… line with their keys, each opening its list, no place", Palette.find(Palette.commands(image), "", "", said).filter(c => c.id === "scope" || c.id === "move" || c.id === "copyto").map(c => [c.label, c.what, c.keys]),

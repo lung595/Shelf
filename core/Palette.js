@@ -94,6 +94,9 @@ function commands(s) {
         if (!many) {
             out.push(command("key", tr("Row"), s.shelf ? "open_in_new" : "content_paste", s.shelf ? tr("Open") : tr("Paste"), { "keys": "↵" }));
             out.push(command("key", tr("Row"), "open_in_full", tr("Expand"), { "keys": tr("Space") }));
+            // A video the pane can play (s.video): the same as its round button
+            if (s.video)
+                out.push(command("key", tr("Row"), "play_arrow", tr("Play or pause"), { "keys": tr("Shift+Space") }));
             if (s.shelf && s.file)
                 out.push(command("key", tr("Row"), "folder_open", tr("Show in folder"), { "keys": "Ctrl+↵" }));
             if (s.shelf)
