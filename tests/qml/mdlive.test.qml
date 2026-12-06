@@ -121,6 +121,9 @@ Item {
             tally.check("a click on the chevron opens the callout, in the view only", [ed.decor.find(d => d.kind === "callout").fold, ed.src.includes("[!faq]- Why?"), ed.flipped["> [!faq]- Why?"]], ["+", true, true]);
             tally.check("its body shows, its '> ' hidden", ed.drawn.includes("&gt; </span>Hidden body."), true);
             const text = area.positionToRectangle(h.note.indexOf("do `it`"));
+            const tip = find(area, o => o.cursorShape === Qt.PointingHandCursor && o.acceptedButtons === Qt.NoButton && o.visible);
+            const spot = tip ? tip.mapFromItem(area, text.x - ed.sizes.step / 2, text.y + text.height / 2) : null;
+            tally.check("the pointer over the task's box is a hand, the click left to the text", [tip !== null, tip !== null && tip.contains(spot)], [true, true]);
             ev.mouseClick(area, text.x - ed.sizes.step / 2, text.y + text.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
         }, () => {
             tally.check("a click on the task's box, in the step before its text, ticks it", [ed.src.endsWith("- [x] do `it` #now"), ed.decor.find(d => d.kind === "box").done], [true, true]);
