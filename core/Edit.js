@@ -415,9 +415,10 @@ function fences(text) {
 
 // The picture a paragraph embeds alone (![alt](path), Obsidian's ![[name.png]]) as a file://
 // url, "" for none. A path is the note's folder's (base) or absolute; a copied note has no
-// folder. An address on the web is never fetched: it stays a link
-function embed(l, base) {
-    const m = l.kind === "p" ? /^!(?:\[\[([^\[\]|]+)(?:\|[^\[\]]*)?\]\]|\[[^\[\]]*\]\(([^()\s]+)(?:\s+"[^"]*")?\))$/.exec(l.text.trim()) : null;
+// folder. An address on the web is never fetched: it stays a link. None in a %%comment%% (hush),
+// nor on the line under a table, Markdown's next row, which the grid leaves no room under (all)
+function embed(l, base, all, hush) {
+    const m = l.kind === "p" && !all?.[l.index - 1]?.table && !hush?.some(([a, b]) => a <= l.to && l.from <= b) ? /^!(?:\[\[([^\[\]|]+)(?:\|[^\[\]]*)?\]\]|\[[^\[\]]*\]\(([^()\s]+)(?:\s+"[^"]*")?\))$/.exec(l.text.trim()) : null;
     if (!m)
         return "";
     let path = m[1] ?? m[2].replace(/^file:\/\//i, "");
@@ -436,8 +437,8 @@ function embed(l, base) {
 }
 
 // A picture's height in the text (px) once the editor has loaded it (look.shapes, by url), 0 before
-function room(l, look) {
-    return look.shapes?.[embed(l, look.base ?? "")] ?? 0;
+function room(l, all, hush, look) {
+    return look.shapes?.[embed(l, look.base ?? "", all, hush)] ?? 0;
 }
 
 // --- Markdown: rich text ---------------------------------------------------------------
@@ -531,7 +532,7 @@ function chars(l, all, sel, hush, look) {
     for (const [a, b] of quiet)
         set(a, b, touches(sel, l.from + a, l.from + b) ? faint : hide);
     // A loaded picture is drawn under its line (decor()): its source hides until the cursor comes
-    if (room(l, look) > 0 && !touches(sel, l.from, l.to))
+    if (room(l, all, hush, look) > 0 && !touches(sel, l.from, l.to))
         set(0, n, hide);
     if (card && l.from === c.from)
         for (let i = head; i < n; i++)
@@ -651,8 +652,8 @@ function paragraph(l, all, sel, hush, look) {
             para.push("text-indent:-" + Math.min(x, Math.round(look.width(l.text.slice(l.lead, l.prefix - l.from)))) + "px");
     }
     // The room of its picture under the line, a title's air above it
-    if (room(l, look) > 0)
-        para.push("margin-bottom:" + (room(l, look) + look.air) + "px");
+    if (room(l, all, hush, look) > 0)
+        para.push("margin-bottom:" + (room(l, all, hush, look) + look.air) + "px");
     // An empty paragraph Qt keeps (it drops a bare <p></p>), without the <br>'s character
     return n === 0 ? "<p style=\"-qt-paragraph-type:empty;" + para.filter(p => p.startsWith("margin")).join(";") + "\"><br/></p>" : "<p style=\"" + para.join(";") + "\">" + wrap + "</p>";
 }
@@ -739,8 +740,8 @@ function decor(text, sel, look) {
             out.push({ "kind": "foot", "from": l.from, "to": l.to });
         else if ((l.kind === "li" || l.kind === "task") && !touches(sel, l.mark[0], l.mark[1]))
             out.push({ "kind": l.kind === "task" ? "box" : "dot", "from": l.prefix, "to": l.prefix, "done": l.done });
-        else if (embed(l, look.base ?? "") !== "")
-            out.push({ "kind": "image", "from": l.from, "to": l.to, "url": embed(l, look.base ?? "") });
+        else if (embed(l, look.base ?? "", all, hush) !== "")
+            out.push({ "kind": "image", "from": l.from, "to": l.to, "url": embed(l, look.base ?? "", all, hush) });
         // Nothing inline in code, nor in a folded callout's hidden lines
         if (l.block || shut && l.from !== c.from)
             continue;

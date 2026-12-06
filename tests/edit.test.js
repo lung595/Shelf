@@ -200,6 +200,10 @@ eq("its entry in decor(), loaded or not; nothing for a copied note's relative on
 eq("loaded, its source hides off the cursor and its height is room under the line; on the line the source shows, the room stays",
    [Edit.html("![x](b.png)", far, shown), Edit.html("![x](b.png)", at(3), shown).includes(hid), Edit.html("![x](b.png)", at(3), shown).includes("margin-bottom:124px")],
    ["<p style=\"margin:0;white-space:pre-wrap;margin-bottom:124px\"><span style=\"" + hid + "\">![x](b.png)</span></p>", false, true]);
+const hushed = "%%\n![x](b.png)\n%%", ruled = "| a |\n|---|\n![x](b.png)\nc";
+eq("none in a %%comment%% nor on the line under a table, Markdown's next row: no room under the grid",
+   [Edit.decor(hushed, far, shown).length, Edit.html(hushed, far, shown).includes("margin-bottom"), Edit.decor(ruled, far, shown).filter(d => d.kind === "image").length, Edit.html(ruled, far, shown).includes(hid + "\">![x]")],
+   [0, false, 0, false]);
 eq("not loaded yet (or never), it stays the link it is", Edit.html("![x](b.png)", far, Object.assign({}, look, { "base": "/n" })), Edit.html("![x](b.png)", far, look));
 eq("every character keeps its place", Edit.plain(Edit.html(note2, far, shown).replace(/<[^>]*>/g, "")), "a![x](b.png)c");
 
