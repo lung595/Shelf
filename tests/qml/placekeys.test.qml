@@ -180,6 +180,18 @@ Item {
             h.namer().text = "autre.pdf";
             qt.keyClick(Qt.Key_Escape);
             tally.check("Esc renames nothing, the preview stays open", [renames().length, face.renaming, face.previewing, cols.entry?.name], [1, null, true, "z-facture.pdf"]);
+        }, () => {
+            // The drive went away: the move fails, and the read after it too
+            const told = [];
+            const hear = w => told.push(w);
+            places.failed.connect(hear);
+            fake.net = "down";
+            h.press(Qt.Key_F2);
+            h.namer().text = "y-facture.pdf";
+            qt.keyClick(Qt.Key_Return);
+            places.failed.disconnect(hear);
+            fake.net = "ok";
+            tally.check("a move that failed puts the old name back, even with no read of the drive after it", [told, face.columns?.rows.map(e => e.name)], [["Could not rename z-facture.pdf"], ["facture-0207.pdf", "récapitulatif-annuel.pdf", "z-facture.pdf"]]);
         }]
 
     Timer {

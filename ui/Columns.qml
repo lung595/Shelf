@@ -329,13 +329,13 @@ Item {
         const why = source.refused(name, (source.seen[folder] ?? []).map(x => x.name));
         if (why !== "")
             return source.failed(why);
-        const where = here.where ?? [];
+        const where = here.where ?? [], before = source.seen[folder];
         // The new name shows at once; the drive's own listing follows the move
         renamed = {
             "at": folder,
             "name": name
         };
-        source.remember(folder, source.seen[folder].map(x => x.name === e.name ? Object.assign({}, x, {
+        source.remember(folder, before.map(x => x.name === e.name ? Object.assign({}, x, {
                 "name": name
             }) : x));
         // shortcut: rclone moveto replaces a file of that name made since the folder was read; ask the drive first if that ever bites
@@ -347,6 +347,8 @@ Item {
                         "at": folder,
                         "name": e.name
                     };
+                // The old name back now: a drive that refused the move may not answer the read either
+                source.remember(folder, before);
             }
             source.readCloud(where, list => list && source.remember(folder, list));
         });
