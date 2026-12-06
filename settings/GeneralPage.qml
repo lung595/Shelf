@@ -42,6 +42,10 @@ CategoryPage {
             {
                 "label": I18n.trFor("shelf", "1 week"),
                 "value": "168"
+            },
+            {
+                "label": I18n.trFor("shelf", "Unlimited"),
+                "value": "0"
             }
         ]
     }

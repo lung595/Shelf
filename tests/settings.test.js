@@ -29,6 +29,7 @@ eq("the defaults the stores use today", [Keys.DEFAULTS.lifetime, Keys.DEFAULTS.e
 eq("every detector is on out of the box", keys.filter(k => k.startsWith("detect") && Keys.DEFAULTS[k] !== true), []);
 eq("every default is one of its choices", keys.filter(k => Keys.SETTINGS[k].choices && !Keys.SETTINGS[k].choices.includes(Keys.DEFAULTS[k])), []);
 eq("choices have the type of their default", keys.filter(k => (Keys.SETTINGS[k].choices || []).some(c => typeof c !== typeof Keys.DEFAULTS[k])), []);
+eq("Unlimited is a lifetime of 0", [Keys.value("lifetime", "0"), Keys.value("lifetime", 0)], [0, 0]);
 eq("a saved string comes back in the default's type", [Keys.value("lifetime", "72"), Keys.value("otpSeconds", 30), Keys.value("neverOnDisk", "false"), Keys.value("cloudShare", true), Keys.value("host", "window")], [72, 30, false, true, "window"]);
 eq("a value outside the choices is the default", [Keys.value("lifetime", "25"), Keys.value("host", "moon"), Keys.value("checksum", "SHA256")], [24, "auto", "sha256"]);
 eq("junk is the default", [Keys.value("lifetime", ""), Keys.value("lifetime", "abc"), Keys.value("lifetime", null), Keys.value("neverOnDisk", "yes"), Keys.value("neverOnDisk", 1), Keys.value("host", 3), Keys.value("host", {})], [24, 24, 24, true, true, "auto", "auto"]);

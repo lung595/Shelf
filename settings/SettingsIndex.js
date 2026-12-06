@@ -28,7 +28,7 @@ var CATEGORIES = [
 var ENTRIES = [
     // --- general -------------------------------------------------------------------
     _entry("shortcuts", "general", "Keyboard shortcuts", "Super+S opens Shelf, Super+V its clipboard; Bind adds them to DMS's keybinds", ["keys", "keybind", "bind", "hotkey", "super", "mod", "shortcut", "niri", "hyprland", "toggle", "open"]),
-    _entry("lifetime", "general", "Keep shelf items for", "An unpinned item leaves the shelf after this long; pinned items stay", ["expire", "expiry", "duration", "time", "hours", "days", "delete", "how long", "ttl"]),
+    _entry("lifetime", "general", "Keep shelf items for", "An unpinned item leaves the shelf after this long; pinned items stay", ["expire", "expiry", "duration", "time", "hours", "days", "delete", "how long", "ttl", "unlimited", "never", "forever"]),
     _entry("emptyAfterDrop", "general", "Remove an item once it is dropped elsewhere", "Dragging an item into another app takes it off the shelf", ["drag", "move", "clean", "empty", "out", "drop"]),
     _entry("keepAcrossReboots", "general", "Keep the shelf across reboots", "Otherwise only pinned items stay when the session ends", ["restart", "reboot", "session", "logout", "persist", "remember", "boot"]),
     _entry("autoShots", "general", "Put new screenshots on the shelf", "Each picture saved to the Screenshots folder from now on lands on the shelf by itself", ["screenshot", "capture", "screen", "picture", "image", "auto", "watch", "folder", "collect"]),

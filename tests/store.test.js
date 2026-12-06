@@ -35,6 +35,7 @@ const items = [
     null
 ];
 eq("a pinned item never expires", Store.deadline(items[2], day), Infinity);
+eq("Unlimited (0): no item expires, none says so, all stay in the same session", [Store.deadline(items[1], 0), Store.expiresIn({ added: now - day + 3600000 }, 0, now), Store.keep(items, now, 0, false, false).map(i => i.id), Store.keep(items, now, 0, true, false).map(i => i.id)], [Infinity, 0, ["a", "b", "c"], ["c"]]);
 eq("expiry: silent until the last 2 h, then the hours left rounded up", [3, 1.5, 0.25].map(h => Store.expiresIn({ added: now - day + h * 3600000 }, day, now)), [0, 2, 1]);
 eq("expiry: never for a pinned item, a row with no time, or one past its end", [Store.expiresIn(items[2], day, now), Store.expiresIn({}, day, now), Store.expiresIn(items[1], day, now)], [0, 0, 0]);
 eq("same session: fresh and pinned items stay", Store.keep(items, now, day, false, false).map(i => i.id), ["a", "c"]);

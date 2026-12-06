@@ -48,8 +48,9 @@ function stamp(ms) {
     return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
 }
 
+// When an item leaves the shelf: never for a pinned one, nor with no lifetime (Unlimited, 0)
 function deadline(item, lifetimeMs) {
-    return item.pinned ? Infinity : item.added + lifetimeMs;
+    return item.pinned || !(lifetimeMs > 0) ? Infinity : item.added + lifetimeMs;
 }
 
 // The hours left, rounded up, once an unpinned item is in the last 2 h before its deadline; 0
