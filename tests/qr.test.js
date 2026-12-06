@@ -87,4 +87,23 @@ eq("dark module", auto[auto.length - 8][8], true);
 eq("runs of dark modules, after a quiet zone of four", Qr.path([[true, true, false, true]], 2), "M8 8h4v2h-4zM14 8h2v2h-2z");
 eq("nothing dark, nothing drawn", Qr.path([[false, false]], 3), "");
 
+// --- the picture --------------------------------------------------------------------
+// Read back by GdkPixbuf: its size, and each module's middle black where the code is dark
+imports.gi.versions.GdkPixbuf = "2.0";
+const Pixbuf = imports.gi.GdkPixbuf;
+const picture = rows => {
+    const loader = new Pixbuf.PixbufLoader();
+    loader.write(GLib.base64_decode(Qr.png(rows)));
+    loader.close();
+    return loader.get_pixbuf();
+};
+const matches = (rows, pic) => {
+    const cell = pic.get_width() / (rows.length + 8), px = pic.get_pixels(), n = pic.get_n_channels(), step = pic.get_rowstride();
+    const dark = (x, y) => px[Math.floor(y) * step + Math.floor(x) * n] < 128;
+    return rows.every((row, y) => row.every((d, x) => dark((x + 4.5) * cell, (y + 4.5) * cell) === !!d)) && !dark(cell, cell) && !dark(pic.get_width() - 1, pic.get_height() - 1);
+};
+const small_ = picture(auto), big = picture(Qr.encode(text(40, 2331)));
+eq("a PNG of a small code: about 600 px, square, every module where it is, a white quiet zone", [small_.get_width(), small_.get_height(), matches(auto, small_)], [592, 592, true]);
+eq("the largest code keeps 4 px a module, in more than one stored block", [big.get_width(), matches(Qr.encode(text(40, 2331)), big)], [740, true]);
+
 done();

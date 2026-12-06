@@ -399,7 +399,7 @@ An entry with several choices ends with **›** and opens a submenu in place of 
 
 With KDE Connect installed (`kdeconnect-cli`) and a paired device reachable, the menu lists *Send to* and the device's name. A file goes as a file; a text or a link goes as its text, which every account on this machine can read while it is sent. A [secret](#secrets) is never offered a device: its QR code stands in. The list is read again each time the menu opens.
 
-Without a reachable device, a text or a link gets *QR code*: the code is drawn in the pane, on this machine, with nothing sent over the network. <kbd>Esc</kbd> or the cross closes it. A secret's QR code shows only when you pick it from that secret's own menu. A text too long for a QR code says *This text does not fit in a QR code*.
+Without a reachable device, a text or a link gets *QR code*: the code is drawn in the pane, on this machine, with nothing sent over the network. <kbd>Esc</kbd> or the cross closes it. A right click on the code, or <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd> while it shows, opens its own menu, in the palette too: *Copy image*, *Save as PNG…*, *Copy text*, *Open link* (when the text is a link), *Put on the shelf*, and *Send to* a device KDE Connect reaches (its text). The picture is black on white, about 600 pixels wide. A secret's code has no menu: nothing of it leaves memory. A secret's QR code shows only when you pick it from that secret's own menu. A text too long for a QR code says *This text does not fit in a QR code*.
 
 ## The palette
 
@@ -593,7 +593,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Ctrl</kbd>+<kbd>K</kbd> | Open the [palette](#the-palette): every action of the row, or of the ticked rows, and the panel's own, filtered as you type |
 | <kbd>Ctrl</kbd>+<kbd>M</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> | Shelf tab: the palette on *Move to* alone, or on *Copy to* |
 | <kbd>Alt</kbd>+<kbd>1</kbd> … <kbd>Alt</kbd>+<kbd>9</kbd> | With <kbd>Alt</kbd> held, the [drop pane](#dropping-onto-the-island) of the row or the ticked rows: a digit runs a line, or opens it and then picks its choice |
-| <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> or right click | Open the [row menu](#the-row-menu); <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks, <kbd>→</kbd> or <kbd>Enter</kbd> opens a submenu, <kbd>←</kbd> or <kbd>Esc</kbd> goes back |
+| <kbd>Menu</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd> or right click | Open the [row menu](#the-row-menu), or the QR code's own menu while it shows; <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> picks, <kbd>→</kbd> or <kbd>Enter</kbd> opens a submenu, <kbd>←</kbd> or <kbd>Esc</kbd> goes back |
 | <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>F</kbd> | Search (or just type) |
 | <kbd>Tab</kbd> | Switch tabs. With a [path typed](#typing-a-path) in the search: complete the chosen name |
 | <kbd>Ctrl</kbd>+<kbd>1</kbd> <kbd>Ctrl</kbd>+<kbd>2</kbd> | Go to the Shelf or the Clipboard tab |

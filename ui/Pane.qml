@@ -34,6 +34,8 @@ Item {
     readonly property bool gone: pane.face.it?.missing === true
     // The three dots: the face opens the row menu under them from the keyboard too
     readonly property alias more: more
+    // The QR code: the face opens its menu from its middle with the keys
+    readonly property alias qrCode: code
     readonly property var deeds: {
         const all = Actions.actions(pane.face.kind, pane.face.remote);
         const room = Math.floor((pane.width - mark.width - aloft.room - Theme.spacingM * 2) / button) - (pin.visible ? 2 : 1);
@@ -755,7 +757,8 @@ Item {
     }
 
     // The row menu's QR code of this row's text, where the preview was: dark modules on a light
-    // card in both themes, as phone cameras read best, a whole number of pixels a module
+    // card in both themes, as phone cameras read best, a whole number of pixels a module. A right
+    // click opens its menu (ShelfFace.qrMenu)
     Rectangle {
         id: code
 
@@ -779,6 +782,16 @@ Item {
                 PathSvg {
                     path: code.rows ? Qr.path(code.rows, code.cell) : ""
                 }
+            }
+        }
+
+        MouseArea {
+            objectName: "qrArea"
+            anchors.fill: parent
+            acceptedButtons: Qt.RightButton
+            onClicked: mouse => {
+                const at = mapToItem(pane.face, mouse.x, mouse.y);
+                pane.face.qrMenu(at.x, at.y, false);
             }
         }
     }

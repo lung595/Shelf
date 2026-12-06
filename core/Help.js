@@ -6,7 +6,7 @@
 .pragma library
 
 // The hint line for the face's state s: { shelf, empty, previewing, column, depth, renaming, gone, undo, queue,
-// nameable, tiles, browse, cut }. undo is "trash" when the removal waiting is a move to the Trash,
+// nameable, tiles, browse, cut, qr }. qr: the pane shows a QR code that has a menu. undo is "trash" when the removal waiting is a move to the Trash,
 // "moved" when it is a "Move to" (the palette, the drop pane). queue
 // is core/Queue.js's counter ([text, n, total]) or null; nameable, a pinned
 // clipboard row F2 can name. A hint is [key, word]; key "" draws no keycap, a list of keys one
@@ -57,6 +57,9 @@ function hints(s, tr) {
         return [tab, help];
     if (s.gone)
         return [[tr("Del"), tr("remove")], tab, help];
+    // The QR code in the pane: its menu, and Esc gives the preview back
+    if (s.qr && !s.previewing)
+        return [["Menu", tr("QR actions")], [tr("Esc"), tr("back")], tab, help];
     const done = s.shelf ? tr("open") : tr("paste");
     // A folder seen wide has columns (ui/Columns.qml, s.column): "rest" before → went in,
     // then the entry chosen is a "folder" or a "file" ("none" in a folder with nothing to choose),
@@ -167,7 +170,7 @@ function sheet(tr) {
         [["Ctrl+K"], tr("Open the palette: every action of the row, or of the ticked rows, and the panel's own")],
         [["Ctrl+M", "Ctrl+Shift+M"], tr("Shelf: the palette on Move to, or on Copy to")],
         [["Alt+1", "Alt+9"], tr("Alt held: the drop pane of the row or the ticked rows; a digit runs a line, or opens it and then picks its choice")],
-        [["Menu", tr("Shift+F10")], tr("Open the row menu")],
+        [["Menu", tr("Shift+F10")], tr("Open the row menu, or the QR code's while it shows")],
         [["/", "Ctrl+F"], tr("Search (or just type)")],
         [["Tab"], tr("Switch tabs · A path typed in the search: complete the chosen name (a folder's ends in /, to type on inside it)")],
         [["Ctrl+1", "Ctrl+2"], tr("Go to the Shelf or Clipboard tab")],

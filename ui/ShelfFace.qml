@@ -295,9 +295,13 @@ FocusScope {
     readonly property alias search: head.search
     // Where the drag is, in this item's coordinates
     property point dragPos: Qt.point(-1, -1)
-    // The QR code the row menu made of a row's text, { id, rows } (core/Qr.js): the pane shows
-    // it instead of the preview until Esc, its close button or another row
+    // The QR code the row menu made of a row's text, { id, rows, text } (core/Qr.js): the pane
+    // shows it instead of the preview until Esc, its close button or another row; a right click
+    // on it, Menu or Shift+F10 open its own menu (qrMenu())
     property var qr: null
+    // Its menu is on while it shows; a secret's code has none, so its text and its picture never
+    // leave memory (no file, no copy, no device)
+    readonly property bool qrMenuOn: qr !== null && qr.id === it?.id && !qr.secret
     // The row menu's Translate on a row: { id, text }, its whole text (a file's start). The pane
     // shows the translation card instead of the preview until Esc, its close button or another
     // row. useTranslation: Ctrl+T, or a click on the translation, chose it for Enter and Ctrl+C
@@ -503,6 +507,8 @@ FocusScope {
     function picked(model, id, entry) {
         if (id === "batch")
             return daemon.batchPick(entry);
+        if (id === "qr")
+            return qrMenuOn && daemon.qrDo(entry, qr);
         const at = daemon.indexOf(model, id);
         if (at < 0)
             return;
@@ -580,10 +586,31 @@ FocusScope {
         if (!rows)
             return ToastService.showInfo(I18n.trFor("shelf", "This text does not fit in a QR code"));
         previewing = false;
+        const row = items.get(daemon.indexOf(items, id));
         qr = {
             "id": id,
-            "rows": rows
+            "rows": rows,
+            "text": text,
+            "secret": !row || daemon.held(items, row) || row.kind === "secret" || row.kind === "otp"
         };
+    }
+
+    // The QR code's menu (core/Menu.js qrEntries), its corner at x, y in the face; from the
+    // keyboard its first entry is selected. The devices are read again, as for a row's menu
+    function qrMenu(x, y, keyboard) {
+        if (!qrMenuOn)
+            return;
+        daemon.listDevices();
+        const where = surface();
+        menu.model = items;
+        menu.row = {
+            "id": "qr",
+            "qr": true,
+            "text": qr.text
+        };
+        menu.transientSurfaceTracker = where?.tracker ?? null;
+        const top = where?.y ?? 0;
+        menu.show(where?.screen ?? null, (where?.x ?? 0) + x + Theme.spacingXS, top + y + Theme.spacingXS, keyboard === true, top, top + root.height);
     }
 
     // What a command acts on, the ticked rows else the current one:
@@ -675,6 +702,7 @@ FocusScope {
                 "folders": []
             }) : [],
             "link": one && onShelf ? it.cloud ?? "" : "",
+            "qr": qrMenuOn ? Menu.qrEntries(qr.text, daemon.devices) : [],
             "usb": places.usb?.name ?? "",
             // Nothing is mounted from a blank or locked drive, nor from one being formatted: no Eject for it
             "bare": places.usbBare !== "" || daemon.formatter.working,
@@ -698,6 +726,8 @@ FocusScope {
             });
         if (c.id === "do")
             return panelDo(c.what);
+        if (c.id === "qr")
+            return qrMenuOn && daemon.qrDo(c.entry, qr);
         if (c.id === "menu")
             return c.entry.id === "translate" ? translateRow(it.id) : c.entry.id === "untranslate" ? closeTranslation() : daemon.menuDo(items, it.id, c.entry);
         if (c.id === "link")
@@ -1813,7 +1843,11 @@ FocusScope {
             root.daemon.togglePin(root.items, list.currentIndex);
         else if (k === Qt.Key_Tab || k === Qt.Key_Backtab)
             root.daemon.tab = root.onShelf ? "clipboard" : "shelf";
-        else if ((k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)) && root.it) {
+        else if ((k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)) && root.qrMenuOn) {
+            // The QR code shows: its own menu, from its middle
+            const at = pane.qrCode.mapToItem(root, pane.qrCode.width / 2, pane.qrCode.height / 2);
+            root.qrMenu(at.x, at.y, true);
+        } else if ((k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)) && root.it) {
             const at = pane.more.mapToItem(root, 0, pane.more.height);
             root.menuAt(list.currentIndex, at.x, at.y, true);
         } else if (k === Qt.Key_Z && ctrl && root.undoing)
@@ -3107,7 +3141,8 @@ FocusScope {
                     "address": root.address !== null,
                     "formatting": root.formatting
                 } : null,
-                "cut": root.cuts.length
+                "cut": root.cuts.length,
+                "qr": root.qrMenuOn
             }, s => I18n.trFor("shelf", s))
 
             Row {

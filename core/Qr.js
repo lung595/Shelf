@@ -283,3 +283,82 @@ function path(rows, cell) {
     });
     return d;
 }
+
+// --- the code as a picture ------------------------------------------------------------
+// A PNG to copy, save or send: black on white whatever the theme, as cameras read best, about
+// `printed` px wide with a whole number of pixels a module (4 at least), the quiet zone of four
+// modules. One bit a pixel, stored without compression: a code is small. Returned as base64,
+// for scripts/cache.sh (binary bytes do not survive a QML string).
+const printed = 600;
+
+// The CRC-32 of PNG's chunks, its table made once
+const crcTable = Array.from({ "length": 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++)
+        c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+});
+
+function crc(bytes) {
+    let c = 0xFFFFFFFF;
+    for (const b of bytes)
+        c = crcTable[(c ^ b) & 255] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function u32(n) {
+    return [n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255];
+}
+
+function chunk(type, data) {
+    const body = Array.from(type, c => c.charCodeAt(0)).concat(data);
+    return u32(data.length).concat(body, u32(crc(body)));
+}
+
+// zlib's stream of stored blocks (no compression), with its Adler-32
+function stored(raw) {
+    const out = [0x78, 0x01];
+    let a = 1, b = 0;
+    for (let at = 0; at < raw.length || at === 0; at += 65535) {
+        const part = raw.slice(at, at + 65535), n = part.length;
+        out.push(at + 65535 >= raw.length ? 1 : 0, n & 255, n >>> 8, ~n & 255, ~n >>> 8 & 255);
+        for (const v of part) {
+            out.push(v);
+            a = (a + v) % 65521;
+            b = (b + a) % 65521;
+        }
+    }
+    return out.concat(u32((b << 16 | a) >>> 0));
+}
+
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+function base64(bytes) {
+    let out = "";
+    for (let i = 0; i < bytes.length; i += 3) {
+        const n = bytes[i] << 16 | (bytes[i + 1] ?? 0) << 8 | (bytes[i + 2] ?? 0);
+        out += letters[n >> 18 & 63] + letters[n >> 12 & 63] + (i + 1 < bytes.length ? letters[n >> 6 & 63] : "=") + (i + 2 < bytes.length ? letters[n & 63] : "=");
+    }
+    return out;
+}
+
+// The rows (encode()) as a PNG, base64
+function png(rows) {
+    const cell = Math.max(4, Math.round(printed / (rows.length + 8)));
+    const side = (rows.length + 8) * cell, stride = Math.ceil(side / 8);
+    const raw = [];
+    for (let y = 0; y < side; y++) {
+        const row = rows[Math.floor(y / cell) - 4] ?? [];
+        // Each line starts with its filter: none
+        raw.push(0);
+        for (let i = 0; i < stride; i++) {
+            let byte = 0;
+            // 1 is white: the quiet zone and the bits past the last pixel
+            for (let k = 0; k < 8; k++)
+                byte = byte << 1 | (row[Math.floor((i * 8 + k) / cell) - 4] ? 0 : 1);
+            raw.push(byte);
+        }
+    }
+    // Grey, one bit deep
+    const head = u32(side).concat(u32(side), [1, 0, 0, 0, 0]);
+    return base64([137, 80, 78, 71, 13, 10, 26, 10].concat(chunk("IHDR", head), chunk("IDAT", stored(raw)), chunk("IEND", [])));
+}

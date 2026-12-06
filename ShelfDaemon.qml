@@ -26,6 +26,7 @@ import "core/Ocr.js" as OcrRules
 import "core/Peek.js" as Peek
 import "core/Parse.js" as Parse
 import "core/Private.js" as Private
+import "core/Qr.js" as Qr
 import "core/Queue.js" as Queue
 import "core/Rename.js" as Rename
 import "core/Stack.js" as Stack
@@ -3169,16 +3170,8 @@ Item {
             return feed.put(path, said);
         if (what === "name")
             return feed.put(path.slice(path.lastIndexOf("/") + 1), said);
-        if (what === "image") {
-            const type = Menu.imageMime(path);
-            const whole = () => files.copyFile(path, said);
-            if (type === "" || !dms)
-                return whole();
-            return dms.sendRequest("clipboard.copyFileContents", {
-                "filePath": path,
-                "mimeType": type
-            }, r => r?.error ? whole() : said());
-        }
+        if (what === "image")
+            return copyPicture(path, said);
         const unread = () => ToastService.showError(I18n.trFor("shelf", "Could not read the file"));
         files.run(Peek.statArgv(path), (code, out) => {
             const st = code === 0 ? Peek.stamped(out) : null;
@@ -3191,6 +3184,48 @@ Item {
                 feed.put(got.text, () => ToastService.showInfo(got.cut ? I18n.trFor("shelf", "Copied the first 64 KiB") : I18n.trFor("shelf", "Copied")));
             });
         });
+    }
+
+    // A picture as its data, so a web page takes the paste; the file itself where DMS cannot
+    function copyPicture(path, said) {
+        const type = Menu.imageMime(path);
+        const whole = () => files.copyFile(path, said);
+        if (type === "" || !dms)
+            return whole();
+        dms.sendRequest("clipboard.copyFileContents", {
+            "filePath": path,
+            "mimeType": type
+        }, r => r?.error ? whole() : said());
+    }
+
+    // The QR code's menu (core/Menu.js qrEntries), on the code the pane shows ({ rows, text }):
+    // its text copied, opened or sent; its picture, drawn into the cache first, copied, saved
+    // or put on the shelf
+    function qrDo(entry, code) {
+        const said = () => ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+        if (entry.id === "qrtext")
+            return feed.put(code.text, said);
+        if (entry.id === "qrlink")
+            return opened(Actions.target("link", code.text));
+        if (entry.id === "send")
+            return sendWith(Menu.shareText(entry.device.id, code.text), entry.device);
+        qrFile(code.rows, path => {
+            if (entry.id === "qrimage")
+                copyPicture(path, said);
+            else if (entry.id === "qrsave") {
+                saving = path;
+                saver.open();
+            } else if (entry.id === "qrshelf" && store.addFile(path, "", true) !== "")
+                ToastService.showInfo(I18n.trFor("shelf", "QR code put on the shelf"));
+        });
+    }
+
+    // The QR code's picture (core/Qr.js png) as qr-STAMP.png, in a folder of its own in the cache
+    // so a saved or sent copy keeps that name; the next load sweeps it (Store.orphans). then(path)
+    function qrFile(rows, then) {
+        const dir = store.cacheRoot + "/" + store.newId(), name = "qr-" + Store.stamp(Date.now()) + ".png";
+        const failed = () => ToastService.showError(I18n.trFor("shelf", "The QR code could not be saved"));
+        store.run(["install", "-d", "-m", "700", "--", store.cacheRoot, dir], null, made => made !== 0 ? failed() : store.run(["sh", store.cacheScript, dir, name, "base64"], Qr.png(rows), wrote => wrote !== 0 ? failed() : then(dir + "/" + name)));
     }
 
     // "Copy to ›" and the drag's tile: a copy into a favourite folder, made as "Save a copy…" makes
@@ -3991,7 +4026,8 @@ Item {
         folderMode: true
         onAccepted: paths => {
             root.saveIn(paths[0] ?? "");
-            root.open("shelf", false);
+            // Back on the tab it was asked from (the QR code's Save as PNG…: either tab)
+            root.open(root.tab, false);
         }
     }
 

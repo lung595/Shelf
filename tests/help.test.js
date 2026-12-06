@@ -16,6 +16,7 @@ eq("renaming: Enter renames, Esc cancels, nothing else", at({ renaming: true }),
 eq("a pinned clipboard row: F2 names it, in the palette's place", at({ shelf: false, nameable: true }), [["↵", "paste"], ["F2", "name"], ["Tab", "Shelf"], ["F1", "help"]]);
 eq("no row: only Tab and F1", keys(at({ empty: true })), ["Tab", "F1"]);
 eq("a missing file: Delete removes it", keys(at({ gone: true })), ["Del", "Tab", "F1"]);
+eq("a QR code in the pane: Menu opens its actions, Esc gives the preview back", at({ shelf: false, qr: true }), [["Menu", "QR actions"], ["Esc", "back"], ["Tab", "Shelf"], ["F1", "help"]]);
 eq("the paste queue: Enter says which entry it pastes", at({ shelf: false, queue: ["%1 of %2", 2, 3] })[0], ["↵", "paste 2 of 3"]);
 eq("previewing: ← or Space back, next, open", keys(at({ previewing: true })), [["←", "Space"], "↑↓", "↵", "F1"]);
 eq("a folder seen wide, at rest: → opens its columns, ← or Space still leaves the preview", at({ previewing: true, column: "rest" }), [[["←", "Space"], "back"], ["→", "open"], ["↑↓", "next"], ["↵", "open in app"]]);

@@ -200,4 +200,9 @@ eq("several accounts: Cloud is a submenu of them; no rclone: its fixes are its c
 const lackingCard = flatCard("video", { "lacks": (a, c) => Cat.lacks("video", a, c, () => false), "installing": "" });
 eq("a tool missing: its actions greyed, one Install entry for its package", [lackingCard.filter(e => e.id === "act" && e.enabled === false).length > 0, lackingCard.filter(e => e.id === "install").map(e => e.pkg)], [true, ["ffmpeg-free", "rclone"]]);
 
+eq("the QR code's menu: its picture copied, saved, put on the shelf; its text copied, a link opened; no device, no Send",
+   [tree(Menu.qrEntries("https://duck.ai", [])), tree(Menu.qrEntries("made up words", [])), tree(Menu.qrEntries("", undefined))],
+   [["qrimage", "qrsave", "qrtext", "qrlink", "qrshelf"], ["qrimage", "qrsave", "qrtext", "qrshelf"], ["qrimage", "qrsave", "qrtext", "qrshelf"]]);
+eq("a device reachable: Send to it after a line; two: a submenu", [tree(Menu.qrEntries("x", [phone])).slice(-2), tree(Menu.qrEntries("x", [phone, { "id": "t", "name": "Tab" }])).slice(-2)], [["|", "send"], ["|", ["Send to", ["send", "send"]]]]);
+
 done();

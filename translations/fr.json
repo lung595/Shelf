@@ -806,6 +806,24 @@
   "Unlimited": {
     "Unlimited": "Illimité"
   },
+  "QR actions": {
+    "QR actions": "actions du QR"
+  },
+  "Save as PNG…": {
+    "Save as PNG…": "Enregistrer en PNG…"
+  },
+  "Copy text": {
+    "Copy text": "Copier le texte"
+  },
+  "Put on the shelf": {
+    "Put on the shelf": "Mettre sur l'étagère"
+  },
+  "QR code put on the shelf": {
+    "QR code put on the shelf": "Code QR mis sur l'étagère"
+  },
+  "The QR code could not be saved": {
+    "The QR code could not be saved": "Le code QR n'a pas pu être enregistré"
+  },
   "15 min": {
     "15 min": "15 min"
   },
@@ -1346,8 +1364,8 @@
   "Tick or untick the row (or Ctrl+click)": {
     "Tick or untick the row (or Ctrl+click)": "Cocher ou décocher la ligne (ou Ctrl+clic)"
   },
-  "Open the row menu": {
-    "Open the row menu": "Ouvrir le menu de la ligne"
+  "Open the row menu, or the QR code's while it shows": {
+    "Open the row menu, or the QR code's while it shows": "Ouvrir le menu de la ligne, ou celui du code QR quand il est affiché"
   },
   "Pin or unpin the row, or the ticked rows · In a place: keep the file on the shelf": {
     "Pin or unpin the row, or the ticked rows · In a place: keep the file on the shelf": "Épingler ou désépingler la ligne, ou les lignes cochées · Dans un lieu : garder le fichier sur le shelf"

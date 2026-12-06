@@ -8,6 +8,7 @@
 .import "Actions.js" as Actions
 .import "Batch.js" as Batch
 .import "Catalogue.js" as Catalogue
+.import "Detect.js" as Detect
 .import "Peek.js" as Peek
 
 // Marks a string the face translates later (I18n.trFor), so tests/i18n.test.js finds it
@@ -167,6 +168,18 @@ function cardEntries(row, on) {
         if (group.length > 0)
             out.push(item("", "", ""), ...group);
     return settle(out);
+}
+
+// The menu of the QR code the pane shows (a right click on it, Menu or Shift+F10): its picture
+// copied, saved or put on the shelf, its text copied, opened when it is a link, or sent to a
+// device (its text, as a text row's Send to does)
+function qrEntries(text, devices) {
+    const out = [item("qrimage", "image", tr("Copy image")), item("qrsave", "save_as", tr("Save as PNG…")), item("qrtext", "content_copy", tr("Copy text"))];
+    if (Detect.kind(String(text ?? "")) === "link")
+        out.push(item("qrlink", "open_in_new", tr("Open link")));
+    out.push(item("qrshelf", "inventory_2", tr("Put on the shelf")));
+    const sends = sendsTo(devices ?? []);
+    return settle(sends.length > 0 ? out.concat([item("", "", "")], sends) : out);
 }
 
 // One action: one line, or a submenu of its choices; each choice's line acts with it
