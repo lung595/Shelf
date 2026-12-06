@@ -475,7 +475,7 @@ Item {
             // next drag. Offline they stay, and the files of this computer leave without them
             const coming = line.placed && line.ticked ? places.fetchTicked() : 0;
             if (coming > 0)
-                return places.said(I18n.trFor("shelf", "Coming down from Proton (%1): drag them again once they are here").arg(coming));
+                return places.said(coming === 1 ? I18n.trFor("shelf", "Coming down from Proton: drag it again once it is here") : I18n.trFor("shelf", "Coming down from Proton (%1): drag them again once they are here").arg(coming));
             if (line.placed && line.ticked && places.offline && places.chosen(-1).some(i => places.online(places.rows.get(i))))
                 places.said(I18n.trFor("shelf", "Files on Proton only stay there while it does not answer"));
             // A file or a folder that is on the drive only comes down first: its row wears the
