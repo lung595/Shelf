@@ -107,6 +107,15 @@ Item {
             page.release(200, 150);
             tally.check("pulled past its top, scrolled to its top: the page before", h.turns, 2);
             page.fit();
+            page.sy = page.syMax;
+            page.zoomTo(1.5, 200, 150, false);
+            page.drag(0, -10000);
+            tally.check("scrolled to its foot and zoomed, the page's foot stops over the bottom bar", Math.round(page.oy + (page.pageHeight - page.sy) * 1.5), 244);
+            page.pan(0, -100);
+            page.trail = [];
+            page.release(200, 150);
+            tally.check("…pulled on past it: the next page", h.turns, 3);
+            page.fit();
             tally.check("a small picture fits between the bars at its own pixels", [picture.tall, picture.fitFrame.width, picture.fitFrame.y], [false, 160, 56 + (300 - 112 - 100) / 2]);
             picture.upscale = true;
         }, () => {
