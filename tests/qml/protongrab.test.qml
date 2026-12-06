@@ -238,7 +238,20 @@ Item {
                 fake.step();
             ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
             tally.check("dragged again it comes down, then is a folder of this computer", /\/drive\/[0-9a-f]{16}\/Contrats$/.test(cols.fileIn(cols.here, cols.rows.find(e => e.name === "Contrats"))), true);
+            // A download that fails once the preview is closed: the toast still says so
+            fake.instant = false;
+            fake.net = "offline";
+            daemon.places.failed.connect(h.hear);
+            h.drag("relevé-novembre.pdf");
+            ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
             face.previewing = false;
+        }, () => {
+            tally.check("a download that fails after the preview closed still says so", h.words, ["The download failed"]);
+            daemon.places.failed.disconnect(h.hear);
+            h.words = [];
+            fake.instant = true;
+            fake.net = "ok";
+            daemon.places.proton = "ok";
             daemon.places.goto(["Documents"]);
             daemon.places.said.connect(h.hear);
         }, () => {

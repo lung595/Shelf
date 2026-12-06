@@ -212,9 +212,9 @@ Item {
     }
 
     // A drive entry of the column shown comes down to the cache (PlaceStore.bring), ringed while
-    // it does. The preview may be closed by the time it is there
+    // it does. The preview may be closed by the time it is there: a failure is still said
     function pull(e) {
-        const file = copyIn(here, e), self = view;
+        const file = copyIn(here, e), self = view, source = view.places;
         if (file === "" || file in pulling)
             return;
         const move = n => {
@@ -224,16 +224,16 @@ Item {
                 });
         };
         const end = (got, why) => {
+            if (got === "" && why !== "stopped")
+                source.failed(I18n.trFor("shelf", "The download failed"));
             if (!self)
                 return;
             const next = Object.assign({}, self.pulling);
             delete next[file];
             self.pulling = next;
-            if (got === "" && why !== "stopped")
-                self.places.failed(I18n.trFor("shelf", "The download failed"));
         };
         move(0);
-        if (!view.places.bring(here.where ?? [], e.name, e.folder === true, e.time, "column:" + file, move, end))
+        if (!source.bring(here.where ?? [], e.name, e.folder === true, e.time, "column:" + file, move, end))
             end(file, "");
     }
 
