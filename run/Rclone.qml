@@ -4,7 +4,8 @@ import "../core/Cloud.js" as Cloud
 import "../core/Drive.js" as Drive
 
 // One rclone rcd kept running for the drive's lists, quota, deletes, moves and new folders
-// (store/PlaceStore.qml asks it through argv()): a warm ask takes 0.1 s where plain rclone
+// (store/PlaceStore.qml asks it through argv()), and its transfers as jobs (job(): the places'
+// downloads and Send back, run/Cloud.qml's sends to that remote): a warm ask takes 0.1 s where plain rclone
 // unlocks the Proton session again each time (0.7 to 3.5 s). Nothing runs before the first
 // Proton call. Its socket sits in a folder of the user's alone under the session's runtime
 // folder, no TCP port; it ends with the daemon (and with the shell's process, Drive.rcd).
@@ -71,6 +72,7 @@ QtObject {
         process = null;
         dial.stop();
         state = "off";
+        lose();
     }
 
     // Also when an ask could not reach rcd: it is let go, the next ask starts a new one
@@ -79,7 +81,112 @@ QtObject {
         const run = process;
         process = null;
         state = "off";
+        lose();
         run?.kill();
+    }
+
+    // The transfers under way as rcd jobs, by job number: { id, on, asking, stopped, proc, kill },
+    // polled each second
+    property var jobs: ({})
+
+    // A transfer of the drive (Drive.downloadAsk...) as an rcd job: on.progress(0..1) from its
+    // stats each second, on.exit(code, error, stats) once it ended (0, else 1 with job/status's
+    // error), on.down() when rcd cannot be reached, before or during it: the caller runs plain
+    // rclone instead and returns its process. null before rcd answers (the first call starts it).
+    // The handle's kill() stops the job (job/stop), or that plain process
+    function job(ask, on) {
+        if (state !== "up") {
+            start();
+            return null;
+        }
+        const h = {
+            "id": -1,
+            "on": on,
+            "asking": false,
+            "stopped": false,
+            "proc": null
+        };
+        h.kill = () => {
+            h.stopped = true;
+            if (h.proc)
+                h.proc.kill();
+            else if (h.id >= 0)
+                ask1(Drive.jobStop(h.id), () => {});
+        };
+        ask1(Drive.async(ask), (code, out, err) => {
+            const id = code === 0 ? Drive.jobOf(out) : null;
+            if (id === null)
+                return Drive.rcDown(err) ? (stop(), h.proc = on.down()) : on.exit(code || 1, err, null);
+            h.id = id;
+            jobs = Object.assign({}, jobs, {
+                [id]: h
+            });
+            if (h.stopped)
+                ask1(Drive.jobStop(id), () => {});
+        });
+        return h;
+    }
+
+    // One rclone rc call: done(code, stdout, stderr)
+    function ask1(ask, done) {
+        const out = [], err = [];
+        return tools.spawn(Drive.rc(sock, ask), {
+            "env": login,
+            "stdout": line => out.push(line),
+            "stderr": line => err.push(line),
+            "exit": code => done(code, out.join("\n"), err.join("\n"))
+        });
+    }
+
+    function drop(id) {
+        const rest = Object.assign({}, jobs);
+        delete rest[id];
+        jobs = rest;
+    }
+
+    // rcd went with jobs under way: each runs again as plain rclone (a file starts over)
+    function lose() {
+        const lost = jobs;
+        jobs = ({});
+        for (const id in lost)
+            lost[id].stopped ? lost[id].on.exit(1, "", null) : lost[id].proc = lost[id].on.down();
+    }
+
+    // Each job's status, then its stats: its progress while it runs, its transfers once it ended
+    function poll(id) {
+        const h = jobs[id];
+        if (!h || h.asking)
+            return;
+        h.asking = true;
+        ask1(Drive.jobStatus(h.id), (code, out, err) => {
+            if (jobs[id] !== h)
+                return;
+            if (code !== 0 && Drive.rcDown(err))
+                return stop();
+            const s = code === 0 ? Drive.status(out) : null;
+            if (!s) {
+                drop(id);
+                return h.on.exit(1, err, null);
+            }
+            ask1(Drive.jobStats(h.id), (c, o) => {
+                h.asking = false;
+                // (rcd let go meanwhile: the job runs plain already)
+                if (jobs[id] !== h)
+                    return;
+                const stats = c === 0 ? Drive.progress(o) : null;
+                if (!s.finished)
+                    return stats && stats.fraction !== null && h.on.progress(stats.fraction);
+                drop(id);
+                h.on.exit(s.ok ? 0 : 1, s.error, stats);
+            });
+        });
+    }
+
+    readonly property Timer poller: Timer {
+        interval: 1000
+        repeat: true
+        running: Object.keys(rclone.jobs).length > 0
+        onTriggered: Object.keys(rclone.jobs).forEach(id => rclone.poll(id))
     }
 
     // Reconnect: the Fs rcd keeps hold the old session; let go, the next ask logs in anew. then() after
@@ -117,5 +224,8 @@ QtObject {
         }
     }
 
-    Component.onDestruction: stop()
+    Component.onDestruction: {
+        jobs = ({});
+        stop();
+    }
 }

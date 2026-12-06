@@ -22,6 +22,10 @@ Item {
     // rcd's socket went: every rclone rc fails to dial it
     property bool gone: false
     property var got: undefined
+    // rcd's jobs, by number: { status, stats } as job/status and core/stats answer them
+    property var jobs: ({})
+    property int nextJob: 0
+    property var prog: []
 
     FakePlaces {
         id: fake
@@ -60,6 +64,33 @@ Item {
                 return handle;
             }
             const p = JSON.parse(a[6]);
+            const job = h.jobs[p.jobid] ?? h.jobs[String(p.group ?? "").replace("job/", "")];
+            const said = text => (on.stdout?.(JSON.stringify(text)), on.exit?.(0), handle);
+            if (p._async) {
+                h.jobs[++h.nextJob] = {
+                    "status": {
+                        "finished": false,
+                        "success": false,
+                        "error": ""
+                    },
+                    "stats": {
+                        "bytes": 0,
+                        "totalBytes": 0,
+                        "transfers": 0
+                    }
+                };
+                return said({
+                    "jobid": h.nextJob
+                });
+            }
+            if (a[4] === "job/stop" && job)
+                job.status = {
+                    "finished": true,
+                    "success": false,
+                    "error": "context canceled"
+                };
+            if (a[4] === "job/status" || a[4] === "core/stats")
+                return job ? said(a[4] === "job/status" ? job.status : job.stats) : (on.stderr?.("NOTICE: Failed to rc: operation \"" + a[4] + "\" failed: job not found"), on.exit?.(1), handle);
             const plain = {
                 "operations/about": () => ["rclone", "about", p.fs, "--json"],
                 "operations/list": () => ["rclone", "lsjson", p.fs + p.remote],
@@ -192,6 +223,64 @@ Item {
             h.got.destroy();
         }, () => {
             tally.check("its end kills rcd", h.killed, 1);
+            // The transfers: rcd jobs, polled
+            h.calls = [];
+            h.prog = [];
+            h.got = undefined;
+            const ask = Drive.downloadAsk("Proton", ["Documents", "a.pdf"], "/c/drive/x/a.pdf");
+            h.places.transfer(ask, Drive.download("Proton", ["Documents", "a.pdf"], "/c/drive/x/a.pdf"), (code, out, err) => h.got = [code, err], {
+                "progress": f => h.prog.push(f)
+            });
+            const start = h.rc("operations/copyfile");
+            tally.check("a download starts as an rcd job, no plain copyto", [rcd.state, start.length, JSON.parse(start[0]?.argv[8] ?? "{}")._async, start[0]?.env.RCLONE_PASS === rcd.pass, h.take("copyto").length], ["up", 1, true, true, 0]);
+            tally.check("and is polled each second while it runs", [Object.keys(rcd.jobs), rcd.poller.running], [[String(h.nextJob)], true]);
+            const id = h.nextJob;
+            rcd.poll(id);
+            tally.check("no size yet: the ring waits", h.prog, []);
+            h.jobs[id].stats = {
+                "bytes": 512,
+                "totalBytes": 2048,
+                "transfers": 0
+            };
+            rcd.poll(id);
+            tally.check("its stats move the ring, from its own group", [h.prog, JSON.parse(h.rc("core/stats")[0]?.argv[8] ?? "{}")], [[0.25], {
+                    "group": "job/" + id
+                }]);
+            h.jobs[id].status = {
+                "finished": true,
+                "success": true,
+                "error": ""
+            };
+            rcd.poll(id);
+            tally.check("done: the transfer ends, nothing left to poll", [h.got, Object.keys(rcd.jobs).length, rcd.poller.running], [[0, ""], 0, false]);
+            h.places.transfer(Drive.pullAsk("Proton", ["Nope"], "/c/drive/x/Nope"), Drive.pull("Proton", ["Nope"], "/c/drive/x/Nope"), (code, out, err) => h.got = [code, err]);
+            h.jobs[h.nextJob].status = {
+                "finished": true,
+                "success": false,
+                "error": "error reading source root directory: directory not found"
+            };
+            rcd.poll(h.nextJob);
+            tally.check("a pull that failed says why, read as plain rclone's", [h.got[0], Drive.failure(h.got[0], h.got[1]), JSON.parse(h.rc("sync/sync")[0]?.argv[8] ?? "{}").createEmptySrcDirs], [1, "missing", true]);
+            const send = h.places.transfer(Drive.sendBackAsk("/c/drive/x/a.pdf", "Proton", ["a.pdf"]), Drive.sendBack("/c/drive/x/a.pdf", "Proton", ["a.pdf"]), (code, out, err) => h.got = [code, err]);
+            send.kill();
+            tally.check("Esc stops the job by its number", JSON.parse(h.rc("job/stop")[0]?.argv[8] ?? "{}"), {
+                "jobid": h.nextJob
+            });
+            rcd.poll(h.nextJob);
+            tally.check("then it ends as stopped", h.got[0], 1);
+            h.calls = [];
+            h.got = undefined;
+            const lost = h.places.transfer(ask, Drive.download("Proton", ["Documents", "a.pdf"], "/c/drive/x/a.pdf"), (code, out, err) => h.got = [code, err]);
+            h.gone = true;
+            rcd.poll(h.nextJob);
+            tally.check("rcd gone mid-way: the download runs again as plain rclone, rcd let go", [h.take("copyto").map(c => c.argv[2]), rcd.state, Object.keys(rcd.jobs).length], [["Proton:Documents/a.pdf"], "off", 0]);
+            h.gone = false;
+            lost.kill();
+        }, () => {
+            tally.check("and Esc stops that plain one", h.got?.[0], 143);
+            h.calls = [];
+            h.places.transfer(Drive.downloadAsk("Proton", ["b.pdf"], "/c/drive/x/b.pdf"), Drive.download("Proton", ["b.pdf"], "/c/drive/x/b.pdf"), () => {});
+            tally.check("rcd not up: plain rclone, and rcd starts", [h.take("copyto").length, h.rc("operations/copyfile").length, rcd.state], [1, 0, "starting"]);
         }]
 
     Timer {
