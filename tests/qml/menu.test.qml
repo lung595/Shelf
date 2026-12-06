@@ -38,6 +38,13 @@ Item {
     function entry(text) {
         return face.menu.menuItems.find(i => i.text === text);
     }
+    // The first made-up clipboard text, not pinned
+    function firstText() {
+        for (let i = 0; i < daemon.clipItems.count; i++)
+            if (daemon.clipItems.get(i).kind === "text" && daemon.clipItems.get(i).pinned !== true)
+                return i;
+        return -1;
+    }
     function find(node, test) {
         if (test(node))
             return node;
@@ -141,6 +148,12 @@ Item {
             tally.check("a secret's QR code has no menu of its own: Menu opens the row's, the palette lists none", [face.qr?.id === face.it.id, face.menu.row.id, face.commands().some(c => c.id === "qr")], [true, face.it.id, false]);
             face.menu.hide();
             face.qr = null;
+            // A transform on a made-up text: a made-up entry on top of the unpinned ones, the
+            // current row with its check, the panel open, the row it came from as it was
+            const text = h.firstText();
+            const was = [daemon.clipItems.count, daemon.clipItems.get(text).title, PopoutService.closed];
+            daemon.run(daemon.clipItems, text, Actions.actions("text", true).find(a => a.key === "case"), "ABC");
+            tally.check("a transform keeps the panel open: its result is a new entry, current, with its check", [daemon.clipItems.count, face.it.title, face.it.done, face.it.ok, daemon.clipItems.get(text + 1).title, PopoutService.closed], [was[0] + 1, was[1].toUpperCase(), "Copied", true, was[1], was[2]]);
             daemon.tab = "shelf";
 
             // --- a real daemon, fake services ---

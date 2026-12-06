@@ -276,6 +276,8 @@ Item {
     property real queueSince: 0
     property var gave: null
     property var fresh: []
+    // When a transform put its result on the clipboard (offer()), until the history lists it; 0 for none
+    property real offered: 0
     // Private mode (core/Private.js): until its deadline (ms, 0 when off) DMS's clipboard history
     // keeps nothing, paused with DMS's own "disabled" setting; privateNow ticks each second while it
     // is on, for the header's minutes. pausedByUs, kept in the plugin state too ("privateOurs"), says
@@ -2708,8 +2710,8 @@ Item {
     }
 
     // A real action on a clipboard row (Actions.tool). It works on the whole text, fetched
-    // first; a transform's result is pasted as a new clipboard text, the entry stays as it was.
-    // A made-up row's outward actions only say their name: its text is made up.
+    // first; a transform's result becomes a new clipboard entry (offer()), the entry stays as it
+    // was. A made-up row's outward actions only say their name: its text is made up.
     function use(model, index, action, choice) {
         const row = model.get(index);
         const real = model === feed.rows;
@@ -2728,7 +2730,7 @@ Item {
         const give = out => {
             if (out === null)
                 return ToastService.showError(I18n.trFor("shelf", "This text cannot be converted"));
-            real || words ? feed.put(out, deliver) : paste(model, index);
+            offer(model, row, out);
         };
         const work = text => {
             if (key === "open" && kind === "path")
@@ -2746,6 +2748,67 @@ Item {
             give(Actions.transform(key, choice, text));
         };
         textOf(model, row, work);
+    }
+
+    // A transform's result: a new clipboard entry, never pasted, the panel left open. Once the
+    // history lists it (spot()) it is the current row with its check, for Enter to paste it; a
+    // dropped text's on the Shelf tab says Copied on its own row. A made-up row's: a made-up entry
+    function offer(model, row, out) {
+        if (model === feed.rows) {
+            const since = Date.now();
+            // Once DMS has it (a failed copy says so itself); the history may list it already
+            return feed.put(out, () => {
+                offered = since;
+                offerWait.restart();
+                spot();
+            });
+        }
+        if (model === mockClips) {
+            let at = 0;
+            while (at < model.count && model.get(at).pinned === true)
+                at++;
+            const kind = Detect.kind(out);
+            model.insert(at, item({
+                kind,
+                "title": out,
+                "sub": mockLine(kind, 0)
+            }));
+            return check(model, model.get(at).id);
+        }
+        const said = () => shine(model, [row.id]) || ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+        dropped(model, row) ? feed.put(out, said) : said();
+    }
+
+    // The newest entry since offer() (whole seconds, as the history stamps them), once listed
+    function spot() {
+        if (offered === 0)
+            return;
+        const since = Math.floor(offered / 1000) * 1000;
+        let best = -1;
+        for (let i = 0; i < feed.rows.count; i++) {
+            const t = Actions.msOf(feed.rows.get(i).time);
+            if (t >= since && (best < 0 || t > Actions.msOf(feed.rows.get(best).time)))
+                best = i;
+        }
+        if (best < 0)
+            return;
+        offered = 0;
+        offerWait.stop();
+        check(feed.rows, feed.rows.get(best).id);
+    }
+
+    // A new entry's check (flash takes it away), and it becomes the current row where it shows
+    function check(model, id) {
+        const at = indexOf(model, id);
+        if (at < 0)
+            return;
+        model.set(at, {
+            "done": I18n.trFor("shelf", "Copied"),
+            "ok": true
+        });
+        flash.restart();
+        if (face?.items === model)
+            face.select(at);
     }
 
     // PyYAML's tidy copy of a YAML text (the code view's Format), then(text), or then(null) when
@@ -4344,16 +4407,39 @@ Item {
         onTriggered: root.acted = null
     }
 
-    // Takes the "dropped" check away again
+    // Takes the "dropped" check, and a new entry's "copied" one (check()), away again
     Timer {
         id: flash
 
         interval: 1400
         onTriggered: {
-            for (const model of [store.items, mockShelf, mockClips])
+            const words = [I18n.trFor("shelf", "Dropped"), I18n.trFor("shelf", "Copied")];
+            for (const model of [store.items, mockShelf, mockClips, feed.rows])
                 for (let i = 0; i < model.count; i++)
-                    if (model.get(i).done === I18n.trFor("shelf", "Dropped"))
+                    if (words.includes(model.get(i).done))
                         model.setProperty(i, "done", "");
+        }
+    }
+
+    // A transform's entry the history never listed (private mode, a search that hides it): said
+    Timer {
+        id: offerWait
+
+        interval: 2000
+        onTriggered: {
+            root.offered = 0;
+            ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+        }
+    }
+
+    // Each page the history answers may hold a transform's entry (spot())
+    Connections {
+        target: feed
+        enabled: root.offered > 0
+
+        function onLoadingChanged() {
+            if (!feed.loading)
+                Qt.callLater(root.spot);
         }
     }
 

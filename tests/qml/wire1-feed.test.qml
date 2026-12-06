@@ -7,8 +7,9 @@ import "core/Actions.js" as Actions
 // The clipboard tab on the real feed, with a fake DMSService and a fake ClipboardService
 // handed to the daemon (never DMS's own paste): the rows come from clipboard.search, the
 // pane gets the whole text, Enter pastes through the fake's pasteEntry, Shift copies only,
-// Delete and Ctrl+S reach the backend, a transform pastes a new text and leaves the entry
-// alone, search and scrolling ask the backend, image rows ask for their thumbnail, and the
+// Delete and Ctrl+S reach the backend, a transform puts a new text on the clipboard and leaves
+// the entry alone, the panel open: the new entry is the current row with its check, and Enter
+// pastes it; search and scrolling ask the backend, image rows ask for their thumbnail, and the
 // shell's status counts the entries. Made-up entries only. Run with tests/qml/run.sh.
 Item {
     id: h
@@ -26,6 +27,8 @@ Item {
             "pinned": false
         }, more ?? {});
     }
+    // Entries the history gained during the test, newest first, on top of entries
+    property var added: []
     readonly property var entries: [entry(1, "made up words for a test"), entry(2, "https://example.org/a?utm_source=x"), entry(3, "[[ image/png 2 KiB 40x30 ]]", {
             "isImage": true,
             "mimeType": "image/png"
@@ -68,7 +71,7 @@ Item {
             if (p.method === "clipboard.search")
                 return {
                     "result": {
-                        "entries": h.entries.filter(e => e.preview.includes(p.params.query)).slice(p.params.offset, p.params.offset + p.params.limit),
+                        "entries": h.added.concat(h.entries).filter(e => e.preview.includes(p.params.query)).slice(p.params.offset, p.params.offset + p.params.limit),
                         "total": 250,
                         "hasMore": true
                     }
@@ -181,10 +184,26 @@ Item {
             daemon.run(daemon.feed.rows, 0, upper, "ABC");
             tally.check("a transform puts a new text on the clipboard, the entry untouched", dms.sent(), ['clipboard.copy {"text":"MADE UP WORDS FOR A TEST, LONGER"}']);
             dms.answer("clipboard.copy");
-            tally.check("then pastes it", clipboard.log[1], "pasteClipboard");
+            tally.check("nothing is pasted", clipboard.log.length, 1);
+            // The history gains it: DMS says so, the feed reads its first page again
+            h.added = [h.entry(300, "MADE UP WORDS FOR A TEST, LONGER", {
+                    "timestamp": Math.floor(Date.now() / 1000)
+                })];
+            dms.clipboardStateUpdate({
+                "revision": 2
+            });
+            while (dms.answer("clipboard.search")) {}
+        }, () => {
+            const at = daemon.feed.indexOf(300);
+            tally.check("the new entry is on top, the current row, with its check; the entry it came from stays", [at, face.it?.id, daemon.feed.rows.get(at).done, daemon.feed.rows.get(at).ok, daemon.feed.indexOf(1) >= 0], [0, 300, "Copied", true, true]);
+            dms.sent();
+            key(Qt.Key_Return);
+            tally.check("Enter then pastes it", clipboard.log[1], 'pasteEntry {"id":300,"isImage":false}');
             const plain = Actions.actions("text", true).find(a => a.key === "plain");
-            daemon.run(daemon.feed.rows, 0, plain, "");
-            tally.check("plain text copies the entry's text only", dms.sent(), ['clipboard.copyEntry {"id":1,"textOnly":true}']);
+            daemon.run(daemon.feed.rows, daemon.feed.indexOf(1), plain, "");
+            tally.check("plain text copies the entry's text only", dms.sent().filter(s => !s.startsWith("clipboard.getEntry")), ['clipboard.copyEntry {"id":1,"textOnly":true}']);
+            dms.answer("clipboard.copyEntry");
+            tally.check("then pastes it, a real paste", clipboard.log[2], "pasteClipboard");
             dms.pending = [];
             const json = daemon.feed.indexOf(5);
             face.show(json);
@@ -196,6 +215,7 @@ Item {
             tally.check("a text that cannot take the transform sends nothing", methods(), []);
             face.search.text = "fill";
         }, () => {
+            tally.check("the check goes again", daemon.feed.rows.get(daemon.feed.indexOf(300)).done, "");
             tally.check("search goes to the backend after its pause", dms.sent().filter(s => s.startsWith("clipboard.search")), ['clipboard.search {"query":"fill","limit":100,"offset":0}']);
             dms.answer("clipboard.search");
             tally.check("rows are the backend's answer, not filtered again", face.items.count, 95);

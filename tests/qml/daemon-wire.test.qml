@@ -252,7 +252,7 @@ Item {
             tally.check("Enter opens the link, not its cache file", h.opens, [["gio", "open", "https://example.org/made-up?utm_source=x"]]);
             daemon.copy(shelf, at);
             daemon.run(shelf, at, Actions.quick.link[1], "");
-            tally.check("Ctrl+C copies its text, Clean pastes it without trackers", [h.sent("clipboard.copy").slice(-2), h.sent("clipboard.copyFile").length], [['clipboard.copy {"text":"https://example.org/made-up?utm_source=x"}', 'clipboard.copy {"text":"https://example.org/made-up"}'], 0]);
+            tally.check("Ctrl+C copies its text, Clean copies it without trackers", [h.sent("clipboard.copy").slice(-2), h.sent("clipboard.copyFile").length], [['clipboard.copy {"text":"https://example.org/made-up?utm_source=x"}', 'clipboard.copy {"text":"https://example.org/made-up"}'], 0]);
             daemon.run(shelf, daemon.store.indexOf(h.textId), Actions.quick.text[0], "");
             tally.check("Plain text on a dropped text pastes its words", h.sent("clipboard.copy").pop(), 'clipboard.copy {"text":"made up words"}');
             daemon.remove(shelf, daemon.store.indexOf(link));
@@ -261,7 +261,7 @@ Item {
             daemon.run(shelf, daemon.store.indexOf(h.isoId), Actions.quick.iso[0], "");
             tally.check("an action runs a real job on the row", [shelf.get(1).op, daemon.working, daemon.jobs.items.count], ["Checksum", true, 1]);
         }, () => {
-            tally.check("the cleaned link and the words went to the app below", clipboard.log, ["pasteClipboard", "pasteClipboard"]);
+            tally.check("the words went to the app below; the cleaned link only to the clipboard", clipboard.log, ["pasteClipboard"]);
             clipboard.log = [];
             const iso = daemon.shelfItems.get(daemon.store.indexOf(h.isoId));
             tally.check("the checksum is compared with the copied hash", [iso.op, iso.done, iso.ok, daemon.jobs.items.count], ["", "Checksum verified", true, 0]);
