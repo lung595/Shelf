@@ -431,6 +431,7 @@ Item {
                     width: Math.min(implicitWidth, view.width - Theme.spacingS * 4)
                     text: modelData
                     textFormat: Text.PlainText
+                    wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                     font.pixelSize: Theme.fontSizeSmall
                     color: Theme.surfaceText
