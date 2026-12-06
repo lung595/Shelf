@@ -66,7 +66,7 @@ function markdown(t) {
         if (/[;{}]\s*$|^\s*[\w.$-]+\s*[:=]\s*\S*\s*$/.test(line))
             coded++;
         const words = line.replace(/^\s*(?:#{1,6}|>|[-*+]|\d{1,9}[.)])?[ \t]+(?:\[[ xX]\][ \t]+)?/, "").trim().split(/\s+/);
-        if (!/^#/.test(line) && words.length >= 4 && words.filter(w => /^\W*[A-Za-zÀ-ɏ][\wÀ-ɏ'’-]*\W*$/.test(w)).length >= words.length * 0.7)
+        if (!/^#/.test(line) && words.length >= 4 && words.filter(w => /^\W*[A-Za-z\u00c0-\u024f][\w\u00c0-\u024f'’-]*\W*$/.test(w)).length >= words.length * 0.7)
             prose++;
     });
     if (lines.filter(line => line.trim() !== "").length < 2 || coded > prose)
