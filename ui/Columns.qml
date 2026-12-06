@@ -144,8 +144,9 @@ Item {
     function fileIn(level, e) {
         if (!view.cloud)
             return Rules.child(level.path, e.name);
-        const state = e.folder ? "online" : Drive.copyState(e.time, view.places.copies[keyOf(level)]?.[e.name]);
-        return state === "online" ? "" : Drive.landing(view.places.cache, view.places.remote, level.where ?? [], e.name);
+        const file = Drive.landing(view.places.cache, view.places.remote, level.where ?? [], e.name);
+        const down = e.folder ? view.places.pulled[file] === true : Drive.copyState(e.time, view.places.copies[keyOf(level)]?.[e.name]) !== "online";
+        return down ? file : "";
     }
 
     // ↵, or the panel's button: the chosen entry in its app. One that is on the drive only: the

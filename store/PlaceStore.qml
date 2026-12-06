@@ -127,6 +127,10 @@ Item {
     // again (Drive.fresh). Kept as `seen` is, in memory only
     property var readAt: ({})
     property var copies: ({})
+    // The drive's folders brought down whole this session, by their copy in the cache: a listing
+    // read again keeps them on this computer. Not copies: a sync stopped halfway leaves a partial
+    // folder there. In memory only; F5 forgets those of the folder shown, which then syncs again
+    property var pulled: ({})
     // What the tiles say, from the last glance
     property var newest: null
     property var tally: ({
@@ -464,9 +468,10 @@ Item {
         const partial = Places.partial(name);
         const kind = e.folder ? "folder" : Actions.kindOf(name.replace(/\.(part|crdownload)$/i, ""));
         const cloud = at === "proton" && !e.folder ? Drive.copyState(e.time, copies[key]?.[name]) : "";
-        // Its file on this computer: its own path, or a downloaded copy's; none for the drive's
-        // folders and for what is on the drive only
-        const file = at !== "proton" ? e.path : cloud === "local" || cloud === "changed" ? Drive.landing(cache, remote, path, name) : "";
+        // Its file on this computer: its own path, or a downloaded copy's (a drive folder's once
+        // pulled); none for what is on the drive only
+        const down = at === "proton" ? Drive.landing(cache, remote, path, name) : "";
+        const file = at !== "proton" ? e.path : cloud === "local" || cloud === "changed" || e.folder && pulled[down] === true ? down : "";
         const state = {
             "folder": e.folder,
             "denied": e.denied === true,
@@ -678,7 +683,26 @@ Item {
     function refresh() {
         if (at === "" || at === "proton")
             room(true);
+        if (at === "proton")
+            forget();
         at === "" ? glance(true) : load(true);
+    }
+
+    // F5 on the drive: the folders shown that came down whole are on the drive only again, rows
+    // too (a listing that did not change keeps its rows), so the next drag syncs them anew
+    function forget() {
+        const under = Drive.drop(cache, remote, path) + "/";
+        const kept = {};
+        for (const k in pulled)
+            if (!k.startsWith(under))
+                kept[k] = true;
+        pulled = kept;
+        for (let i = 0; i < rows.count; i++)
+            if (rows.get(i).folder && rows.get(i).path.startsWith(under))
+                rows.set(i, {
+                    "path": "",
+                    "url": ""
+                });
     }
 
     // What the cloud folder of that row holds, as the pane lists it ({ total, entries }); null
@@ -966,6 +990,9 @@ Item {
                     });
                 }
                 if (folder) {
+                    pulled = Object.assign({}, pulled, {
+                        [file]: true
+                    });
                     set(id, {
                         "op": "",
                         "progress": 0,

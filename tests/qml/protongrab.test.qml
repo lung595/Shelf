@@ -70,6 +70,7 @@ Item {
 
     property var row: null
     property int shelf: 0
+    property int syncs: 0
     readonly property var steps: [() => {
             daemon.tab = "shelf";
             daemon.places.glance(true);
@@ -117,6 +118,7 @@ Item {
         }, () => {
             const p = h.get("Photos");
             tally.check("Esc stops it: the row is as it was, said stopped, the place still open", [p.op, p.lock, p.path, p.done, fake.moves.length, face.browsing], ["", false, "", "Download stopped", 0, true]);
+            tally.check("a sync stopped halfway is not taken for a copy", Object.keys(daemon.places.pulled).some(k => k.endsWith("/Photos")), false);
             fake.frozen = false;
             // Ticked rows leave together: the file and the folder that came down, not the one on the drive only
             ["Passeport.pdf", "Documents", "Photos"].forEach(n => face.tick(daemon.places.rows.get(h.get(n).at)));
@@ -144,6 +146,27 @@ Item {
         }, () => {
             tally.check("a right click on a place's row opens its own menu", [face.menu.renderActive, face.menu.row.place, face.menu.row.name], [true, true, "Documents"]);
             face.menu.hide();
+            h.syncs = fake.calls.filter(a => a[1] === "sync").length;
+            daemon.places.ticks = [];
+            // Its rows made anew from the listing, as reading it again does when it changed
+            daemon.places.show();
+        }, () => {
+            const d = h.get("Documents");
+            tally.check("made again, a folder brought down whole stays on this computer; one never brought down does not", [/\/drive\/[0-9a-f]{16}\/Documents$/.test(d.path), d.url.startsWith("file:///"), daemon.places.online(d), daemon.places.online(h.get("Projets"))], [true, true, false, true]);
+            h.grab("Documents");
+            const mime = Object.assign({}, h.carrier().Drag.mimeData);
+            daemon.release(Qt.IgnoreAction);
+            tally.check("its next drag carries the copy, with no second sync", [mime["text/uri-list"].trim(), fake.calls.filter(a => a[1] === "sync").length - h.syncs], [d.url, 0]);
+        }, () => {
+            ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            daemon.places.refresh();
+            tally.check("F5 forgets it: on the drive only again", [h.get("Documents").path, daemon.places.online(h.get("Documents"))], ["", true]);
+        }, () => {
+            h.grab("Documents");
+            tally.check("so its next drag syncs it anew", fake.calls.filter(a => a[1] === "sync").length - h.syncs, 1);
+            for (let i = 0; i < 10; i++)
+                fake.step();
+            ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
         }]
 
     Timer {
