@@ -3393,9 +3393,9 @@ Item {
         if (entry.id === "send")
             return sendWith(Menu.shareText(entry.device.id, code.text), entry.device);
         const name = "qr-" + Store.stamp(Date.now()) + ".png";
-        // Written straight into a row's file, as a dropped text is
+        // Written straight into a row's file, as a pasted picture is
         if (entry.id === "qrshelf") {
-            store.copyIn(store.newId(), name, Actions.kindOf(name), (dest, file) => ["sh", store.cacheScript, store.cacheRoot, file, "base64"], Qr.png(code.rows));
+            store.addData(Qr.png(code.rows), "image/png", name);
             return ToastService.showInfo(I18n.trFor("shelf", "QR code put on the shelf"));
         }
         // The picture's folder goes once its use is done: copied as data, or saved. One the
