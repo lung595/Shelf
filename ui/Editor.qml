@@ -19,9 +19,16 @@ import "../core/Peek.js" as Peek
 //
 // Markdown is edited in Obsidian's live preview (core/Edit.js has its rules). One TextArea in
 // rich text, made again from the source on every key and on every cursor move that reveals or
-// hides marks: every source character stays in it (a hidden mark is 1 px and transparent), so
+// hides marks: every source character stays in it (a hidden mark is 0.1 pt and transparent), so
 // Qt's own cursor, selection, wrapping and mouse work unchanged, and a position is the source's.
+// A table away from the cursor is Qt's grid, its pipes and newlines Qt's own characters in the
+// same places: what a key changed is read back against the text shown (Edit.merge). Under the
+// text, Edit.decor's cards (a fenced block, a callout), a quote's bars and a rule; over it, a
+// callout's icon, its title when it has none and its fold. A fenced block is coloured by bat.
 // Setting the text clears Qt's undo, hence our own history (Edit.history) in every mode.
+//
+// Where the preview's look is decided: sizes in Edit.sizes (from the text's size), colours in
+// look() below (the theme's), the cards, bars and rules' own in the decorations at the end.
 //
 // A code file (Edit.kind "code": .py .sh .csv .json .conf…) shows first in Source's coloured
 // card, as copied code does; the editor takes its place only when asked (a click on the card,
@@ -82,6 +89,19 @@ Item {
     property bool applying: false
     // The rich text shown now, so a cursor move that changes nothing sets nothing
     property string drawn: ""
+    // Qt's own text of it (a grid's pipes are Qt's characters), what a key is read back against
+    property string seen: ""
+    // Edit.decor's cards, bars and rules for the text shown
+    property var decor: []
+    // The callouts turned from their fold by a click: { first line: true }, until the text is opened again
+    property var flipped: ({})
+    // bat's colours of the fenced blocks: { lang + "\n" + code: spans per line }, [] when bat
+    // cannot; those running, and the runs ({ kill() })
+    property var paints: ({})
+    property var painting: ({})
+    property var runs: []
+    // Tells bat's answers for this text from those of runs stopped since
+    property var ticket: ({})
     // A mouse button is down in the text: a redraw would end its selection, it waits
     property bool held: false
     property bool finding: false
@@ -98,15 +118,33 @@ Item {
         return form === "json" || form === "log" ? "code" : Edit.kind(name);
     }
 
+    // The live preview's colours (Edit.html's look), its sizes from Edit.sizes. A callout's hue is
+    // its accent slot's ink for this surface, as the face's accentOf picks it
     function look() {
-        return {
+        const hues = {};
+        for (const slot of ["blue", "teal", "green", "orange", "red", "purple"]) {
+            const accent = Theme.accents?.[slot];
+            hues[slot] = String(accent ? Theme.isLightMode ? accent.onContainer : accent.container : face.accent);
+        }
+        return Object.assign(Edit.sizes(area.font.pixelSize), {
             "size": area.font.pixelSize,
             "mono": mono.font.family,
             "faint": String(Theme.surfaceVariantText),
             "accent": String(face.accent),
             "code": String(Theme.withAlpha(Theme.surfaceText, 0.08)),
-            "mark": String(Theme.withAlpha(Theme.warning, 0.3))
-        };
+            "mark": String(Theme.withAlpha(Theme.warning, 0.3)),
+            "tag": String(Theme.withAlpha(face.accent, 0.15)),
+            "rule": String(Theme.outlineHeavy),
+            "hues": hues,
+            "paints": paints,
+            "flipped": flipped
+        });
+    }
+
+    // A callout's hue as a colour, the muted ink for a quote's
+    function hueOf(slot) {
+        const accent = Theme.accents?.[slot];
+        return accent ? Theme.isLightMode ? accent.onContainer : accent.container : Theme.surfaceVariantText;
     }
 
     // The card's text edited (a click on it at `at`, a point of its text; Ctrl+E none); false when
@@ -165,6 +203,8 @@ Item {
         save();
         doc = null;
         stale = false;
+        flipped = {};
+        quiet();
         undos = Edit.history();
         file.path = "";
         finish();
@@ -256,7 +296,10 @@ Item {
         reload.restart();
     }
     Component.onCompleted: reload.restart()
-    Component.onDestruction: save()
+    Component.onDestruction: {
+        quiet();
+        save();
+    }
 
     // --- the text -------------------------------------------------------------------------
     // Shows text with the selection from..to (the cursor at `to`)
@@ -265,8 +308,13 @@ Item {
         applying = true;
         src = text;
         area.textFormat = live ? TextEdit.RichText : TextEdit.PlainText;
-        drawn = live ? Edit.html(text, editor.revealing(from, to), look()) : "";
+        const showing = editor.revealing(from, to);
+        drawn = live ? Edit.html(text, showing, look()) : "";
         area.text = live ? drawn : text;
+        // Only a grid shows other characters than the source's
+        seen = live && drawn.includes("<table") ? Edit.plain(area.getText(0, area.length)) : text;
+        decor = live ? Edit.decor(text, showing, look()) : [];
+        tint.restart();
         area.cursorPosition = Math.min(from, area.length);
         area.moveCursorSelection(Math.min(to, area.length), TextEdit.SelectCharacters);
         sel = { "from": Math.min(from, to), "to": Math.max(from, to) };
@@ -307,7 +355,7 @@ Item {
     function edited() {
         if (applying || !doc)
             return;
-        const now = live ? Edit.plain(area.getText(0, area.length)) : area.text;
+        const now = live ? Edit.merge(src, seen, Edit.plain(area.getText(0, area.length))) : area.text;
         if (now === src)
             return Qt.callLater(redraw);
         if (live)
@@ -336,6 +384,66 @@ Item {
             return;
         put(to.text, to.from, to.to);
         autosave.restart();
+    }
+
+    // A callout's chevron: folded the other way, in the view only (Obsidian's fold, the text untouched)
+    function flip(key) {
+        flipped[key] = !flipped[key];
+        put(src, anchor(), area.cursorPosition);
+    }
+
+    // --- fenced blocks in colour ------------------------------------------------------------
+    // Each block bat has not coloured yet, its code on stdin, once; again when its code or the
+    // theme changes. 20 blocks at most a text, each within Code's cap
+    function colour() {
+        if (!live || !daemon.tools?.has("bat"))
+            return;
+        // shortcut: drops every colour kept past 50 blocks; an LRU if a long session shows it
+        if (Object.keys(paints).length > 50)
+            paints = {};
+        const mine = ticket;
+        for (const block of Edit.fences(src).slice(0, 20)) {
+            const key = block.lang + "\n" + block.code;
+            if (paints[key] !== undefined || painting[key] || block.code.length > Code.most.chars)
+                continue;
+            painting[key] = true;
+            let out = "";
+            const inks = Code.inks(Theme.accents, Theme.isLightMode, Theme.surfaceVariantText);
+            runs.push(daemon.tools.spawn(Code.batArgv(block.lang), {
+                "input": block.code + "\n",
+                "chunks": true,
+                "stdout": chunk => out += chunk,
+                // An unknown language fails: the block stays in the ink, never asked again
+                "exit": code => {
+                    if (ticket !== mine)
+                        return;
+                    delete painting[key];
+                    paints[key] = code === 0 ? Code.spans(out, inks) : [];
+                    redraw();
+                }
+            }));
+        }
+    }
+
+    function quiet() {
+        runs.forEach(run => run?.kill());
+        runs = [];
+        painting = {};
+        ticket = {};
+    }
+
+    readonly property bool light: Theme.isLightMode
+    onLightChanged: {
+        quiet();
+        paints = {};
+        colour();
+    }
+
+    Timer {
+        id: tint
+
+        interval: 300
+        onTriggered: editor.colour()
     }
 
     // --- find -----------------------------------------------------------------------------
@@ -620,6 +728,117 @@ Item {
                     anchors.fill: parent
                     enabled: editor.live
                     onPressed: mouse => mouse.accepted = editor.click(mouse)
+                }
+
+                // Under the text: a fenced block's and a callout's card, a quote's bars, a rule
+                Repeater {
+                    model: editor.decor
+
+                    Item {
+                        id: deco
+
+                        required property var modelData
+                        readonly property var sizes: Edit.sizes(area.font.pixelSize)
+                        // Where Qt lays the element out, read again on a new text or a new width
+                        readonly property rect upper: (editor.drawn, area.width, area.contentHeight, area.positionToRectangle(modelData.from))
+                        readonly property rect lower: (editor.drawn, area.width, area.contentHeight, area.positionToRectangle(modelData.to))
+                        // A callout's margins inside its card
+                        readonly property real pad: modelData.kind === "callout" ? sizes.pad : 0
+
+                        z: -1
+                        x: area.leftPadding
+                        y: upper.y - pad
+                        width: area.width - area.leftPadding - area.rightPadding
+                        height: lower.y + lower.height - upper.y + pad * 2
+
+                        Rectangle {
+                            anchors.fill: parent
+                            visible: deco.modelData.kind === "code" || deco.modelData.kind === "callout"
+                            radius: Theme.cornerRadiusS
+                            color: deco.modelData.kind === "callout" ? Theme.withAlpha(editor.hueOf(deco.modelData.hue), 0.12) : Theme.withAlpha(Theme.surfaceText, 0.06)
+                        }
+
+                        // One bar a level of the quote, in the margin Edit gives each level
+                        Repeater {
+                            model: deco.modelData.kind === "quote" ? deco.modelData.depth : 0
+
+                            Rectangle {
+                                required property int index
+
+                                x: deco.sizes.indent * index + Math.round(deco.sizes.indent * 0.3)
+                                width: Theme.outlineWidth * 2
+                                height: deco.height
+                                radius: width / 2
+                                color: Theme.withAlpha(face.accent, 0.6)
+                            }
+                        }
+
+                        Rectangle {
+                            visible: deco.modelData.kind === "rule"
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width
+                            height: Theme.outlineWidth
+                            color: Theme.withAlpha(Theme.surfaceText, 0.2)
+                        }
+                    }
+                }
+
+                // Over the text: a callout's icon, its title when it has none of its own, its chevron
+                Repeater {
+                    model: editor.decor.filter(d => d.kind === "callout")
+
+                    Item {
+                        id: head
+
+                        required property var modelData
+                        readonly property var sizes: Edit.sizes(area.font.pixelSize)
+                        readonly property rect upper: (editor.drawn, area.width, area.contentHeight, area.positionToRectangle(modelData.from))
+                        readonly property rect word: (editor.drawn, area.width, area.contentHeight, area.positionToRectangle(modelData.head))
+                        readonly property color hue: editor.hueOf(modelData.hue)
+
+                        z: 1
+                        x: area.leftPadding
+                        y: upper.y
+                        width: area.width - area.leftPadding - area.rightPadding
+                        height: upper.height
+
+                        DIcon {
+                            x: head.sizes.pad + (head.sizes.icon - width) / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: head.modelData.icon
+                            size: Math.round(area.font.pixelSize * 1.15)
+                            color: head.hue
+                        }
+
+                        StyledText {
+                            x: head.word.x - area.leftPadding
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: head.modelData.title !== ""
+                            text: head.modelData.title
+                            font.pixelSize: area.font.pixelSize
+                            font.weight: Font.Bold
+                            color: head.hue
+                        }
+
+                        // Folded it points on, open it points down; a click turns it in the view only
+                        DIcon {
+                            anchors.right: parent.right
+                            anchors.rightMargin: head.sizes.pad
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: head.modelData.fold !== ""
+                            name: "chevron_right"
+                            rotation: head.modelData.fold === "+" ? 90 : 0
+                            size: Math.round(area.font.pixelSize * 1.15)
+                            color: head.hue
+
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -Theme.spacingXS
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: editor.flip(head.modelData.key)
+                            }
+                        }
+                    }
                 }
             }
         }

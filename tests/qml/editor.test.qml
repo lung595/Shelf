@@ -186,7 +186,7 @@ Item {
         }, () => {
             tally.check("a Markdown file opens in the editor, in live preview, the preview hidden", [ed.shows, ed.live, area.textFormat === TextEdit.RichText, peek.visible, hero.visible], [true, true, true, false, false]);
             tally.check("every source character at its own position", [area.length, Edit.plain(area.getText(0, area.length))], [h.md.length, h.md]);
-            tally.check("off the cursor its marks are hidden, its task a box", [area.text.includes("font-size:1px"), area.text.includes("unchecked")], [true, true]);
+            tally.check("off the cursor its marks are hidden, its task a box", [ed.drawn.includes("font-size:0.1pt"), area.text.includes("unchecked")], [true, true]);
             const at = h.md.indexOf("hello") + 5;
             area.cursorPosition = at;
             area.insert(at, "!");
