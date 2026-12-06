@@ -88,6 +88,10 @@ Item {
     property int shelf: 0
     property int syncs: 0
     property int copies: 0
+    property var words: []
+    function hear(w) {
+        h.words = h.words.concat([w]);
+    }
     readonly property var steps: [() => {
             daemon.tab = "shelf";
             daemon.places.glance(true);
@@ -137,12 +141,12 @@ Item {
             tally.check("Esc stops it: the row is as it was, said stopped, the place still open", [p.op, p.lock, p.path, p.done, fake.moves.length, face.browsing], ["", false, "", "Download stopped", 0, true]);
             tally.check("a sync stopped halfway is not taken for a copy", Object.keys(daemon.places.pulled).some(k => k.endsWith("/Photos")), false);
             fake.frozen = false;
-            // Ticked rows leave together: the file and the folder that came down, not the one on the drive only
+            // A ticked row's drag first brings down the ticked rows on the drive only (more below, in Documents)
             ["Passeport.pdf", "Documents", "Photos"].forEach(n => face.tick(daemon.places.rows.get(h.get(n).at)));
             h.grab("Passeport.pdf");
-            const mime = Object.assign({}, h.carrier().Drag.mimeData);
-            daemon.release(Qt.IgnoreAction);
-            tally.check("a ticked row's drag carries every ticked file of this computer", mime["text/uri-list"].trim().split(/\r?\n/), [h.get("Documents").url, h.get("Passeport.pdf").url]);
+            const calls = fake.calls.filter(a => a[1] === "sync").map(a => a.slice(0, 3).join(" "));
+            tally.check("a ticked row's drag brings the ticked folder of the drive down first", [calls[calls.length - 1], h.get("Photos").op !== ""], ["rclone sync Proton:Photos", true]);
+            daemon.places.cancel(h.get("Photos").at);
         }, () => {
             ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
             face.select(h.get("Passeport.pdf").at);
@@ -232,6 +236,42 @@ Item {
                 fake.step();
             ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
             tally.check("dragged again it comes down, then is a folder of this computer", /\/drive\/[0-9a-f]{16}\/Contrats$/.test(cols.fileOf(cols.entry)), true);
+            face.previewing = false;
+            daemon.places.goto(["Documents"]);
+            daemon.places.said.connect(h.hear);
+        }, () => {
+            // --- ticked rows: those on the drive only come down first, then all leave together ---
+            ["relevé-novembre.pdf", "lettre-motivation.docx", "CV-2026.pdf"].forEach(n => face.tick(daemon.places.rows.get(h.get(n).at)));
+            h.copies = fake.calls.filter(a => a[1] === "copyto").length;
+            h.grab("CV-2026.pdf");
+            const argv = fake.calls.filter(a => a[1] === "copyto").slice(h.copies).map(a => a[2]).sort();
+            tally.check("a ticked row's drag brings the ticked drive-only rows down, each ringed, and says so", [argv, h.state("relevé-novembre.pdf"), h.state("lettre-motivation.docx"), h.words], [["Proton:Documents/lettre-motivation.docx", "Proton:Documents/relevé-novembre.pdf"], ["online", true], ["online", true], ["Coming down from Proton (2): drag them again once they are here"]]);
+            ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            h.grab("CV-2026.pdf");
+            tally.check("dragged again while they come down: nothing more starts, nothing leaves", [fake.calls.filter(a => a[1] === "copyto").length - h.copies, h.words.length], [2, 2]);
+        }, () => {
+            for (let i = 0; i < 10; i++)
+                fake.step();
+            ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            tally.check("once down they are still ticked", [h.state("relevé-novembre.pdf"), h.state("lettre-motivation.docx"), daemon.places.chosen(-1).length], [["local", false], ["local", false], 3]);
+            h.grab("CV-2026.pdf");
+            const mime = Object.assign({}, h.carrier().Drag.mimeData);
+            daemon.release(Qt.IgnoreAction);
+            tally.check("and the next drag carries all three", mime["text/uri-list"].trim().split(/\r?\n/).map(u => decodeURIComponent(u.slice(u.lastIndexOf("/") + 1))).sort(), ["CV-2026.pdf", "lettre-motivation.docx", "relevé-novembre.pdf"]);
+        }, () => {
+            ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            daemon.places.ticks = [];
+            ["Factures", "CV-2026.pdf"].forEach(n => face.tick(daemon.places.rows.get(h.get(n).at)));
+            daemon.places.proton = "offline";
+            h.words = [];
+            h.grab("CV-2026.pdf");
+            const mime = Object.assign({}, h.carrier().Drag.mimeData);
+            daemon.release(Qt.IgnoreAction);
+            tally.check("offline: the drive-only row stays and is said, the file of this computer leaves", [h.words, mime["text/uri-list"].trim().endsWith("/CV-2026.pdf"), h.get("Factures").op, daemon.places.online(h.get("Factures"))], [["Files on Proton only stay there while it does not answer"], true, "", true]);
+        }, () => {
+            ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            daemon.places.said.disconnect(h.hear);
+            daemon.places.proton = "ok";
         }]
 
     Timer {

@@ -789,6 +789,14 @@ Item {
         return chosen(-1).map(i => rows.get(i)).filter(r => r.path !== "" && r.op === "" && !r.partial && !r.missing && !r.denied).map(r => r.path);
     }
 
+    // The ticked rows on the drive only come down, each with its ring, so that one drag carries
+    // them all: how many are coming down now, 0 when none (offline, none comes)
+    function fetchTicked() {
+        const all = chosen(-1);
+        all.filter(i => online(rows.get(i)) && rows.get(i).op === "").forEach(i => fetch(i));
+        return all.filter(i => rows.get(i).id in pulls).length;
+    }
+
     // The ticked rows' indexes, or the current one's when none of them is shown
     function chosen(current) {
         const out = [];
@@ -1003,7 +1011,7 @@ Item {
         const r = rows.get(index);
         if (!online(r) || r.op !== "" || offline || Drive.landing(cache, remote, path, r.title) === "")
             return;
-        const id = r.id, kind = r.kind, folder = r.folder;
+        const id = r.id, kind = r.kind, folder = r.folder, was = mark(r);
         rows.set(index, {
             "op": I18n.trFor("shelf", "Downloading"),
             "progress": 0,
@@ -1041,6 +1049,9 @@ Item {
                 "cloud": "local",
                 "src": kind === "image" ? Outgoing.uri(file) : ""
             }));
+            // Its tick was its name: now it has a file, the tick follows it
+            if (ticks.includes(was))
+                ticks = ticks.map(t => t === was ? file : t);
             then?.(file);
         });
     }

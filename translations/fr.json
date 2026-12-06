@@ -3659,5 +3659,11 @@
   },
   "Click to copy": {
     "Click to copy": "Cliquer pour copier"
+  },
+  "Coming down from Proton (%1): drag them again once they are here": {
+    "Coming down from Proton (%1): drag them again once they are here": "Téléchargement depuis Proton (%1) : glissez-les à nouveau une fois arrivés"
+  },
+  "Files on Proton only stay there while it does not answer": {
+    "Files on Proton only stay there while it does not answer": "Les fichiers seulement sur Proton y restent tant qu'il ne répond pas"
   }
 }
