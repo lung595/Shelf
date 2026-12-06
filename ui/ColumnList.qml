@@ -4,6 +4,7 @@ import qs.Common
 import qs.DCommon.Widgets
 import "../core/Actions.js" as Actions
 import "../core/Columns.js" as Rules
+import "../core/Files.js" as Files
 import "../core/Parse.js" as Parse
 
 // One column of a folder's wide preview (ui/Columns.qml): the folder's entries, each with its
@@ -12,7 +13,7 @@ import "../core/Parse.js" as Parse
 // be read and one that went each say it in one line. Only the rows on view are built. An entry
 // is dragged into another app (dragged: the daemon carries the drag, never Drag.* here; under the
 // pointer it is drawn as a shelf row, `carried`) and has its menu on a right click (menu). One whose file is on the shelf wears a small tonal check on
-// its glyph's corner, as a place's row does (kept).
+// its glyph's corner, as a place's row does (kept). F2 opens a field on the chosen entry's name (naming).
 Item {
     id: column
 
@@ -33,6 +34,8 @@ Item {
     property real tight: 0
     // Whether an entry's file is on the shelf (ui/Columns.qml reads the daemon's shelfPaths)
     property var kept: e => false
+    // F2 is renaming the chosen entry: its name is a field (ShelfFace.finishRename takes it)
+    property bool naming: false
     readonly property real squeeze: Math.max(0, Math.min(1, tight))
     readonly property var rows: Rules.rows(listing, hidden)
     readonly property real rowHeight: Theme.buttonHeightS + Theme.spacingXS
@@ -304,6 +307,7 @@ Item {
             // A picture of this computer is its own thumbnail
             readonly property bool pictured: kind === "image" && column.dir !== ""
             readonly property bool kept: column.kept(modelData)
+            readonly property bool editing: column.naming && index === column.chosen
             // Built with its check: only one that comes later lands
             property bool built: false
 
@@ -320,6 +324,14 @@ Item {
             onKeptChanged: {
                 if (kept && built && column.face.moving)
                     ring.restart();
+            }
+            // A file's name, its extension left out of the selection, as a shelf row's (ui/Row.qml)
+            onEditingChanged: {
+                if (!editing)
+                    return;
+                namer.text = modelData.name;
+                namer.forceActiveFocus();
+                namer.select(0, Files.stem(modelData.name, modelData.folder === true));
             }
             Component.onCompleted: built = true
             width: ListView.view.width
@@ -443,6 +455,7 @@ Item {
             // one beside its neighbours
             StyledText {
                 objectName: "columnLabel"
+                visible: !entry.editing
                 anchors.left: mark.right
                 anchors.leftMargin: Theme.spacingS
                 anchors.right: tail.left
@@ -464,6 +477,7 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.spacingS
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !entry.editing
                 width: entry.modelData.folder ? into.width : weight.implicitWidth * (1 - column.squeeze)
                 height: parent.height
                 clip: true
@@ -544,6 +558,36 @@ Item {
                     }
                     dragged = true;
                     column.dragged(entry.index, shot?.url ?? "");
+                }
+            }
+
+            // Over the press area, so a click inside it places the caret. Enter renames, Esc keeps
+            // the name; both stay here, or the face would take them (Esc closes the preview)
+            DTextField {
+                id: namer
+
+                objectName: "columnNamer"
+                anchors.left: mark.right
+                anchors.leftMargin: Theme.spacingS
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.spacingXS
+                anchors.verticalCenter: parent.verticalCenter
+                visible: entry.editing
+                fieldHeight: Theme.buttonHeightS
+                // The keyboard went elsewhere, a click on another entry: nothing is renamed
+                onInputFocusedChanged: {
+                    if (!inputFocused && entry.editing)
+                        column.face.finishRename(null);
+                }
+                Keys.onPressed: event => {
+                    const k = event.key;
+                    if (k === Qt.Key_Escape)
+                        column.face.finishRename(null);
+                    else if (k === Qt.Key_Return || k === Qt.Key_Enter)
+                        column.face.finishRename(namer.text);
+                    else if (![Qt.Key_Up, Qt.Key_Down, Qt.Key_Tab, Qt.Key_Backtab].includes(k))
+                        return;
+                    event.accepted = true;
                 }
             }
         }

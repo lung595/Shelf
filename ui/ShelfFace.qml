@@ -283,7 +283,7 @@ FocusScope {
     // rows that are not what it goes to (core/Hover.js, trip)
     property var trail: [0, 0, 0, false]
     // The id of the row whose title is a field (F2): a shelf file's name, a pinned clipboard
-    // entry's; null when none
+    // entry's, "column" for the chosen entry of a folder's columns; null when none
     property var renaming: null
     // The batch rename's field is open at the foot (ui/BatchName.qml): F2 with several shelf rows ticked
     property bool batching: false
@@ -1072,13 +1072,13 @@ FocusScope {
     }
 
     // Enter in the rename field gives the new name, Esc or a lost focus null. The keyboard goes
-    // back to the face either way.
+    // back to the face either way. "column": the chosen entry of a folder's columns
     function finishRename(name) {
         const id = renaming;
         renaming = null;
         focusFace();
         if (id !== null && name !== null)
-            browsing ? places.rename(id, name) : onShelf ? daemon.rename(items, id, name) : daemon.feed.name(id, name);
+            id === "column" ? columns?.rename(name) : browsing ? places.rename(id, name) : onShelf ? daemon.rename(items, id, name) : daemon.feed.name(id, name);
     }
 
     // One name for the ticked shelf files (F2, the bar's "Rename…"): the field opens at the foot

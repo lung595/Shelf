@@ -71,6 +71,7 @@ The shelf holds what you put aside for a moment: files, folders, links, text and
 - <kbd>→</kbd> or <kbd>Space</kbd> opens the chosen entry to the right: a folder lists what it holds in the next column; a file shows its preview beside the list, the same one the pane draws for a shelf file (a picture, a PDF page, code, music, a video, an archive), with its name, its format and its size. The preview follows <kbd>↑</kbd> <kbd>↓</kbd> once the arrows rest.
 - <kbd>←</kbd> closes the file's preview, then goes back up one folder, onto the one just left; from the folder previewed itself it closes the wide preview. <kbd>Space</kbd> closes the file's preview too.
 - <kbd>Enter</kbd> opens the chosen entry in its app, as the button beside its name does. <kbd>Esc</kbd> closes the whole preview from any depth.
+- <kbd>F2</kbd> (or *Rename* in its menu) renames the chosen entry, in its line: the name without its extension comes selected, <kbd>Enter</kbd> renames, <kbd>Esc</kbd> keeps the old name. The folder previewed keeps its own name, the preview stays open and the entry stays chosen under its new name. It never replaces another file; on the drive the new name shows at once and the drive is read again once it moved.
 - Below the folder previewed, a line on top says where you are from it; a click on a folder of it goes back there. A click chooses an entry, a double click opens it to the right, the wheel scrolls.
 - Hidden files are not listed (in a place, <kbd>Ctrl</kbd>+<kbd>H</kbd> shows them here too). A folder is read only when you go into it, a file only when its preview opens. An empty folder, one you may not read and one that went since each say so; <kbd>←</kbd> always goes back.
 - On the drive, a file that is not downloaded shows its name and size only (*Online only*): <kbd>Enter</kbd> takes the place to its folder, where it comes down as usual. Nothing is downloaded from a column.
@@ -601,12 +602,12 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Ctrl</kbd>+<kbd>D</kbd> | Shelf tab, a file of yours: duplicate it beside the original as *name (copy).ext*, then *(copy 2)*, never over a file; the copy's row comes right under the original's |
 | <kbd>Ctrl</kbd>+<kbd>O</kbd> | Shelf tab: add files with the file picker, as **+** does |
 | Click, click again, drag, <kbd>Shift</kbd>+click on a picture | Select its text: a block, all of it, from letter to letter, up to a word |
-| <kbd>F2</kbd> | Shelf tab: rename the file, or the ticked files together with a number each. Clipboard tab: name a pinned entry. <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels |
+| <kbd>F2</kbd> | Shelf tab: rename the file, or the ticked files together with a number each. Clipboard tab: name a pinned entry. In a folder's wide preview, an entry chosen: rename that entry. <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels |
 | <kbd>Space</kbd>, <kbd>→</kbd> <kbd>←</kbd> | Widen or narrow the preview: <kbd>→</kbd> widens it as <kbd>Space</kbd> does, <kbd>←</kbd> narrows it (in a place, with the preview narrow, <kbd>←</kbd> and <kbd>→</kbd> are the place's, below). With words typed in the search, <kbd>→</kbd> moves in them; in an editor, both move the caret |
 | <kbd>→</kbd> <kbd>←</kbd> | In a folder's wide preview: <kbd>→</kbd> enters it, <kbd>↑</kbd> <kbd>↓</kbd> choose an entry, <kbd>→</kbd> or <kbd>Space</kbd> opens it beside the list, <kbd>←</kbd> goes back, and from the first column narrows the preview (see [Folders in columns](#folders-in-columns)) |
 | <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>Shift</kbd>+<kbd>→</kbd> | A video seen wide: the frame before or after; while it plays, 5 s back or on. On a picture's selected text, they stretch the selection instead |
 | <kbd>Shift</kbd>+<kbd>Space</kbd> | A video: play or pause it, in the pane or wide, as its round button and a click on its picture do |
-| <kbd>Enter</kbd> | In a folder's wide preview, an entry chosen: open that entry in its app |
+| <kbd>Enter</kbd> | In a folder's wide preview, an entry chosen: open that entry in its app (<kbd>F2</kbd> renames it) |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
 | Hold still 0.4 s, then move up or down | Sweep: tick the row and every row up to the pointer (see [Ticking several rows](#ticking-several-rows)) |
 | <kbd>Ctrl</kbd>+<kbd>K</kbd> | Open the [palette](#the-palette): every action of the row, or of the ticked rows, and the panel's own, filtered as you type |

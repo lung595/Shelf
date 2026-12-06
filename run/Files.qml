@@ -268,13 +268,14 @@ QtObject {
     // when the path's mtime changed.
     // shortcut: a folder's mtime moves when an entry comes or goes, not when one grows; its sizes
     // can be stale until then. Upgrade by keying on the newest entry's mtime if it shows.
-    function list(path, archive) {
+    // anew: read whatever the mtime says (an entry renamed from here in the second it was read)
+    function list(path, archive, anew) {
         if (!path.startsWith("/") || asked[path])
             return;
         asked[path] = true;
         run(["stat", "-L", "-c", "%Y", "--", path], (code, out) => {
             const stamp = code === 0 ? out.trim() : "";
-            if (stamp !== "" && listings[path]?.stamp === stamp) {
+            if (anew !== true && stamp !== "" && listings[path]?.stamp === stamp) {
                 delete asked[path];
                 return;
             }

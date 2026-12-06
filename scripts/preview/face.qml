@@ -89,7 +89,8 @@ import "../../core/Queue.js" as Queue
 // proton-deep, proton-filter, proton-download, proton-large, proton-offline,
 // proton-offline-unread, proton-changed, proton-confirm, downloads, folder-empty, denied,
 // recents, screenshots, usb, menu-place (the Menu key on a row of Downloads), kept (three rows of Downloads kept on the shelf: their checks),
-// columns-kept (the same on an entry of a folder's columns), and a file put in a folder of the drive: fs-ressort, fs-recents,
+// columns-kept (the same on an entry of a folder's columns), columns-rename (F2 on an entry of
+// a folder's columns: its name a field), and a file put in a folder of the drive: fs-ressort, fs-recents,
 // fs-search, fs-cold, fs-offline, fs-sending, fs-tile, fs-held; each is described where `steps` sets it up.
 // The music card (ui/peek/AudioPeek.qml) on music.sh's made-up album, mpv played by FakeMpv.qml:
 // music-playing, music-words (word by word), music-paused, music-nocover, music-nolyrics,
@@ -1631,6 +1632,7 @@ Window {
             // on the drive only open beside the list; an empty folder of Downloads
             "columns-cloud": [() => browse("proton"), () => face.select(placed("Documents")), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Right]), () => keys([Qt.Key_Down, Qt.Key_Space])],
             "columns-place": [() => browse("downloads"), () => face.select(placed("Nouveau dossier")), () => face.previewing = true],
+            "columns-rename": [() => album(), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Right]), () => keys([Qt.Key_Down, Qt.Key_F2])],
             "columns-kept": [() => album(), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Right]), () => keys([Qt.Key_Down]), () => ["03 - Néons.flac", "cover.jpg"].forEach(shelvedToo), () => {}],
             "listing": [() => folder()],
             "listing-wide": [() => folder(), () => face.previewing = true],
