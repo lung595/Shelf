@@ -203,6 +203,80 @@ function mkdirAsk(remote, path) {
     return ["operations/mkdir", { "fs": remote + ":", "remote": path.join("/") }, 60];
 }
 
+// A local file as rc names it: its folder as the Fs, its name inside; null for a path that is
+// not absolute (rc would read it against rcd's own folder)
+function local(file) {
+    const s = String(file ?? ""), cut = s.lastIndexOf("/");
+    return !s.startsWith("/") || cut === s.length - 1 ? null : { "fs": s.slice(0, Math.max(cut, 1)), "remote": s.slice(cut + 1) };
+}
+
+// The transfers, twins of download, pull and sendBack, run as rcd jobs (run/Rclone.qml job()):
+// the ask starts one and returns at once, its progress is polled. null where rc cannot name the
+// local side: plain rclone then
+function downloadAsk(remote, path, dest) {
+    const to = local(dest);
+    return to && ["operations/copyfile", { "srcFs": remote + ":", "srcRemote": path.join("/"), "dstFs": to.fs, "dstRemote": to.remote }, 30];
+}
+
+function pullAsk(remote, path, dest) {
+    return String(dest).startsWith("/") ? ["sync/sync", { "srcFs": at(remote, path), "dstFs": dest, "createEmptySrcDirs": true }, 30] : null;
+}
+
+function sendBackAsk(src, remote, path) {
+    const from = local(src);
+    return from && ["operations/copyfile", { "srcFs": from.fs, "srcRemote": from.remote, "dstFs": remote + ":", "dstRemote": path.join("/") }, 30];
+}
+
+// A transfer's ask as a job: rclone rc answers { jobid } at once
+function async(ask) {
+    return [ask[0], Object.assign({}, ask[1], { "_async": true }), ask[2]];
+}
+
+// The job's number from that answer, null when there is none
+function jobOf(stdout) {
+    try {
+        const id = JSON.parse(stdout).jobid;
+        return Number.isInteger(id) ? id : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function jobStatus(id) {
+    return ["job/status", { "jobid": id }, 10];
+}
+
+// The job's own stats group: its bytes and transfers apart from any other job's
+function jobStats(id) {
+    return ["core/stats", { "group": "job/" + id }, 10];
+}
+
+function jobStop(id) {
+    return ["job/stop", { "jobid": id }, 10];
+}
+
+// job/status's answer as { finished, ok, error }; null when the text is not its JSON
+function status(stdout) {
+    try {
+        const s = JSON.parse(stdout);
+        return typeof s?.finished === "boolean" ? { "finished": s.finished, "ok": s.success === true, "error": String(s.error ?? "") } : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+// core/stats of a job's group as { fraction (0..1, null before its size is known), transfers };
+// null when the text is not its JSON
+function progress(stdout) {
+    try {
+        const s = JSON.parse(stdout);
+        const total = Number(s?.totalBytes) || 0;
+        return { "fraction": total > 0 ? Math.min(1, Math.max(0, (Number(s.bytes) || 0) / total)) : null, "transfers": Number(s?.transfers) || 0 };
+    } catch (e) {
+        return null;
+    }
+}
+
 // Whether rclone rc failed to reach rcd at all (its socket went, the server died or wants
 // another password), not the drive: the same ask then runs as plain rclone. A refused ask of
 // the drive says 'Failed to rc: operation "…" failed', which failure() reads as plain rclone's

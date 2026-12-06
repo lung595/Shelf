@@ -389,6 +389,16 @@ function upload(src, remote, name, dir) {
     return ["rclone", "copyto", safe(src), remote + ":" + into + name.replace(/\//g, "_"), "--checksum", "--error-on-no-transfer", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"];
 }
 
+// upload() as an rclone rcd job (run/Rclone.qml), for the Proton drive rcd holds: the same copy
+// checked by checksum; the same file there already ends with no transfer. null for a source
+// rc cannot name (not an absolute path): plain rclone then
+function uploadAsk(src, remote, name, dir) {
+    const cut = src.lastIndexOf("/");
+    if (!src.startsWith("/") || cut === src.length - 1)
+        return null;
+    return ["operations/copyfile", { "srcFs": src.slice(0, Math.max(cut, 1)), "srcRemote": src.slice(cut + 1), "dstFs": remote + ":", "dstRemote": landed(remote, name, dir).slice(remote.length + 1), "_config": { "CheckSum": true } }, 30];
+}
+
 // Where upload() puts a file on the remote: "remote:Shelf/name", or under dir
 function landed(remote, name, dir) {
     return remote + ":" + (dir === undefined ? "Shelf/" : dir === "" ? "" : dir + "/") + name.replace(/\//g, "_");
