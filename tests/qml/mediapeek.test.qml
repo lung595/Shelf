@@ -260,6 +260,10 @@ Item {
             while (up !== null && up !== stage)
                 up = up.parent;
             tally.check("the video plays inside the poster's stage, fitted to the video's own pixels", [up === stage, stage.visible, stage.pixels.width, stage.photo.sourceSize.width, Math.round(stage.fitFrame.width / stage.fitFrame.height * 100)], [true, true, 1920, 640, 178]);
+            // Off the round Play button in the middle
+            qt.mouseDoubleClickSequence(film, film.width * 0.3, film.height * 0.3);
+            tally.check("a double click on the video zooms it to its own pixels, as on a picture", stage.goal, Zoom.toggle(1, 1920 / stage.fitFrame.width, stage.most));
+            stage.zoomTo(1, 0, 0, false);
             qt.mouseWheel(film, film.width / 2, film.height / 2, 0, 120, Qt.NoButton, Qt.ControlModifier);
             tally.check("Ctrl and the wheel over the playing video zoom it, the poster with it, the video still playing", [stage.zoom > 1, h.box(film), media().film === film], [true, h.box(stage.photo), true]);
             const pill = find(stage, o => o.objectName === "zoomPill");

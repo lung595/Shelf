@@ -291,8 +291,13 @@ Item {
                 video: true
                 onErrorChanged: error !== "" && view.failed()
 
+                // It takes the click from the stage under it: the stage counts it too, so two zoom
                 TapHandler {
-                    onTapped: view.toggle()
+                    onTapped: point => {
+                        view.toggle();
+                        const p = parent.mapToItem(stage.fitFrame, point.position.x, point.position.y);
+                        stage.tap(p.x, p.y);
+                    }
                 }
             }
         }
