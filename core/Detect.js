@@ -65,9 +65,14 @@ function markdown(t) {
     // A script's first line
     if (lines[0].startsWith("#!"))
         return false;
+    // A Python module copied whole: its docstring (RST, **Note**, "- item") opens it; its imports,
+    // defs and classes at column 0 outside a fence are caught in the loop
+    const top = lines.find(line => line.trim() !== "" && !/^#/.test(line)) ?? "";
+    if (/^[rRuUbB]{0,2}(?:"""|''')/.test(top))
+        return false;
     // A comment's lines: one "#" run over or under another of the same
     const hashes = line => /^(#+)(?:[ \t]|$)/.exec(line)?.[1] ?? null;
-    let fences = 0, fenced = false, prose = 0, coded = 0, tables = 0;
+    let fences = 0, fenced = false, prose = 0, coded = 0, tables = 0, python = false;
     const strongs = new Set(), weaks = new Set();
     lines.forEach((line, i) => {
         if (/^ {0,3}(?:`{3,}|~{3,})/.test(line)) {
@@ -77,6 +82,8 @@ function markdown(t) {
         }
         if (fenced || line.trim() === "")
             return;
+        if (/^(?:from\s+[\w.]+\s+import\s+\S|import\s+[\w.]+(?:\s+as\s+\w+)?(?:\s*,\s*[\w.]+)*\s*$|(?:async\s+)?def\s+\w+\s*\(.*:\s*$|class\s+\w+\s*[(:])/.test(line))
+            python = true;
         if (/^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)+\|?[ \t]*$/.test(line) && (lines[i - 1] ?? "").includes("|"))
             tables++;
         strong.forEach((re, n) => re.test(line) && strongs.add(n));
@@ -90,7 +97,7 @@ function markdown(t) {
         if (!/^#/.test(line) && words.length >= 4 && words.filter(w => /^\W*[A-Za-z\u00c0-\u024f][\w\u00c0-\u024f'’-]*\W*$/.test(w)).length >= words.length * 0.7)
             prose++;
     });
-    if (lines.filter(line => line.trim() !== "").length < 2 || coded > prose)
+    if (lines.filter(line => line.trim() !== "").length < 2 || coded > prose || python)
         return false;
     return fences >= 2 || tables > 0 || strongs.size > 0 || weaks.size >= 2 && prose > 0;
 }
