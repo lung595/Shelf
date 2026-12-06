@@ -156,7 +156,7 @@ Item {
         fs.put(cache + "/link", { link: "/fake/outside.txt" });
         plugins.state = {
             items: [
-                { id: "ip", kind: "image", name: "keep.png", path: cache + "/ip-keep.png", size: 10, added: now - 9 * 86400000, pinned: true, hue: "" },
+                { id: "ip", kind: "image", name: "keep.png", path: cache + "/ip-keep.png", size: 10, added: now - 9 * 86400000, pinned: true, hue: "", origin: "/tmp/drag/keep.png" },
                 { id: "im", kind: "pdf", name: "lost.pdf", path: "/fake/home/lost.pdf", size: 1, added: now, pinned: true, hue: "#FF8A7A" },
                 { id: "iu", kind: "doc", name: "gone.txt", path: cache + "/iu-gone.txt", size: 5, added: now, pinned: false, hue: "" }
             ]
@@ -172,6 +172,7 @@ Item {
             tally.check("the sweep deleted a job's folder left behind, whole, and kept the jobs folder",
                 [!!fs.files[cache + "/jobs/j1"], !!fs.files[cache + "/jobs/j1/part.mp4"], !!fs.files[cache + "/jobs"]], [false, false, true]);
             tally.check("a pinned item whose source vanished is marked missing", [row("ip").missing, row("im").missing], [false, true]);
+            tally.check("a loaded copy keeps the file it was taken from, and matches it; an older row has none", [row("ip").origin, store.idOfPath("/tmp/drag/keep.png"), row("im").origin], ["/tmp/drag/keep.png", "ip", ""]);
             tally.check("only pinned items: no timer", store.armed, false);
             fs.calls = [];
 
@@ -185,6 +186,10 @@ Item {
             h.ids.tmp = store.addFile("/tmp/drag/x.pdf");
             tally.check("a file under /tmp is copied into the cache, 0600", [row(h.ids.tmp).path.startsWith(cache + "/"), row(h.ids.tmp).kind, row(h.ids.tmp).hue, row(h.ids.tmp).size, ran("install").some(c => c.argv.join(" ").startsWith("install -m 600 -T -- /tmp/drag/x.pdf"))], [true, "pdf", "", 4000, true]);
             tally.check("the cache folder is made 0700 first", ran("install")[0].argv, ["install", "-d", "-m", "700", "--", cache]);
+            tally.check("the copy's row keeps its source, the state too", [row(h.ids.tmp).origin, plugins.state.items.find(i => i.id === h.ids.tmp).origin], ["/tmp/drag/x.pdf", "/tmp/drag/x.pdf"]);
+            const installs = ran("install").length, count = store.items.count;
+            tally.check("the source added again: the copy's id, no second copy", [store.addFile("file:///tmp/drag/x.pdf"), ran("install").length, store.items.count], [h.ids.tmp, installs, count]);
+            tally.check("a referenced file's row has no source of its own", row(h.ids.ref).origin, "");
             h.ids.dir = store.addFile("/fake/home/Docs");
             tally.check("a folder is referenced, kind folder, no picture", [row(h.ids.dir).kind, row(h.ids.dir).path, row(h.ids.dir).url, row(h.ids.dir).src, row(h.ids.dir).sub], ["folder", "/fake/home/Docs", "file:///fake/home/Docs", "", ""]);
             const before = store.items.count;
@@ -207,7 +212,7 @@ Item {
 
             const saved = JSON.stringify(plugins.state);
             tally.check("the state file holds metadata only", [saved.includes(h.token), saved.includes(h.note), saved.includes(h.picture)], [false, false, false]);
-            tally.check("its rows have the item keys", Object.keys(plugins.state.items[0]).sort(), ["added", "cloud", "hue", "id", "kind", "name", "path", "pinned", "size"]);
+            tally.check("its rows have the item keys", Object.keys(plugins.state.items[0]).sort(), ["added", "cloud", "hue", "id", "kind", "name", "origin", "path", "pinned", "size"]);
             tally.check("no command line carries content", JSON.stringify(fs.calls.map(c => c.argv)).includes("made-up"), false);
             tally.check("unpinned items arm the timer", store.armed, true);
 

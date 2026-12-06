@@ -2,7 +2,7 @@ import QtQuick
 import "store"
 
 // store/ShelfStore.qml addFile: the same path added twice gives the same row, also while the
-// first add is still being checked (its stat not answered yet). A failed check frees the path.
+// first add is still being checked (its stat not answered yet) or copied. A failed check frees the path.
 // Made-up paths only, a fake runner that holds each stat until the test answers it.
 // Run with tests/qml/run.sh.
 Item {
@@ -47,6 +47,12 @@ Item {
         tally.check("a failed check frees its path: a new id, a new check", [again !== "" && again !== other, h.held.length], [true, 1]);
         answer(5);
         tally.check("which lands", store.items.count, 2);
+        // A file under /tmp is copied in: its source stays taken until the copy is checked too
+        const tmp = store.addFile("/tmp/drag/c.pdf");
+        answer(7);
+        tally.check("added again while it is copied: the same id, no second copy", [store.addFile("/tmp/drag/c.pdf"), h.held.map(([path]) => path.startsWith(store.cacheRoot + "/")), store.items.count], [tmp, [true], 2]);
+        answer(7);
+        tally.check("one row, the copy's, which matches its source", [store.items.count, store.items.get(0).id, store.items.get(0).origin, store.idOfPath("/tmp/drag/c.pdf"), Object.keys(store._probing)], [3, tmp, "/tmp/drag/c.pdf", tmp, []]);
         tally.finish();
     }
 }

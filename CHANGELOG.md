@@ -47,6 +47,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **A file the shelf copied stays checked after a restart.** A file of Proton Drive, or one under `/tmp`, kept on the shelf is copied into Shelf's cache; its row in the place, or its entry in the columns, now keeps its check once Shelf or DMS restarts, and keeping it again adds nothing. The same file dropped twice, even while its copy is still being made, gives one row.
 - **Live Text installs on openSUSE.** *Install* for `tesseract` and its language packs now works with `zypper`: `tesseract-ocr` with `tesseract-ocr-traineddata-<code>` for your languages and the script detection, as Tumbleweed and Leap name them.
 - **The new file's card keeps the keys when its menu closes.** Closing the card's ⋮ menu with <kbd>Esc</kbd> while the pointer is on the card leaves the keys with the card, no move needed. Crossing the card's edge and back at once no longer hands the keyboard to your app and takes it back: the card lets the keys go a moment after the pointer leaves.
 - **Narrowing the wide preview leaves your choice alone.** In Shelf's own window with fractional scaling, the row that slid under a still pointer as the preview narrowed could be chosen; the pointer now has to move first.
