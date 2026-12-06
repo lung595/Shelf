@@ -118,7 +118,7 @@ function typed(before, after) {
 // last, cols, align, fits)
 function lines(text) {
     const out = [];
-    let at = 0, block = null, callout = null;
+    let at = 0, block = null, callout = null, nest = [];
     for (const line of String(text ?? "").split("\n")) {
         const l = { "index": out.length, "from": at, "to": at + line.length, "text": line, "kind": "p", "level": 0, "prefix": at, "mark": null, "done": false, "depth": 0, "lead": 0 };
         const prev = out[out.length - 1];
@@ -182,7 +182,6 @@ function lines(text) {
         } else if ((m = /^([ \t]*)[-*+][ \t]+\[([ xX])\][ \t]+/.exec(line))) {
             l.kind = "task";
             l.lead = m[1].length;
-            l.level = depth(m[1]);
             l.done = m[2] !== " ";
             l.prefix = at + m[0].length;
             // From the bullet to the "]" (SilverBullet's ListMark and task state, bounds included)
@@ -190,14 +189,12 @@ function lines(text) {
         } else if ((m = /^([ \t]*)[-*+][ \t]+(?=\S)/.exec(line))) {
             l.kind = "li";
             l.lead = m[1].length;
-            l.level = depth(m[1]);
             l.prefix = at + m[0].length;
             l.mark = [at + m[1].length, at + m[1].length + 1];
         } else if ((m = /^([ \t]*)\d{1,9}[.)][ \t]+(?=\S)/.exec(line))) {
             // Its number stays, as Obsidian keeps it: the prefix always shows, faint
             l.kind = "ol";
             l.lead = m[1].length;
-            l.level = depth(m[1]);
             l.prefix = at + m[0].length;
         } else if ((m = /^\[\^([^\]\s]+)\]:[ \t]?/.exec(line))) {
             l.kind = "foot";
@@ -205,6 +202,15 @@ function lines(text) {
             l.mark = [l.from, l.prefix];
             l.label = [2, 2 + m[1].length];
         }
+        if (["li", "task", "ol"].includes(l.kind)) {
+            // A level per list item it sits under, whatever its indent (Obsidian's tab, 2 or 4 spaces)
+            const col = column(line.slice(0, l.lead));
+            while (nest.length > 0 && nest[nest.length - 1] >= col)
+                nest.pop();
+            l.level = nest.length;
+            nest.push(col);
+        } else if (/^\S/.test(line))
+            nest = [];
         out.push(l);
         at += line.length + 1;
     }
@@ -212,9 +218,12 @@ function lines(text) {
     return out;
 }
 
-// Nesting depth of a list item: a tab or two spaces a level
-function depth(lead) {
-    return Math.floor(lead.replace(/\t/g, "  ").length / 2);
+// The column a list item's leading blanks reach, a tab to the next multiple of 4 as CommonMark's
+function column(lead) {
+    let c = 0;
+    for (const ch of lead)
+        c = ch === "\t" ? c + 4 - c % 4 : c + 1;
+    return c;
 }
 
 // A row's pipes, a backslash's left out: { lead, trail (the outer ones' index, -1 for none),
@@ -405,6 +414,66 @@ function toggle(text, n) {
     const all = String(text).split("\n");
     all[n] = all[n].replace(/^([ \t]*[-*+][ \t]+\[)([ xX])\]/, (m, head, state) => head + (state === " " ? "x" : " ") + "]");
     return all.join("\n");
+}
+
+// A table row's cells, absolute: [[from, to]] between its pipes, the outer ones left out
+function cells(l) {
+    const cut = pipes(l.text);
+    const ends = cut.inner.concat([cut.trail < 0 ? l.text.length : cut.trail]);
+    return [cut.lead + 1].concat(cut.inner.map(p => p + 1)).map((a, c) => [l.from + a, l.from + ends[c]]);
+}
+
+// What Tab selects in a cell: its text without the blanks around it, or a caret a blank in
+function inside([a, b], text) {
+    const s = a + /^[ \t]*/.exec(text.slice(a, b))[0].length, e = b - /[ \t]*$/.exec(text.slice(s, b))[0].length;
+    return s < e ? { "text": text, "from": s, "to": e } : { "text": text, "from": Math.min(a + 1, b), "to": Math.min(a + 1, b) };
+}
+
+// The cursor's table line in a text, null off a table
+function rowAt(all, pos) {
+    const l = all.find(l => pos >= l.from && pos <= l.to);
+    return l?.table ? l : null;
+}
+
+// An empty row at the header's indent, of as many cells. Both outer pipes always: without one,
+// an empty row's first or last pipe reads as an outer one and the row loses a cell
+function blank(t, all) {
+    const head = all[t.first].text;
+    return head.slice(0, head.search(/\S/)) + "|" + new Array(t.cols).fill("  ").join("|") + "|";
+}
+
+// Tab in a table's raw lines, as Obsidian's: the next cell's text selected (back: the one before),
+// the delimiter row skipped; Tab in the last cell adds an empty row. { text, from, to }, null off a table
+function cell(text, pos, back) {
+    const all = lines(text), l = rowAt(all, pos);
+    if (!l)
+        return null;
+    const t = l.table;
+    const spots = [].concat(...all.slice(t.first, t.last + 1).filter(r => r.kind === "row").map(cells));
+    // The last cell that starts at or before the cursor; between two (a delimiter row, before an outer pipe) it is the one behind
+    const k = spots.filter(([a]) => a <= pos).length - 1;
+    const on = k >= 0 && pos <= spots[k][1];
+    if (!back && k + 1 >= spots.length) {
+        const next = text.slice(0, t.to) + "\n" + blank(t, all) + text.slice(t.to);
+        return inside(cells(lines(next)[t.last + 1])[0], next);
+    }
+    return inside(spots[Math.max(0, back ? on ? k - 1 : k : k + 1)], text);
+}
+
+// Enter in a table's raw lines: an empty row under the cursor's (under the delimiter row at least),
+// the caret in its first cell; on an empty last row, the row goes and the table ends there, as an
+// empty list item ends its list. { text, from, to }, null off a table and before its first character
+function row(text, pos) {
+    const all = lines(text), l = rowAt(all, pos);
+    // Before the table, Enter stays a new line: the only way to write above a table that opens the note
+    if (!l || text.slice(l.table.from, pos).trim() === "")
+        return null;
+    const t = l.table;
+    if (l.index === t.last && l.index > t.first + 1 && cells(l).every(([a, b]) => text.slice(a, b).trim() === ""))
+        return { "text": text.slice(0, l.from) + text.slice(l.to), "from": l.from, "to": l.from };
+    const under = all[Math.max(l.index, t.first + 1)];
+    const next = text.slice(0, under.to) + "\n" + blank(t, all) + text.slice(under.to);
+    return inside(cells(lines(next)[under.index + 1])[0], next);
 }
 
 // The fenced blocks bat may colour: [{ lang, code }]
@@ -616,9 +685,11 @@ function paragraph(l, all, sel, hush, look) {
         // A step a level; the dot and the box are the editor's (decor()). Marks that show (a
         // number always, a bullet under the cursor) hang in that margin, the text where it was
         const x = look.step * (l.level + 1);
+        // Hidden tabs still reach the editor's tab stops, a step apart from the line's start: the indent takes them back
+        const tabs = look.step * (l.text.slice(0, l.lead).split("\t").length - 1);
         para.push("margin-left:" + x + "px");
-        if (shown)
-            para.push("text-indent:-" + Math.min(x, Math.round(look.width(l.text.slice(l.lead, l.prefix - l.from)))) + "px");
+        if (shown || tabs > 0)
+            para.push("text-indent:-" + Math.min(x, tabs + (shown ? Math.round(look.width(l.text.slice(l.lead, l.prefix - l.from))) : 0)) + "px");
     }
     // An empty paragraph Qt keeps (it drops a bare <p></p>), without the <br>'s character
     return n === 0 ? "<p style=\"-qt-paragraph-type:empty;" + para.filter(p => p.startsWith("margin")).join(";") + "\"><br/></p>" : "<p style=\"" + para.join(";") + "\">" + wrap + "</p>";

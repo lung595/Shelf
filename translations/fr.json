@@ -3609,8 +3609,8 @@
   "Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown · A path typed in the search: put the entry on the shelf": {
     "Shelf: show the file in its folder · Clipboard: a copied path's folder · A file waiting for a folder of the drive: put it in the folder shown · A path typed in the search: put the entry on the shelf": "Shelf : montrer le fichier dans son dossier · Presse-papiers : le dossier d'un chemin copié · Un fichier qui attend un dossier du drive : le ranger dans le dossier affiché · Un chemin tapé dans la recherche : mettre l'élément sur le shelf"
   },
-  "Switch tabs · A path typed in the search: complete the chosen name (a folder's ends in /, to type on inside it)": {
-    "Switch tabs · A path typed in the search: complete the chosen name (a folder's ends in /, to type on inside it)": "Changer d'onglet · Un chemin tapé dans la recherche : compléter le nom choisi (celui d'un dossier finit par /, pour continuer à taper dedans)"
+  "Switch tabs · A path typed in the search: complete the chosen name (a folder's ends in /, to type on inside it) · In a Markdown note's table: the next cell (Shift+Tab, the one before), a new row after the last; ↵ adds a row": {
+    "Switch tabs · A path typed in the search: complete the chosen name (a folder's ends in /, to type on inside it) · In a Markdown note's table: the next cell (Shift+Tab, the one before), a new row after the last; ↵ adds a row": "Changer d'onglet · Un chemin tapé dans la recherche : compléter le nom choisi (celui d'un dossier finit par /, pour continuer à taper dedans) · Dans le tableau d'une note Markdown : la cellule suivante (Maj+Tab, la précédente), une nouvelle ligne après la dernière ; ↵ ajoute une ligne"
   },
   "complete": {
     "complete": "compléter"

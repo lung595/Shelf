@@ -28,6 +28,10 @@ Run `npx drizzle-kit generate --name add-notes-column --config drizzle.config.ts
 - a bullet
   - nested once, with enough words to wrap onto a second line and show where a wrapped item's text hangs
     - nested twice
+- tabbed, as Obsidian indents
+	- a tab in
+		- two tabs in
+    - four spaces, one level
 1. first
 2. second
    1. second's first
