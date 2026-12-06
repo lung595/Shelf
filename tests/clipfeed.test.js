@@ -39,6 +39,8 @@ eq("an unknown name, a glued word or the switch off: no filter", [f("is:nope x")
 const said = preview => ({ id: 9, preview });
 eq("a kind keeps its rows only; no kind keeps all", [Feed.passes(said("https://a.org"), f("is:link")), Feed.passes(said("hello"), f("is:link")), Feed.passes(said("hello"), f("hello")), Feed.passes(said("#fff"), f("is:color"))], [true, false, true, true]);
 eq("is:code: a text shown as code, not a plain sentence", [Feed.passes(said("def f():\n    pass"), f("is:code")), Feed.passes(said("hello there"), f("is:code"))], [true, false]);
+eq("a text's whole text makes it a note; a note, another kind or plain prose stay", [Feed.whole("text", "# Notes\n\nWe moved the **release** to Friday.\n- review"), Feed.whole("markdown", "x"), Feed.whole("command", "# a\n- b **c**\n\nsome words here now"), Feed.whole("text", "hello there"), Feed.whole("text", undefined)],
+   ["markdown", "markdown", "command", "text", "text"]);
 eq("is:md and is:markdown keep the notes", [f("is:md").kind, f("is:markdown").label, Feed.passes(said("- [ ] buy milk\n- [x] call"), f("is:md")), Feed.passes(said("hello there"), f("is:md"))], ["markdown", "Markdown", true, false]);
 
 // --- names of pinned entries ------------------------------------------------------------

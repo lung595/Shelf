@@ -221,6 +221,19 @@ Item {
             fake.sent();
             feed.textOf(5, t => h.texts.push("cached:" + t));
             tally.check("the text the pane read already comes at once, no request", [fake.sent(), h.texts[h.texts.length - 1].startsWith("cached:")], [[], true]);
+            // A preview is one line, too little to tell a note by: its whole text makes the row one, a refresh keeps it
+            const shown = ids(0, feed.rows.count).filter(id => id % 10 !== 0 && id !== 5).slice(0, 2);
+            const kinds = () => shown.map(id => feed.rows.get(feed.indexOf(id))?.kind);
+            const was = kinds();
+            feed.fullText(shown[0], t => h.texts.push("note:" + feed.rows.get(feed.indexOf(shown[0])).kind));
+            fake.answer("clipboard.getEntry", {
+                "result": Object.assign({}, h.entry(shown[0]), {
+                    "data": "# Notes\n\nWe moved the **release** to Friday.\n- review the guide"
+                })
+            });
+            feed.refilter();
+            tally.check("a row whose whole text is Markdown turns a note before the pane hears of it, and stays one", [was, h.texts[h.texts.length - 1], kinds()], [["text", "text"], "note:markdown", ["markdown", "text"]]);
+            fake.sent();
         }, () => {
             let pasted = 0;
             feed.paste(4, () => pasted++);

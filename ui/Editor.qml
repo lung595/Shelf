@@ -214,8 +214,9 @@ Item {
         if (key.startsWith("f|"))
             return file.path = key.slice(2);
         const id = Number(key.slice(2));
-        const note = it.kind === "markdown";
         daemon.feed.fullText(id, text => {
+            // The feed has turned a row its whole text shows to be a note into one by now
+            const note = it?.kind === "markdown";
             // Copied code stays in Source's coloured view (ui/Source.qml), read-only; a copied
             // note (Detect's Markdown, which Source never takes) opens in live preview as a .md file
             if (want === key && Detect.secret(text) === null && (note || Code.detect(text) === null))

@@ -46,7 +46,19 @@ const strong = [/^\s*[-*+][ \t]+\[[ xX]\][ \t]+\S/, /^ {0,3}>[ \t]?\[![\w-]+\]/,
                 /!?\[\[[^\s\[\]][^\[\]\n]*\]\]/, /\[\^[^\]\s]+\]/];
 const weak = [/^#{1,6}[ \t]+\S/, /^\s*(?:[-*+]|\d{1,9}[.)])[ \t]+\S/, /^ {0,3}>[ \t]?\S/, /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/,
               /(\*\*|__)(?=\S).*?\S\1|~~(?=\S).*?\S~~|==(?=\S).*?\S==/, /`[^`]+`/];
+// DMS's preview of a copied text is one line (its whitespace joined, 100 bytes): there only the
+// signs a line keeps tell a note, among words (a task, a callout, a fence, a table's rule, a
+// link, a wiki link, a heading over bold); store/ClipFeed.qml tells the rest from the whole text
+const inline = [/(?:^|\s)[-*+] \[[ xX]\] \S/, /(?:^|\s)> ?\[![\w-]+\]/, /```/, /\|[ \t]*:?-{3,}:?[ \t]*\|/, strong[2], strong[3]];
+function oneLine(t) {
+    const words = t.split(/\s+/);
+    if (words.length < 6 || words.filter(w => /^\W*[A-Za-z\u00c0-\u024f][\w\u00c0-\u024f'\u2019-]*\W*$/.test(w)).length < words.length * 0.6 || /[;{}]\s*\u2026?$/.test(t))
+        return false;
+    return inline.some(re => re.test(t)) || /^#{1,6} \S/.test(t) && weak[4].test(t);
+}
 function markdown(t) {
+    if (!t.includes("\n"))
+        return oneLine(t);
     const lines = t.split("\n");
     let fences = 0, fenced = false, prose = 0, coded = 0, tables = 0;
     const strongs = new Set(), weaks = new Set();

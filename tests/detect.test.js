@@ -52,6 +52,13 @@ const notMd = [
     "**bold** alone", "Hello,\nthanks for the files, I will look at them tomorrow morning."
 ];
 eq("markdown: not claimed", notMd.map(t => Detect.kind(t) === "markdown"), notMd.map(() => false));
+// A row's kind comes from DMS's preview (clipboard textPreview): the text's whitespace joined, 100 bytes and "…"
+const preview = t => (s => s.length > 100 ? s.slice(0, 100) + "\u2026" : s)(t.trim().split(/\s+/).join(" "));
+eq("markdown: from a row's one-line preview, the notes that keep a sign inline", notes.map(t => Detect.kind(preview(t))),
+   ["text", "markdown", "markdown", "text", "markdown", "markdown", "text", "markdown"]);
+const flat = ["# install the tools `bat` and `fd` sudo dnf install bat fd-find", "Match it with [^a-z] in the pattern, then replace every hit", "df = pd.read_csv('x.csv') df[['a', 'b']].mean() print(df)",
+              "# Build it out=`date` make all", "**bold** alone", "const a = [[1, 2]]; // see [docs](https://x.org) now;", "Bonjour à tous, voici le lien vers la page"];
+eq("markdown: a one-line text with no sign kept inline, or code, is not", flat.map(t => Detect.kind(t) === "markdown"), flat.map(() => false));
 eq("markdown never takes a command, JSON or a path", ["git status\n\n# Notes\n- a `b`", "{\"a\": \"# x\\n- y\"}", "/home/me/notes.md"].map(Detect.kind), ["command", "json", "path"]);
 
 // --- secret -----------------------------------------------------------------------

@@ -74,6 +74,12 @@ function filter(query, on) {
     return { type, kind, words: q.slice(m[0].length).trim(), label: LABELS[type || kind] };
 }
 
+// A row's kind once its whole text is read: a preview (one line of 100 bytes, its whitespace
+// joined) is too little to tell most notes by, the text's first 64 KiB, as the pane reads them, is not
+function whole(kind, text) {
+    return kind === "text" && Detect.kind(String(text ?? "").slice(0, 65536)) === "markdown" ? "markdown" : kind;
+}
+
 // Whether an entry of clipboard.search shows under a filter's kind (none: every entry). Code is
 // a text the pane shows as code, as ui/Row.qml tells it, never a secret.
 function passes(entry, f) {
