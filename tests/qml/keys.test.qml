@@ -221,9 +221,10 @@ Item {
             h.ctrl(Qt.Key_O);
             tally.check("Ctrl+O opens the file picker", picker.opens, 1);
             face.select(h.at("a.txt"));
-            const shown = Quickshell.detached.length;
+            h.ran = [];
             h.key(Qt.Key_Return, Qt.ControlModifier);
-            tally.check("Ctrl+Enter shows the file in its folder", Quickshell.detached.slice(shown).map(a => a[a.length - 2]), ["['file:///made/up/a.txt']"]);
+            // FileManager1 through gdbus, whose failure opens the folder (ShelfDaemon.reveal)
+            tally.check("Ctrl+Enter shows the file in its folder", h.ran.filter(a => a[0] === "gdbus").map(a => a[a.length - 2]), ["['file:///made/up/a.txt']"]);
         }]
 
     Timer {

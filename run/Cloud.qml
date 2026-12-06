@@ -13,6 +13,10 @@ QtObject {
     id: root
 
     required property var tools                  // run/Tools.qml
+    // The rclone rcd of the places (run/Rclone.qml) and the Proton remote it holds: a send there
+    // runs as its job; any other remote, and Proton while rcd is not up, by plain rclone
+    property var rcd: null
+    property string proton: ""
     // The remotes, and remote -> true for each one that can make a public link
     property var remotes: []
     property var links: ({})
@@ -127,17 +131,23 @@ QtObject {
         return -1;
     }
 
-    // Runs one rclone step of a send; cancelling ends the send when the step exits, whatever its code
-    function step(id, argv, on, exit) {
+    // Runs one rclone step of a send; cancelling ends the send when the step exits, whatever its
+    // code. With an ask, the step is an rcd job (exit then gets its stats too), plain rclone
+    // when rcd is not up or stops answering
+    function step(id, argv, on, exit, ask) {
         const t = tasks[id];
         t.cancelled = false;
         set(id, { "done": false, "ok": false, "error": "" });
-        t.proc = tools.spawn(argv, Object.assign({}, on, {
-            "exit": code => {
-                t.proc = null;
-                t.cancelled ? end(id, false, I18n.trFor("shelf", "Cancelled.")) : exit(code);
-            }
-        }));
+        const ended = (code, stats) => {
+            t.proc = null;
+            t.cancelled ? end(id, false, I18n.trFor("shelf", "Cancelled.")) : exit(code, stats);
+        };
+        const plain = () => tools.spawn(argv, Object.assign({}, on, { "exit": code => ended(code, null) }));
+        t.proc = (ask && rcd ? rcd.job(ask, {
+            "progress": f => set(id, { "progress": f }),
+            "exit": (code, err, stats) => ended(code, stats),
+            "down": plain
+        }) : null) ?? plain();
     }
 
     function upload(id) {
@@ -152,12 +162,13 @@ QtObject {
                 if (pct !== null)
                     set(id, { "progress": pct });
             }
-        }, code => {
-            if (code !== 0 && !Cloud.already(code))
+        }, (code, stats) => {
+            const already = Cloud.already(code, stats);
+            if (code !== 0 && !already)
                 return end(id, false, I18n.trFor("shelf", Cloud.failure("upload", code)));
-            set(id, { "sent": true, "progress": 1, "already": Cloud.already(code) });
+            set(id, { "sent": true, "progress": 1, already });
             sharing ? share(id) : end(id, true, "");
-        });
+        }, r.remote !== "" && r.remote === proton ? Cloud.uploadAsk(tasks[id].src, r.remote, r.name, tasks[id].dir) : null);
     }
 
     function share(id) {

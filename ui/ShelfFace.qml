@@ -449,6 +449,7 @@ FocusScope {
     // Where the row menu opens on screen, as DMS's clipboard menu works it out: the top left
     // of the window, else of the Island surface, plus the point in the face. null with neither
     // (the preview, the tests): the stand-in menu draws at the point in the face.
+    // Called as root.surface(): a bare surface() is the item of that id below, not this
     function surface() {
         if (host)
             return {
@@ -479,7 +480,7 @@ FocusScope {
         select(at);
         daemon.listDevices();
         const row = items.get(at);
-        const where = surface();
+        const where = root.surface();
         menu.model = items;
         menu.row = {
             "id": row.id,
@@ -550,7 +551,7 @@ FocusScope {
     // The row menu on a file that is no shelf row (a place's row, a column's entry): pick(entry)
     // does what is its owner's and says so (true); the daemon does the rest (menuDo)
     function fileMenu(model, id, row, pick, x, y, keyboard) {
-        const where = surface();
+        const where = root.surface();
         daemon.listDevices();
         menu.model = model;
         menu.row = Object.assign({
@@ -619,7 +620,7 @@ FocusScope {
 
     // "Apply to all…": the actions the ticked files share, under the bar it was pressed in
     function batchMenu() {
-        const where = surface();
+        const where = root.surface();
         menu.model = daemon.shelfItems;
         menu.row = {
             "id": "batch",
@@ -732,7 +733,7 @@ FocusScope {
         if (!qrMenuOn)
             return;
         daemon.listDevices();
-        const where = surface();
+        const where = root.surface();
         menu.model = items;
         menu.row = {
             "id": "qr",

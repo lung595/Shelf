@@ -43,6 +43,8 @@ Item {
     property var kept: e => false
     // F2 is renaming the chosen entry: its name is a field (ShelfFace.finishRename takes it)
     property bool naming: false
+    // How far a drive entry coming down is, 0 to 1; undefined for none (PlaceStore coming)
+    property var pull: e => undefined
     readonly property real squeeze: Math.max(0, Math.min(1, tight))
     readonly property var rows: Rules.rows(listing, hidden)
     readonly property real rowHeight: Theme.buttonHeightS + Theme.spacingXS
@@ -324,6 +326,7 @@ Item {
             readonly property bool pictured: kind === "image" && column.dir !== ""
             readonly property bool kept: column.kept(modelData)
             readonly property bool editing: column.naming && index === column.chosen
+            readonly property var pulled: column.pull(modelData)
             // Built with its check: only one that comes later lands
             property bool built: false
 
@@ -383,6 +386,16 @@ Item {
                     sourceSize: Qt.size(width * 2, height * 2)
                     fillMode: Image.PreserveAspectCrop
                 }
+            }
+
+            // Coming down from the drive: a place's row's ring (ui/Row.qml), around the glyph
+            WavyRing {
+                objectName: "columnRing"
+                anchors.fill: mark
+                anchors.margins: -2
+                visible: entry.pulled !== undefined
+                progress: entry.pulled ?? 0
+                color: column.face.accent
             }
 
             // On the shelf: the check of a place's row (ui/Row.qml), smaller, on the glyph's corner.

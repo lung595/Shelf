@@ -129,6 +129,10 @@ Item {
     // again (Drive.fresh). Kept as `seen` is, in memory only
     property var readAt: ({})
     property var copies: ({})
+    // The drive's folders brought down whole this session, by their copy in the cache: a listing
+    // read again keeps them on this computer. Not copies: a sync stopped halfway leaves a partial
+    // folder there. In memory only; F5 forgets those of the folder shown, which then syncs again
+    property var pulled: ({})
     // What the tiles say, from the last glance
     property var newest: null
     property var tally: ({
@@ -232,6 +236,19 @@ Item {
         }, {
             "env": rcd.login
         });
+    }
+
+    // A transfer of the drive: an rcd job once rcd answers (Drive's ask), its progress polled,
+    // else, and whenever rcd stops answering, the plain argv with its stats on stderr. The
+    // handle's kill() stops either
+    function transfer(ask, argv, done, more) {
+        const plain = () => run(argv, done, more);
+        const job = ask && rcd ? rcd.job(ask, {
+            "progress": f => more?.progress?.(f),
+            "exit": (code, err) => done(code, "", err),
+            "down": plain
+        }) : null;
+        return job ?? plain();
     }
 
     function tagged(dir, list) {
@@ -482,9 +499,10 @@ Item {
         const partial = Places.partial(name);
         const kind = e.folder ? "folder" : Actions.kindOf(name.replace(/\.(part|crdownload)$/i, ""));
         const cloud = at === "proton" && !e.folder ? Drive.copyState(e.time, copies[key]?.[name]) : "";
-        // Its file on this computer: its own path, or a downloaded copy's; none for the drive's
-        // folders and for what is on the drive only
-        const file = at !== "proton" ? e.path : cloud === "local" || cloud === "changed" ? Drive.landing(cache, remote, path, name) : "";
+        // Its file on this computer: its own path, or a downloaded copy's (a drive folder's once
+        // pulled); none for what is on the drive only
+        const down = at === "proton" ? Drive.landing(cache, remote, path, name) : "";
+        const file = at !== "proton" ? e.path : cloud === "local" || cloud === "changed" || e.folder && pulled[down] === true ? down : "";
         const state = {
             "folder": e.folder,
             "denied": e.denied === true,
@@ -696,7 +714,32 @@ Item {
     function refresh() {
         if (at === "" || at === "proton")
             room(true);
+        if (at === "proton")
+            forget();
         at === "" ? glance(true) : load(true);
+    }
+
+    // F5 on the drive: the folders shown that came down whole are on the drive only again, rows
+    // too (a listing that did not change keeps its rows), so the next drag syncs them anew
+    function forget() {
+        const under = Drive.drop(cache, remote, path) + "/";
+        const kept = {};
+        for (const k in pulled)
+            if (!k.startsWith(under))
+                kept[k] = true;
+        pulled = kept;
+        for (let i = 0; i < rows.count; i++) {
+            const r = rows.get(i);
+            if (!r.folder || !r.path.startsWith(under))
+                continue;
+            // Its tick was its copy (mark): back to its name, so it stays ticked
+            if (ticks.includes(r.path))
+                ticks = ticks.map(t => t === r.path ? r.name : t);
+            rows.set(i, {
+                "path": "",
+                "url": ""
+            });
+        }
     }
 
     // What the cloud folder of that row holds, as the pane lists it ({ total, entries }); null
@@ -781,6 +824,14 @@ Item {
     // The ticked rows' files of this computer, for one drag: one on the drive only, or busy, stays
     function tickedFiles() {
         return chosen(-1).map(i => rows.get(i)).filter(r => r.path !== "" && r.op === "" && !r.partial && !r.missing && !r.denied).map(r => r.path);
+    }
+
+    // The ticked rows on the drive only come down, each with its ring, so that one drag carries
+    // them all: how many are coming down now, 0 when none (offline, none comes)
+    function fetchTicked() {
+        const all = chosen(-1);
+        all.filter(i => online(rows.get(i)) && rows.get(i).op === "").forEach(i => fetch(i));
+        return all.filter(i => rows.get(i).id in pulls).length;
     }
 
     // The ticked rows' indexes, or the current one's when none of them is shown
@@ -920,13 +971,18 @@ Item {
         return i >= 0;
     }
 
+    // The row's ring follows a transfer: plain rclone's stats lines, or an rcd job's polled stats
     function moved(id) {
-        return line => {
-            const pct = Jobs.step("rclone", line, {});
-            if (pct !== null)
-                set(id, {
-                    "progress": pct
-                });
+        const to = pct => set(id, {
+                "progress": pct
+            });
+        return {
+            "stderr": line => {
+                const pct = Jobs.step("rclone", line, {});
+                if (pct !== null)
+                    to(pct);
+            },
+            "progress": to
         };
     }
 
@@ -936,19 +992,92 @@ Item {
         return !!r && (r.cloud === "online" || at === "proton" && r.folder === true && r.path === "" && r.dest === "");
     }
 
-    // The downloads running, by row id: their rclone, which Esc on the row and leaving the place
-    // stop. A row becomes draggable only once its copy is whole, so a stop leaves nothing half
-    // there to drag (the part already down stays in the cache, and the next try goes on from it)
+    // The downloads running, by id (a row's, or a column entry's: "column:" and its copy): their
+    // rclone, which Esc and leaving the place stop. A row becomes draggable only once its copy is
+    // whole, so a stop leaves nothing half there to drag (the part already down stays in the
+    // cache, and the next try goes on from it)
     property var pulls: ({})
+    // How far each of them is, 0 to 1, by the same id: a folder's columns ring their entries from
+    // it, so a preview opened again rings what is still coming down
+    property var coming: ({})
+
+    // coming[id] = n; none once n is undefined
+    function moving(id, n) {
+        const next = Object.assign({}, coming);
+        if (n === undefined)
+            delete next[id];
+        else
+            next[id] = n;
+        coming = next;
+    }
 
     function cancel(index) {
-        const r = rows.get(index);
-        const job = r ? pulls[r.id] : undefined;
+        return stop(rows.get(index)?.id);
+    }
+
+    function stop(id) {
+        const job = pulls[id];
         if (!job)
             return false;
-        delete pulls[r.id];
+        delete pulls[id];
         // (true while its folder is still being made: the download then never starts)
         job.kill?.();
+        return true;
+    }
+
+    // An entry of the drive's folder `where` comes down to the cache as the download `id`: a file
+    // (its copy is then known, copies), or a folder whole (Drive.pull, then pulled). pct(n) as it
+    // moves; done(file) at the end, done("", why) when it did not come, why "stopped" after
+    // stop() or Drive.failure's. False when it cannot start
+    function bring(where, name, folder, stamp, id, pct, done) {
+        const file = Drive.landing(cache, remote, where, name), want = keyOf("proton", where);
+        if (file === "" || offline || id in pulls)
+            return false;
+        pulls[id] = true;
+        moving(id, 0);
+        const step = n => {
+            moving(id, n);
+            pct(n);
+        };
+        run(Drive.room(cache, Drive.drop(cache, remote, where)), made => {
+            const go = made === 0 && id in pulls;
+            const job = transfer(go ? (folder ? Drive.pullAsk : Drive.downloadAsk)(remote, where.concat([name]), file) : null, go ? (folder ? Drive.pull : Drive.download)(remote, where.concat([name]), file) : null, (code, out, err) => {
+                // Stopped by stop(), which took it out of pulls first
+                const stopped = !(id in pulls);
+                delete pulls[id];
+                moving(id);
+                if (stopped && code !== 0)
+                    return done("", "stopped");
+                if (code !== 0) {
+                    const why = made === 0 ? Drive.failure(code, err) : "";
+                    if (why === "offline" || why === "expired")
+                        proton = why;
+                    return done("", why);
+                }
+                if (folder)
+                    pulled = Object.assign({}, pulled, {
+                        [file]: true
+                    });
+                else
+                    copies = Object.assign({}, copies, {
+                        [want]: Object.assign({}, copies[want], {
+                            [name]: {
+                                "time": stamp
+                            }
+                        })
+                    });
+                done(file, "");
+            }, {
+                "stderr": line => {
+                    const n = Jobs.step("rclone", line, {});
+                    if (n !== null)
+                        step(n);
+                },
+                "progress": step
+            });
+            if (id in pulls && job)
+                pulls[id] = job;
+        });
         return true;
     }
 
@@ -957,78 +1086,50 @@ Item {
     // drag as a folder of this computer
     function fetch(index, then) {
         const r = rows.get(index);
-        if (!online(r) || r.op !== "" || offline)
+        if (!online(r) || r.op !== "" || offline || Drive.landing(cache, remote, path, r.title) === "")
             return;
-        const id = r.id, name = r.title, stamp = r.stamp, kind = r.kind, folder = r.folder, want = key, where = path.slice();
-        const file = Drive.landing(cache, remote, where, name);
-        if (file === "")
-            return;
+        const id = r.id, kind = r.kind, folder = r.folder, was = mark(r);
         rows.set(index, {
             "op": I18n.trFor("shelf", "Downloading"),
             "progress": 0,
             "lock": true,
             "done": ""
         });
-        pulls[id] = true;
-        run(Drive.room(cache, Drive.drop(cache, remote, where)), made => {
-            const job = run(made === 0 && id in pulls ? (folder ? Drive.pull : Drive.download)(remote, where.concat([name]), file) : null, (code, out, err) => {
-                // Stopped by cancel(), which took it out of pulls first
-                const stopped = !(id in pulls);
-                delete pulls[id];
-                if (stopped && code !== 0)
-                    return set(id, {
-                        "op": "",
-                        "progress": 0,
-                        "lock": false,
-                        "done": I18n.trFor("shelf", "Download stopped"),
-                        "ok": false
-                    });
-                if (code !== 0) {
-                    const why = made === 0 ? Drive.failure(code, err) : "";
-                    if (why === "offline" || why === "expired")
-                        proton = why;
-                    return set(id, {
-                        "op": "",
-                        "progress": 0,
-                        "lock": false,
-                        "missing": why === "missing",
-                        "dim": why === "missing",
-                        "done": I18n.trFor("shelf", "The download failed"),
-                        "ok": false
-                    });
-                }
-                if (folder) {
-                    set(id, {
-                        "op": "",
-                        "progress": 0,
-                        "lock": false,
-                        "path": file,
-                        "url": Outgoing.uri(file)
-                    });
-                    return then?.(file);
-                }
-                copies = Object.assign({}, copies, {
-                    [want]: Object.assign({}, copies[want], {
-                        [name]: {
-                            "time": stamp
-                        }
-                    })
-                });
-                set(id, {
+        bring(path.slice(), r.title, folder, r.stamp, id, n => set(id, {
+                "progress": n
+            }), (file, why) => {
+            if (why === "stopped")
+                return set(id, {
                     "op": "",
                     "progress": 0,
-                    "cloud": "local",
                     "lock": false,
-                    "path": file,
-                    "url": Outgoing.uri(file),
-                    "src": kind === "image" ? Outgoing.uri(file) : ""
+                    "done": I18n.trFor("shelf", "Download stopped"),
+                    "ok": false
                 });
-                then?.(file);
-            }, {
-                "stderr": moved(id)
-            });
-            if (id in pulls && job)
-                pulls[id] = job;
+            if (file === "")
+                return set(id, {
+                    "op": "",
+                    "progress": 0,
+                    "lock": false,
+                    "missing": why === "missing",
+                    "dim": why === "missing",
+                    "done": I18n.trFor("shelf", "The download failed"),
+                    "ok": false
+                });
+            set(id, Object.assign({
+                "op": "",
+                "progress": 0,
+                "lock": false,
+                "path": file,
+                "url": Outgoing.uri(file)
+            }, folder ? {} : {
+                "cloud": "local",
+                "src": kind === "image" ? Outgoing.uri(file) : ""
+            }));
+            // Its tick was its name: now it has a file, the tick follows it
+            if (ticks.includes(was))
+                ticks = ticks.map(t => t === was ? file : t);
+            then?.(file);
         });
     }
 
@@ -1116,7 +1217,7 @@ Item {
             "lock": true,
             "done": ""
         });
-        run(Drive.sendBack(r.path, remote, path.concat([name])), (code, out, err) => {
+        transfer(Drive.sendBackAsk(r.path, remote, path.concat([name])), Drive.sendBack(r.path, remote, path.concat([name])), (code, out, err) => {
             if (code !== 0) {
                 const why = Drive.failure(code, err);
                 if (why === "offline" || why === "expired")
@@ -1141,10 +1242,9 @@ Item {
                 "ok": true
             });
             relist(want);
-        }, {
-            "stderr": moved(id),
+        }, Object.assign(moved(id), {
             "env": CloudRules.env
-        });
+        }));
     }
 
     // --- what is dropped ------------------------------------------------------------------------

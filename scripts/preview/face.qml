@@ -86,7 +86,7 @@ import "../../core/Queue.js" as Queue
 // The places (ui/Places.qml and store/PlaceStore.qml on FakePlaces.qml's made-up files;
 // shelf-rest and shelf-empty show their row at rest): places-all, places-hover, places-keys,
 // drag-places, proton-reconnect, proton-sent, proton-cold, proton-refresh, proton-folder,
-// proton-deep, proton-filter, proton-download, proton-large, proton-offline,
+// proton-deep, proton-filter, proton-download, proton-columns-pull, proton-large, proton-offline,
 // proton-offline-unread, proton-changed, proton-confirm, downloads, folder-empty, denied,
 // recents, screenshots, usb, menu-place (the Menu key on a row of Downloads), kept (three rows of Downloads kept on the shelf: their checks),
 // columns-kept (the same on an entry of a folder's columns), columns-rename (F2 on an entry of
@@ -1117,6 +1117,8 @@ Window {
                     face.select(at);
                     daemon.places.fetch(at);
                 }],
+            // A drive-only entry of a folder's columns dragged: the ring on its glyph, held still
+            "proton-columns-pull": [() => fake.frozen = true, () => browse("proton"), () => face.select(placed("Documents")), () => keys([Qt.Key_Space]), () => keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Down, Qt.Key_Down]), () => face.columns.pull(face.columns.entry)],
             // Space on a file of the drive too large to come down for a preview
             "proton-large": [() => browse("proton"), () => face.select(placed("film-vacances.mp4")), () => face.key({
                         "key": Qt.Key_Space,

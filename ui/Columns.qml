@@ -154,8 +154,14 @@ Item {
     function fileIn(level, e) {
         if (!view.cloud)
             return Rules.child(level.path, e.name);
-        const state = e.folder ? "online" : Drive.copyState(e.time, view.places.copies[keyOf(level)]?.[e.name]);
-        return state === "online" ? "" : Drive.landing(view.places.cache, view.places.remote, level.where ?? [], e.name);
+        const file = copyIn(level, e);
+        const down = e.folder ? view.places.pulled[file] === true : Drive.copyState(e.time, view.places.copies[keyOf(level)]?.[e.name]) !== "online";
+        return down ? file : "";
+    }
+
+    // Where a drive entry's copy lands in the cache, there or not
+    function copyIn(level, e) {
+        return Drive.landing(view.places.cache, view.places.remote, level.where ?? [], e.name);
     }
 
     // ↵, or the panel's button: the chosen entry in its app. One that is on the drive only: the
@@ -203,11 +209,23 @@ Item {
     }
 
     // The entry leaves for another app as its file, carried by the daemon. One on the drive only
-    // has no file here and stays (nothing is downloaded from a column)
+    // comes down first, as a place's row does, and leaves with the next drag
     function carry(index, picture) {
         const file = standFor(index).get(0)?.path ?? "";
         if (file !== "")
             view.daemon.grabFiles([file], picture);
+        else if (view.cloud && rows[index])
+            pull(rows[index]);
+    }
+
+    // A drive entry of the column shown comes down to the cache (PlaceStore.bring) as the download
+    // "column:" and its copy, ringed while it does (places.coming: a preview opened again rings it
+    // too). Once down, the next drag carries the copy. A failure is said even once the preview closed
+    function pull(e) {
+        const file = copyIn(here, e), source = view.places;
+        const end = (got, why) => got === "" && why !== "stopped" && source.failed(I18n.trFor("shelf", "The download failed"));
+        if (file !== "")
+            source.bring(here.where ?? [], e.name, e.folder === true, e.time, "column:" + file, n => {}, end);
     }
 
     // Ctrl+S, the menu's Keep: the entry's file on the shelf, and the face shows it landing
@@ -282,6 +300,12 @@ Item {
         }
         if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier))
             return false;
+        // Esc first stops what a drag brings down in the column shown: the entry dragged need not
+        // be the chosen one
+        if (event.key === Qt.Key_Escape && view.cloud) {
+            const mine = "column:" + Drive.drop(view.places.cache, view.places.remote, here.where ?? []) + "/";
+            return Object.keys(view.places.coming).filter(id => id.startsWith(mine)).map(id => view.places.stop(id)).includes(true);
+        }
         const k = ({
                 [Qt.Key_Up]: "up",
                 [Qt.Key_Down]: "down",
@@ -772,6 +796,7 @@ Item {
                         chosen: slot.last ? view.nav.cursor : rows.findIndex(e => e.name === view.nav.trail[slot.index + 1]?.name)
                         tight: view.opening
                         kept: e => !!slot.level && view.daemon.shelfPaths[view.fileIn(slot.level, e)] === true
+                        pull: e => !!slot.level && view.cloud ? view.places.coming["column:" + view.copyIn(slot.level, e)] : undefined
                         onPicked: at => view.pick(at, false)
                         onOpened: at => view.pick(at, true)
                         onPressing: at => view.prepare(at)

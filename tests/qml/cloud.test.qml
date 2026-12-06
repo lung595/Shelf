@@ -47,6 +47,19 @@ Item {
     Tally {
         id: tally
     }
+    // run/Rclone.qml's job(): each ask kept with its callbacks; null while "up" is false
+    QtObject {
+        id: rcd
+        property bool up: true
+        property var asks: []
+        function job(ask, on) {
+            if (!up)
+                return null;
+            const j = { ask, on, "killed": false };
+            asks.push(j);
+            return { "kill": () => j.killed = true };
+        }
+    }
 
     function row(id) {
         return cloud.items.get(cloud.indexOf(id));
@@ -143,6 +156,38 @@ Item {
         const count = cloud.items.count;
         cloud.forget(d);
         tally.check("forget drops a done row", [cloud.items.count, cloud.indexOf(d), cloud.retry(d)], [count - 1, -1, false]);
+
+        // --- A send to the Proton drive rcd holds: its job, polled; any other cloud stays plain rclone
+        cloud.rcd = rcd;
+        cloud.proton = "proton";
+        const spawned = fake.calls.length;
+        const p = cloud.send("/made/up/scan.pdf", cloud.choices[2], "");
+        const j = rcd.asks[0];
+        tally.check("the Proton send is an rcd job, checked by checksum, no plain rclone", [rcd.asks.length, j?.ask, fake.calls.length], [1, CloudRules.uploadAsk("/made/up/scan.pdf", "proton", "scan.pdf"), spawned]);
+        j.on.progress(0.5);
+        tally.check("its polled stats move the bar", row(p).progress, 0.5);
+        j.on.exit(0, "", { "fraction": 1, "transfers": 0 });
+        tally.check("no transfer: it was there already, the send is done", [row(p).done, row(p).ok, row(p).already, row(p).progress], [true, true, true, 1]);
+        const q = cloud.send("/made/up/scan2.pdf", cloud.choices[2], "");
+        tally.check("cancel stops the job", [cloud.cancel(q), rcd.asks[1].killed], [true, true]);
+        rcd.asks[1].on.exit(1, "context canceled", null);
+        tally.check("a cancelled job says so", [row(q).done, row(q).ok, row(q).error], [true, false, "Cancelled."]);
+        const r = cloud.send("/made/up/scan3.pdf", cloud.choices[2], "");
+        rcd.asks[2].on.exit(1, "502 Bad Gateway", null);
+        tally.check("a job that failed is the upload's sentence", [row(r).ok, row(r).already, row(r).error], [false, false, CloudRules.errors.upload]);
+        const lost = cloud.send("/made/up/scan4.pdf", cloud.choices[2], "");
+        const plain = rcd.asks[3].on.down();
+        tally.check("rcd gone mid-way: the send runs again as plain rclone", [plain !== null, fake.last().argv.slice(0, 3), fake.last().on.env], [true, ["rclone", "copyto", "/made/up/scan4.pdf"], { "RCLONE_PROTONDRIVE_REPLACE_EXISTING_DRAFT": "true" }]);
+        fake.play(fake.last(), [], 9);
+        tally.check("and its exit 9 is there already, as before", [row(lost).ok, row(lost).already], [true, true]);
+        cloud.send("/made/up/x.png", cloud.choices[0], "");
+        tally.check("another cloud: plain rclone", [rcd.asks.length, fake.last().argv.slice(0, 3)], [4, ["rclone", "copyto", "/made/up/x.png"]]);
+        fake.play(fake.last(), [], 0);
+        rcd.up = false;
+        cloud.send("/made/up/y.png", cloud.choices[2], "");
+        tally.check("rcd not up yet: plain rclone", [rcd.asks.length, fake.last().argv[3]], [4, "proton:Shelf/y.png"]);
+        fake.play(fake.last(), [], 0);
+        cloud.rcd = null;
 
         // --- Set up in a terminal: an argv only, nothing started; the next load lists again
         const before = fake.calls.length;

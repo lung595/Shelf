@@ -3630,8 +3630,8 @@
   "Pin or unpin the row, or the ticked rows · In a place, or in a folder's wide preview: put the file or folder, or the ticked ones, on the shelf": {
     "Pin or unpin the row, or the ticked rows · In a place, or in a folder's wide preview: put the file or folder, or the ticked ones, on the shelf": "Épingler ou désépingler la ligne, ou les lignes cochées · Dans un lieu, ou dans l'aperçu large d'un dossier : mettre le fichier ou le dossier, ou ceux cochés, sur le shelf"
   },
-  "Close the menu, the palette, the picture's selection, then its text, the QR code, the preview, the comparison, the search, the ticks, then the panel · In a place: first stop the row's download": {
-    "Close the menu, the palette, the picture's selection, then its text, the QR code, the preview, the comparison, the search, the ticks, then the panel · In a place: first stop the row's download": "Fermer le menu, la palette, la sélection sur l'image, puis son texte, le code QR, l'aperçu, la comparaison, la recherche, les coches, puis le panneau · Dans un lieu : d'abord arrêter le téléchargement de la ligne"
+  "Close the menu, the palette, the picture's selection, then its text, the QR code, the preview, the comparison, the search, the ticks, then the panel · In a place or a folder's columns: first stop the row's or the entry's download": {
+    "Close the menu, the palette, the picture's selection, then its text, the QR code, the preview, the comparison, the search, the ticks, then the panel · In a place or a folder's columns: first stop the row's or the entry's download": "Fermer le menu, la palette, la sélection sur l'image, puis son texte, le code QR, l'aperçu, la comparaison, la recherche, les coches, puis le panneau · Dans un lieu ou les colonnes d'un dossier : d'abord arrêter le téléchargement de la ligne ou de l'entrée"
   },
   "Keep on the shelf": {
     "Keep on the shelf": "Garder sur le shelf"
@@ -3659,5 +3659,14 @@
   },
   "Click to copy": {
     "Click to copy": "Cliquer pour copier"
+  },
+  "Coming down from Proton: drag it again once it is here": {
+    "Coming down from Proton: drag it again once it is here": "Téléchargement depuis Proton : glissez-le à nouveau une fois arrivé"
+  },
+  "Coming down from Proton (%1): drag them again once they are here": {
+    "Coming down from Proton (%1): drag them again once they are here": "Téléchargement depuis Proton (%1) : glissez-les à nouveau une fois arrivés"
+  },
+  "Files on Proton only stay there while it does not answer": {
+    "Files on Proton only stay there while it does not answer": "Les fichiers seulement sur Proton y restent tant qu'il ne répond pas"
   }
 }

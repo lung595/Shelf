@@ -59,6 +59,10 @@ function upload(src, remote, name, dir) {
     return Catalogue.upload(src, remote, fileName(name), dir);
 }
 
+function uploadAsk(src, remote, name, dir) {
+    return Catalogue.uploadAsk(String(src), remote, fileName(name), dir);
+}
+
 function link(remote, name) {
     return Catalogue.link(remote, fileName(name));
 }
@@ -83,9 +87,10 @@ function choices(names, links, shareFirst) {
     return list;
 }
 
-// An upload's exit 9: nothing sent, the same file is in Shelf/ already (run/Cloud.qml: a send done)
-function already(code) {
-    return code === 9;
+// An upload's exit 9, or an rcd job done with no transfer (stats: Drive.progress): nothing
+// sent, the same file is in Shelf/ already (run/Cloud.qml: a send done)
+function already(code, stats) {
+    return code === 9 || code === 0 && stats?.transfers === 0;
 }
 
 // The sentence for a step ("remote", "upload" or "link") that ended with code; 127 and -1 mean

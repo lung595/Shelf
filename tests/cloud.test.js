@@ -60,6 +60,10 @@ eq("rclone that cannot start is no rclone, whatever the step", ["remote", "uploa
 eq("other codes name the step", [Cloud.failure("remote", 0), Cloud.failure("upload", 1), Cloud.failure("link", 0)],
    [Cloud.errors.remote, Cloud.errors.upload, Cloud.errors.link]);
 eq("an upload that sent nothing found the same file there already", [Cloud.already(9), Cloud.already(0), Cloud.already(1)], [true, false, false]);
+eq("an rcd job done with no transfer found it there too; one that failed or sent did not", [Cloud.already(0, { "transfers": 0 }), Cloud.already(0, { "transfers": 1 }), Cloud.already(1, { "transfers": 0 }), Cloud.already(0, null)], [true, false, false, false]);
+eq("a send to Proton as an rcd job: checked by checksum, into Shelf/ or the folder chosen", [Cloud.uploadAsk("/c/job/a b.pdf", "Proton", "a b.pdf"), Cloud.uploadAsk("/h/a.pdf", "Proton", "../-a.pdf", "Documents")[1].dstRemote, Cloud.uploadAsk("/h/a.pdf", "Proton", "a.pdf", "")[1].dstRemote],
+   [["operations/copyfile", { "srcFs": "/c/job", "srcRemote": "a b.pdf", "dstFs": "Proton:", "dstRemote": "Shelf/a b.pdf", "_config": { "CheckSum": true } }, 30], "Documents/a.pdf", "a.pdf"]);
+eq("no job for a source that is not an absolute path", [Cloud.uploadAsk("rel/a", "Proton", "a"), Cloud.uploadAsk("/h/", "Proton", "a")], [null, null]);
 eq("each failure is one plain sentence", Object.values(Cloud.errors).filter(s => !/^[\w][^\n]*\.$/.test(s)), []);
 
 // --- setting up -------------------------------------------------------------------
