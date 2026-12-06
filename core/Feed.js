@@ -81,10 +81,13 @@ function whole(kind, text) {
 }
 
 // Whether an entry of clipboard.search shows under a filter's kind (none: every entry). Code is
-// a text the pane shows as code, as ui/Row.qml tells it, never a secret.
-function passes(entry, f) {
+// a text the pane shows as code, as ui/Row.qml tells it, never a secret. note: its whole text
+// made it a note (whole()), which it stays under every filter, whatever its preview says
+function passes(entry, f, note) {
     if (!f || f.kind === "")
         return true;
+    if (note === true)
+        return f.kind === "markdown";
     const kind = fields(entry).kind;
     if (f.kind === "code")
         return kind === "text" && Detect.secret(entry.preview || "") === null && Code.detect(entry.preview || "") !== null;

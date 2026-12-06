@@ -176,7 +176,7 @@ QtObject {
 
     // The loaded entries again, once hides() changed its mind (a removal held for undo)
     function refilter() {
-        sync(Feed.order(_named.concat(_entries)).filter(e => !hides(e) && (Feed.passes(e, filter) || filter.kind === "markdown" && _notes[e.id] === true)));
+        sync(Feed.order(_named.concat(_entries)).filter(e => !hides(e) && Feed.passes(e, filter, _notes[e.id])));
     }
 
     function labelOf(entry) {
@@ -410,7 +410,7 @@ QtObject {
     // entries then answer an older query (or none, the whole history).
     // shortcut: loaded pages only (100 a page); page the rest in if long searches need it
     function matching() {
-        return query.trim() === "" || query.trim() !== _found ? [] : _entries.filter(e => e.pinned !== true && !hides(e) && Feed.passes(e, filter)).map(e => e.id);
+        return query.trim() === "" || query.trim() !== _found ? [] : _entries.filter(e => e.pinned !== true && !hides(e) && Feed.passes(e, filter, _notes[e.id])).map(e => e.id);
     }
 
     function pin(id) {

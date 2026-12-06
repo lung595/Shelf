@@ -42,6 +42,7 @@ eq("is:code: a text shown as code, not a plain sentence", [Feed.passes(said("def
 eq("a text's whole text makes it a note; a note, another kind or plain prose stay", [Feed.whole("text", "# Notes\n\nWe moved the **release** to Friday.\n- review"), Feed.whole("markdown", "x"), Feed.whole("command", "# a\n- b **c**\n\nsome words here now"), Feed.whole("text", "hello there"), Feed.whole("text", undefined)],
    ["markdown", "markdown", "command", "text", "text"]);
 eq("is:md and is:markdown keep the notes", [f("is:md").kind, f("is:markdown").label, Feed.passes(said("- [ ] buy milk\n- [x] call"), f("is:md")), Feed.passes(said("hello there"), f("is:md"))], ["markdown", "Markdown", true, false]);
+eq("a row its whole text made a note shows under is:md, never under is:code, as Clear N matching counts it", [Feed.passes(said("hello there"), f("is:md"), true), Feed.passes(said("def f():\n    pass"), f("is:code"), true), Feed.passes(said("def f():\n    pass"), f(""), true)], [true, false, true]);
 
 // --- names of pinned entries ------------------------------------------------------------
 eq("a pinned entry can be named; one not pinned, a held secret, a masked one cannot",
