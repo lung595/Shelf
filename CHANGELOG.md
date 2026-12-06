@@ -44,6 +44,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **Narrowing the wide preview leaves your choice alone.** In Shelf's own window with fractional scaling, the row that slid under a still pointer as the preview narrowed could be chosen; the pointer now has to move first.
 - **Show in folder works without Nautilus, Dolphin or Thunar.** Where no file manager answers to select the file, its folder opens in your default app instead of nothing happening.
 - **A video whose level the decoder refuses plays at once the second time.** Its relabelled copy is kept with its row and made only once per version of the file, never half made; a file over a gigabyte is no longer copied when its size reads as words; and with an ffmpeg older than 7.1, its frames are drawn from that copy once it is made.
 - **Drag all holds the hand by its middle.** The fan of ticked items you drag from the Bar's *Drag all* now sits centred under the pointer, not off to its right with the pointer on the left card.
