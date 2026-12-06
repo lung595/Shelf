@@ -203,6 +203,14 @@ Item {
             tally.check("and saves that too", Disk.files["/made/up/notes.md"], h.md);
             ed.step(false);
             tally.check("redo puts it back", ed.src, h.edited);
+            // A real key: Qt moves the cursor past it before it says the text changed
+            area.forceActiveFocus();
+            const at = h.edited.indexOf("and");
+            area.cursorPosition = at;
+            ev.keyClick(Qt.Key_Q, Qt.NoModifier, 0);
+            tally.check("a key typed in live preview", ed.src, h.edited.slice(0, at) + "q" + h.edited.slice(at));
+            ed.step(true);
+            tally.check("undo puts the cursor back where the key was typed", [ed.src, area.cursorPosition], [h.edited, at]);
             ed.find();
             const field = find(face, o => o.placeholderText === "Find");
             field.text = "O";
@@ -219,6 +227,12 @@ Item {
         }, () => {
             tally.check("the earlier file was flushed on leaving it", Disk.files["/made/up/notes.md"], h.edited);
             tally.check("a .txt is plain text in the theme's font", [ed.shows, ed.live, area.textFormat === TextEdit.PlainText, area.text], [true, false, true, "one two one"]);
+            area.forceActiveFocus();
+            area.cursorPosition = 4;
+            ev.keyClick(Qt.Key_Q, Qt.NoModifier, 0);
+            tally.check("a key typed in plain text", area.text, "one qtwo one");
+            ed.step(true);
+            tally.check("undo puts the cursor back where the key was typed, in plain text too", [area.text, area.cursorPosition], ["one two one", 4]);
             area.insert(0, "zero ");
             pick("photo.jpg");
             tally.check("leaving the row writes at once, not 600 ms later", Disk.files["/made/up/todo.txt"], "zero one two one");

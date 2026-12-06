@@ -55,6 +55,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Save a copy… after a cancelled Move to.** *Move to* or *Copy to* › *another folder…* closed without a folder no longer waits: the next *Save a copy…* puts its copy in the folder you pick, instead of moving or copying the earlier files there.
 - **A result card takes the panel's corners.** The card of a finished action (*Converted to JPG*) and the card of a drive being formatted were rounder than the panel they sit in; both now use its radius.
 - **Videos that played without a picture.** A video whose H.264 level the system's decoder refuses (a 2880 × 1920 screen recording at 120 fps says level 6.0, and Fedora's stock ffmpeg decodes H.264 with OpenH264, which stops at 5.2) is drawn and played again: its frames are asked once more with the level relabelled, and it plays from a relabelled copy made in the row's preview folder (streams copied, nothing encoded, files up to 1 GiB). A video that plays on without any picture now stops and says so, instead of running its clock over an empty stage.
+- **A copied Python module is no longer a note.** A module copied whole, whose docstring holds RST, **bold** or *- item* lines, was taken for Markdown and opened in the live preview. A text opened by a docstring, or with an `import`, `def` or `class` at the start of a line outside a fenced block, is no longer read as Markdown; Python inside a fenced block keeps a note a note.
+- **Undo puts the cursor back where you typed.** In the pane's editor, undoing a key left the cursor one character past where the key had gone, in a note's live preview and in plain text alike.
+- **A task's box shows it can be ticked.** In a note's live preview, the pointer over a task's box is a hand, no longer the text's I-beam.
 
 ## 2.0.0 - 2026-12-04
 
