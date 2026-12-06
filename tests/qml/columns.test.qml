@@ -356,7 +356,12 @@ Item {
             face.picked(face.menu.model, face.menu.row.id, rename);
             face.menu.hide();
             tally.check("which opens the same field", [face.renaming, namer()?.text], ["column", "vu.md"]);
-            qt.keyClick(Qt.Key_Escape);
+            // The folder read again with one more file, above the entry chosen
+            h.tree = Object.assign({}, h.tree, {
+                "/d/Musique": h.tree["/d/Musique"] + "f\t10\tnouveau.txt\0"
+            });
+            daemon.files.list("/d/Musique", false, true);
+            tally.check("a file that comes while the field is open ends the rename: the field never moves onto another entry", [face.renaming, namer()], [null, null]);
             key(Qt.Key_Home);
             key(Qt.Key_Left);
             key(Qt.Key_Space);

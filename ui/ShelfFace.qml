@@ -2105,6 +2105,12 @@ FocusScope {
     }
     onWidthChanged: regrowing.restart()
     onHeightChanged: regrowing.restart()
+    // The columns closed or were built again (their place read again) under a rename of their
+    // entry: its field went with them, so the rename ends and the keys are the face's again
+    onColumnsChanged: {
+        if (renaming === "column")
+            finishRename(null);
+    }
 
     Timer {
         id: regrowing

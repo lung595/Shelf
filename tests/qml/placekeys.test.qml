@@ -192,6 +192,18 @@ Item {
             places.failed.disconnect(hear);
             fake.net = "ok";
             tally.check("a move that failed puts the old name back, even with no read of the drive after it", [told, face.columns?.rows.map(e => e.name)], [["Could not rename z-facture.pdf"], ["facture-0207.pdf", "récapitulatif-annuel.pdf", "z-facture.pdf"]]);
+        }, () => {
+            // The drive back
+            places.load(true);
+        }, () => {
+            h.press(Qt.Key_Right);
+            tally.check("F2 again opens the field", [h.press(Qt.Key_F2), face.renaming, h.namer() !== null], [true, "column", true]);
+            // The place is read again while the field is open, and the drive does not answer
+            fake.net = "down";
+            places.load(true);
+        }, () => {
+            tally.check("the columns built again without the field: the rename ends and the keys are the face's again", [face.renaming, h.namer()], [null, null]);
+            fake.net = "ok";
         }]
 
     Timer {
