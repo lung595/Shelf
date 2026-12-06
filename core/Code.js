@@ -438,13 +438,19 @@ function escape(s) {
 // underline, the 16 colours (30-37, 90-97, 38;5;0-15); 256 and true colours fall back to the
 // ink, backgrounds and every other escape are dropped. palette: the 16 inks (inks()), none for no colour.
 function ansi(output, palette) {
+    return spans(output, palette).map(line => line.map(s => s.css ? "<span style=\"" + s.css + "\">" + escape(s.text) + "</span>" : escape(s.text)).join(""));
+}
+
+// The same lines as runs of their own characters, unescaped: [[{ text, css }]], css "" for the
+// ink. The Markdown editor paints a fenced block with them, character for character
+function spans(output, palette) {
     palette = palette ?? [];
     const lines = [];
-    let line = "", ink = -1, bold = false, italic = false, under = false;
+    let line = [], ink = -1, bold = false, italic = false, under = false;
     const add = text => {
         const css = (palette[ink] ? "color:" + palette[ink] + ";" : "") + (bold ? "font-weight:bold;" : "")
                   + (italic ? "font-style:italic;" : "") + (under ? "text-decoration:underline;" : "");
-        line += css ? "<span style=\"" + css + "\">" + escape(text) + "</span>" : escape(text);
+        line.push({ "text": text, "css": css });
     };
     const sgr = codes => {
         const n = codes.split(";").map(c => c === "" ? 0 : Number(c));
@@ -477,11 +483,11 @@ function ansi(output, palette) {
             add(m[3]);
         else if (m[0] === "\n") {
             lines.push(line);
-            line = "";
+            line = [];
         } else if (m[2] === "m")
             sgr(m[1]);
     }
-    if (line !== "")
+    if (line.length > 0)
         lines.push(line);
     return lines;
 }
