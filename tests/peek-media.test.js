@@ -18,6 +18,17 @@ eq("exiftool: JSON, numbers, the shown tags only, the path after --", [ex.slice(
 const fr = Media.frameArgv("/v/pipe:x.mp4", 12.3456, "/c/f.png");
 eq("ffmpeg: one frame, its input only a file, the output after --", [fr[0], fr.slice(fr.indexOf("-ss"), fr.indexOf("-ss") + 4), fr.slice(fr.indexOf("-frames:v"), fr.indexOf("-frames:v") + 2), fr.slice(-2)],
    ["ffmpeg", ["-ss", "12.346", "-i", "file:/v/pipe:x.mp4"], ["-frames:v", "1"], ["--", "/c/f.png"]]);
+// A stream that says a level OpenH264 refuses (6.0: a 2880 × 1920 recording at 120 fps), tried
+// again with its level said as 5.2 before it is decoded; the plain command stays as it was
+const again = Media.frameArgv("/v/-x.mp4", 3.3, "/c/f.png", true);
+eq("relabelled: the level rewritten in the stream before the input, the rest the same", [again.slice(0, 7), again.slice(7), Media.frameArgv("/v/-x.mp4", 3.3, "/c/f.png", false)],
+   [["ffmpeg", "-nostdin", "-v", "error", "-y", "-bsf:v", "h264_mp4toannexb,h264_metadata=level=5.2"], Media.frameArgv("/v/-x.mp4", 3.3, "/c/f.png").slice(5), Media.frameArgv("/v/-x.mp4", 3.3, "/c/f.png")]);
+eq("only H.264 above level 5.2 is tried so", [{ "codec": "H264", "level": 60 }, { "codec": "H264", "level": 52 }, { "codec": "H264", "level": 0 }, { "codec": "HEVC", "level": 153 }, null].map(Media.relabels),
+   [true, false, false, false, false]);
+eq("the copy played: nothing encoded again, its input only a file, the output after --", Media.playArgv("/v/-x.mp4", "/c/p.mkv"),
+   ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", "file:/v/-x.mp4", "-map", "0:v:0", "-map", "0:a?", "-c", "copy", "-bsf:v", "h264_metadata=level=5.2", "-f", "matroska", "--", "/c/p.mkv"]);
+eq("it is kept with its row, beside its frames", [Media.playFile("/c", "7", "/v/a.mp4", "1700"), Media.playFile("/c", "7", "/v/a.mp4", "1700").startsWith(Peek.pagesDir("/c", "7") + "/")],
+   [Peek.pageFile("/c", "7", "/v/a.mp4", "1700", 1).slice(0, -2) + "-play.mkv", true]);
 eq("never wider than its bound, nor a negative time", [fr[fr.indexOf("-vf") + 1], Media.seconds(-3), Media.seconds("x")], ["scale='min(1280,iw)':-2", "0.000", "0.000"]);
 
 // --- ffprobe -------------------------------------------------------------------------------
@@ -27,10 +38,11 @@ const probe = JSON.stringify({
                 { "codec_type": "video", "codec_name": "h264", "width": 1920, "height": 1080, "avg_frame_rate": "30000/1001", "disposition": { "attached_pic": 0 } }],
     "format": { "duration": "65.5", "size": "1000" }
 });
-eq("the first real video stream, not its cover picture", Media.probed(probe), { "duration": 65.5, "width": 1920, "height": 1080, "codec": "H264", "fps": 29.97 });
+eq("the first real video stream, not its cover picture", Media.probed(probe), { "duration": 65.5, "width": 1920, "height": 1080, "codec": "H264", "fps": 29.97, "level": 0 });
+eq("the level as the stream says it", Media.probed(JSON.stringify({ "streams": [{ "codec_type": "video", "codec_name": "h264", "width": 2880, "height": 1920, "level": 60 }], "format": {} })).level, 60);
 eq("a phone's turned video plays upright", [Media.probed(JSON.stringify({ "streams": [{ "codec_type": "video", "width": 1920, "height": 1080, "side_data_list": [{ "rotation": -90 }] }], "format": {} })),
    Media.probed(JSON.stringify({ "streams": [{ "codec_type": "video", "width": 1920, "height": 1080, "tags": { "rotate": "180" } }], "format": {} })).width],
-   [{ "duration": 0, "width": 1080, "height": 1920, "codec": "", "fps": 0 }, 1920]);
+   [{ "duration": 0, "width": 1080, "height": 1920, "codec": "", "fps": 0, "level": 0 }, 1920]);
 eq("no frame rate, no stream, no answer", [Media.rate("0/0"), Media.rate("25/1"), Media.probed("{}").width, Media.probed("not json"), Media.probed("")], [0, 25, 0, null, null]);
 
 // --- exiftool ------------------------------------------------------------------------------

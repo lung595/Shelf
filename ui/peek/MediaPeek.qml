@@ -14,14 +14,21 @@ import "../../core/peek/Media.js" as Media
 // poster frame by ffmpeg, which zooms too, and a bar that scrubs it, Shift+Left and Shift+Right too (key()),
 // each frame drawn once into the row's cache folder (Peek.pagesDir), which goes with the row.
 // Play plays it right here, sound and picture, by Qt's own player (ui/peek/Player.qml), on M3's
-// wave bar; it stops when the selection moves or the panel hides. Every program goes through Runs, its path read as
+// wave bar; it stops when the selection moves or the panel hides. The round button on the
+// picture plays it too (a click on the picture pauses, Shift+Space does either: toggle()), and
+// stands down while it plays. A stream the decoder here refuses for its level alone is drawn,
+// then played, with that level relabelled (Media.relabels). What cannot be drawn is said in a
+// chip on the stage, over nothing. Every program goes through Runs, its path read as
 // core/peek/Media.js builds it. The contract is ui/FilePreview.qml's (its kin Loader).
 Item {
     id: view
 
     property var host: null
-    // Only a video's poster hides the plain preview: an image's is already the picture
-    readonly property bool covers: video && shot !== "" && !stage.pending && stage.photo.status === Image.Ready
+    // A video hides the plain preview from the start: its stage, its Play and its bar are all
+    // drawn here. An image's is already the picture
+    readonly property bool covers: video
+    // It says its own fault, on its stage: FilePreview's line would run over the bar
+    readonly property bool says: video
     property real natural: 0
     property string fault: ""
 
@@ -45,6 +52,12 @@ Item {
     property string row: ""
     // Frames being drawn, { step, run }, oldest first
     property var flying: []
+    // ffmpeg refused the stream as it is and drew it with its level relabelled (Media.relabels):
+    // every frame is asked so from then on, and Play plays a relabelled copy, since Qt's player
+    // has the same decoder. copy: that copy's path once made, "" before; copying: it is being made
+    property bool relabelled: false
+    property string copy: ""
+    property bool copying: false
     readonly property bool scrubbing: video && stamp !== "" && (info?.duration ?? 0) > 0 && (host?.tools.has("ffmpeg") ?? false)
     // The pixels: exiftool's or ffprobe's, else the picture's own
     readonly property size pixels: (info?.width ?? 0) > 0 ? Qt.size(info.width, info.height) : sizer.sourceSize
@@ -99,6 +112,9 @@ Item {
         made = {};
         stamp = "";
         flying = [];
+        relabelled = false;
+        copy = "";
+        copying = false;
         step = 0;
         if (path === "" || host.tools.present === null)
             return;
@@ -173,14 +189,24 @@ Item {
             return shot = made[wanted];
         if (flying.some(f => f.step === wanted))
             return;
-        while (flying.length >= Media.most.flying)
-            flying.shift().run.kill();
+        while (flying.length >= Media.most.flying) {
+            const old = flying.shift();
+            old.dropped = true;
+            old.run.kill();
+        }
         const file = Media.frameFile(host.store.cacheRoot, row, path, stamp, wanted);
-        const one = { "step": wanted, "run": null };
+        const one = { "step": wanted, "run": null, "dropped": false };
         flying = flying.concat([one]);
-        one.run = runs.start(Media.frameArgv(path, Media.at(wanted, info.duration), file), {
+        one.run = runs.start(Media.frameArgv(path, Media.at(wanted, info.duration), file, relabelled), {
             "exit": code => {
                 flying = flying.filter(f => f !== one);
+                // Killed for a newer frame: it says nothing of the video
+                if (one.dropped)
+                    return;
+                if (code !== 0 && !relabelled && Media.relabels(info)) {
+                    relabelled = true;
+                    return frame(wanted);
+                }
                 if (code !== 0)
                     return wanted === step && shot === "" ? fault = I18n.trFor("shelf", "ffmpeg cannot draw this video") : undefined;
                 made[wanted] = "file://" + file;
@@ -247,16 +273,33 @@ Item {
         hold: true
     }
 
-    // The video played, over its poster, in the same place
+    // No frame yet, or none that can be drawn: a quiet card in the video's shape keeps its place
+    Rectangle {
+        objectName: "blank"
+        readonly property real ratio: view.pixels.width > 0 ? view.pixels.width / view.pixels.height : 16 / 9
+
+        anchors.centerIn: stage
+        width: Math.min(stage.width, stage.height * ratio)
+        height: width / ratio
+        visible: view.video && view.shot === "" && !(view.film?.shows ?? false)
+        radius: Theme.cornerRadiusL
+        color: Theme.withAlpha(Theme.surface, 0.7)
+    }
+
+    // The video played, over its poster, in the same place; a click on it pauses or plays on
     Loader {
         id: reel
 
         anchors.fill: stage
         active: false
         sourceComponent: Player {
-            path: view.path
+            path: view.copy !== "" ? view.copy : view.path
             video: true
-            onErrorChanged: error !== "" && (view.fault = I18n.trFor("shelf", "This video cannot be played"))
+            onErrorChanged: error !== "" && view.failed()
+
+            TapHandler {
+                onTapped: view.toggle()
+            }
         }
     }
 
@@ -264,26 +307,103 @@ Item {
     function play() {
         // A video's sound in place of the music's: Shelf's player pauses (run/Player.qml)
         view.host?.daemon.player.pause();
-        if (!reel.active) {
-            reel.active = true;
-            film.play(scrubbing ? Media.at(step, info.duration) : 0);
-        } else
-            film.play();
+        if (reel.active)
+            return film.play();
+        // The decoder refused the stream as it is (frame): Qt's player would play it blank
+        if (relabelled && copy === "")
+            return recopy();
+        reel.active = true;
+        film.play(scrubbing ? Media.at(step, info.duration) : 0);
+    }
+
+    // Shift+Space (ShelfFace's keys), the round button and a click on the picture; false when
+    // there is no video to play
+    function toggle() {
+        if (!video || info === null)
+            return false;
+        // view.play: the bar's button is named play too
+        playing ? film.pause() : view.play();
+        return true;
+    }
+
+    // Qt's player gave up, or played on without a picture: a stream only its level stops is
+    // played from a relabelled copy, anything else is said
+    function failed() {
+        reel.active = false;
+        if (copy === "" && Media.relabels(info))
+            return recopy();
+        fault = I18n.trFor("shelf", "This video cannot be played");
+    }
+
+    // The relabelled copy (Media.playArgv), made into the row's folder, where it goes with the
+    // row, then played. shortcut: made again at each first Play, a copy takes a second per GiB;
+    // keep it by its mtime if large videos get played often
+    function recopy() {
+        if (copying)
+            return;
+        if (stamp === "" || !host.tools.has("ffmpeg") || Number(host.it.size) > Media.most.copy)
+            return fault = I18n.trFor("shelf", "This video cannot be played");
+        relabelled = true;
+        copying = true;
+        const file = Media.playFile(host.store.cacheRoot, row, path, stamp);
+        runs.start(Media.playArgv(path, file), {
+            "exit": code => {
+                copying = false;
+                if (code !== 0)
+                    return fault = I18n.trFor("shelf", "This video cannot be played");
+                copy = file;
+                view.play();
+            }
+        });
     }
 
     onSeenChanged: seen || film?.pause()
+
+    // The play button, on the picture: it stands down while the video plays, and comes back
+    // paused. DMS's own button: its hover and pressed states, its shape that gives under a press
+    DActionButton {
+        id: big
+
+        objectName: "bigPlay"
+        readonly property bool shown: view.video && view.info !== null && !view.playing
+
+        anchors.centerIn: stage
+        visible: opacity > 0
+        enabled: shown && !view.copying
+        opacity: shown ? 1 : 0
+        scale: shown ? 1 : 0.8
+        buttonSize: Theme.buttonHeightM
+        iconSize: Math.round(Theme.iconSize * 1.4)
+        iconName: "play_arrow"
+        iconFilled: true
+        iconColor: Theme.surface
+        backgroundColor: view.host?.face.accent ?? Theme.primary
+        tooltipText: I18n.trFor("shelf", "Play")
+        tooltipSide: "top"
+        onClicked: view.play()
+
+        Behavior on opacity {
+            enabled: view.host?.face.moving ?? false
+            Motion.Effect {}
+        }
+        Behavior on scale {
+            enabled: view.host?.face.moving ?? false
+            Motion.Spatial {}
+        }
+    }
 
     // The facts, laid over the picture's corner; plain text, as a file's tags may say anything
     Rectangle {
         anchors.top: parent.top
         anchors.left: parent.left
-        // Wide, the bar of glass covers the card's top
-        anchors.topMargin: (view.wide ? (view.video ? stage.roomTop : Theme.buttonHeightS) : 0) + Theme.spacingS
+        // Wide, the bar of glass covers the card's top: the whole bar, not only what the picture
+        // tucks under it
+        anchors.topMargin: (view.wide ? (view.video ? stage.barTop : Theme.buttonHeightS) : 0) + Theme.spacingS
         anchors.leftMargin: Theme.spacingS
         // Beside a folder's list the panel's head already says a picture's pixels and size (ui/Columns.qml).
         // It stands down while some of the picture's text is selected: the selection's bubble
         // (ui/LiveTextBubble.qml) may float over this corner, and is built under this card
-        readonly property bool shown: view.lines.length > 0 && (view.video ? view.shot !== "" || view.fault !== "" : !(view.host?.face.headed ?? false)) && !(view.host?.daemon?.ocr?.picked ?? false)
+        readonly property bool shown: view.lines.length > 0 && (view.video || !(view.host?.face.headed ?? false)) && !(view.host?.daemon?.ocr?.picked ?? false)
 
         visible: shown || opacity > 0
         opacity: shown ? 1 : 0
@@ -304,15 +424,43 @@ Item {
             Repeater {
                 model: view.lines
 
+                // A narrow pane cuts a long line short: it never runs past the card
                 StyledText {
                     required property string modelData
 
+                    width: Math.min(implicitWidth, view.width - Theme.spacingS * 4)
                     text: modelData
                     textFormat: Text.PlainText
+                    elide: Text.ElideRight
                     font.pixelSize: Theme.fontSizeSmall
                     color: Theme.surfaceText
                 }
             }
+        }
+    }
+
+    // What cannot be drawn or played, said quietly at the stage's foot: over the picture's
+    // place, never over the bar, the time or the figures under them
+    Rectangle {
+        objectName: "faultChip"
+        anchors.bottom: controls.top
+        anchors.bottomMargin: Theme.spacingS * (view.wide ? 1 : 2)
+        anchors.horizontalCenter: parent.horizontalCenter
+        visible: view.video && view.fault !== ""
+        width: Math.min(parent.width - Theme.spacingS * 2, said.implicitWidth + Theme.spacingS * 2)
+        height: said.implicitHeight + Theme.spacingXS * 2
+        radius: Theme.cornerRadiusS
+        color: Theme.withAlpha(Theme.surface, 0.8)
+
+        StyledText {
+            id: said
+
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, parent.width - Theme.spacingS * 2)
+            text: view.fault
+            elide: Text.ElideRight
+            font.pixelSize: Theme.fontSizeSmall
+            color: Theme.surfaceVariantText
         }
     }
 
@@ -324,7 +472,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: view.wide ? Theme.spacingM : 0
-        anchors.bottomMargin: view.wide ? stage.roomBottom + Theme.spacingS : 0
+        anchors.bottomMargin: view.wide ? stage.barBottom + Theme.spacingS : 0
         visible: view.video && view.info !== null
         height: Theme.buttonHeightS
         radius: Theme.cornerRadiusM
@@ -339,8 +487,11 @@ Item {
             iconSize: Theme.iconSize - 4
             iconName: view.playing ? "pause" : "play_arrow"
             iconColor: Theme.surfaceText
+            enabled: !view.copying
             tooltipText: view.playing ? I18n.trFor("shelf", "Pause") : I18n.trFor("shelf", "Play")
-            onClicked: view.playing ? view.film.pause() : view.play()
+            // Above: under the bar are the pane's figures
+            tooltipSide: "top"
+            onClicked: view.toggle()
         }
 
         StyledText {

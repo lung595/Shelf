@@ -7,8 +7,20 @@
 // tests cover them; ui/peek/MediaPeek.qml runs the programs and shows the answers.
 
 // What one preview reads of an answer before it stops the program, how many frames a video is
-// cut into (each a PNG kept with its row), how wide one is drawn, and how many render at once
-const most = { "probe": 262144, "exif": 65536, "steps": 40, "width": 1280, "flying": 2 };
+// cut into (each a PNG kept with its row), how wide one is drawn, how many render at once, and
+// the largest video copied into the cache to be played (playArgv)
+const most = { "probe": 262144, "exif": 65536, "steps": 40, "width": 1280, "flying": 2, "copy": 1073741824 };
+
+// OpenH264, the only H.264 decoder of a stock Fedora ffmpeg (and of Qt's player there), refuses
+// a stream that says a level above 5.2, which a 2880 × 1920 screen recording at 120 fps must
+// say (6.0), though it decodes its pictures. The level is a label: said as 5.2, the same
+// stream is drawn. h264_mp4toannexb first, so the label is rewritten in the stream itself
+const relabel = "h264_metadata=level=5.2";
+
+// Whether a probed video is such a stream: tried only once ffmpeg failed on it as it is
+function relabels(info) {
+    return info?.codec === "H264" && info.level > 52;
+}
 
 // --- programs: the path always last, after "--" -----------------------------------------
 function probeArgv(path) {
@@ -23,10 +35,18 @@ function exifArgv(path) {
 
 // One frame at `at` seconds to the PNG `out`, never wider than most.width. ffmpeg takes its
 // input after -i, not after "--": the "file:" protocol makes the path only a file, never an
-// option or another protocol; "--" still ends the options before the output
-function frameArgv(path, at, out) {
-    return ["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", seconds(at), "-i", "file:" + path, "-frames:v", "1",
-            "-vf", "scale='min(" + most.width + ",iw)':-2", "-update", "1", "--", out];
+// option or another protocol; "--" still ends the options before the output. relabelled: the
+// stream's level said as 5.2 before it is decoded (relabels; an input -bsf needs ffmpeg 7.1)
+function frameArgv(path, at, out, relabelled) {
+    return ["ffmpeg", "-nostdin", "-v", "error", "-y"].concat(relabelled ? ["-bsf:v", "h264_mp4toannexb," + relabel] : [],
+           ["-ss", seconds(at), "-i", "file:" + path, "-frames:v", "1", "-vf", "scale='min(" + most.width + ",iw)':-2", "-update", "1", "--", out]);
+}
+
+// The same video with its level said as 5.2, for Qt's player: its first picture stream and its
+// sounds copied as they are (no picture is encoded again) into the Matroska file `out`
+function playArgv(path, out) {
+    return ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", "file:" + path, "-map", "0:v:0", "-map", "0:a?", "-c", "copy",
+            "-bsf:v", relabel, "-f", "matroska", "--", out];
 }
 
 function seconds(at) {
@@ -55,8 +75,9 @@ function rate(text) {
     return positive(Math.round(fps * 100) / 100);
 }
 
-// ffprobe's answer: { duration, width, height, codec, fps } of its first video stream (width
-// and height as it plays: a phone's turned video swaps them); null when it is not one
+// ffprobe's answer: { duration, width, height, codec, fps, level } of its first video stream
+// (width and height as it plays: a phone's turned video swaps them; level as the stream says
+// it, 60 for 6.0, 0 for none); null when it is not one
 function probed(out) {
     const all = json(out);
     if (!all || typeof all !== "object")
@@ -71,7 +92,8 @@ function probed(out) {
         "width": turn ? h : w,
         "height": turn ? w : h,
         "codec": String(v?.codec_name ?? "").toUpperCase(),
-        "fps": rate(v?.avg_frame_rate) || rate(v?.r_frame_rate)
+        "fps": rate(v?.avg_frame_rate) || rate(v?.r_frame_rate),
+        "level": positive(v?.level)
     };
 }
 
@@ -132,4 +154,9 @@ function poster(duration) {
 // A frame's PNG, kept with its row as a PDF's pages are (Peek.pagesDir): per file, mtime and step
 function frameFile(root, id, path, stamp, step) {
     return Peek.pageFile(root, id, path, stamp, step + 1) + ".png";
+}
+
+// The relabelled copy played (playArgv), kept with its row beside its frames
+function playFile(root, id, path, stamp) {
+    return Peek.pageFile(root, id, path, stamp, 1).replace(/-1$/, "-play.mkv");
 }
