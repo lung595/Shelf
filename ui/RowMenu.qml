@@ -23,7 +23,9 @@ DContextMenu {
     required property var face
     // The row it was opened on: its model and a plain copy { id, kind, name, pinned, held, missing };
     // for "Apply to all…" { id: "batch", batch: true, kinds }; for a new file's card on the
-    // Island (ui/NewCard.qml) { id: "card", card: true, kind, name, buttons }
+    // Island (ui/NewCard.qml) { id: "card", card: true, kind, name, buttons }; for a place's row or a
+    // column's entry { id, place: true, kind, folder, online, rename, trash, drive, pick }
+    // (ShelfFace.fileMenu)
     property var model: null
     property var row: null
     // "Open with"'s apps for the row, read on each open (daemon.appsFor); null until they come
@@ -60,6 +62,9 @@ DContextMenu {
         // A tool missing for any of the kinds greys the action
         "lacks": (action, choice) => row.kinds.map(k => face.daemon.lacking(model, k, action, choice)).find(n => n) ?? null,
         "installing": face.daemon.tools.installing
+    }) : row.place ? Entries.placeEntries(row, {
+        "apps": apps ?? [],
+        "devices": face.daemon.devices
     }) : row.card ? Entries.cardEntries(row, {
         "clouds": face.daemon.clouds,
         "devices": face.daemon.devices,

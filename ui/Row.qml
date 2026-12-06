@@ -25,8 +25,9 @@ import "../core/Store.js" as Store
 // dropped again says "Already on the shelf" for a moment.
 // The rows of a place being browsed (ui/Places.qml) are drawn here too: a folder shows a chevron
 // and opens on a double click, a file not ready to leave (still downloading, on the drive only)
-// is not dragged, and none is swept over, renamed or given the row menu; ticks there are the
-// place's own (PlaceStore.ticks), by file.
+// comes down first when dragged, and none is swept over; a right click opens a file manager's
+// menu (ShelfFace.placeMenuAt). Ticks there are the place's own (PlaceStore.ticks), by file, and a
+// ticked row's drag carries every ticked file.
 Item {
     id: line
 
@@ -457,11 +458,13 @@ Item {
             // ring, and leaves with the next drag
             if (line.placed && line.face.daemon.places.online(model))
                 return line.face.daemon.places.fetch(line.at);
-            // A ticked row carries every ticked row, as the bar's "Drag all" does
-            // shortcut: a place's ticked rows leave one by one (grabStack carries the shelf's); give
-            // places a stack mime if several files must leave a place together
+            // A ticked row carries every ticked row, as the bar's "Drag all" does; a place's, every
+            // ticked file of this computer (one on the drive only comes down first, on its own)
             if (!line.placed && line.ticked && line.face.daemon.picked.length > 1)
                 return line.face.daemon.grabStack(line.shot?.url ?? "");
+            const here = line.placed && line.ticked ? line.face.daemon.places.tickedFiles() : [];
+            if (here.length > 1)
+                return line.face.daemon.grabFiles(here, line.shot?.url ?? "");
             // shortcut: a made-up row has no file, so it leaves as its name; real rows carry their file.
             // grab() swaps in a history text's whole text, a copied picture's bytes, a dropped text's words
             line.face.daemon.grab(line.face.items, line.at, model.url !== "" ? {
@@ -472,9 +475,8 @@ Item {
         }
     }
 
-    // A right click opens the row menu where the pointer is
+    // A right click opens the row menu where the pointer is (a place's own, ShelfFace.placeMenuAt)
     TapHandler {
-        enabled: !line.placed
         acceptedButtons: Qt.RightButton
         onTapped: point => {
             const at = line.mapToItem(line.face, point.position.x, point.position.y);

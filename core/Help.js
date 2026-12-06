@@ -31,7 +31,8 @@ function hints(s, tr) {
     // folder, then back to the shelf, → opens a folder; while a filter is typed the arrows are the
     // field's, so Esc is shown.
     // stuck: a row that cannot be opened now. asking: "Send back" waits for its yes. address: the
-    // words typed are a path (ShelfFace.address): Tab completes, ↵ goes in or widens, Ctrl+↵ keeps.
+    // words typed are a path (ShelfFace.address): Tab completes, ↵ goes in or widens, Ctrl+S keeps
+    // (Ctrl+↵ too, which F1 tells).
     if (s.browse && !s.previewing) {
         if (s.browse.asking)
             return [["", tr("Replace the online version?")], ["↵", tr("replace")], [tr("Esc"), tr("cancel")]];
@@ -44,10 +45,12 @@ function hints(s, tr) {
         if (s.empty)
             return [back, ["F5", tr("refresh")], help];
         if (s.browse.address)
-            return [["Tab", tr("complete")], ["↵", s.browse.folder ? tr("open") : tr("preview")], ["Ctrl+↵", tr("to the shelf")], back];
+            return [["Tab", tr("complete")], ["↵", s.browse.folder ? tr("open") : tr("preview")], ["Ctrl+S", tr("to the shelf")], back];
         if (s.browse.stuck)
             return [back, tab, help];
-        return s.browse.folder ? [["→", tr("open")], back, tab, help] : [["↵", tr("open")], [tr("Space"), tr("expand")], ["Ctrl+S", tr("keep")], back];
+        // A folder goes on the shelf too (Ctrl+S); the Tab hint gives it its room
+        const keep = ["Ctrl+S", tr("to the shelf")];
+        return s.browse.folder ? [["→", tr("open")], keep, back, help] : [["↵", tr("open")], [tr("Space"), tr("expand")], keep, back];
     }
     // Private mode on the Clipboard tab: the foot says nothing copied is kept, until it ends
     if (s.private)
@@ -174,8 +177,8 @@ function sheet(tr) {
         [[tr("Del"), "⌫"], tr("Remove the row, or the ticked rows (⌫ with the search closed)")],
         [[tr("Shift+Del")], tr("Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation · Clipboard: as Del")],
         [["Ctrl+Z"], tr("Bring back what was just removed, moved to the Trash or moved elsewhere (5 s)")],
-        [["Ctrl+S"], tr("Pin or unpin the row, or the ticked rows · In a place: keep the file on the shelf")],
-        [[tr("Esc")], tr("Close the menu, the palette, the picture's selection, then its text, the QR code, the preview, the comparison, the search, the ticks, then the panel")],
+        [["Ctrl+S"], tr("Pin or unpin the row, or the ticked rows · In a place, or in a folder's wide preview: put the file or folder, or the ticked ones, on the shelf")],
+        [[tr("Esc")], tr("Close the menu, the palette, the picture's selection, then its text, the QR code, the preview, the comparison, the search, the ticks, then the panel · In a place: first stop the row's download")],
         [["←", "→"], tr("On the row of places (↑ from the first row): the next place; ↵ opens it, ↓ or Esc leaves it")],
         [["←", "⌫"], tr("In a place: up one folder, onto the one just left; from its root, back to the shelf")],
         [["→"], tr("In a place: open the folder, or widen the file's preview as Space does")],

@@ -69,6 +69,7 @@ Item {
     Component.onCompleted: fake.wire(daemon)
 
     property var row: null
+    property int shelf: 0
     readonly property var steps: [() => {
             daemon.tab = "shelf";
             daemon.places.glance(true);
@@ -117,6 +118,32 @@ Item {
             const p = h.get("Photos");
             tally.check("Esc stops it: the row is as it was, said stopped, the place still open", [p.op, p.lock, p.path, p.done, fake.moves.length, face.browsing], ["", false, "", "Download stopped", 0, true]);
             fake.frozen = false;
+            // Ticked rows leave together: the file and the folder that came down, not the one on the drive only
+            ["Passeport.pdf", "Documents", "Photos"].forEach(n => face.tick(daemon.places.rows.get(h.get(n).at)));
+            h.grab("Passeport.pdf");
+            const mime = Object.assign({}, h.carrier().Drag.mimeData);
+            daemon.release(Qt.IgnoreAction);
+            tally.check("a ticked row's drag carries every ticked file of this computer", mime["text/uri-list"].trim().split(/\r?\n/), [h.get("Documents").url, h.get("Passeport.pdf").url]);
+        }, () => {
+            ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            face.select(h.get("Passeport.pdf").at);
+            h.shelf = daemon.shelfItems.count;
+            face.key({
+                "key": Qt.Key_S,
+                "modifiers": Qt.ControlModifier,
+                "accepted": false
+            });
+            const fx = h.walk(face, o => o.play !== undefined && o.look !== undefined && o.count !== undefined, [])[0];
+            tally.check("Ctrl+S on ticked rows: the face shows the three landing (shelved)", [fx.visible, fx.count], [true, 3]);
+        }, () => {
+            for (let i = 0; i < 10; i++)
+                fake.step();
+            tally.check("every ticked row is kept, the drive's folder once down", daemon.shelfItems.count - h.shelf, 3);
+            h.row = h.rowOf("Documents");
+            ev.mouseClick(h.row, 40, h.row.height / 2, Qt.RightButton, Qt.NoModifier, 0);
+        }, () => {
+            tally.check("a right click on a place's row opens its own menu", [face.menu.renderActive, face.menu.row.place, face.menu.row.name], [true, true, "Documents"]);
+            face.menu.hide();
         }]
 
     Timer {

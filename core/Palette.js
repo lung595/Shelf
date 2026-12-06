@@ -72,7 +72,8 @@ function fromMenu(tree) {
     return out;
 }
 
-// Every command for s: { shelf, file, many, kind, places, menu, link, usb, format, priv, queue }.
+// Every command for s: { shelf, browse, file, many, kind, places, menu, link, usb, format, priv, queue }.
+// browse: a place is browsed, where Ctrl+S puts the row on the shelf rather than pins it.
 // kind: the current row's ("" for none: the panel's own commands only); file: every row it acts
 // on has a file; many: ticked rows (more than one); places: where a file can go,
 // [{ key, name, icon, cloud }] (named, never translated: a folder's or an account's own name, or
@@ -98,7 +99,7 @@ function commands(s) {
                 out.push(command("key", tr("Row"), "folder_open", tr("Show in folder"), { "keys": "Ctrl+↵" }));
             if (s.shelf)
                 out.push(command("key", tr("Row"), "edit", tr("Rename"), { "keys": "F2" }));
-            out.push(command("key", tr("Row"), "push_pin", tr("Pin or unpin"), { "keys": "Ctrl+S" }));
+            out.push(s.browse ? command("key", tr("Row"), "inventory_2", tr("Keep on the shelf"), { "keys": "Ctrl+S" }) : command("key", tr("Row"), "push_pin", tr("Pin or unpin"), { "keys": "Ctrl+S" }));
         }
         out.push(command("key", tr("Row"), "playlist_remove", many ? tr("Remove these items") : tr("Remove"), { "keys": tr("Del"), "danger": true }));
     }

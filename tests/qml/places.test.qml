@@ -153,7 +153,11 @@ Item {
             tally.check("Backspace is the field's while it holds words", [h.press(Qt.Key_Backspace), places.path], [false, ["Documents"]]);
             h.press(Qt.Key_Escape);
             tally.check("Esc clears the filter first", [face.search.text, face.browsing], ["", true]);
-            tally.check("the shelf's own keys do nothing here", [h.press(Qt.Key_Space, Qt.ControlModifier), h.press(Qt.Key_Menu), places.rows.count, daemon.ticks, face.renaming], [true, true, 7, [], null]);
+            tally.check("the shelf's own keys do nothing here", [h.press(Qt.Key_Space, Qt.ControlModifier), places.rows.count, daemon.ticks, face.renaming], [true, 7, [], null]);
+            // Ctrl+Space ticked the place's row: once more unticks it, or Ctrl+S below would keep it too
+            h.press(Qt.Key_Space, Qt.ControlModifier);
+            tally.check("Menu opens the place's own menu on the row", [h.press(Qt.Key_Menu), face.menu.renderActive, face.menu.row.place, face.menu.row.id === face.it.id], [true, true, true, true]);
+            face.menu.hide();
             // A cloud file comes down before it opens
             face.select(h.at("attestation-domicile.pdf"));
             h.press(Qt.Key_Return);
@@ -170,7 +174,9 @@ Item {
             tally.check("Ctrl+S keeps it on the shelf", [daemon.shelfItems.count - h.shelf, daemon.shelfItems.get(0).title, face.it.done], [1, "attestation-domicile.pdf", "Kept on the shelf"]);
             face.select(h.at("Contrats"));
             h.press(Qt.Key_S, Qt.ControlModifier);
-            tally.check("a folder is not kept", daemon.shelfItems.count - h.shelf, 1);
+            for (let i = 0; i < 10; i++)
+                fake.step();
+            tally.check("a folder of the drive comes down whole, then is kept too", [daemon.shelfItems.count - h.shelf, daemon.shelfItems.get(0).title, fake.calls.filter(a => a[1] === "sync").length], [2, "Contrats", 1]);
             places.jump(0);
             tally.check("a click on the place's pill goes back to its root", [places.path, face.it.title], [[], "Documents"]);
             // Changed here: sent back only after a second yes

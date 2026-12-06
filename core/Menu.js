@@ -141,6 +141,41 @@ function entries(row, on) {
     return settle(out.filter((e, i) => e.id !== "" || i > 0));
 }
 
+// A row of a place, or an entry of a folder's columns: a file manager's menu. Open; Open with
+// and Show in folder for what is on this computer; Copy (the file itself) and Copy path; Keep on
+// the shelf (Ctrl+S); Rename (F2) where the place may change it; the devices; the Trash last, or a
+// delete on the drive. A file on the drive only (online) comes down first, so what needs its
+// path waits. row: { kind, folder, online, keep (false: greyed), rename, trash, drive },
+// on: { apps, devices }
+function placeEntries(row, on) {
+    const here = !row.online;
+    const out = [item("open", "open_in_new", tr("Open"))];
+    if (!row.folder)
+        out.push(sub("with", "apps", tr("Open with"), (on.apps ?? []).map(a => item("with", a.icon, a.name, {
+            "app": a,
+            "text": a.name
+        }))));
+    out.push(item("reveal", "folder_open", tr("Show in folder")));
+    out.push(item("", "", ""), item("copyfile", "content_copy", tr("Copy")), item("copy", "route", tr("Copy path"), {
+        "what": "path"
+    }), item("keep", "inventory_2", tr("Keep on the shelf (Ctrl+S)"), {
+        "enabled": row.keep !== false
+    }));
+    if (row.rename)
+        out.push(item("rename", "edit", tr("Rename (F2)")));
+    const sends = here && !row.folder ? sendsTo(on.devices ?? []) : [];
+    if (sends.length > 0)
+        out.push(item("", "", ""), ...sends);
+    if (row.trash)
+        out.push(item("", "", ""), item("trash", "delete", row.drive ? tr("Delete from the drive…") : tr("Move to Trash"), {
+            "danger": true
+        }));
+    // What needs the file's path waits for it to come down
+    if (!here)
+        walk(out, e => e.enabled = e.enabled !== false && !["with", "reveal", "copy"].includes(e.id) && e.key !== "with" && !(e.id === "copyfile" && row.folder));
+    return settle(out);
+}
+
 // "Send to Pixel 8", or with several devices a "Send to" submenu of them
 function sendsTo(devices) {
     return devices.length > 1 ? [sub("send", "phonelink", tr("Send to"), devices.map(d => item("send", "phonelink", tr("Send to %1"), {

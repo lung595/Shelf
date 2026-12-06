@@ -760,6 +760,11 @@ Item {
         return r.path !== "" ? r.path : r.name;
     }
 
+    // The ticked rows' files of this computer, for one drag: one on the drive only, or busy, stays
+    function tickedFiles() {
+        return chosen(-1).map(i => rows.get(i)).filter(r => r.path !== "" && r.op === "" && !r.partial && !r.missing && !r.denied).map(r => r.path);
+    }
+
     // The ticked rows' indexes, or the current one's when none of them is shown
     function chosen(current) {
         const out = [];

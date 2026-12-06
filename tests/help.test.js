@@ -36,11 +36,11 @@ eq("private mode: a removal or a rename still comes first", [keys(at({ private: 
 // The places (ui/Places.qml): the row of tiles under the keys, then a place being browsed
 eq("the keys on the row of places", at({ tiles: true }), [["←→", "place"], ["↵", "open"], ["↓", "shelf"], ["F1", "help"]]);
 const browse = more => at({ browse: Object.assign({ folder: false, offline: false, stuck: false, asking: false, typing: false }, more) });
-eq("a file of a place: open, expand, keep, back", browse({}), [["↵", "open"], ["Space", "expand"], ["Ctrl+S", "keep"], ["←", "back"]]);
-eq("a folder: → opens, ← back, Tab, F1", keys(browse({ folder: true })), ["→", "←", "Tab", "F1"]);
+eq("a file of a place: open, expand, to the shelf, back", browse({}), [["↵", "open"], ["Space", "expand"], ["Ctrl+S", "to the shelf"], ["←", "back"]]);
+eq("a folder: → opens, Ctrl+S to the shelf too, ← back, F1", keys(browse({ folder: true })), ["→", "Ctrl+S", "←", "F1"]);
 eq("a row that cannot be opened offers no Enter", keys(browse({ stuck: true })), ["←", "Tab", "F1"]);
 eq("a filter typed: Backspace is the field's, Esc clears", browse({ typing: true })[3], ["Esc", "clear"]);
-eq("a path typed: Tab completes, ↵ goes in or widens, Ctrl+↵ to the shelf, Esc clears", [browse({ typing: true, address: true, folder: true }), browse({ typing: true, address: true })[1]], [[["Tab", "complete"], ["↵", "open"], ["Ctrl+↵", "to the shelf"], ["Esc", "clear"]], ["↵", "preview"]]);
+eq("a path typed: Tab completes, ↵ goes in or widens, Ctrl+S to the shelf, Esc clears", [browse({ typing: true, address: true, folder: true }), browse({ typing: true, address: true })[1]], [[["Tab", "complete"], ["↵", "open"], ["Ctrl+S", "to the shelf"], ["Esc", "clear"]], ["↵", "preview"]]);
 eq("a path typed that lists nothing: Esc clears", keys(at({ empty: true, browse: { typing: true, address: true } })), ["Esc", "F5", "F1"]);
 eq("offline says so first", browse({ offline: true }), [["", "Offline · downloaded files only"], ["←", "back"], ["F5", "retry"]]);
 eq("a drive being formatted: back and help, no F5", keys(at({ empty: true, browse: { folder: false, formatting: true } })), ["←", "F1"]);

@@ -805,11 +805,19 @@ Item {
     // Its press and its drag, as a row's (prepare, grab): the file leaves for another app without
     // ever being a row. The model is an empty one: nothing on the shelf follows the drop.
     function prepareNew(path) {
-        hand(Outgoing.uri(path), [path]);
+        prepareFiles([path]);
     }
     // picture: what the drag carries under the pointer (the card's badge), none for a chip
     function grabNew(path, picture) {
-        const url = Outgoing.uri(path);
+        grabFiles([path], picture);
+    }
+    // Files that are no shelf row leave the same way, one or several in one drag: a place's
+    // ticked rows, a column's entry. Known to the portal by their uri, or their paths' list
+    function prepareFiles(paths) {
+        hand(paths.length === 1 ? Outgoing.uri(paths[0]) : paths.join("\n"), paths);
+    }
+    function grabFiles(paths, picture) {
+        const key = paths.length === 1 ? Outgoing.uri(paths[0]) : paths.join("\n");
         grabbed = {
             "model": {
                 "count": 0,
@@ -817,7 +825,7 @@ Item {
             },
             "id": ""
         };
-        carrier.Drag.mimeData = Outgoing.mime([url], url === portalFor ? portalKey : "");
+        carrier.Drag.mimeData = Outgoing.mime(paths.map(p => Outgoing.uri(p)), key === portalFor ? portalKey : "");
         carrier.Drag.imageSource = picture ?? "";
         lift.restart();
     }
@@ -2800,6 +2808,9 @@ Item {
             openWith(model, at, entry.app);
         else if (entry.id === "copy")
             copyAs(model, at, entry.what);
+        // A place's or a column's Copy: the file itself, as a file manager copies it
+        else if (entry.id === "copyfile" && fileOf(model, at) !== "")
+            files.copyFile(fileOf(model, at), () => ToastService.showInfo(I18n.trFor("shelf", "Copied")));
         else if (entry.id === "copyto")
             copyTo(model, at, entry.folder);
         else if (entry.id === "compare")
@@ -2966,6 +2977,9 @@ Item {
     // account can read while it runs (/proc without hidepid); upgrade if it ever reads stdin.
     function sendTo(model, index, device) {
         const row = model.get(index);
+        // A place's row, a column's entry: its own file
+        if (model === places.first || model === places.second || model.files === true)
+            return fileOf(model, index) !== "" ? sendFile(fileOf(model, index), device) : ToastService.showInfo(I18n.trFor("shelf", "This item has no file to send"));
         const path = Actions.files.includes(row.kind) ? Outgoing.pathOf(row.url ?? "") : "";
         if (model !== store.items && model !== feed.rows)
             return ToastService.showInfo(I18n.trFor("shelf", "Not available yet")); // made-up rows
@@ -3102,6 +3116,9 @@ Item {
     // The file of a shelf row, "" for a text, a link or a made-up row (which has none of its own)
     function fileOf(model, index) {
         const row = model.get(index);
+        // A place's row, a column's entry (model.files): its own path, "" for one on the drive only
+        if (model === places.first || model === places.second || model.files === true)
+            return row?.path ?? "";
         return model === store.items && Actions.files.includes(row.kind) ? Outgoing.pathOf(row.url ?? "") : "";
     }
 
