@@ -96,6 +96,7 @@ import "../../core/Queue.js" as Queue
 // music-playing, music-words (word by word), music-paused, music-nocover, music-nolyrics,
 // music-nompv, music-nobridge (no mpv-mpris), music-other (another song selected while one
 // plays), music-other-long (the same, the playing song's name far longer than the card), music-sheet, music-wide, music-wide-sheet, music-narrow (a Finder column).
+// "scrolled" among the arguments scrolls every view that overflows mid-way before the picture.
 // "light" and "still" are read by the stub Theme.
 // Frames mode (demo.sh): with "frames" among the arguments, <state> is a clip of Clips.qml and
 // <out.png> a folder: the clip plays on the animation clock and is grabbed 30 times a second of
@@ -1877,6 +1878,17 @@ Window {
         }
     }
 
+    // "scrolled" among the arguments: every view with more than it shows goes mid-way before the
+    // picture, so its scroll edges (ui/EdgeFade.qml) are in it
+    property bool scrolled: false
+
+    function scrollAll(item) {
+        if (item.flick !== undefined && item.contentHeight > item.height + 1)
+            item.contentY = item.originY + Math.round((item.contentHeight - item.height) / 2);
+        for (const child of item.children)
+            scrollAll(child);
+    }
+
     // The last grabs may still be on their way when the clip ends
     function quitWhenSaved() {
         if (saving === 0 && clock >= clips.timelines[scene].find(s => s.length === 1)[0])
@@ -1894,6 +1906,9 @@ Window {
                 Qt.exit(2);
             } else if (win.step < list.length) {
                 list[win.step++]();
+            } else if (win.args.indexOf("scrolled") >= 0 && !win.scrolled) {
+                win.scrolled = true;
+                win.scrollAll(sheet);
             } else {
                 stop();
                 sheet.grabToImage(result => Qt.exit(result.saveToFile(win.out) ? 0 : 1));
