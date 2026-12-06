@@ -945,6 +945,16 @@ Item {
                             color: Theme.withAlpha(Theme.surfaceVariantText, 0.7)
                         }
 
+                        // A hand over the room click() ticks in, the step before the text; the click itself goes to hits
+                        MouseArea {
+                            visible: mark.modelData.kind === "box"
+                            x: -editor.sizes.step
+                            width: editor.sizes.step
+                            height: parent.height
+                            acceptedButtons: Qt.NoButton
+                            cursorShape: Qt.PointingHandCursor
+                        }
+
                         // Obsidian's box: an outline, filled with the accent and ticked once done
                         Rectangle {
                             visible: mark.modelData.kind === "box"
@@ -956,14 +966,6 @@ Item {
                             color: mark.modelData.done ? face.accent : "transparent"
                             border.width: mark.modelData.done ? 0 : Math.max(1, Math.round(mark.em * 0.1))
                             border.color: Theme.withAlpha(Theme.surfaceVariantText, 0.7)
-
-                            // The pointer says it ticks; the click itself goes to hits, over the text
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.margins: -Theme.spacingXS
-                                acceptedButtons: Qt.NoButton
-                                cursorShape: Qt.PointingHandCursor
-                            }
 
                             DIcon {
                                 anchors.centerIn: parent

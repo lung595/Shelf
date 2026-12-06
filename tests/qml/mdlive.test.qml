@@ -123,7 +123,9 @@ Item {
             const text = area.positionToRectangle(h.note.indexOf("do `it`"));
             const tip = find(area, o => o.cursorShape === Qt.PointingHandCursor && o.acceptedButtons === Qt.NoButton && o.visible);
             const spot = tip ? tip.mapFromItem(area, text.x - ed.sizes.step / 2, text.y + text.height / 2) : null;
-            tally.check("the pointer over the task's box is a hand, the click left to the text", [tip !== null, tip !== null && tip.contains(spot)], [true, true]);
+            // Over the room a click ticks in, and no further: before it and on the text, the I-beam
+            const outside = [text.x - ed.sizes.step - 1, text.x + 1].map(x => tip ? tip.contains(tip.mapFromItem(area, x, text.y + text.height / 2)) : true);
+            tally.check("the pointer over the task's box is a hand, the click left to the text", [tip !== null, tip !== null && tip.contains(spot), outside], [true, true, [false, false]]);
             ev.mouseClick(area, text.x - ed.sizes.step / 2, text.y + text.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
         }, () => {
             tally.check("a click on the task's box, in the step before its text, ticks it", [ed.src.endsWith("- [x] do `it` #now"), ed.decor.find(d => d.kind === "box").done], [true, true]);
