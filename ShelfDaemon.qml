@@ -894,6 +894,7 @@ Item {
         };
         carrier.Drag.mimeData = Outgoing.mime(paths.map(p => Outgoing.uri(p)), key === portalFor ? portalKey : "");
         carrier.Drag.imageSource = picture ?? "";
+        carrier.Drag.hotSpot = carrier.spot;
         lift.restart();
     }
 
@@ -1882,12 +1883,14 @@ Item {
         else
             carrier.Drag.mimeData = url === "" ? mime : Outgoing.mime([Outgoing.uri(url)], url === portalFor ? portalKey : "");
         carrier.Drag.imageSource = picture;
+        carrier.Drag.hotSpot = carrier.spot;
         lift.restart();
     }
 
     // "Drag all": the ticked rows leave together, their files as one list and their texts joined
-    // in tick order; a text not read whole yet leaves as its preview
-    function grabStack(picture) {
+    // in tick order; a text not read whole yet leaves as its preview. The Bar's hand gives its
+    // centre as the spot under the pointer; a ticked row's own picture keeps the row's
+    function grabStack(picture, spot) {
         const rows = picked;
         const key = rows.filter(Stack.onDisk).map(r => r.path).join("\n");
         const texts = tab === "clipboard" ? rows.filter(Stack.isText).map(r => stackTexts[r.id] ?? r.plain ?? r.title) : [];
@@ -1898,6 +1901,7 @@ Item {
         };
         carrier.Drag.mimeData = Stack.mime(rows, texts, key !== "" && key === portalFor ? portalKey : "");
         carrier.Drag.imageSource = picture;
+        carrier.Drag.hotSpot = spot ?? carrier.spot;
         lift.restart();
     }
 
@@ -4208,9 +4212,13 @@ Item {
     Item {
         id: carrier
 
+        // A row's picture under the pointer at its icon; each grab sets it again, so a row
+        // dragged after the Bar's hand does not keep the hand's centre
+        readonly property point spot: Qt.point(28, 28)
+
         Drag.dragType: Drag.Automatic
         Drag.supportedActions: Qt.CopyAction
-        Drag.hotSpot: Qt.point(28, 28)
+        Drag.hotSpot: spot
         Drag.onDragFinished: action => root.release(action)
     }
 

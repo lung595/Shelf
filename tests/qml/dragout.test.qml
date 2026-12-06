@@ -156,6 +156,13 @@ Item {
                 "text/plain": h.link,
                 "text/uri-list": h.link + "\r\n"
             });
+            // The Bar's "Drag all" hand is held at its centre; a row dragged next, at its icon again
+            daemon.grabStack("", Qt.point(52, 34));
+            // Read at once: a point read from a property follows it
+            const spot = [carrier().Drag.hotSpot.x, carrier().Drag.hotSpot.y];
+            daemon.release(Qt.IgnoreAction);
+            h.drag(daemon.feed.rows, 8);
+            tally.check("the hand's centre is under the pointer, a row's icon after it", [spot, [carrier().Drag.hotSpot.x, carrier().Drag.hotSpot.y]], [[52, 34], [28, 28]]);
         }]
 
     Timer {
