@@ -198,8 +198,10 @@ eq("Tab selects the next cell's text across rows, the delimiter row skipped; Shi
    [cellAt(table, "Name"), cellAt(table, " Size", false), cellAt(table, "shelf", true), cellAt(table, "Name", true), cellAt(table, ":---"), cellAt(table, "Intro")],
    [["Size", 15, 19], ["shelf", 40, 45], ["Size", 15, 19], ["Name", 8, 12], ["shelf", 40, 45], null]);
 const grown = Edit.cell(table, table.indexOf("MB"), false);
-eq("Tab in the last cell adds an empty row of as many cells, the caret in its first", [grown.text.split("\n")[4], grab(grown), Edit.cell("a | b\n--|--\nx | y", 15, false).text.split("\n")[3]],
-   ["|  |  |", ["", 62, 62], "  |  "]);
+const cellsOf = r => Edit.lines(r.text).map(l => l.kind === "row" ? Edit.pipes(l.text).inner.length + 1 : 0);
+eq("Tab in the last cell adds an empty row of as many cells, the caret in its first, outer pipes or none",
+   [grown.text.split("\n")[4], grab(grown), ...["a | b\n--|--\nx | y", "| a | b\n|--|--\n| x | y", "a | b |\n--|--|\nx | y |"].map(t => cellsOf(Edit.cell(t, t.length, false)))],
+   ["|  |  |", ["", 62, 62], [2, 0, 2, 2], [2, 0, 2, 2], [2, 0, 2, 2]]);
 const added = Edit.row(table, table.indexOf("shelf"));
 eq("Enter adds an empty row under the cursor's, under the delimiter row from the header, and an empty last row ends the table",
    [added.text.split("\n")[4], grab(added), Edit.row(table, table.indexOf("Name")).text.split("\n")[3], Edit.row(added.text, added.from).text, Edit.row(table, 2)],

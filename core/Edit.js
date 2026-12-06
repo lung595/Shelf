@@ -435,10 +435,11 @@ function rowAt(all, pos) {
     return l?.table ? l : null;
 }
 
-// An empty row in the header's style: its indent, outer pipes and number of cells
+// An empty row at the header's indent, of as many cells. Both outer pipes always: without one,
+// an empty row's first or last pipe reads as an outer one and the row loses a cell
 function blank(t, all) {
-    const head = all[t.first].text, cut = pipes(head);
-    return head.slice(0, head.search(/\S/)) + (cut.lead >= 0 ? "|" : "") + new Array(t.cols).fill("  ").join("|") + (cut.trail >= 0 ? "|" : "");
+    const head = all[t.first].text;
+    return head.slice(0, head.search(/\S/)) + "|" + new Array(t.cols).fill("  ").join("|") + "|";
 }
 
 // Tab in a table's raw lines, as Obsidian's: the next cell's text selected (back: the one before),
