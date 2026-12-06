@@ -305,11 +305,12 @@ Item {
             take().forEach(r => answer(r, "[]"));
         }]
 
+    // One shot, restarted after each step: a step that blocks (Qt's player starting) must not
+    // leave an overdue tick that runs the next steps back to back under load
     Timer {
         property int step: 0
         interval: 700
         running: true
-        repeat: true
-        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+        onTriggered: step < h.steps.length ? (h.steps[step++](), restart()) : tally.finish()
     }
 }
