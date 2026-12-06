@@ -274,8 +274,10 @@ Item {
         moving: view.host?.face.moving ?? false
         cache: false
         hold: true
+        // A click on the video pauses or plays on. The stage's, not a handler on the video: one
+        // there takes the press, and the stage could no longer be dragged or double clicked
+        onClicked: view.film !== null && view.toggle()
 
-        // A click on it pauses or plays on
         over: Loader {
             id: reel
 
@@ -290,15 +292,6 @@ Item {
                 path: view.copy !== "" ? view.copy : view.path
                 video: true
                 onErrorChanged: error !== "" && view.failed()
-
-                // It takes the click from the stage under it: the stage counts it too, so two zoom
-                TapHandler {
-                    onTapped: point => {
-                        view.toggle();
-                        const p = parent.mapToItem(stage.fitFrame, point.position.x, point.position.y);
-                        stage.tap(p.x, p.y);
-                    }
-                }
             }
         }
     }

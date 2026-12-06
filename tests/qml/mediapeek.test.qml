@@ -260,12 +260,20 @@ Item {
             while (up !== null && up !== stage)
                 up = up.parent;
             tally.check("the video plays inside the poster's stage, fitted to the video's own pixels", [up === stage, stage.visible, stage.pixels.width, stage.photo.sourceSize.width, Math.round(stage.fitFrame.width / stage.fitFrame.height * 100)], [true, true, 1920, 640, 178]);
-            // Off the round Play button in the middle
+            // Off the round Play button in the middle; each click pauses or plays on (stage.clicked)
+            let clicks = 0;
+            stage.clicked.connect(() => clicks++);
             qt.mouseDoubleClickSequence(film, film.width * 0.3, film.height * 0.3);
-            tally.check("a double click on the video zooms it to its own pixels, as on a picture", stage.goal, Zoom.toggle(1, 1920 / stage.fitFrame.width, stage.most));
+            tally.check("a double click on the video zooms it to its own pixels, as on a picture, each click told", [stage.goal, clicks], [Zoom.toggle(1, 1920 / stage.fitFrame.width, stage.most), 2]);
             stage.zoomTo(1, 0, 0, false);
             qt.mouseWheel(film, film.width / 2, film.height / 2, 0, 120, Qt.NoButton, Qt.ControlModifier);
             tally.check("Ctrl and the wheel over the playing video zoom it, the poster with it, the video still playing", [stage.zoom > 1, h.box(film), media().film === film], [true, h.box(stage.photo), true]);
+            const ox = stage.ox;
+            qt.mousePress(film, film.width * 0.3, film.height * 0.3);
+            for (let i = 1; i <= 10; i++)
+                qt.mouseMove(film, film.width * 0.3 + i * 4, film.height * 0.3);
+            qt.mouseRelease(film, film.width * 0.3 + 40, film.height * 0.3);
+            tally.check("zoomed, a drag on the video moves it, and is no click", [stage.ox > ox, clicks], [true, 2]);
             const pill = find(stage, o => o.objectName === "zoomPill");
             tally.check("its % counts the video's pixels, not the poster's", [pill.visible, find(pill, o => o.text !== undefined).text], [true, Zoom.percent(stage.zoom, 1920, stage.fitFrame.width) + " %"]);
             stage.zoomTo(stage.most, 0, 0, false);
