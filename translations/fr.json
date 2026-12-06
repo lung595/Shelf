@@ -3324,8 +3324,8 @@
   "Translate into %1": {
     "Translate into %1": "Traduire en %1"
   },
-  "In a folder's wide preview: ↵ opens the chosen entry in its app": {
-    "In a folder's wide preview: ↵ opens the chosen entry in its app": "Dans l'aperçu agrandi d'un dossier : ↵ ouvre l'élément choisi dans son application"
+  "In a folder's wide preview: ↵ opens the chosen entry in its app, F2 renames it": {
+    "In a folder's wide preview: ↵ opens the chosen entry in its app, F2 renames it": "Dans l'aperçu agrandi d'un dossier : ↵ ouvre l'élément choisi dans son application, F2 le renomme"
   },
   "Open (↵)": {
     "Open (↵)": "Ouvrir (↵)"

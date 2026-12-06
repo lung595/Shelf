@@ -100,7 +100,7 @@ eq("the F1 sheet lists every key of the guide", [...wanted].filter(k => !listed.
 eq("and only keys of the guide", [...listed].filter(k => !wanted.has(k)), []);
 eq("the sheet has the keys of a place and of the row of places", ["←", "→", "⌫", "Alt+←", "Alt+→", "F5", "Ctrl+H"].every(k => listed.has(k) || listed.has(named[k])), true);
 eq("the sheet tells ←, → and ⌫ in a place", ["←", "→", "⌫"].every(k => Help.sheet(tr).some(e => e[0].includes(k) && e[1].startsWith("In a place"))), true);
-eq("the sheet tells the keys of a folder's columns", Help.sheet(tr).filter(e => e[1].startsWith("In a folder's wide preview")).map(e => e[0]), [["→", "←"], ["↵"]]);
+eq("the sheet tells the keys of a folder's columns", Help.sheet(tr).filter(e => e[1].startsWith("In a folder's wide preview")).map(e => e[0]), [["→", "←"], ["↵", "F2"]]);
 eq("no double or triple click left on the sheet (gone in 1.1.0), and no niri-only binding", Help.sheet(tr).some(e => /double|triple|in niri/.test(e[1])), false);
 eq("every entry says what its key does", Help.sheet(tr).every(e => e[0].length > 0 && e[1] !== ""), true);
 

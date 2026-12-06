@@ -837,16 +837,23 @@ Item {
         load(true);
     }
 
+    // F2's name before anything moves: "" when it can be used, else why not. names: the folder's
+    // (a folder's columns ask it too, ui/Columns.qml)
+    function refused(name, names) {
+        if (name.trim() === "" || name.includes("/") || name === "." || name === "..")
+            return I18n.trFor("shelf", "This name cannot be used");
+        return names.includes(name) ? I18n.trFor("shelf", "“%1” is already here").arg(name) : "";
+    }
+
     // F2's field, once Enter gave the name: the row's file takes it, never over another one
     function rename(id, name) {
         const i = daemon.indexOf(rows, id);
         const r = i >= 0 ? rows.get(i) : null;
         if (!changeable(r) || name === r.name)
             return;
-        if (name.trim() === "" || name.includes("/") || name === "." || name === "..")
-            return failed(I18n.trFor("shelf", "This name cannot be used"));
-        if (taken(name))
-            return failed(I18n.trFor("shelf", "“%1” is already here").arg(name));
+        const why = refused(name, (seen[key] ?? []).map(e => e.name));
+        if (why !== "")
+            return failed(why);
         set(id, {
             "title": name
         });

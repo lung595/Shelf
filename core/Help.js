@@ -172,7 +172,7 @@ function sheet(tr) {
         [["→", "←"], tr("In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview")],
         [[tr("Shift+←"), tr("Shift+→")], tr("A video seen wide: the frame before or after, or 5 s back or on while it plays")],
         [[tr("Shift+Space")], tr("A video: play or pause it (or click its picture)")],
-        [["↵"], tr("In a folder's wide preview: ↵ opens the chosen entry in its app")],
+        [["↵", "F2"], tr("In a folder's wide preview: ↵ opens the chosen entry in its app, F2 renames it")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
         [["Ctrl+K"], tr("Open the palette: every action of the row, or of the ticked rows, and the panel's own")],
         [["Ctrl+M", "Ctrl+Shift+M"], tr("Shelf: the palette on Move to, or on Copy to")],

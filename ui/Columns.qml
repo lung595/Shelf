@@ -52,6 +52,11 @@ Item {
     readonly property real natural: 0
     // A drive folder that did not answer, by its key
     property var failed: ({})
+    // A name F2 just gave the chosen entry, { at, name }: the cursor lands on it once that folder
+    // lists it; null for none
+    property var renamed: null
+    // F2 may rename the chosen entry: one of this computer, or of the drive while it answers
+    readonly property bool nameable: entry !== null && !(view.cloud && view.places.offline)
 
     // The card's inner margin, and what the list and the panel share inside it
     readonly property real pad: Theme.spacingS
@@ -234,12 +239,15 @@ Item {
             "folder": r.kind === "folder",
             "online": r.path === "",
             "keep": r.path !== "",
+            "rename": nameable,
             "trash": !view.cloud && r.path !== ""
         }, entry => {
             if (entry.id === "open")
                 launch();
             else if (entry.id === "keep")
                 keep(index);
+            else if (entry.id === "rename")
+                view.face.renaming = "column";
             // The folder is read again once the file went; the preview may be closed by then
             else if (entry.id === "trash") {
                 const self = view;
@@ -256,6 +264,13 @@ Item {
     function key(event) {
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
         const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+        // F2 names the chosen entry in its line (ShelfFace.finishRename). Inside the columns it is
+        // never the face's: that would rename the row previewed
+        if (entered && event.key === Qt.Key_F2) {
+            if (nameable)
+                view.face.renaming = "column";
+            return true;
+        }
         if (entered && entry && (event.key === Qt.Key_S && ctrl || event.key === Qt.Key_Menu || event.key === Qt.Key_F10 && shift)) {
             if (event.key === Qt.Key_S)
                 keep(nav.cursor);
@@ -296,6 +311,54 @@ Item {
         return true;
     }
 
+    // F2's field gave the chosen entry a name: its file takes it, never over another one, and the
+    // cursor stays on it (renamed) once its folder is read again
+    function rename(name) {
+        const e = entry;
+        if (!e || name === e.name)
+            return;
+        const self = view, source = view.places, files = view.daemon.files, folder = at;
+        if (!view.cloud) {
+            const dir = here.path;
+            return files.rename(fileOf(e), name, result => {
+                if (!result.ok)
+                    return result.error !== "" && files.failed(result.error);
+                if (self)
+                    self.renamed = {
+                        "at": folder,
+                        "name": name
+                    };
+                files.list(dir, false, true);
+            });
+        }
+        const why = source.refused(name, (source.seen[folder] ?? []).map(x => x.name));
+        if (why !== "")
+            return source.failed(why);
+        const where = here.where ?? [], before = source.seen[folder];
+        // The new name shows at once; the drive's own listing follows the move
+        renamed = {
+            "at": folder,
+            "name": name
+        };
+        source.remember(folder, before.map(x => x.name === e.name ? Object.assign({}, x, {
+                "name": name
+            }) : x));
+        // shortcut: rclone moveto replaces a file of that name made since the folder was read; ask the drive first if that ever bites
+        source.run(Drive.move(source.remote, where.concat([e.name]), where.concat([name])), code => {
+            if (code !== 0) {
+                source.failed(I18n.trFor("shelf", "Could not rename %1").arg(e.name));
+                if (self)
+                    self.renamed = {
+                        "at": folder,
+                        "name": e.name
+                    };
+                // The old name back now: a drive that refused the move may not answer the read either
+                source.remember(folder, before);
+            }
+            source.readCloud(where, list => list && source.remember(folder, list));
+        });
+    }
+
     // A click chooses an entry (and enters the columns); a double click does what → does
     function pick(index, open) {
         nav = Object.assign({}, nav, {
@@ -311,7 +374,16 @@ Item {
         const known = listingOf(nav.trail[nav.trail.length - 1]);
         if (known === null)
             return;
-        const next = Rules.landed(nav, Rules.rows(known, hidden));
+        const list = Rules.rows(known, hidden);
+        const named = renamed?.at !== keyOf(nav.trail[nav.trail.length - 1]) ? -1 : list.findIndex(e => e.name === renamed.name);
+        if (named >= 0) {
+            renamed = null;
+            nav = Rules.at(nav, {
+                "cursor": named
+            });
+            return;
+        }
+        const next = Rules.landed(nav, list);
         if (next !== nav)
             nav = next;
     }
@@ -363,6 +435,7 @@ Item {
     onRootKeyChanged: {
         nav = Rules.start(view.root);
         shown = null;
+        renamed = null;
     }
     onNavChanged: {
         sync();
@@ -693,6 +766,8 @@ Item {
                         dir: view.cloud || view.daemon.mock ? "" : slot.level?.path ?? ""
                         listing: slot.level ? view.listingOf(slot.level) : null
                         hidden: view.hidden
+                        // F2's field, on the chosen entry of the column shown
+                        naming: slot.last && view.face.renaming === "column"
                         // The folder above keeps the one we went into chosen
                         chosen: slot.last ? view.nav.cursor : rows.findIndex(e => e.name === view.nav.trail[slot.index + 1]?.name)
                         tight: view.opening

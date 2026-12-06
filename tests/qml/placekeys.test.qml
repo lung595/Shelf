@@ -1,4 +1,5 @@
 import QtQuick
+import QtTest
 import qs.Common
 import "ui"
 import "scripts/preview"
@@ -8,7 +9,8 @@ import "scripts/preview"
 // onto the folder just left and out of the place from its root; with the preview wide ← narrows
 // it, a held ⌫ or one in the open search goes nowhere, Del alone only says how. A folder
 // seen wide has its columns (ui/Columns.qml): the drive lists them, nothing comes down from one,
-// and ← from the first column narrows the preview.
+// and ← from the first column narrows the preview. F2 there renames the chosen entry on the
+// drive, never the folder previewed.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -50,6 +52,28 @@ Item {
     }
     Tally {
         id: tally
+    }
+    TestCase {
+        id: qt
+
+        name: "placekeys"
+        when: false
+    }
+    // The rename field shown in the columns, null when none
+    function namer() {
+        let found = null;
+        const walk = node => {
+            if (!node || found)
+                return;
+            if (node.objectName === "columnNamer" && node.visible)
+                return found = node;
+            Array.from(node.children ?? []).forEach(walk);
+        };
+        walk(face.columns);
+        return found;
+    }
+    function renames() {
+        return fake.calls.filter(argv => argv.includes("moveto"));
     }
     Component.onCompleted: fake.wire(daemon)
 
@@ -132,6 +156,54 @@ Item {
             });
             tally.check("a held ← in the first column leaves the preview open", [face.previewing, face.columns?.entered], [true, true]);
             tally.check("← in the first column narrows the preview; the place stays in its folder", [h.press(Qt.Key_Left), face.previewing, places.path], [true, false, ["Documents", "Factures"]]);
+            h.press(Qt.Key_Space);
+        }, () => {
+            const cols = face.columns;
+            h.press(Qt.Key_Right);
+            tally.check("F2 on an entry of the drive's columns: a field on it, the folder previewed keeps its name and the preview stays", [cols.entry?.name, h.press(Qt.Key_F2), face.renaming, face.previewing, face.it.title, h.namer()?.text], ["facture-0101.pdf", true, "column", true, "2025", "facture-0101.pdf"]);
+            h.namer().text = "z-facture.pdf";
+            qt.keyClick(Qt.Key_Return);
+            tally.check("Enter moves it on the drive, never over another file; the new name shows at once, the cursor on it", [renames().map(argv => argv.slice(argv.indexOf("rclone"), argv.indexOf("--ignore-existing") + 1)), cols.entry?.name, cols.nav.cursor], [[["rclone", "moveto", "Proton:Documents/Factures/2025/facture-0101.pdf", "Proton:Documents/Factures/2025/z-facture.pdf", "--ignore-existing"]], "z-facture.pdf", 2]);
+        }, () => {
+            const cols = face.columns;
+            const lists = fake.calls.filter(argv => argv.includes("lsjson") && argv.includes("Proton:Documents/Factures/2025")).length;
+            tally.check("the drive lists the folder again: the entry under its new name, still chosen", [lists, cols.rows.map(e => e.name), cols.entry?.name, face.renaming, face.previewing], [2, ["facture-0207.pdf", "récapitulatif-annuel.pdf", "z-facture.pdf"], "z-facture.pdf", null, true]);
+            const told = [];
+            const hear = w => told.push(w);
+            places.failed.connect(hear);
+            h.press(Qt.Key_F2);
+            h.namer().text = "facture-0207.pdf";
+            qt.keyClick(Qt.Key_Return);
+            tally.check("a name already there moves nothing and says so", [renames().length, told], [1, ["“facture-0207.pdf” is already here"]]);
+            places.failed.disconnect(hear);
+            h.press(Qt.Key_F2);
+            h.namer().text = "autre.pdf";
+            qt.keyClick(Qt.Key_Escape);
+            tally.check("Esc renames nothing, the preview stays open", [renames().length, face.renaming, face.previewing, cols.entry?.name], [1, null, true, "z-facture.pdf"]);
+        }, () => {
+            // The drive went away: the move fails, and the read after it too
+            const told = [];
+            const hear = w => told.push(w);
+            places.failed.connect(hear);
+            fake.net = "down";
+            h.press(Qt.Key_F2);
+            h.namer().text = "y-facture.pdf";
+            qt.keyClick(Qt.Key_Return);
+            places.failed.disconnect(hear);
+            fake.net = "ok";
+            tally.check("a move that failed puts the old name back, even with no read of the drive after it", [told, face.columns?.rows.map(e => e.name)], [["Could not rename z-facture.pdf"], ["facture-0207.pdf", "récapitulatif-annuel.pdf", "z-facture.pdf"]]);
+        }, () => {
+            // The drive back
+            places.load(true);
+        }, () => {
+            h.press(Qt.Key_Right);
+            tally.check("F2 again opens the field", [h.press(Qt.Key_F2), face.renaming, h.namer() !== null], [true, "column", true]);
+            // The place is read again while the field is open, and the drive does not answer
+            fake.net = "down";
+            places.load(true);
+        }, () => {
+            tally.check("the columns built again without the field: the rename ends and the keys are the face's again", [face.renaming, h.namer()], [null, null]);
+            fake.net = "ok";
         }]
 
     Timer {

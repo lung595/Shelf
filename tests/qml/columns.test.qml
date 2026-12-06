@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import qs.Common
+import qs.Services
 import "ui"
 
 // The columns of a folder's wide preview (ui/Columns.qml) on a real store row and a made-up
@@ -9,7 +10,8 @@ import "ui"
 // and from the first column closes the wide preview, ↵ opens the entry in its app; hidden files are not listed; an empty folder, one that may not
 // be read and one that went say so; a click chooses, a double click opens; Ctrl+Space, Ctrl+K
 // and F1 stay the face's; a song chosen in a column shows the music card on the daemon's
-// player; with motion off the strip is in place at once. Nothing is read.
+// player; with motion off the strip is in place at once; F2 renames the chosen entry in its line,
+// never the row previewed, and the cursor stays on it. Nothing is read.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -18,14 +20,14 @@ Item {
 
     // The made-up tree: a folder's entries as find prints them; a folder not named here cannot
     // be read, and stat finds nothing at a path of `gone`
-    readonly property var tree: ({
+    property var tree: ({
             "/d/Musique": "d\t0\tAlbum\0d\t0\tVide\0d\t0\tFermé\0d\t0\tParti\0f\t912\tnotes.md\0f\t60\t.secret\0f\t3000\torchestre - un très long nom de morceau qui ne tient dans aucune colonne, même la plus large de toutes, enregistré en public.flac\0f\t2000\tphoto.png\0",
             "/d/Musique/Album": "f\t3000\t02 - Deux.flac\0f\t3000\t01 - Un.flac\0f\t500\tparoles.txt\0",
             "/d/Musique/Vide": ""
         })
     // A name no column has the room for
     readonly property string long: "orchestre - un très long nom de morceau qui ne tient dans aucune colonne, même la plus large de toutes, enregistré en public.flac"
-    readonly property var gone: ["/d/Musique/Parti"]
+    property var gone: ["/d/Musique/Parti"]
     // Every program asked for
     property var ran: []
     property bool late: false
@@ -41,6 +43,17 @@ Item {
             return h.slow = () => done(0, h.tree[argv[2]]);
         if (argv[0] === "find")
             return done(h.tree[argv[2]] === undefined ? 1 : 0, h.tree[argv[2]] ?? "");
+        // mv -n -T -- from to: the entry takes its new name in its folder, never over another
+        if (argv[0] === "mv") {
+            const from = argv[argv.length - 2], cut = from.lastIndexOf("/");
+            const dir = from.slice(0, cut), was = from.slice(cut + 1), to = path.slice(cut + 1);
+            if (!h.tree[dir].includes("\t" + to + "\0")) {
+                h.tree = Object.assign({}, h.tree, {
+                    [dir]: h.tree[dir].replace("\t" + was + "\0", "\t" + to + "\0")
+                });
+                h.gone = h.gone.concat([from]);
+            }
+        }
         done(0, "");
     }
 
@@ -142,6 +155,13 @@ Item {
     }
     function strip() {
         return find(cols, o => o.objectName === "columnStrip");
+    }
+    // The rename field shown in the columns, null when none
+    function namer() {
+        return find(cols, o => o.objectName === "columnNamer" && o.visible);
+    }
+    function moves() {
+        return h.ran.filter(a => a[0] === "mv");
     }
 
     readonly property var steps: [() => {
@@ -306,6 +326,50 @@ Item {
             key(Qt.Key_Escape);
         }, () => {
             tally.check("and puts it on the shelf", h.titles().includes("photo.png"), true);
+            face.select(daemon.store.indexOf("f1"));
+            if (!face.previewing)
+                key(Qt.Key_Space);
+        }, () => {
+            keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Down, Qt.Key_Down, Qt.Key_Down]);
+            tally.check("F2 on an entry is the columns': the preview stays, the row previewed keeps its title", [at()[1], key(Qt.Key_F2), face.renaming, face.previewing, face.it.title], ["notes.md", true, "column", true, "Musique"]);
+            const field = namer();
+            tally.check("its name is a field on the chosen entry, the extension left out of the selection, with the keyboard", [field !== null, field?.text, find(field, o => o.selectedText !== undefined)?.selectedText, field?.inputFocused, find(rowOf("notes.md"), o => o.objectName === "columnLabel").visible], [true, "notes.md", "notes", true, false]);
+            tally.check("the foot says Enter renames, Esc cancels", find(face, o => o.objectName === "restHint").children.filter(c => c.modelData).map(c => c.modelData[0]), ["↵", "Esc"]);
+            field.text = "vu.md";
+            qt.keyClick(Qt.Key_Return);
+        }, () => {
+            tally.check("Enter renames the entry's file in its folder", moves(), [["mv", "-n", "-T", "--", "/d/Musique/notes.md", "/d/Musique/vu.md"]]);
+            tally.check("the column is read again, the cursor stays on the entry under its new name, the preview open", [names().includes("notes.md"), at(), face.renaming, face.previewing, namer()], [false, ["Musique", "vu.md", false], null, true, null]);
+            tally.check("the row previewed is untouched", [face.it.title, daemon.store.items.get(daemon.store.indexOf("f1")).path], ["Musique", "/d/Musique"]);
+            key(Qt.Key_F2);
+            namer().text = "rien.md";
+            qt.keyClick(Qt.Key_Escape);
+            tally.check("Esc renames nothing and leaves the preview open", [moves().length, face.renaming, face.previewing, at()[1]], [1, null, true, "vu.md"]);
+            key(Qt.Key_F2);
+            namer().text = "photo.png";
+            qt.keyClick(Qt.Key_Return);
+        }, () => {
+            tally.check("a name already there renames nothing and says so", [names().filter(n => n === "photo.png").length, names().includes("vu.md"), ToastService.errors[ToastService.errors.length - 1]], [1, true, "A file with that name already exists"]);
+            const row = rowOf("vu.md");
+            qt.mouseClick(row, row.width / 2, row.height / 2, Qt.RightButton);
+            const rename = face.menu.tree.find(e => e.id === "rename");
+            tally.check("the entry's menu has Rename", rename?.enabled !== false && rename !== undefined, true);
+            face.picked(face.menu.model, face.menu.row.id, rename);
+            face.menu.hide();
+            tally.check("which opens the same field", [face.renaming, namer()?.text], ["column", "vu.md"]);
+            // The folder read again with one more file, above the entry chosen
+            h.tree = Object.assign({}, h.tree, {
+                "/d/Musique": h.tree["/d/Musique"] + "f\t10\tnouveau.txt\0"
+            });
+            daemon.files.list("/d/Musique", false, true);
+            tally.check("a file that comes while the field is open ends the rename: the field never moves onto another entry", [face.renaming, namer()], [null, null]);
+            key(Qt.Key_Home);
+            key(Qt.Key_Left);
+            key(Qt.Key_Space);
+        }, () => {
+            tally.check("at rest", [face.previewing, cols?.entered], [true, false]);
+            tally.check("at rest F2 is the face's again: it renames the row itself", [key(Qt.Key_F2), face.renaming, face.previewing], [true, "f1", false]);
+            face.finishRename(null);
         }]
 
     Timer {
