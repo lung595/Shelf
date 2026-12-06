@@ -7,17 +7,17 @@ import "core/Code.js" as Code
 import "core/Edit.js" as Edit
 
 // Markdown's live preview in the pane's editor (ui/Editor.qml) on a copied note with a table,
-// callouts, a fenced block, a rule and a comment: away from the cursor the table is Qt's grid
-// and every position after it is still the source's; a key typed after it is read back right;
-// the cursor in it shows its raw lines, of the same length; the cards, bars and rules come from
-// Edit.decor; a callout's chevron, clicked, opens it in the view only; bat colours the fenced
-// block once, on stdin, and only that block. A stand-in face, no daemon. Run with tests/qml/run.sh.
+// callouts, a fenced block, a rule, a comment and a task: away from the cursor the table is Qt's
+// grid and every position after it is still the source's; a key typed after it is read back
+// right; the cursor in it shows its raw lines, of the same length; the cards, bars, rules, boxes
+// and chips come from Edit.decor; a callout's chevron, clicked, opens it in the view only; a
+// click on a task's box ticks it; bat colours the fenced block once, on stdin, and only that block. A stand-in face, no daemon. Run with tests/qml/run.sh.
 Item {
     id: h
     width: 560
     height: 900
 
-    readonly property string note: "# Title\n\nSome **bold** words.\n\n| Name | Size |\n| --- | ---: |\n| shelf | 12 MB |\n\n> [!faq]- Why?\n> Hidden body.\n\n> a quote\n\n---\n\n```js\nconst a = 1;\n```\n\nAfter %%hidden%% the end."
+    readonly property string note: "# Title\n\nSome **bold** words.\n\n| Name | Size |\n| --- | ---: |\n| shelf | 12 MB |\n\n> [!faq]- Why?\n> Hidden body.\n\n> a quote\n\n---\n\n```js\nconst a = 1;\n```\n\nAfter %%hidden%% the end.\n- [ ] do `it` #now"
     property var runs: []
     property var edits: []
 
@@ -100,7 +100,7 @@ Item {
         }, () => {
             tally.check("a copied note opens in live preview, its table a grid while the cursor is away", [ed.live, h.text.includes("\ufdd0"), area.text.includes("<table")], [true, true, true]);
             tally.check("every character keeps its place: the same length, the source read back, a line after the table where it is", [area.length, Edit.merge(ed.src, ed.seen, Edit.plain(h.text)), h.text.slice(h.after, h.after + 9)], [h.note.length, h.note, "> a quote"]);
-            tally.check("its cards, bars and rule", ed.decor.map(d => d.kind), ["callout", "quote", "rule", "code"]);
+            tally.check("its header's tint, cards, bars and rule, its task's box, its chip and its pill", ed.decor.map(d => d.kind), ["table", "callout", "quote", "rule", "code", "box", "chip", "chip"]);
             tally.check("bat colours the fenced block once, its code on stdin", h.runs.map(r => [r.argv.slice(-2).join(" "), r.on.input]), [["--language js", "const a = 1;\n"]]);
             h.runs[0].on.stdout("\u001b[35mconst\u001b[0m a = \u001b[33m1\u001b[0m;\n");
             h.runs[0].on.exit(0);
@@ -117,8 +117,12 @@ Item {
             const chevron = find(area, o => o.name === "chevron_right" && o.visible);
             ev.mouseClick(chevron, chevron.width / 2, chevron.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
         }, () => {
-            tally.check("a click on the chevron opens the callout, in the view only", [ed.decor[0].fold, ed.src.includes("[!faq]- Why?"), ed.flipped["> [!faq]- Why?"]], ["+", true, true]);
+            tally.check("a click on the chevron opens the callout, in the view only", [ed.decor.find(d => d.kind === "callout").fold, ed.src.includes("[!faq]- Why?"), ed.flipped["> [!faq]- Why?"]], ["+", true, true]);
             tally.check("its body shows, its '> ' hidden", ed.drawn.includes("&gt; </span>Hidden body."), true);
+            const text = area.positionToRectangle(h.note.indexOf("do `it`"));
+            ev.mouseClick(area, text.x - ed.sizes.step / 2, text.y + text.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+        }, () => {
+            tally.check("a click on the task's box, in the step before its text, ticks it", [ed.src.endsWith("- [x] do `it` #now"), ed.decor.find(d => d.kind === "box").done], [true, true]);
         }]
 
     Timer {

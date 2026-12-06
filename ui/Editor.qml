@@ -23,12 +23,15 @@ import "../core/Peek.js" as Peek
 // Qt's own cursor, selection, wrapping and mouse work unchanged, and a position is the source's.
 // A table away from the cursor is Qt's grid, its pipes and newlines Qt's own characters in the
 // same places: what a key changed is read back against the text shown (Edit.merge). Under the
-// text, Edit.decor's cards (a fenced block, a callout), a quote's bars and a rule; over it, a
-// callout's icon, its title when it has none and its fold. A fenced block is coloured by bat.
+// text, what rich text cannot draw, from Edit.decor: the cards (a fenced block, a callout), a
+// quote's bars, a rule, a grid's header tint, a bullet's dot, a task's box, the rounded chip of
+// a code span and of a #tag; over it, a callout's icon, its title when it has none and its
+// fold. A fenced block is coloured by bat.
 // Setting the text clears Qt's undo, hence our own history (Edit.history) in every mode.
 //
-// Where the preview's look is decided: sizes in Edit.sizes (from the text's size), colours in
-// look() below (the theme's), the cards, bars and rules' own in the decorations at the end.
+// Where the preview's look is decided, Obsidian's default theme in DMS's tokens: sizes in
+// Edit.sizes (from the text's size), the text's colours in look() below, the cards, bars,
+// chips and boxes' own in the decorations at the end.
 //
 // A code file (Edit.kind "code": .py .sh .csv .json .conf…) shows first in Source's coloured
 // card, as copied code does; the editor takes its place only when asked (a click on the card,
@@ -91,8 +94,16 @@ Item {
     property string drawn: ""
     // Qt's own text of it (a grid's pipes are Qt's characters), what a key is read back against
     property string seen: ""
-    // Edit.decor's cards, bars and rules for the text shown
+    // Edit.decor's cards, bars, rules, dots, boxes and chips for the text shown
     property var decor: []
+    readonly property var sizes: Edit.sizes(area.font.pixelSize)
+    // Those within a screen of what shows, picked again each screen scrolled: every one is made
+    // again on every key, and a long note has thousands
+    readonly property int band: Math.floor(flick.contentY / Math.max(1, flick.height))
+    readonly property var near: {
+        const from = area.positionAt(0, (band - 1) * flick.height), to = area.positionAt(area.width, (band + 2) * flick.height);
+        return decor.filter(d => d.to >= from && d.from <= to);
+    }
     // The callouts turned from their fold by a click: { first line: true }, until the text is opened again
     property var flipped: ({})
     // bat's colours of the fenced blocks: { lang + "\n" + code: spans per line }, [] when bat
@@ -119,22 +130,23 @@ Item {
     }
 
     // The live preview's colours (Edit.html's look), its sizes from Edit.sizes. A callout's hue is
-    // its accent slot's ink for this surface, as the face's accentOf picks it
+    // its accent slot's ink for this surface, as the face's accentOf picks it; a highlight is
+    // Obsidian's yellow marker, from the yellow slot
     function look() {
         const hues = {};
         for (const slot of ["blue", "teal", "green", "orange", "red", "purple"]) {
             const accent = Theme.accents?.[slot];
             hues[slot] = String(accent ? Theme.isLightMode ? accent.onContainer : accent.container : face.accent);
         }
-        return Object.assign(Edit.sizes(area.font.pixelSize), {
+        return Object.assign({}, sizes, {
             "size": area.font.pixelSize,
             "mono": mono.font.family,
-            "faint": String(Theme.surfaceVariantText),
+            "faint": String(Theme.withAlpha(Theme.surfaceVariantText, 0.65)),
+            "muted": String(Theme.surfaceVariantText),
             "accent": String(face.accent),
-            "code": String(Theme.withAlpha(Theme.surfaceText, 0.08)),
-            "mark": String(Theme.withAlpha(Theme.warning, 0.3)),
-            "tag": String(Theme.withAlpha(face.accent, 0.15)),
+            "mark": String(Theme.withAlpha(Theme.accents?.yellow?.container ?? Theme.warning, Theme.isLightMode ? 0.7 : 0.4)),
             "rule": String(Theme.outlineHeavy),
+            "width": text => metrics.advanceWidth(text),
             "hues": hues,
             "paints": paints,
             "flipped": flipped
@@ -145,6 +157,13 @@ Item {
     function hueOf(slot) {
         const accent = Theme.accents?.[slot];
         return accent ? Theme.isLightMode ? accent.onContainer : accent.container : Theme.surfaceVariantText;
+    }
+
+    // A callout's card under its text: the slot's own fill, strong enough to read on a light
+    // surface, a veil of it on a dark one; the muted ink's veil for a quote's
+    function fillOf(slot) {
+        const accent = Theme.accents?.[slot];
+        return accent ? Theme.withAlpha(accent.container, Theme.isLightMode ? 0.5 : 0.12) : Theme.withAlpha(Theme.surfaceVariantText, 0.1);
     }
 
     // The card's text edited (a click on it at `at`, a point of its text; Ctrl+E none); false when
@@ -475,6 +494,31 @@ Item {
         match = -1;
     }
 
+    // Where Qt draws a source position. Between a key and its redraw the decorations still
+    // hold the old text's positions: one past the new end reads as the end
+    function spot(at) {
+        return area.positionToRectangle(Math.min(at, area.length));
+    }
+
+    // A chip's rectangles, one a visual line it runs over (a long code span wraps)
+    function stripes(from, to) {
+        let first = spot(from), last = spot(to);
+        if (first.y === last.y)
+            return [Qt.rect(first.x, first.y, last.x - first.x, first.height)];
+        const out = [];
+        last = first;
+        for (let at = from + 1; at <= to; at++) {
+            const r = spot(at);
+            if (r.y !== last.y) {
+                out.push(Qt.rect(first.x, first.y, last.x - first.x, first.height));
+                first = r;
+            }
+            last = r;
+        }
+        out.push(Qt.rect(first.x, first.y, last.x - first.x, first.height));
+        return out;
+    }
+
     // --- clicks in the live preview ---------------------------------------------------------
     // A task's box ticks it; Ctrl opens a web or mail link. Anything else goes on to the text
     function click(mouse) {
@@ -496,8 +540,9 @@ Item {
         const l = all[n];
         if (!l || l.kind !== "task" || Edit.touches(revealing(sel.from, sel.to), l.mark[0], l.mark[1]))
             return false;
-        const r = area.positionToRectangle(l.from);
-        if (p.x >= r.x || p.y < r.y || p.y > r.y + r.height)
+        // Its box sits in the step before its text
+        const r = area.positionToRectangle(l.prefix);
+        if (p.x >= r.x || p.x < r.x - sizes.step || p.y < r.y || p.y > r.y + r.height)
             return false;
         change(Edit.toggle(src, n), sel.from, sel.to, false);
         return true;
@@ -514,6 +559,12 @@ Item {
 
         visible: false
         isMonospace: true
+    }
+    // A list's marks as wide as the text's font draws them, for Edit to hang them in the margin
+    FontMetrics {
+        id: metrics
+
+        font: area.font
     }
 
     // DMS Notepad's find bar
@@ -731,20 +782,24 @@ Item {
                     onPressed: mouse => mouse.accepted = editor.click(mouse)
                 }
 
-                // Under the text: a fenced block's and a callout's card, a quote's bars, a rule
+                // Under the text: a fenced block's and a callout's card, a quote's bars, a rule, a
+                // grid's header tint, the short rule over the footnotes
                 Repeater {
-                    model: editor.decor
+                    model: editor.near.filter(d => ["code", "callout", "quote", "rule", "table", "foot"].includes(d.kind))
 
                     Item {
                         id: deco
 
                         required property var modelData
-                        readonly property var sizes: Edit.sizes(area.font.pixelSize)
+                        readonly property string kind: modelData.kind
                         // Where Qt lays the element out, read again on a new text or a new width
-                        readonly property rect upper: (editor.drawn, area.width, area.contentHeight, area.positionToRectangle(modelData.from))
-                        readonly property rect lower: (editor.drawn, area.width, area.contentHeight, area.positionToRectangle(modelData.to))
+                        readonly property rect upper: (editor.drawn, area.width, area.contentHeight, editor.spot(modelData.from))
+                        readonly property rect lower: (editor.drawn, area.width, area.contentHeight, editor.spot(modelData.to))
+                        // The end of a block's first line, which its language's label must clear; a grid's right edge
+                        readonly property rect peak: (editor.drawn, area.width, area.contentHeight, editor.spot(modelData.peak ?? modelData.edge ?? modelData.from))
                         // A callout's margins inside its card
-                        readonly property real pad: modelData.kind === "callout" ? sizes.pad : 0
+                        readonly property real pad: kind === "callout" ? editor.sizes.pad : 0
+                        readonly property color line: Theme.withAlpha(Theme.surfaceText, 0.16)
 
                         z: -1
                         x: area.leftPadding
@@ -752,49 +807,161 @@ Item {
                         width: area.width - area.leftPadding - area.rightPadding
                         height: lower.y + lower.height - upper.y + pad * 2
 
+                        // Obsidian's tonal cards: the callout's in its colour, the block's in the ink's
                         Rectangle {
                             anchors.fill: parent
-                            visible: deco.modelData.kind === "code" || deco.modelData.kind === "callout"
+                            visible: deco.kind === "code" || deco.kind === "callout"
                             radius: Theme.cornerRadiusS
-                            color: deco.modelData.kind === "callout" ? Theme.withAlpha(editor.hueOf(deco.modelData.hue), 0.12) : Theme.withAlpha(Theme.surfaceText, 0.06)
+                            color: deco.kind === "callout" ? editor.fillOf(deco.modelData.hue) : Theme.withAlpha(Theme.surfaceText, 0.06)
+                        }
+
+                        // A block's language in its corner, as Obsidian labels it, while its first line leaves the room
+                        StyledText {
+                            visible: deco.kind === "code" && (deco.modelData.lang ?? "") !== "" && deco.peak.y < deco.upper.y + deco.upper.height + 1 && deco.peak.x - area.leftPadding + Theme.spacingM < x
+                            anchors.right: parent.right
+                            anchors.rightMargin: editor.sizes.pad
+                            y: deco.upper.height
+                            height: deco.peak.height
+                            verticalAlignment: Text.AlignVCenter
+                            text: deco.modelData.lang ?? ""
+                            font.pixelSize: editor.sizes.small
+                            color: Theme.withAlpha(Theme.surfaceVariantText, 0.7)
                         }
 
                         // One bar a level of the quote, in the margin Edit gives each level
                         Repeater {
-                            model: deco.modelData.kind === "quote" ? deco.modelData.depth : 0
+                            model: deco.kind === "quote" ? deco.modelData.depth : 0
 
                             Rectangle {
                                 required property int index
 
-                                x: deco.sizes.indent * index + Math.round(deco.sizes.indent * 0.3)
+                                x: editor.sizes.indent * index + Math.round(editor.sizes.indent * 0.3)
                                 width: Theme.outlineWidth * 2
                                 height: deco.height
-                                radius: width / 2
-                                color: Theme.withAlpha(face.accent, 0.6)
+                                color: Theme.withAlpha(face.accent, 0.7)
                             }
                         }
 
                         Rectangle {
-                            visible: deco.modelData.kind === "rule"
+                            visible: deco.kind === "rule"
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width
                             height: Theme.outlineWidth
-                            color: Theme.withAlpha(Theme.surfaceText, 0.2)
+                            color: deco.line
+                        }
+
+                        // The header row's tint: from its cells' top margin down to the delimiter row
+                        Rectangle {
+                            visible: deco.kind === "table"
+                            x: Theme.outlineWidth
+                            y: -editor.sizes.cellY
+                            width: Math.max(0, deco.peak.x - area.leftPadding - x)
+                            height: deco.lower.y - deco.upper.y + editor.sizes.cellY
+                            color: Theme.withAlpha(Theme.surfaceText, 0.05)
+                        }
+
+                        // A printed page's short rule over its notes, in the empty line above them
+                        Rectangle {
+                            visible: deco.kind === "foot"
+                            y: -editor.sizes.gap
+                            width: Math.round(parent.width * 0.3)
+                            height: Theme.outlineWidth
+                            color: deco.line
+                        }
+                    }
+                }
+
+                // Under the text too: a code span's rounded chip and a tag's pill, one a visual line
+                Repeater {
+                    model: editor.near.filter(d => d.kind === "chip")
+
+                    Repeater {
+                        id: chip
+
+                        required property var modelData
+                        readonly property bool pill: modelData.style === "pill"
+
+                        model: (editor.drawn, area.width, area.contentHeight, editor.stripes(modelData.from, modelData.to))
+
+                        Rectangle {
+                            required property rect modelData
+                            required property int index
+                            // A tag's room before it is the character's before it (Edit.chars)
+                            readonly property real lead: chip.pill && index === 0 ? editor.sizes.pill : 0
+
+                            z: -1
+                            x: modelData.x - lead
+                            y: modelData.y + Math.round(modelData.height * 0.06)
+                            width: modelData.width + lead
+                            height: modelData.height - Math.round(modelData.height * 0.06) * 2
+                            radius: chip.pill ? height / 2 : Theme.cornerRadiusXS
+                            color: chip.pill ? Theme.withAlpha(face.accent, 0.14) : Theme.withAlpha(Theme.surfaceText, 0.08)
+                        }
+                    }
+                }
+
+                // And a bullet's dot and a task's box, in the step before the item's text
+                Repeater {
+                    model: editor.near.filter(d => d.kind === "dot" || d.kind === "box")
+
+                    Item {
+                        id: mark
+
+                        required property var modelData
+                        readonly property rect at: (editor.drawn, area.width, area.contentHeight, editor.spot(modelData.from))
+                        readonly property real em: area.font.pixelSize
+
+                        z: -1
+                        x: at.x
+                        y: at.y
+                        height: at.height
+
+                        Rectangle {
+                            visible: mark.modelData.kind === "dot"
+                            x: -Math.round(mark.em * 0.72) - width / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.round(mark.em * 0.34)
+                            height: width
+                            radius: width / 2
+                            color: Theme.withAlpha(Theme.surfaceVariantText, 0.7)
+                        }
+
+                        // Obsidian's box: an outline, filled with the accent and ticked once done
+                        Rectangle {
+                            visible: mark.modelData.kind === "box"
+                            x: -Math.round(mark.em * 1.42)
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.round(mark.em * 1.08)
+                            height: width
+                            radius: Theme.cornerRadiusXS
+                            color: mark.modelData.done ? face.accent : "transparent"
+                            border.width: mark.modelData.done ? 0 : Math.max(1, Math.round(mark.em * 0.1))
+                            border.color: Theme.withAlpha(Theme.surfaceVariantText, 0.7)
+
+                            DIcon {
+                                anchors.centerIn: parent
+                                visible: mark.modelData.done
+                                name: "check"
+                                size: Math.round(parent.width * 0.86)
+                                weight: 700
+                                color: Theme.surface
+                            }
                         }
                     }
                 }
 
                 // Over the text: a callout's icon, its title when it has none of its own, its chevron
                 Repeater {
-                    model: editor.decor.filter(d => d.kind === "callout")
+                    model: editor.near.filter(d => d.kind === "callout")
 
                     Item {
                         id: head
 
                         required property var modelData
-                        readonly property var sizes: Edit.sizes(area.font.pixelSize)
-                        readonly property rect upper: (editor.drawn, area.width, area.contentHeight, area.positionToRectangle(modelData.from))
-                        readonly property rect word: (editor.drawn, area.width, area.contentHeight, area.positionToRectangle(modelData.head))
+                        readonly property rect upper: (editor.drawn, area.width, area.contentHeight, editor.spot(modelData.from))
+                        readonly property rect word: (editor.drawn, area.width, area.contentHeight, editor.spot(modelData.head))
+                        // The end of its own title, which may wrap: the chevron follows it, as Obsidian's does
+                        readonly property rect tail: (editor.drawn, area.width, area.contentHeight, editor.spot(modelData.tail))
                         readonly property color hue: editor.hueOf(modelData.hue)
 
                         z: 1
@@ -804,33 +971,34 @@ Item {
                         height: upper.height
 
                         DIcon {
-                            x: head.sizes.pad + (head.sizes.icon - width) / 2
+                            x: editor.sizes.pad + (editor.sizes.icon - width) / 2 - Theme.spacingXXS
                             anchors.verticalCenter: parent.verticalCenter
                             name: head.modelData.icon
-                            size: Math.round(area.font.pixelSize * 1.15)
+                            size: Math.round(area.font.pixelSize * 1.2)
                             color: head.hue
                         }
 
                         StyledText {
+                            id: name
+
                             x: head.word.x - area.leftPadding
                             anchors.verticalCenter: parent.verticalCenter
                             visible: head.modelData.title !== ""
                             text: head.modelData.title
                             font.pixelSize: area.font.pixelSize
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             color: head.hue
                         }
 
                         // Folded it points on, open it points down; a click turns it in the view only
                         DIcon {
-                            anchors.right: parent.right
-                            anchors.rightMargin: head.sizes.pad
-                            anchors.verticalCenter: parent.verticalCenter
+                            x: (name.visible ? name.x + name.width : head.tail.x - area.leftPadding) + Theme.spacingXS
+                            y: head.tail.y - head.upper.y + (head.tail.height - height) / 2
                             visible: head.modelData.fold !== ""
                             name: "chevron_right"
                             rotation: head.modelData.fold === "+" ? 90 : 0
-                            size: Math.round(area.font.pixelSize * 1.15)
-                            color: head.hue
+                            size: Math.round(area.font.pixelSize * 1.2)
+                            color: Theme.withAlpha(head.hue, 0.8)
 
                             MouseArea {
                                 anchors.fill: parent

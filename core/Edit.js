@@ -14,7 +14,9 @@
 // heading's "# ", a quote's "> " and a rule per line; a bullet's "- " and a task's "[ ]" when
 // the cursor touches them; a fenced block, a callout and a table as a whole. Headings stay
 // large, tasks are boxes, bullets are dots, code is monospace, a table is a grid, a callout and
-// a fenced block cards (drawn by the editor from decor()).
+// a fenced block cards. What rich text cannot draw the editor does, from decor(): the cards, a
+// quote's bars, a rule, a bullet's dot, a task's box, the rounded chip under a code span or a
+// #tag, a table's header tint.
 // Every character of the source stays in the rich text, a hidden one 0.1 pt and transparent,
 // so a position in the editor is the same position in the source; a grid gives Qt its own
 // characters in the places of its pipes and newlines (grid(), merge()).
@@ -108,7 +110,7 @@ function typed(before, after) {
 // --- Markdown: lines and their elements --------------------------------------------------
 // Each line: { index, from, to (absolute, end excluded), text, kind, level, prefix (its marks' end,
 // absolute), mark: [from, to] the range whose touch reveals the prefix (null: it always shows,
-// faint), done (a ticked task), depth (a quote's nesting) }. kind: "p", "h", "quote", "li",
+// faint), done (a ticked task), depth (a quote's nesting), lead (a list item's leading blanks) }. kind: "p", "h", "quote", "li",
 // "ol", "task", "fence", "code", "hr", "under" (a setext heading's underline), "foot" (a
 // footnote's text), "row" and "delim" (a table's). The lines of one element share it: block (a
 // fenced block: from, to, first, lang, code), callout (type, word as typed, fold, key (its first
@@ -118,7 +120,7 @@ function lines(text) {
     const out = [];
     let at = 0, block = null, callout = null;
     for (const line of String(text ?? "").split("\n")) {
-        const l = { "index": out.length, "from": at, "to": at + line.length, "text": line, "kind": "p", "level": 0, "prefix": at, "mark": null, "done": false, "depth": 0 };
+        const l = { "index": out.length, "from": at, "to": at + line.length, "text": line, "kind": "p", "level": 0, "prefix": at, "mark": null, "done": false, "depth": 0, "lead": 0 };
         const prev = out[out.length - 1];
         const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
         const quote = block ? null : /^ {0,3}((?:>[ \t]?)+)/.exec(line);
@@ -179,6 +181,7 @@ function lines(text) {
             l.mark = [l.from, l.to];
         } else if ((m = /^([ \t]*)[-*+][ \t]+\[([ xX])\][ \t]+/.exec(line))) {
             l.kind = "task";
+            l.lead = m[1].length;
             l.level = depth(m[1]);
             l.done = m[2] !== " ";
             l.prefix = at + m[0].length;
@@ -186,12 +189,14 @@ function lines(text) {
             l.mark = [at + m[1].length, at + m[0].replace(/[ \t]+$/, "").length];
         } else if ((m = /^([ \t]*)[-*+][ \t]+(?=\S)/.exec(line))) {
             l.kind = "li";
+            l.lead = m[1].length;
             l.level = depth(m[1]);
             l.prefix = at + m[0].length;
             l.mark = [at + m[1].length, at + m[1].length + 1];
         } else if ((m = /^([ \t]*)\d{1,9}[.)][ \t]+(?=\S)/.exec(line))) {
             // Its number stays, as Obsidian keeps it: the prefix always shows, faint
             l.kind = "ol";
+            l.lead = m[1].length;
             l.level = depth(m[1]);
             l.prefix = at + m[0].length;
         } else if ((m = /^\[\^([^\]\s]+)\]:[ \t]?/.exec(line))) {
@@ -412,20 +417,25 @@ function escape(s) {
     return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-// The live preview's sizes, all from the text's own (px): a quote's or a list's step (indent),
-// a callout's inner margin (pad) and its icon's room (icon), a table cell's padding (cell), the
-// room above and below a rule (gap), a hidden fence line's height (fence)
+// The live preview's sizes, all from the text's own (px): a quote's step (indent), a list
+// level's (step), a callout's inner margin (pad), its icon's room (icon) and the room under its
+// title (air), a table cell's padding (cellX, cellY), the room above and below a table (table,
+// an empty line's) and a rule (gap), a
+// hidden fence line's height (fence), the small text of code, tags and footnotes (small), the
+// inner margins of a code span's chip (chip) and of a tag's pill (pill)
 function sizes(size) {
-    return { "indent": Math.round(size * 1.1), "pad": Math.round(size * 0.75), "icon": Math.round(size * 1.6), "cell": Math.round(size * 0.3) + "px " + Math.round(size * 0.6) + "px",
-             "gap": Math.round(size * 0.6), "fence": Math.round(size * 0.6) };
+    return { "indent": Math.round(size * 1.1), "step": Math.round(size * 1.6), "pad": Math.round(size * 0.85), "icon": Math.round(size * 1.6), "air": Math.round(size * 0.3),
+             "cellX": Math.round(size * 0.7), "cellY": Math.round(size * 0.35), "table": Math.round(size * 1.2), "gap": Math.round(size * 0.6), "fence": Math.round(size * 0.6),
+             "small": Math.round(size * 0.875), "chip": Math.round(size * 0.3), "pill": Math.round(size * 0.5) };
 }
 
-// Each character of a line as the preview draws it: { hide (1 px, transparent), ghost
-// (transparent, its own size), faint, style (flags), paint (bat's CSS) }
+// Each character of a line as the preview draws it: { hide (0.1 pt, transparent), ghost
+// (transparent, its own size), faint, style (flags), paint (bat's CSS), gap (px of room after
+// it: rich text has no padding, a chip's inner margins are letter spacing) }
 function chars(l, all, sel, hush, look) {
     const n = l.text.length;
     const hide = new Array(n).fill(false), ghost = new Array(n).fill(false), faint = new Array(n).fill(false);
-    const style = Array.from({ "length": n }, () => ({})), paint = new Array(n).fill("");
+    const style = Array.from({ "length": n }, () => ({})), paint = new Array(n).fill(""), gap = new Array(n).fill(0);
     const set = (a, b, on) => {
         for (let i = Math.max(0, a); i < Math.min(n, b); i++)
             on[i] = true;
@@ -441,11 +451,16 @@ function chars(l, all, sel, hush, look) {
         set(0, head, hide);
         for (let i = l.label[0]; i < l.label[1]; i++) {
             hide[i] = false;
-            style[i].sup = true;
-            faint[i] = true;
+            style[i].label = true;
         }
+        gap[l.label[1] - 1] = look.pill;
     } else
         set(0, head, shown ? faint : hide);
+    // A list item's step is its margin: its leading blanks take no room, its marks shown or not
+    for (let i = 0; i < l.lead; i++) {
+        hide[i] = true;
+        faint[i] = false;
+    }
     if (card && l.from === c.from && !c.titled) {
         // Its title is the overlay's; its type keeps the line's height under it
         for (let i = c.head - l.from; i < head; i++) {
@@ -466,7 +481,7 @@ function chars(l, all, sel, hush, look) {
                 i += s.text.length;
             }
         }
-        return { hide, ghost, faint, style, paint };
+        return { hide, ghost, faint, style, paint, gap };
     }
     const quiet = hush.filter(([a, b]) => a <= l.to && l.from <= b).map(([a, b]) => [a - l.from, b - l.from]);
     for (const node of inline(l.text, head, quiet)) {
@@ -475,20 +490,29 @@ function chars(l, all, sel, hush, look) {
             set(a, b, open ? faint : hide);
         for (let i = node.from; i < node.to; i++)
             style[i][node.style] = true;
+        // Inside its chip: after the hidden opening mark and after the closing one
+        if ((node.style === "code" || node.style === "kbd") && !open)
+            gap[node.marks[0][1] - 1] = gap[node.to - 1] = look.chip;
+        // A tag has no mark: the room before it is the character's before it
+        if (node.style === "pill") {
+            gap[node.to - 1] = look.pill;
+            if (node.from > 0)
+                gap[node.from - 1] = look.pill;
+        }
     }
     for (const [a, b] of quiet)
         set(a, b, touches(sel, l.from + a, l.from + b) ? faint : hide);
     if (card && l.from === c.from)
         for (let i = head; i < n; i++)
             style[i].title = true;
-    return { hide, ghost, faint, style, paint };
+    return { hide, ghost, faint, style, paint, gap };
 }
 
 // Characters a..b of a line as spans of rich text
 function spans(l, ch, a, b, look) {
-    const key = c => [ch.hide[c], ch.ghost[c], ch.faint[c], ch.paint[c], Object.keys(ch.style[c]).sort().join()].join("|");
+    const key = c => [ch.hide[c], ch.ghost[c], ch.faint[c], ch.paint[c], ch.gap[c], Object.keys(ch.style[c]).sort().join()].join("|");
     const mono = "font-family:'" + look.mono.replace(/'/g, "") + "'";
-    const hue = l.callout ? look.hues[calloutOf(l.callout.type).hue] ?? look.faint : look.accent;
+    const hue = l.callout ? look.hues[calloutOf(l.callout.type).hue] ?? look.muted : look.accent;
     let body = "";
     for (let i = a; i < b;) {
         let j = i + 1;
@@ -496,6 +520,8 @@ function spans(l, ch, a, b, look) {
             j++;
         const css = [];
         const s = ch.style[i];
+        if (ch.gap[i])
+            css.push("letter-spacing:" + ch.gap[i] + "px");
         // 0.1 pt: no width at all, where a pixel's font still took one a character
         if (ch.hide[i])
             css.push("font-size:0.1pt;color:transparent");
@@ -504,28 +530,27 @@ function spans(l, ch, a, b, look) {
                 css.push("color:transparent");
             else if (ch.faint[i] || s.html)
                 css.push("color:" + look.faint);
-            else if (s.link || s.wiki || s.pill || s.sup)
+            else if (s.link || s.wiki || s.pill || s.sup || s.label)
                 css.push("color:" + look.accent);
             else if (s.title)
                 css.push("color:" + hue);
             if (ch.paint[i])
                 css.push(ch.paint[i]);
-            if (s.b || s.bi || s.title)
-                css.push("font-weight:700");
+            if (s.b || s.bi || s.title || s.label)
+                css.push("font-weight:600");
             if (s.i || s.bi)
                 css.push("font-style:italic");
             if (s.s)
                 css.push("text-decoration:line-through");
-            if (s.u || s.link && !ch.faint[i])
+            if (s.u || (s.link || s.wiki) && !ch.faint[i])
                 css.push("text-decoration:underline");
             if (s.hl)
                 css.push("background-color:" + look.mark);
-            if (s.code || s.kbd)
-                css.push(mono, "background-color:" + look.code);
-            if (s.html)
-                css.push(mono, "font-size:" + Math.round(look.size * 0.85) + "px");
-            if (s.pill)
-                css.push("background-color:" + look.tag);
+            // A code span's and a tag's rounded backgrounds are the editor's chips (decor())
+            if (s.code || s.kbd || s.html)
+                css.push(mono);
+            if (s.code || s.kbd || s.html || s.pill)
+                css.push("font-size:" + Math.round(look.size * 0.875) + "px");
             if (s.sup || s.sub)
                 css.push("vertical-align:" + (s.sub ? "sub" : "super"), "font-size:" + Math.round(look.size * 0.75) + "px");
         }
@@ -538,17 +563,26 @@ function spans(l, ch, a, b, look) {
 
 // A line's characters, in the look its whole line has (a heading's size, a code line's font)
 function inner(l, all, sel, hush, look) {
-    const heads = [1.6, 1.4, 1.25, 1.12, 1.05, 1];
+    // Obsidian's scale; only the first title is bold, the others semi-bold
+    const heads = [1.618, 1.462, 1.318, 1.188, 1.076, 1];
     const base = [];
+    let size = look.size;
     if (l.block)
-        base.push("font-family:'" + look.mono.replace(/'/g, "") + "'");
+        base.push("font-family:'" + look.mono.replace(/'/g, "") + "'", "font-size:" + look.small + "px");
     if (l.kind === "fence")
         base.push(touches(sel, l.block.from, l.block.to) ? "color:" + look.faint : "font-size:" + look.fence + "px");
-    if (l.kind === "h")
-        base.push("font-size:" + Math.round(look.size * heads[l.level - 1]) + "px", "font-weight:700");
+    if (l.kind === "h") {
+        size = Math.round(look.size * heads[l.level - 1]);
+        base.push("font-size:" + size + "px", "font-weight:" + (l.level === 1 ? 700 : 600));
+    }
+    if (l.kind === "foot") {
+        size = look.small;
+        base.push("font-size:" + size + "px", "color:" + look.muted);
+    }
     if (l.kind === "task" && l.done)
-        base.push("text-decoration:line-through", "color:" + look.faint);
-    const body = spans(l, chars(l, all, sel, hush, look), 0, l.text.length, look);
+        base.push("text-decoration:line-through", "color:" + look.muted);
+    // What a span sizes from the text's size follows its line's
+    const body = spans(l, chars(l, all, sel, hush, look), 0, l.text.length, size === look.size ? look : Object.assign({}, look, { "size": size }));
     return base.length ? "<span style=\"" + base.join(";") + "\">" + body + "</span>" : body;
 }
 
@@ -566,6 +600,8 @@ function paragraph(l, all, sel, hush, look) {
         para.push("margin-left:" + (look.indent * (l.depth - 1) + look.pad + (l.from === c.from ? look.icon : 0)) + "px", "margin-right:" + look.pad + "px");
         if (l.from === c.from)
             para.push("margin-top:" + look.pad + "px");
+        else if (l.index === c.first + 1)
+            para.push("margin-top:" + look.air + "px");
         if (last)
             para.push("margin-bottom:" + look.pad + "px");
     } else if (l.kind === "quote")
@@ -575,10 +611,14 @@ function paragraph(l, all, sel, hush, look) {
         para.push("margin-left:" + look.pad + "px", "margin-right:" + look.pad + "px");
     if (l.kind === "hr" && !shown)
         para.push("margin-top:" + look.gap + "px", "margin-bottom:" + look.gap + "px");
-    if (l.kind === "ol")
-        para.push("-qt-block-indent:" + (l.level + 1));
-    if ((l.kind === "li" || l.kind === "task") && !shown)
-        return "<ul style=\"margin:0;-qt-list-indent:" + (l.level + 1) + "\"><li" + (l.kind === "task" ? " class=\"" + (l.done ? "checked" : "unchecked") + "\"" : "") + " style=\"" + para.join(";") + "\">" + wrap + "</li></ul>";
+    if (l.kind === "li" || l.kind === "task" || l.kind === "ol") {
+        // A step a level; the dot and the box are the editor's (decor()). Marks that show (a
+        // number always, a bullet under the cursor) hang in that margin, the text where it was
+        const x = look.step * (l.level + 1);
+        para.push("margin-left:" + x + "px");
+        if (shown)
+            para.push("text-indent:-" + Math.min(x, Math.round(look.width(l.text.slice(l.lead, l.prefix - l.from)))) + "px");
+    }
     // An empty paragraph Qt keeps (it drops a bare <p></p>), without the <br>'s character
     return n === 0 ? "<p style=\"-qt-paragraph-type:empty;" + para.filter(p => p.startsWith("margin")).join(";") + "\"><br/></p>" : "<p style=\"" + para.join(";") + "\">" + wrap + "</p>";
 }
@@ -588,10 +628,11 @@ function paragraph(l, all, sel, hush, look) {
 // one, which take the places of the newline before each row, of the pipes between cells and of
 // the newline after the table (at the end of the text, of the last row's last character). The
 // outer pipes and the delimiter row stay in their cells, hidden; the delimiter row is the
-// header's rule. The line after the table fills the paragraph Qt always opens after one
+// header's rule. As wide as the text, so the editor knows where its header's tint goes. The
+// line after the table fills the paragraph Qt always opens after one
 function grid(t, all, sel, hush, look) {
-    // Room above and below it: Qt lays an empty line just before a table under it
-    let out = "<table border=\"1\" cellspacing=\"0\" cellpadding=\"0\" style=\"border-collapse:collapse;border-color:" + look.rule + ";margin-top:" + look.gap + "px;margin-bottom:" + look.gap + "px\">";
+    // Room above and below it: Qt lays an empty line just before a table under it, and gives the one after it no height
+    let out = "<table border=\"1\" cellspacing=\"0\" cellpadding=\"0\" width=\"100%\" style=\"border-collapse:collapse;border-color:" + look.rule + ";margin-top:" + look.table + "px;margin-bottom:" + look.table + "px\">";
     for (let r = t.first; r <= t.last; r++) {
         const l = all[r];
         const ch = chars(l, all, sel, hush, look);
@@ -603,17 +644,20 @@ function grid(t, all, sel, hush, look) {
             ch.hide.fill(true);
         const starts = [r === 0 ? 1 : 0].concat(cut.inner.map(p => p + 1));
         const ends = cut.inner.concat([r === all.length - 1 ? l.text.length - 1 : l.text.length]);
-        out += "<tr>" + starts.map((a, c) => "<td" + (t.align[c] ? " align=\"" + t.align[c] + "\"" : "") + " style=\"white-space:pre-wrap;padding:" + (l.kind === "delim" ? "0" : look.cell)
-                                    + (r === t.first ? ";font-weight:700" : "") + "\">" + spans(l, ch, a, ends[c], look) + "</td>").join("") + "</tr>";
+        // The hidden delimiter row's last cell ends at the grid's right edge, for the header's tint
+        const align = c => l.kind === "delim" ? c === t.cols - 1 ? "right" : "" : t.align[c];
+        out += "<tr>" + starts.map((a, c) => "<td" + (align(c) ? " align=\"" + align(c) + "\"" : "") + " style=\"white-space:pre-wrap;padding:" + (l.kind === "delim" ? "0" : look.cellY + "px " + look.cellX + "px")
+                                    + (r === t.first ? ";font-weight:600" : "") + "\">" + spans(l, ch, a, ends[c], look) + "</td>").join("") + "</tr>";
     }
     return out + "</table>" + (all[t.last + 1] ? inner(all[t.last + 1], all, sel, hush, look) : "");
 }
 
 // The whole text as Qt rich text, one paragraph a line (a table a grid), for a selection
-// { from, to }. look: sizes() and { size (px), mono (font family), faint, accent, code (a code
-// span's background), mark (a highlight's), tag (a #tag's), rule (a table's lines), hues (an
-// accent slot's ink, for callouts), paints ({ lang + "\n" + code: bat's spans per line }),
-// flipped (the callouts turned from their fold) }
+// { from, to }. look: sizes() and { size (px), mono (font family), faint (a mark's ink), muted
+// (a done task's, a footnote's), accent, mark (a
+// highlight's background), rule (a table's lines), hues (an accent slot's ink, for callouts),
+// width (a function: a string's width in the text's font, px), paints ({ lang + "\n" + code:
+// bat's spans per line }), flipped (the callouts turned from their fold) }
 function html(text, sel, look) {
     const all = lines(text);
     const hush = comments(String(text ?? ""), all);
@@ -629,26 +673,44 @@ function html(text, sel, look) {
     return out;
 }
 
-// What the editor draws under and over the text, in source positions: a fenced block's card
-// (lang), a callout's card (icon, hue, title when it has none of its own, fold: "" or the state
-// it shows, "-" folded, "+" open, key for flipped), a quote's bars (depth), a rule
+// What the editor draws under and over the text, in source positions (from, to): a fenced
+// block's card (lang to label it, "" while its fences show; peak, its first line's end), a
+// callout's card (icon, hue, title when it has none of its own, tail where its chevron goes,
+// fold: "" or the state it shows, "-" folded, "+" open, key for flipped), a quote's bars (depth),
+// a rule, a grid's header (from in its row, to in the delimiter's, edge at that row's end), the short rule over the
+// footnotes under an empty line, a bullet's dot and a task's box (at the item's text; done), the chip under a
+// code span or a #tag (style: "code", "pill")
 function decor(text, sel, look) {
     const out = [];
-    for (const l of lines(text)) {
-        const c = l.callout;
+    const all = lines(text);
+    const hush = comments(String(text ?? ""), all);
+    for (const l of all) {
+        const c = l.callout, t = l.table;
+        const card = c && carded(c, sel);
+        const shut = card && folded(c, look.flipped);
         if (l.kind === "fence" && l.block.from === l.from)
-            out.push({ "kind": "code", "from": l.from, "to": l.block.to, "lang": l.block.lang });
-        else if (c && carded(c, sel)) {
-            if (l.from !== c.from)
-                continue;
-            const shut = folded(c, look.flipped);
+            out.push({ "kind": "code", "from": l.from, "to": l.block.to, "lang": touches(sel, l.block.from, l.block.to) ? "" : l.block.lang, "peak": l.block.code.length > 0 ? all[l.index + 1].to : -1 });
+        else if (card && l.from === c.from) {
             const kind = calloutOf(c.type);
-            out.push({ "kind": "callout", "from": c.from, "to": shut ? l.to : c.to, "head": c.head, "icon": kind.icon, "hue": kind.hue,
+            out.push({ "kind": "callout", "from": c.from, "to": shut ? l.to : c.to, "head": c.head, "tail": l.to, "icon": kind.icon, "hue": kind.hue,
                        "title": c.titled ? "" : c.word[0].toUpperCase() + c.word.slice(1), "fold": c.fold === "" ? "" : shut ? "-" : "+", "key": c.key });
-        } else if (l.kind === "quote")
+        } else if (l.kind === "quote" && !card)
             out.push({ "kind": "quote", "from": l.from, "to": l.to, "depth": l.depth });
         else if (l.kind === "hr" && !touches(sel, l.from, l.to))
             out.push({ "kind": "rule", "from": l.from, "to": l.to });
+        else if (t && t.fits && l.from === t.from && !touches(sel, t.from, t.to))
+            out.push({ "kind": "table", "from": t.from + 1, "to": all[t.first + 1].from, "edge": all[t.first + 1].to });
+        else if (l.kind === "foot" && l.index > 0 && all[l.index - 1].text.trim() === "")
+            out.push({ "kind": "foot", "from": l.from, "to": l.to });
+        else if ((l.kind === "li" || l.kind === "task") && !touches(sel, l.mark[0], l.mark[1]))
+            out.push({ "kind": l.kind === "task" ? "box" : "dot", "from": l.prefix, "to": l.prefix, "done": l.done });
+        // Nothing inline in code, nor in a folded callout's hidden lines
+        if (l.block || shut && l.from !== c.from)
+            continue;
+        const quiet = hush.filter(([a, b]) => a <= l.to && l.from <= b).map(([a, b]) => [a - l.from, b - l.from]);
+        for (const n of inline(l.text, l.prefix - l.from, quiet))
+            if (n.style === "code" || n.style === "kbd" || n.style === "pill")
+                out.push({ "kind": "chip", "from": l.from + n.from, "to": l.from + n.to, "style": n.style === "pill" ? "pill" : "code" });
     }
     return out;
 }

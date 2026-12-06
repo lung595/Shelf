@@ -51,20 +51,27 @@ eq("a wiki link with an alias shows the alias only", nodes("[[Page|alias]]"), [[
 eq("snake_case is no italic", nodes("a_b_c and _it_"), [["i", 10, 14, [[10, 11], [13, 14]]]]);
 
 // --- live preview ---------------------------------------------------------------------
-const look = Object.assign(Edit.sizes(14), { "size": 14, "mono": "monospace", "faint": "#888", "accent": "#0af", "code": "#222", "mark": "#550", "tag": "#035", "rule": "#444",
+const look = Object.assign(Edit.sizes(14), { "size": 14, "mono": "monospace", "faint": "#888", "muted": "#aaa", "accent": "#0af", "mark": "#550", "rule": "#444", "width": s => s.length * 7,
                                             "hues": { "blue": "#00f", "teal": "#0aa", "green": "#0a0", "orange": "#f80", "red": "#f00", "purple": "#a0f" } });
 const hid = "font-size:0.1pt;color:transparent";
 const far = { "from": 999, "to": 999 };
-eq("away from the cursor the marks hide and the text is bold", Edit.html("a **b** c", far, look), "<p style=\"margin:0;white-space:pre-wrap\">a <span style=\"" + hid + "\">**</span><span style=\"font-weight:700\">b</span><span style=\"" + hid + "\">**</span> c</p>");
+eq("away from the cursor the marks hide and the text is bold", Edit.html("a **b** c", far, look), "<p style=\"margin:0;white-space:pre-wrap\">a <span style=\"" + hid + "\">**</span><span style=\"font-weight:600\">b</span><span style=\"" + hid + "\">**</span> c</p>");
 eq("three stars are bold and italic at once", [nodes("***x***"), /font-weight:\d+;font-style:italic">x</.test(Edit.html("***x***", far, look))], [[["bi", 0, 7, [[0, 3], [4, 7]]]], true]);
 eq("touching the element shows its marks, faint, bounds included", [2, 7].map(at => /color:#888[^"]*">\*\*/.test(Edit.html("a **b** c", { "from": at, "to": at }, look))), [true, true]);
 eq("one step outside it hides them again", Edit.html("a **b** c", { "from": 8, "to": 8 }, look).includes(hid), true);
 eq("a selection over the element shows them too", Edit.html("a **b** c", { "from": 0, "to": 3 }, look).includes(hid), false);
-eq("a heading is large, its '# ' hidden off its line", [Edit.html("## Hi", far, look).includes("font-size:20px;font-weight:700"), Edit.html("## Hi", far, look).includes("<span style=\"" + hid + "\">## </span>")], [true, true]);
+eq("a heading is large on Obsidian's scale, only the first bold, its '# ' hidden off its line", [["# Hi", "## Hi", "###### Hi"].map(t => /font-size:(\d+)px;font-weight:(\d+)/.exec(Edit.html(t, far, look)).slice(1).join()).join(" ") === "23,700 20,600 14,600", Edit.html("## Hi", far, look).includes("<span style=\"" + hid + "\">## </span>")], [true, true]);
 eq("the cursor on the heading's line shows the '# '", Edit.html("## Hi", { "from": 5, "to": 5 }, look).includes(hid), false);
-eq("a task off the cursor is a box, ticked one struck", [Edit.html("- [ ] a", far, look).includes("class=\"unchecked\""), Edit.html("- [x] a", far, look).includes("class=\"checked\""), Edit.html("- [x] a", far, look).includes("line-through")], [true, true, true]);
-eq("the cursor on its '[ ]' shows the raw line, after it the box", [Edit.html("- [ ] a", { "from": 3, "to": 3 }, look).includes("<li"), Edit.html("- [ ] a", { "from": 6, "to": 6 }, look).includes("<li")], [false, true]);
-eq("a nested bullet is a dot one level in", Edit.html("  - a", far, look).includes("-qt-list-indent:2\"><li style"), true);
+const boxes = (text, sel) => Edit.decor(text, sel, look).filter(d => d.kind === "box" || d.kind === "dot");
+eq("a task off the cursor is a step in, its marks hidden, its box the editor's at its text; a ticked one struck and muted",
+   [Edit.html("- [ ] a", far, look), boxes("- [ ] a\n- [x] b", far), Edit.html("- [x] a", far, look).includes("text-decoration:line-through;color:#aaa")],
+   ["<p style=\"margin:0;white-space:pre-wrap;margin-left:22px\"><span style=\"" + hid + "\">- [ ] </span>a</p>", [{ "kind": "box", "from": 6, "to": 6, "done": false }, { "kind": "box", "from": 14, "to": 14, "done": true }], true]);
+eq("the cursor on its '[ ]' shows its marks, faint, hung in the step so the text stays; after it the box",
+   [Edit.html("- [ ] a", { "from": 3, "to": 3 }, look), boxes("- [ ] a", { "from": 3, "to": 3 }), boxes("- [ ] a", { "from": 6, "to": 6 }).length],
+   ["<p style=\"margin:0;white-space:pre-wrap;margin-left:22px;text-indent:-22px\"><span style=\"color:#888\">- [ ] </span>a</p>", [], 1]);
+eq("a nested bullet is a dot one step further in, its leading blanks without room even under the cursor",
+   [Edit.html("  - a", far, look).includes("margin-left:44px\"><span style=\"" + hid + "\">  - </span>a"), boxes("  - a", far), Edit.html("  - a", { "from": 2, "to": 2 }, look).includes("margin-left:44px;text-indent:-14px\"><span style=\"" + hid + "\">  </span><span style=\"color:#888\">- </span>a")],
+   [true, [{ "kind": "dot", "from": 4, "to": 4, "done": false }], true]);
 eq("code blocks are monospace, nothing hidden", [Edit.html("```\n**x**\n```", far, look).includes(hid), Edit.html("```\nx\n```", far, look).includes("font-family:'monospace'")], [false, true]);
 eq("an empty line is a paragraph Qt keeps", Edit.html("a\n", far, look).endsWith("<p style=\"-qt-paragraph-type:empty;margin:0\"><br/></p>"), true);
 eq("text is escaped", Edit.html("a < b & \"c\"", far, look), "<p style=\"margin:0;white-space:pre-wrap\">a &lt; b &amp; &quot;c&quot;</p>");
@@ -76,20 +83,20 @@ eq("rules: ---, *** and - - -; under a paragraph --- and === make a setext headi
    [["p", "p", "hr", "hr", "hr"], "h,under,h,under", 1]);
 eq("a rule away from the cursor is hidden with room around it, on it raw and faint", [Edit.html("---", far, look), Edit.html("---", at(1), look)],
    ["<p style=\"margin:0;white-space:pre-wrap;margin-top:8px;margin-bottom:8px\"><span style=\"" + hid + "\">---</span></p>", "<p style=\"margin:0;white-space:pre-wrap\"><span style=\"color:#888\">---</span></p>"]);
-eq("a setext heading is large, its underline hidden off it", [Edit.html("Hi\n==", far, look).includes("font-size:22px;font-weight:700"), Edit.html("Hi\n==", far, look).includes("<span style=\"" + hid + "\">==</span>"), Edit.html("Hi\n==", at(0), look).includes(hid)],
+eq("a setext heading is large, its underline hidden off it", [Edit.html("Hi\n==", far, look).includes("font-size:23px;font-weight:700"), Edit.html("Hi\n==", far, look).includes("<span style=\"" + hid + "\">==</span>"), Edit.html("Hi\n==", at(0), look).includes(hid)],
    [true, true, false]);
 const ol = Edit.lines("1. one\n   2) two")[1];
-eq("an ordered item keeps its number, faint, a level in", [ol.kind, ol.level, Edit.html("1. one", far, look)], ["ol", 1, "<p style=\"margin:0;white-space:pre-wrap;-qt-block-indent:1\"><span style=\"color:#888\">1. </span>one</p>"]);
-eq("nested bullets go a level in each", ["- a", "  - b", "    - c"].map(t => /-qt-list-indent:(\d)/.exec(Edit.html(t, far, look))[1]), ["1", "2", "3"]);
+eq("an ordered item keeps its number, faint, a level in", [ol.kind, ol.level, Edit.html("1. one", far, look)], ["ol", 1, "<p style=\"margin:0;white-space:pre-wrap;margin-left:22px;text-indent:-21px\"><span style=\"color:#888\">1. </span>one</p>"]);
+eq("nested bullets go a step in each", ["- a", "  - b", "    - c"].map(t => /margin-left:(\d+)px/.exec(Edit.html(t, far, look))[1]), ["22", "44", "66"]);
 
 const table = "Intro\n| Name | Size |\n| :--- | ---: |\n| shelf | **12** MB |\nafter";
 const rows = Edit.lines(table);
 eq("a table: its rows, its delimiter, alignment from the colons", [rows.map(l => l.kind), rows[1].table.cols, rows[1].table.align, rows[1].table.fits, rows[1].table.from, rows[1].table.to],
    [["p", "row", "delim", "row", "p"], 2, ["", "right"], true, 6, 59]);
 const g = Edit.html(table, far, look);
-eq("away from the cursor a table is a grid: header bold, right column right, delimiter row a rule, outer pipes hidden",
-   [g.includes("<table border=\"1\" cellspacing=\"0\" cellpadding=\"0\" style=\"border-collapse:collapse;border-color:#444;margin-top:8px;margin-bottom:8px\">"), (g.match(/<tr>/g) ?? []).length, g.includes("align=\"right\" style=\"white-space:pre-wrap;padding:4px 8px;font-weight:700\"> Size <span"),
-    g.includes("style=\"white-space:pre-wrap;padding:0\"><span style=\"" + hid + "\">"), g.includes("<span style=\"" + hid + "\">|</span> Name </td>"), g.includes("<span style=\"font-weight:700\">12</span>")],
+eq("away from the cursor a table is a grid as wide as the text: header bold, right column right, delimiter row a rule (its last cell to the right edge), outer pipes hidden",
+   [g.includes("<table border=\"1\" cellspacing=\"0\" cellpadding=\"0\" width=\"100%\" style=\"border-collapse:collapse;border-color:#444;margin-top:17px;margin-bottom:17px\">"), (g.match(/<tr>/g) ?? []).length, g.includes("align=\"right\" style=\"white-space:pre-wrap;padding:5px 10px;font-weight:600\"> Size <span"),
+    g.includes("<td style=\"white-space:pre-wrap;padding:0\"><span style=\"" + hid + "\">") && g.includes("<td align=\"right\" style=\"white-space:pre-wrap;padding:0\"><span style=\"" + hid + "\">"), g.includes("<span style=\"" + hid + "\">|</span> Name </td>"), g.includes("<span style=\"font-weight:600\">12</span>")],
    [true, 3, true, true, true, true]);
 // Qt's table takes a character before each cell and one after its last, and a paragraph's end is
 // Qt's own too: the grid's cells hold every other character
@@ -101,7 +108,7 @@ eq("a grid only when Qt keeps every character: rows of the header's width, a fir
    [Edit.lines("| a | b |\n|---|---|\n| 1 |")[0].table.fits, Edit.lines("| a |\n|---|\n| 1 |x")[0].table.fits, Edit.lines("\n| a |\n|---|")[1].table.fits, Edit.lines("| a |\n|---|")[0].table.fits, Edit.lines("a | b\n--|--\n1 | 2 ")[0].table.fits,
     Edit.lines("x\na | b\n--|--\n1 | 2 ")[1].table.fits, Edit.lines("| a |\n|---|\n| 1 x\n")[0].table.fits, Edit.lines("| a |\n|---|\n- item")[0].table.fits],
    [false, false, false, true, false, true, true, false]);
-eq("a table at the very start gives its first character to Qt", Edit.html("| a |\n|---|", far, look).startsWith("<table border=\"1\" cellspacing=\"0\" cellpadding=\"0\" style=\"border-collapse:collapse;border-color:#444;margin-top:8px;margin-bottom:8px\"><tr><td style=\"white-space:pre-wrap;padding:4px 8px;font-weight:700\"> a <span"), true);
+eq("a table at the very start gives its first character to Qt", Edit.html("| a |\n|---|", far, look).startsWith("<table border=\"1\" cellspacing=\"0\" cellpadding=\"0\" width=\"100%\" style=\"border-collapse:collapse;border-color:#444;margin-top:17px;margin-bottom:17px\"><tr><td style=\"white-space:pre-wrap;padding:5px 10px;font-weight:600\"> a <span"), true);
 eq("no table without a delimiter row of as many cells, nor a pipe in it", [kindsOf("| a | b |\n|---|"), kindsOf("a | b\n---")], [["p", "p"], ["h", "under"]]);
 
 const note = "> [!faq]- Why?\n> Because.\n> More.\nafter";
@@ -110,28 +117,35 @@ eq("a callout: its type, fold and lines; an alias takes its type's icon and colo
    [ "faq", "-", 0, 2, true, { "type": "question", "icon": "help", "hue": "orange" }, "note", ""]);
 const card = Edit.html(note, far, look);
 eq("away from the cursor a callout is a card: its marks hidden, its title bold in its colour, folded with '-'",
-   [card.includes("<span style=\"" + hid + "\">&gt; [!faq]- </span><span style=\"color:#f80;font-weight:700\">Why?</span>"), card.includes("margin-left:" + (look.pad + look.icon) + "px"), card.includes("<span style=\"" + hid + "\">&gt; Because.</span>")],
+   [card.includes("<span style=\"" + hid + "\">&gt; [!faq]- </span><span style=\"color:#f80;font-weight:600\">Why?</span>"), card.includes("margin-left:" + (look.pad + look.icon) + "px"), card.includes("<span style=\"" + hid + "\">&gt; Because.</span>")],
    [true, true, true]);
 eq("a click on its chevron opens it", Edit.html(note, far, Object.assign({}, look, { "flipped": { "> [!faq]- Why?": true } })).includes("<span style=\"" + hid + "\">&gt; </span>Because."), true);
 eq("the cursor in it shows its source, as a quote", [Edit.html(note, at(20), look).includes("<span style=\"color:#888\">&gt; [!faq]- </span>Why?"), Edit.html(note, at(20), look).includes("margin-left:15px")], [true, true]);
 eq("without a title its type stays under the overlay's, transparent", Edit.html("> [!tip]\n> x", far, look).includes("<span style=\"" + hid + "\">&gt; </span><span style=\"color:transparent\">[!tip]</span>"), true);
 eq("decor: the card with its icon, colour, title and fold; the quote's bars once in it",
    [Edit.decor("> [!tip]\n> x", far, look), Edit.decor(note, far, look)[0].to, Edit.decor(note, at(20), look).map(d => d.kind)],
-   [[{ "kind": "callout", "from": 0, "to": 12, "head": 2, "icon": "local_fire_department", "hue": "teal", "title": "Tip", "fold": "", "key": "> [!tip]" }], 14, ["quote", "quote", "quote"]]);
+   [[{ "kind": "callout", "from": 0, "to": 12, "head": 2, "tail": 8, "icon": "local_fire_department", "hue": "teal", "title": "Tip", "fold": "", "key": "> [!tip]" }], 14, ["quote", "quote", "quote"]]);
 eq("a quote is a step in, one more each '>', not faint", [Edit.html("> a", far, look), Edit.lines(">> b")[0].depth], ["<p style=\"margin:0;white-space:pre-wrap;margin-left:15px\"><span style=\"" + hid + "\">&gt; </span>a</p>", 2]);
 
 const styled = (line, style) => Edit.inline(line, 0).filter(n => n.style === style).map(n => [n.from, n.to, n.marks]);
-eq("a footnote: [^1] a superscript, its definition's label one too", [styled("text[^1] more", "sup"), Edit.html("x[^1]", far, look).includes("vertical-align:super"), Edit.lines("[^1]: The note")[0].kind,
-    Edit.html("[^1]: The note", far, look)],
-   [[[4, 8, [[4, 6], [7, 8]]]], true, "foot", "<p style=\"margin:0;white-space:pre-wrap\"><span style=\"" + hid + "\">[^</span><span style=\"color:#888;vertical-align:super;font-size:11px\">1</span><span style=\"" + hid + "\">]: </span>The note</p>"]);
+eq("a footnote: [^1] a superscript; its definition small and muted, its label in the accent with room after it, under a short rule when an empty line leaves the room", [styled("text[^1] more", "sup"), Edit.html("x[^1]", far, look).includes("vertical-align:super"), Edit.lines("[^1]: The note")[0].kind,
+    Edit.html("[^1]: The note", far, look), Edit.decor("a\n\n[^1]: b\n[^2]: c", far, look), Edit.decor("a\n[^1]: b", far, look)],
+   [[[4, 8, [[4, 6], [7, 8]]]], true, "foot", "<p style=\"margin:0;white-space:pre-wrap\"><span style=\"font-size:12px;color:#aaa\"><span style=\"" + hid + "\">[^</span><span style=\"letter-spacing:7px;color:#0af;font-weight:600\">1</span><span style=\"" + hid + "\">]: </span>The note</span></p>",
+    [{ "kind": "foot", "from": 3, "to": 10 }], []]);
 eq("a %%comment%% hides off the cursor, over lines too, never in code; nothing inside it is read",
    [Edit.html("a %%b **c**%% d", far, look), Edit.html("a %%b%% d", at(4), look).includes("color:#888\">%%b%%"), Edit.comments("x\n%%\nhid\n%%", Edit.lines("x\n%%\nhid\n%%")), Edit.comments("```\n%%\n```\n%%", Edit.lines("```\n%%\n```\n%%"))],
    ["<p style=\"margin:0;white-space:pre-wrap\">a <span style=\"" + hid + "\">%%b **c**%%</span> d</p>", true, [[2, 11]], []]);
-eq("#tags are pills; not a number, not inside a word, not a heading", [styled("a #tag and #nested/one", "pill").map(n => n.slice(0, 2)), styled("#123 a#b", "pill"), Edit.html("## Head", far, look).includes("#035"), styled("- #todo", "pill").length],
-   [[[2, 6], [11, 22]], [], false, 1]);
+eq("#tags are pills; not a number, not inside a word, not a heading", [styled("a #tag and #nested/one", "pill").map(n => n.slice(0, 2)), styled("#123 a#b", "pill"), Edit.decor("## Head", far, look), styled("- #todo", "pill").length],
+   [[[2, 6], [11, 22]], [], [], 1]);
+const chips = (text, sel) => Edit.decor(text, sel, look).filter(d => d.kind === "chip");
+eq("a tag's pill and a code span's chip are the editor's: small text with room inside, letter spacing after the hidden mark and the last character",
+   [Edit.html("a #t `c`", far, look), chips("a #t `c`\n```\n`x` #no\n```", far)],
+   ["<p style=\"margin:0;white-space:pre-wrap\">a<span style=\"letter-spacing:7px\"> </span><span style=\"color:#0af;font-size:12px\">#</span><span style=\"letter-spacing:7px;color:#0af;font-size:12px\">t</span> <span style=\"letter-spacing:4px;" + hid + "\">`</span><span style=\"font-family:'monospace';font-size:12px\">c</span><span style=\"letter-spacing:4px;" + hid + "\">`</span></p>",
+    [{ "kind": "chip", "from": 5, "to": 8, "style": "code" }, { "kind": "chip", "from": 2, "to": 4, "style": "pill" }]]);
+eq("the cursor in a code span shows its marks, the chip tight around them", Edit.html("`c`", { "from": 1, "to": 1 }, look), "<p style=\"margin:0;white-space:pre-wrap\"><span style=\"color:#888;font-family:'monospace';font-size:12px\">`</span><span style=\"font-family:'monospace';font-size:12px\">c</span><span style=\"color:#888;font-family:'monospace';font-size:12px\">`</span></p>");
 eq("HTML: a known pair styles its text, its tags hidden; any other tag shows, faint and monospace",
-   [styled("<u>x</u>", "u"), Edit.html("<CommitMap a=\"b\">", far, look).includes("color:#888;font-family:'monospace';font-size:12px\">&lt;CommitMap a=&quot;b&quot;&gt;</span>"), Edit.html("<kbd>K</kbd>", far, look).includes("background-color:#222")],
-   [[[0, 8, [[0, 3], [4, 8]]]], true, true]);
+   [styled("<u>x</u>", "u"), Edit.html("<CommitMap a=\"b\">", far, look).includes("color:#888;font-family:'monospace';font-size:12px\">&lt;CommitMap a=&quot;b&quot;&gt;</span>"), Edit.decor("<kbd>K</kbd>", far, look)],
+   [[[0, 8, [[0, 3], [4, 8]]]], true, [{ "kind": "chip", "from": 0, "to": 12, "style": "code" }]]);
 eq("bare and bracketed addresses are links, Ctrl+click opens them", [Edit.linkAt("see https://e.org/a.", 6), Edit.linkAt("<https://e.org>", 3), styled("see https://e.org/a.", "link")[0].slice(0, 2)], ["https://e.org/a", "https://e.org", [4, 19]]);
 eq("an escaped mark is no mark: its backslash hides", [styled("\\*no\\*", "i"), Edit.html("\\*", far, look)], [[], "<p style=\"margin:0;white-space:pre-wrap\"><span style=\"" + hid + "\">\\</span>*</p>"]);
 eq("a picture's and an embed's '!' hide with their marks", [styled("![alt](a.png)", "link")[0][2], styled("![[Note]]", "wiki")[0][2]], [[[0, 2], [5, 13]], [[0, 3], [7, 9]]]);
@@ -144,12 +158,16 @@ eq("bat's colours paint a block's line only when they hold its very characters",
     Edit.html("```js\nlet a = 2;\n```", far, Object.assign({}, look, { "paints": paints })).includes("color:#f0f;")],
    [true, false]);
 const inCard = "<p style=\"margin:0;white-space:pre-wrap;margin-left:" + look.pad + "px;margin-right:" + look.pad + "px\">";
-eq("a block's fences are transparent and small off it, faint in it; its lines inside its card", [Edit.html("```\nx\n```", far, look).startsWith(inCard + "<span style=\"font-family:'monospace';font-size:8px\"><span style=\"color:transparent\">```</span>"),
-    Edit.html("```\nx\n```", at(4), look).startsWith(inCard + "<span style=\"font-family:'monospace';color:#888\">```</span>")], [true, true]);
+eq("a block's fences are transparent and small off it, faint in it; its lines inside its card, in code's small text", [Edit.html("```\nx\n```", far, look).startsWith(inCard + "<span style=\"font-family:'monospace';font-size:12px;font-size:8px\"><span style=\"color:transparent\">```</span>"),
+    Edit.html("```\nx\n```", at(4), look).startsWith(inCard + "<span style=\"font-family:'monospace';font-size:12px;color:#888\">```</span>")], [true, true]);
 eq("YAML front matter is a YAML block, not a rule over a heading; a later --- is a rule", [kindsOf("---\ntitle: x\n---\ntext\n\n---"), Edit.fences("---\ntitle: x\n---\n")],
    [["fence", "code", "fence", "p", "p", "hr"], [{ "lang": "yaml", "code": "title: x" }]]);
-eq("decor: a block's card, a rule off the cursor", [Edit.decor("```sh\nx\n```\n---", far, look), Edit.decor("---", at(0), look)],
-   [[{ "kind": "code", "from": 0, "to": 11, "lang": "sh" }, { "kind": "rule", "from": 12, "to": 15 }], []]);
+eq("decor: a block's card with its language to label and its first line's end, no label while its fences show; a rule off the cursor",
+   [Edit.decor("```sh\nx\n```\n---", far, look), Edit.decor("```sh\nx\n```", at(7), look)[0].lang, Edit.decor("---", at(0), look)],
+   [[{ "kind": "code", "from": 0, "to": 11, "lang": "sh", "peak": 7 }, { "kind": "rule", "from": 12, "to": 15 }], "", []]);
+eq("decor: a grid's header, from its row to the delimiter's and that row's end; none with the cursor in the table",
+   [Edit.decor(table, far, look).filter(d => d.kind === "table"), Edit.decor(table, at(10), look).filter(d => d.kind === "table")],
+   [[{ "kind": "table", "from": 7, "to": 22, "edge": 37 }], []]);
 
 // --- reading Qt's text back -------------------------------------------------------------
 const src = "ab\n|x|y|\ncd", seen = "ab\ufdd0|x\ufdd0y\ufdd1\ncd";
