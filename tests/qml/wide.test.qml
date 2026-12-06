@@ -91,6 +91,22 @@ Item {
             page.source = h.sheet + " ";
         }, () => {
             tally.check("the next page starts at its top", page.sy, -56);
+            // Zoomed, what is seen runs between the bars (56 to 244), of the page's window at sy
+            page.zoomTo(1.5, 200, 150, false);
+            page.drag(0, 10000);
+            tally.check("zoomed, a tall page's top stops under the top bar", Math.round(page.oy + 56 * 1.5), 56);
+            page.drag(0, -10000);
+            tally.check("…and its window's foot over the bottom bar", Math.round(page.oy + 300 * 1.5), 244);
+            page.pan(0, -100);
+            page.trail = [];
+            page.release(200, 150);
+            tally.check("pulled on past it: no page turns, the rest of the page is below", h.turns, 1);
+            page.drag(0, 10000);
+            page.pan(0, 100);
+            page.trail = [];
+            page.release(200, 150);
+            tally.check("pulled past its top, scrolled to its top: the page before", h.turns, 2);
+            page.fit();
             tally.check("a small picture fits between the bars at its own pixels", [picture.tall, picture.fitFrame.width, picture.fitFrame.y], [false, 160, 56 + (300 - 112 - 100) / 2]);
             picture.upscale = true;
         }, () => {

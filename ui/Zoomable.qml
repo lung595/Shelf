@@ -10,8 +10,9 @@ import "../core/Zoom.js" as Zoom
 // or +, - and 0 in the wide preview zoom in and out about the fingers or the pointer, up to 800 %
 // of the picture's own pixels, drawn crisp past 400 %; a double click or tap goes from the fit to
 // those pixels and back. Zoomed in, two fingers or a drag move the picture (the middle button
-// always, the left one beside its text) until any point of it, its edges too, is in the middle;
-// it glides on after the fingers and springs back past that, and a pill says how large it is
+// always, the left one beside its text), further the further in, until from twice the fit any
+// point of it, its edges too, is in the middle (a page's height only to its edges); it glides
+// on after the fingers and springs back past that, and a pill says how large it is
 // shown: a click on it fits the picture again. Fitted, two fingers slide a PDF's
 // page, which turns once they let go far enough (pulled on past a zoomed page's edge too), and
 // leave a picture still. Over the picture, at their own size whatever the zoom: the Text
@@ -86,7 +87,9 @@ Item {
     readonly property real syMax: pageHeight - height + roomBottom
     // Where the picture is fitted (the wide preview's bar reads its size)
     readonly property Item fitFrame: frame
-    // Each side of the frame for core/Zoom.js: zoomed in, the picture fills the whole stage
+    // Each side of the frame for core/Zoom.js: zoomed in, the picture fills the whole stage. A
+    // tall page is seen between the bars, only the part of it in the frame's window at sy; a
+    // page's height stays covered, so a pull past its edge turns it
     readonly property var ax: ({
             "size": frame.width,
             "view": width,
@@ -95,7 +98,12 @@ Item {
     readonly property var ay: ({
             "size": frame.height,
             "view": height,
-            "at": frame.y
+            "at": frame.y,
+            "a": tall ? barTop : 0,
+            "b": tall ? height - barBottom : frame.height,
+            "start": tall ? Math.max(0, -sy) : 0,
+            "end": tall ? Math.min(frame.height, pageHeight - sy) : frame.height,
+            "free": !paged
         })
     signal turnPage(int way)
     // A gesture under way: where a pinch began, the offsets the fingers ask for (before the
@@ -301,7 +309,9 @@ Item {
         const over = fitted ? ry - from.y0 : Zoom.past(ry, Zoom.bounds(zoom, ay));
         const across = fitted ? rx - from.x0 : Zoom.past(rx, Zoom.bounds(zoom, ax));
         const panned = from.wheel || Math.abs(zoom / from.zoom - 1) < 0.05;
-        const turns = paged && panned && zoom >= 1 && zoom <= most && Math.abs(over) > Math.abs(across) ? Zoom.pages(over, v.y, !fitted) : 0;
+        const pulled = paged && panned && zoom >= 1 && zoom <= most && Math.abs(over) > Math.abs(across) ? Zoom.pages(over, v.y, !fitted) : 0;
+        // A zoomed tall page shows its window at sy: it turns only from that scroll's end
+        const turns = fitted || !tall || (pulled > 0 ? sy >= syMax - 0.5 : sy <= -roomTop + 0.5) ? pulled : 0;
         from = null;
         trail = [];
         rx = ox;

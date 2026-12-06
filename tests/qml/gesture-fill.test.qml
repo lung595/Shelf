@@ -47,8 +47,8 @@ Item {
             stage.drag(-10000, -10000);
             const right = stage.fitFrame.mapToItem(stage, stage.ox + f.width * 3, stage.oy + f.height * 3);
             tally.check("and the far one", [Math.round(right.x), Math.round(right.y)], [200, 50]);
-            stage.zoomTo(1.5, f.width / 2, f.height / 2, false);
-            const mid = stage.fitFrame.mapToItem(stage, stage.ox + f.width * 1.5, stage.oy + f.height * 1.5);
+            stage.zoomTo(2, f.width / 2, f.height / 2, false);
+            const mid = stage.fitFrame.mapToItem(stage, stage.ox + f.width * 2, stage.oy + f.height * 2);
             tally.check("zoomed out about the middle: the corner there stays there", [Math.round(mid.x), Math.round(mid.y)], [200, 50]);
             stage.fit();
             tally.check("fitted again: back in its frame", [stage.ox, stage.oy, Math.round(clip.width)], [0, 0, 178]);

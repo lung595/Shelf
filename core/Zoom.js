@@ -93,6 +93,9 @@ const tapRoom = 40;
 const lapse = 300;
 // How far past the fit or the top a pinch goes, in log units, before it stops giving
 const zoomGive = 0.4;
+// From the fit to twice it, the room to pan past the picture's edges grows from none to half
+// of what is seen
+const freeAt = 2;
 
 // How far a pull of `over` past an edge shows, giving less and less, never more than `dim`
 // (the rubber band of iOS, c = 0.55)
@@ -105,21 +108,38 @@ function stretch(v, lo, hi, dim) {
     return v > hi ? hi + rubber(v - hi, dim) : v < lo ? lo - rubber(lo - v, dim) : v;
 }
 
-// One side of the frame: its size, or { size, view, at } when the picture zoomed in may fill a
-// larger view (the stage) that the frame sits in at `at`
+// One side of the frame: its size, or { size, view, at, a, b, start, end, free } when the
+// picture zoomed in may fill a larger view (the stage) that the frame sits in at `at`; what is
+// seen of the frame runs from `a` to `b` (between the bars; all of it by default), the picture
+// from `start` to `end` of it as fitted (a tall page: the part of it in the frame's window), and
+// `free` false keeps it covering what is seen (a PDF page's height: a pull past it turns the page)
 function side(s) {
-    return typeof s === "number" ? { "size": s, "view": s, "at": 0 } : s;
+    const o = typeof s === "number" ? { "size": s } : s;
+    return {
+        "size": o.size,
+        "view": o.view ?? o.size,
+        "at": o.at ?? 0,
+        "a": o.a ?? 0,
+        "b": o.b ?? o.size,
+        "start": o.start ?? 0,
+        "end": o.end ?? o.size,
+        "free": o.free !== false
+    };
 }
 
-// Where the picture's corner may be on one side at this zoom. Zoomed in, any point of it, its
-// edges too, may be brought to the frame's middle (the middle of what is seen between the
-// bars); at the fit or under, it stays centred on the frame, slid only as far as keeps it in
-// the view
+// Where the picture's corner may be on one side at this zoom. Just past the fit its edges stop
+// at those of what is seen; the further in, the further they go, until at `freeAt` times the
+// fit any point of it, its edges too, may be brought to the middle of what is seen (a side not
+// free stays covered). At the fit or under, it stays centred on the frame, slid only as far as
+// keeps it in the view
 function bounds(zoom, size) {
-    const a = side(size), shown = a.size * zoom;
-    if (zoom > 1)
-        return { "lo": a.size / 2 - shown, "hi": a.size / 2 };
-    const c = Math.min(a.view - a.at - shown, Math.max(-a.at, (a.size - shown) / 2));
+    const s = side(size);
+    if (zoom > 1) {
+        // A ramp, not a jump: just past the fit, a point under the pointer stays inside
+        const t = s.free ? Math.min(1, (zoom - 1) / (freeAt - 1)) : 0, mid = (s.a + s.b) / 2;
+        return { "lo": s.b + t * (mid - s.b) - s.end * zoom, "hi": s.a + t * (mid - s.a) - s.start * zoom };
+    }
+    const shown = s.size * zoom, c = Math.min(s.view - s.at - shown, Math.max(-s.at, (s.size - shown) / 2));
     return { "lo": c, "hi": c };
 }
 
