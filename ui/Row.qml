@@ -425,8 +425,12 @@ Item {
             // The portal key must exist before the drag leaves the shell; the dwell that made
             // this row current usually started it already
             // A ticked row leaves with every ticked row: their files go to the portal together
+            const many = line.placed && line.ticked ? line.face.daemon.places.tickedFiles() : [];
             if (!line.placed && line.ticked && line.face.daemon.picked.length > 1)
                 line.face.daemon.prepareStack();
+            // A place's ticked files, under the key grabFiles will look for (made-up ones have none)
+            else if (many.length > 1 && !line.face.daemon.mock)
+                line.face.daemon.prepareFiles(many);
             else if (!line.placed)
                 line.face.daemon.prepare(line.face.items, line.at);
         }
