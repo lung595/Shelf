@@ -63,6 +63,11 @@ Item {
     // and opacity, and what the list folds away for it all read this one value: they move as one
     property real opening: panelOn ? 1 : 0
     readonly property real listWidth: room - (room - Rules.widths(room, true, gap)[0]) * opening
+    // The preview has come to rest open. The list is laid out twice only, never frame by frame:
+    // narrow once that is so, wide the rest of the time, seen through a window that follows
+    // listWidth meanwhile (its slot). A name too long is cut by that window on the way, and
+    // gets its "…" where the motion ends
+    readonly property bool snug: panelOn && opening === 1
     // The folder on view is not the row's any more, or a file of it is open: what the pane's
     // bars say and do of the row would be about something else (ui/Pane.qml, ui/PlacePane.qml)
     readonly property bool away: depth > 1 || panelOn
@@ -607,13 +612,26 @@ Item {
         readonly property real step: view.room + view.gap
         readonly property int page: columns.itemAt(view.depth - 1)?.item?.page ?? 1
 
+        // The breadcrumb's foot, unfolded that far: where the columns' top is drawn. Without
+        // the breadcrumb the list keeps the card's own margin above it
+        function topAt(on) {
+            return crumbs.y + Theme.buttonHeightS * Math.max(0, on) + (view.pad - Theme.spacingXS) * (1 - Math.max(0, Math.min(1, on)));
+        }
+
+        // Laid out under the whole breadcrumb as long as any of it shows, and only drawn higher
+        // while it folds (rise): the columns and the panel take their height once, not at each frame
+        readonly property bool low: crumbs.on > 0 || view.depth > 1
+        readonly property real rise: topAt(crumbs.on) - anchors.topMargin
+
         objectName: "columnStrip"
-        anchors.top: crumbs.bottom
-        // Without the breadcrumb the list keeps the card's own margin above it
-        anchors.topMargin: (view.pad - Theme.spacingXS) * (1 - Math.max(0, Math.min(1, crumbs.on)))
+        anchors.top: parent.top
+        anchors.topMargin: topAt(low ? 1 : 0)
         anchors.bottom: parent.bottom
         anchors.bottomMargin: view.pad
         x: view.pad - (view.depth - 1) * step
+        transform: Translate {
+            y: strip.rise
+        }
 
         Behavior on x {
             enabled: view.face.moving
@@ -658,12 +676,17 @@ Item {
 
                     radius: Theme.cornerRadiusM
                     color: Theme.withAlpha(Theme.surfaceContainerHigh, Math.max(0, Math.min(1, view.opening)))
+                    // The window on the list while a file's preview opens or closes (view.snug)
+                    clip: list.width > width
 
                     ColumnList {
                         id: list
 
                         objectName: "columnList"
-                        anchors.fill: parent
+                        width: slot.last && view.snug ? view.listWidth : view.room
+                        height: parent.height
+                        seen: parent.width
+                        snug: slot.last && view.snug
                         face: view.face
                         name: slot.level?.name ?? ""
                         // No thumbnail where there is no file: on the drive, and for the mockup's made-up rows
@@ -701,9 +724,15 @@ Item {
         opacity: Math.max(0, Math.min(1, view.opening))
         visible: opacity > 0
 
-        transform: Translate {
-            id: nodBy
-        }
+        transform: [
+            Translate {
+                id: nodBy
+            },
+            // Drawn with the columns while the breadcrumb folds
+            Translate {
+                y: strip.rise
+            }
+        ]
 
         SequentialAnimation {
             id: nod
