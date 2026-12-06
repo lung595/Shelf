@@ -20,6 +20,7 @@ Item {
     readonly property string note: "# Title\n\nSome **bold** words.\n\n| Name | Size |\n| --- | ---: |\n| shelf | 12 MB |\n\n> [!faq]- Why?\n> Hidden body.\n\n> a quote\n\n---\n\n```js\nconst a = 1;\n```\n\nAfter %%hidden%% the end.\n- [ ] do `it` #now"
     property var runs: []
     property var edits: []
+    property string was: ""
 
     QtObject {
         id: feed
@@ -123,6 +124,11 @@ Item {
             ev.mouseClick(area, text.x - ed.sizes.step / 2, text.y + text.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
         }, () => {
             tally.check("a click on the task's box, in the step before its text, ticks it", [ed.src.endsWith("- [x] do `it` #now"), ed.decor.find(d => d.kind === "box").done], [true, true]);
+            h.was = ed.drawn;
+            Theme.isLightMode = !Theme.isLightMode;
+        }, () => {
+            tally.check("the other theme redraws the text in its inks at once", [ed.drawn !== h.was, ed.drawn === Edit.html(ed.src, ed.revealing(ed.anchor(), area.cursorPosition), ed.look())], [true, true]);
+            Theme.isLightMode = !Theme.isLightMode;
         }]
 
     Timer {

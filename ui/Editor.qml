@@ -456,6 +456,8 @@ Item {
     onLightChanged: {
         quiet();
         paints = {};
+        // The text's own inks (links, callout titles, a highlight) are the other theme's now
+        redraw();
         colour();
     }
 
