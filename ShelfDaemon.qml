@@ -2903,7 +2903,8 @@ Item {
         const path = fileOf(model, index);
         const name = path.slice(path.lastIndexOf("/") + 1);
         const dir = model.get(index).kind === "folder";
-        const what = forever ? (dir ? I18n.trFor("shelf", "The folder and everything in it are erased from the disk, not moved to the Trash. This cannot be undone.") : I18n.trFor("shelf", "The file is erased from the disk, not moved to the Trash. This cannot be undone.")) : dir ? I18n.trFor("shelf", "The folder leaves the shelf too. You can restore it from the Trash.") : I18n.trFor("shelf", "The file leaves the shelf too. You can restore it from the Trash.");
+        // A column's entry leaves the shelf only when it is on it
+        const what = forever ? (dir ? I18n.trFor("shelf", "The folder and everything in it are erased from the disk, not moved to the Trash. This cannot be undone.") : I18n.trFor("shelf", "The file is erased from the disk, not moved to the Trash. This cannot be undone.")) : model.files === true && shelfPaths[path] !== true ? I18n.trFor("shelf", "You can restore it from the Trash.") : dir ? I18n.trFor("shelf", "The folder leaves the shelf too. You can restore it from the Trash.") : I18n.trFor("shelf", "The file leaves the shelf too. You can restore it from the Trash.");
         confirm.showWithOptions({
             "title": (forever ? I18n.trFor("shelf", "Delete “%1” permanently?") : I18n.trFor("shelf", "Move “%1” to the Trash?")).arg(name),
             "message": I18n.trFor("shelf", "In %1").arg(FileRules.folderOf(path, store.home)) + "\n\n" + what,
