@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtTest
+import Quickshell.Io
 import qs.Common
 import "ui"
 import "core/Code.js" as Code
@@ -12,7 +13,10 @@ import "core/Edit.js" as Edit
 // right; the cursor in it shows its raw lines, of the same length; the cards, bars, rules, boxes
 // and chips come from Edit.decor; a callout's chevron, clicked, opens it in the view only; a
 // click on a task's box ticks it; bat colours the fenced block once, on stdin, and only that block; nested
-// items sit a step apart, tabs or spaces; Tab, Shift+Tab and Enter move and add in a table's raw lines. A stand-in face, no daemon. Run with tests/qml/run.sh.
+// items sit a step apart, tabs or spaces; Tab, Shift+Tab and Enter move and add in a table's raw lines;
+// a picture alone on its line, next to the note, takes its room under the line once loaded (the last line too), its
+// source hidden off the cursor and shown on it; a copied note's picture at an absolute path too; a
+// picture is read quietly first, a missing one never asked of Qt (whose warning would log its path). A stand-in face, no daemon. Run with tests/qml/run.sh.
 Item {
     id: h
     width: 560
@@ -22,6 +26,11 @@ Item {
     property var runs: []
     property var edits: []
     property string was: ""
+    // A note beside the fixture picture (640 x 360), the copy of the plugin the runner made
+    readonly property string dir: decodeURIComponent(String(Qt.resolvedUrl("scripts/preview/mock")).replace(/^file:\/\//, ""))
+    readonly property string pics: "a\n\n![w](wallpaper.png)\n\nb"
+    readonly property string url: "file://" + dir + "/wallpaper.png"
+    property var pic: null
 
     QtObject {
         id: feed
@@ -179,6 +188,31 @@ Item {
             area.cursorPosition = ed.src.length;
             ev.keyClick(Qt.Key_Tab, Qt.NoModifier, 0);
             tally.check("Tab off a table still types a tab", ed.src.endsWith("end\t"), true);
+            Disk.files[h.dir + "/wallpaper.png"] = "png";
+            ed.open("f|" + h.dir + "/n.md", h.pics, h.dir + "/n.md", -1, "md");
+        }, () => {
+            h.pic = find(area, o => o.objectName === "editorPicture");
+            const room = ed.shapes[h.url];
+            const line = area.positionToRectangle(h.pics.indexOf(")"));
+            tally.check("a picture next to the note: loaded, as wide as the text, its room under its hidden line", [room > 100 && room === h.pic.height && h.pic.visible, Math.abs(room / (area.width - area.leftPadding - area.rightPadding) * 640 - 360) < 2, ed.drawn.includes("margin-bottom:" + (room + ed.sizes.air) + "px"), line.height < 4],
+                        [true, true, true, true]);
+            tally.check("the text after it starts under it, every character in its place", [area.positionToRectangle(h.pics.length - 1).y >= h.pic.y + h.pic.height, area.length, Edit.merge(ed.src, ed.seen, Edit.plain(h.text))], [true, h.pics.length, h.pics]);
+            area.cursorPosition = h.pics.indexOf("![w]") + 2;
+        }, () => {
+            const line = area.positionToRectangle(h.pics.indexOf(")"));
+            h.pic = find(area, o => o.objectName === "editorPicture");
+            tally.check("the cursor on its line shows its source, the picture under it still", [line.height > 8, h.pic.visible, h.pic.y >= line.y + line.height], [true, true, true]);
+            // A copied note: an absolute path, read first on the (pretend) disk; a missing one stays a link, without a word in the log
+            ed.shapes = {};
+            ed.open("c|9", "![w](" + h.dir + "/wallpaper.png)\n\n![m](/made/up/missing.png)", "", 9, "md");
+        }, () => {
+            tally.check("a copied note's picture at an absolute path shows once read; a missing one is never loaded, nor tried again",
+                        [ed.shapes[h.url] > 100, ed.shapes["file:///made/up/missing.png"], ed.decor.map(d => d.kind), find(area, o => o.objectName === "editorPicture" && o.visible) !== null], [true, -1, ["image", "image"], true]);
+            // Qt counts no margin under a note's last line
+            ed.open("c|8", "a\n\n![w](" + h.dir + "/wallpaper.png)", "", 8, "md");
+        }, () => {
+            h.pic = find(area, o => o.objectName === "editorPicture");
+            tally.check("a picture on the note's last line is inside the text's height, its padding under it", [h.pic.visible, area.implicitHeight >= h.pic.y + h.pic.height + area.padding - 1], [true, true]);
         }]
 
     Timer {

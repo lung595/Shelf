@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import Quickshell.Io
+import Quickshell.Widgets
 import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
@@ -25,7 +26,8 @@ import "../core/Peek.js" as Peek
 // same places: what a key changed is read back against the text shown (Edit.merge). Under the
 // text, what rich text cannot draw, from Edit.decor: the cards (a fenced block, a callout), a
 // quote's bars, a rule, a grid's header tint, a bullet's dot, a task's box, the rounded chip of
-// a code span and of a #tag; over it, a callout's icon, its title when it has none and its
+// a code span and of a #tag, a picture embedded alone on its line (its height Edit's room
+// under the line, once loaded); over it, a callout's icon, its title when it has none and its
 // fold. A fenced block is coloured by bat.
 // Setting the text clears Qt's undo, hence our own history (Edit.history) in every mode.
 //
@@ -106,6 +108,14 @@ Item {
     }
     // The callouts turned from their fold by a click: { first line: true }, until the text is opened again
     property var flipped: ({})
+    // The pictures' heights in the text once loaded: { url: px }, Edit's room under their lines;
+    // -1 for one that is not there or does not load
+    property var shapes: ({})
+    // Qt counts no margin under the text's last line: a picture there takes its room from the padding
+    readonly property real tail: {
+        const d = decor.find(d => d.kind === "image" && d.to === src.length);
+        return d && shapes[d.url] > 0 ? shapes[d.url] + sizes.air : 0;
+    }
     // bat's colours of the fenced blocks: { lang + "\n" + code: spans per line }, [] when bat
     // cannot; those running, and the runs ({ kill() })
     property var paints: ({})
@@ -149,7 +159,9 @@ Item {
             "width": text => metrics.advanceWidth(text),
             "hues": hues,
             "paints": paints,
-            "flipped": flipped
+            "flipped": flipped,
+            "base": (doc?.path ?? "").slice(0, Math.max(0, (doc?.path ?? "").lastIndexOf("/"))),
+            "shapes": shapes
         });
     }
 
@@ -419,6 +431,22 @@ Item {
             return;
         put(to.text, to.from, to.to);
         autosave.restart();
+    }
+
+    // A picture loaded (or its room changed with the width): the text makes room for it under its line
+    function shape(url, room) {
+        if (room <= 0 || shapes[url] === room)
+            return;
+        shapes[url] = room;
+        roomy.restart();
+    }
+
+    // After the delegate that called (a redraw remakes them all), and once for pictures loaded together
+    Timer {
+        id: roomy
+
+        interval: 0
+        onTriggered: editor.redraw()
     }
 
     // A callout's chevron: folded the other way, in the view only (Obsidian's fold, the text untouched)
@@ -720,7 +748,7 @@ Item {
                 leftPadding: editor.numbered ? Theme.spacingM * 2 + gutter.implicitWidth : Theme.spacingM
                 rightPadding: Theme.spacingM
                 topPadding: Theme.spacingM
-                bottomPadding: Theme.spacingM
+                bottomPadding: Theme.spacingM + editor.tail
                 font.family: editor.doc?.look === "code" ? mono.font.family : prose.font.family
                 font.pixelSize: editor.doc?.look === "code" ? Theme.fontSizeSmall : Theme.fontSizeMedium
                 color: Theme.surfaceText
@@ -927,6 +955,62 @@ Item {
                             height: modelData.height - Math.round(modelData.height * 0.06) * 2
                             radius: chip.pill ? height / 2 : Theme.cornerRadiusXS
                             color: chip.pill ? Theme.withAlpha(face.accent, 0.14) : Theme.withAlpha(Theme.surfaceText, 0.08)
+                        }
+                    }
+                }
+
+                // A picture embedded alone on its line, in the room Edit leaves under it: as wide as
+                // the text at most, 60 % of the view's height at most, the file's own size when smaller
+                Repeater {
+                    model: editor.near.filter(d => d.kind === "image")
+
+                    // Rounded as Obsidian's pictures are, at the cards' radius
+                    ClippingRectangle {
+                        id: pic
+
+                        required property var modelData
+                        readonly property rect at: (editor.drawn, area.width, area.contentHeight, editor.spot(modelData.to))
+                        readonly property real wide: area.width - area.leftPadding - area.rightPadding
+                        readonly property int room: shot.status === Image.Ready && shot.implicitWidth > 0 ? Math.round(Math.min(shot.implicitHeight * Math.min(1, wide / shot.implicitWidth), flick.height * 0.6)) : 0
+                        // Read when it is made (shapes tells no change): one that failed is not asked
+                        // again on every key, where Qt would warn each time
+                        readonly property bool gone: (editor.shapes[modelData.url] ?? 0) < 0
+                        // Qt's warning for a missing picture would put its path in the log (a copied
+                        // note's text, a Proton file's name): FileView reads it first, quietly
+                        property bool sure: (editor.shapes[modelData.url] ?? 0) > 0
+                        readonly property FileView probe: FileView {
+                            path: pic.sure || pic.gone ? "" : decodeURIComponent(String(pic.modelData.url).slice(7))
+                            printErrors: false
+                            onLoaded: pic.sure = true
+                            onLoadFailed: editor.shapes[pic.modelData.url] = -1
+                        }
+
+                        objectName: "editorPicture"
+                        z: -1
+                        x: area.leftPadding
+                        y: at.y + at.height + editor.sizes.air
+                        width: room > 0 ? Math.round(room * shot.implicitWidth / shot.implicitHeight) : 0
+                        height: room
+                        visible: room > 0
+                        radius: Theme.cornerRadiusS
+                        color: "transparent"
+                        onRoomChanged: editor.shape(modelData.url, room)
+                        // A picture Qt kept from before is ready at once: no change to hear
+                        Component.onCompleted: editor.shape(modelData.url, room)
+
+                        Image {
+                            id: shot
+
+                            anchors.fill: parent
+                            source: pic.sure && !pic.gone ? pic.modelData.url : ""
+                            // A camera's photo decoded at most this wide: the text is never wider. A
+                            // drawing at its own size: a width would blow a small icon up
+                            sourceSize.width: String(pic.modelData.url).toLowerCase().endsWith(".svg") ? 0 : 2048
+                            asynchronous: true
+                            onStatusChanged: {
+                                if (status === Image.Error)
+                                    editor.shapes[pic.modelData.url] = -1;
+                            }
                         }
                     }
                 }

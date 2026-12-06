@@ -1,10 +1,13 @@
 import QtQuick
 import QtQuick.Window
+import Quickshell.Io
 import qs.Common
 import "../../ui"
+import "../../core/Edit.js" as Edit
 
 // Offscreen pictures of the pane's editor (ui/Editor.qml) in Markdown's live preview, on
-// mock/note.md, a made-up note with every element it draws, opened as a copied note is. bat's
+// mock/note.md, a made-up note with every element it draws, opened as a copied note is, in its
+// folder (its pictures beside it, on the pretend disk the picture's quiet read looks at). bat's
 // answer for its fenced block is made by markdown.sh ("ansi=FILE"); nothing else runs.
 // Usage: qml -I imports markdown.qml -- <state> <out.png> [light] [ansi=FILE] [width=N] [height=N] [note=FILE]
 // States: away (the editor without focus: every element drawn), table (the cursor in the table:
@@ -17,7 +20,8 @@ Window {
     readonly property var args: Qt.application.arguments.slice(Qt.application.arguments.indexOf("--") + 1)
     readonly property string scene: args[0] ?? "away"
     readonly property string out: args[1] ?? ""
-    readonly property string note: read(args.find(a => a.startsWith("note=")) ? "file://" + args.find(a => a.startsWith("note=")).slice(5) : Qt.resolvedUrl("mock/note.md"))
+    readonly property string path: args.find(a => a.startsWith("note="))?.slice(5) ?? decodeURIComponent(String(Qt.resolvedUrl("mock/note.md")).slice(7))
+    readonly property string note: read("file://" + path)
     readonly property string ansi: read("file://" + (args.find(a => a.startsWith("ansi=")) ?? "ansi=").slice(5))
 
     function read(url) {
@@ -28,7 +32,7 @@ Window {
     }
 
     width: Number((args.find(a => a.startsWith("width=")) ?? "width=560").slice(6))
-    height: Number((args.find(a => a.startsWith("height=")) ?? "height=2300").slice(7))
+    height: Number((args.find(a => a.startsWith("height=")) ?? "height=2700").slice(7))
     visible: true
     color: Theme.surfaceContainer
 
@@ -106,6 +110,10 @@ Window {
         onTriggered: {
             const area = win.area();
             if (step++ === 0) {
+                const base = win.path.slice(0, win.path.lastIndexOf("/"));
+                for (const d of Edit.decor(win.note, { "from": -2, "to": -2 }, { "base": base }).filter(d => d.kind === "image"))
+                    Disk.files[decodeURIComponent(d.url.slice(7))] = "";
+                editor.open("c|1", win.note, win.path, 1, "md");
                 if (win.scene === "table" || win.scene === "callout") {
                     win.requestActivate();
                     area.forceActiveFocus();

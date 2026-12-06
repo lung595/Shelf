@@ -208,4 +208,27 @@ eq("Enter adds an empty row under the cursor's, under the delimiter row from the
    ["|  |  |", ["", 62, 62], "|  |  |", table.replace("\nafter", "\n\nafter"), null]);
 eq("Enter before a table's first character is a new line, as anywhere", [Edit.row(table, table.indexOf("|")), Edit.row("| a |\n| - |", 0), Edit.row("  | a |\n  | - |", 2)], [null, null, null]);
 
+// --- pictures -------------------------------------------------------------------------
+const pic = (line, base) => Edit.embed(Edit.lines(line)[0], base);
+eq("a picture alone on its line: next to the note, absolute, file://, percent-encoded, Obsidian's ![[name]] with or without a width",
+   [pic("![a](img/b.png)", "/n"), pic("![](/p/a.jpg)", ""), pic("![x](file:///p/c.svg \"t\")", ""), pic("![x](my%20c.png)", "/n"), pic("![[d e.webp]]", "/n"), pic("  ![[d.png|200]] ", "/n")],
+   ["file:///n/img/b.png", "file:///p/a.jpg", "file:///p/c.svg", "file:///n/my%20c.png", "file:///n/d%20e.webp", "file:///n/d.png"]);
+eq("never from the web, never relative in a copied note, never a file that is no picture, never inside a line or a list",
+   [pic("![a](https://e.org/b.png)", "/n"), pic("![a](data:image/png;base64,AA)", "/n"), pic("![a](b.png)", ""), pic("![[b.png]]", ""), pic("![a](b.pdf)", "/n"), pic("see ![a](b.png)", "/n"), pic("- ![a](b.png)", "/n"), pic("![a](%E0.png)", "/n")],
+   ["", "", "", "", "", "", "", ""]);
+const shown = Object.assign({}, look, { "base": "/n", "shapes": { "file:///n/b.png": 120 } });
+const note2 = "a\n![x](b.png)\nc";
+eq("its entry in decor(), loaded or not; nothing for a copied note's relative one",
+   [Edit.decor(note2, far, shown), Edit.decor(note2, far, Object.assign({}, look, { "base": "/n" })).length, Edit.decor(note2, far, look)],
+   [[{ "kind": "image", "from": 2, "to": 13, "url": "file:///n/b.png" }], 1, []]);
+eq("loaded, its source hides off the cursor and its height is room under the line; on the line the source shows, the room stays",
+   [Edit.html("![x](b.png)", far, shown), Edit.html("![x](b.png)", at(3), shown).includes(hid), Edit.html("![x](b.png)", at(3), shown).includes("margin-bottom:124px")],
+   ["<p style=\"margin:0;white-space:pre-wrap;margin-bottom:124px\"><span style=\"" + hid + "\">![x](b.png)</span></p>", false, true]);
+const hushed = "%%\n![x](b.png)\n%%", ruled = "| a |\n|---|\n![x](b.png)\nc";
+eq("none in a %%comment%% nor on the line under a table, Markdown's next row: no room under the grid",
+   [Edit.decor(hushed, far, shown).length, Edit.html(hushed, far, shown).includes("margin-bottom"), Edit.decor(ruled, far, shown).filter(d => d.kind === "image").length, Edit.html(ruled, far, shown).includes(hid + "\">![x]")],
+   [0, false, 0, false]);
+eq("not loaded yet (or never), it stays the link it is", Edit.html("![x](b.png)", far, Object.assign({}, look, { "base": "/n" })), Edit.html("![x](b.png)", far, look));
+eq("every character keeps its place", Edit.plain(Edit.html(note2, far, shown).replace(/<[^>]*>/g, "")), "a![x](b.png)c");
+
 done();

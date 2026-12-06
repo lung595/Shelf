@@ -16,7 +16,7 @@
 // large, tasks are boxes, bullets are dots, code is monospace, a table is a grid, a callout and
 // a fenced block cards. What rich text cannot draw the editor does, from decor(): the cards, a
 // quote's bars, a rule, a bullet's dot, a task's box, the rounded chip under a code span or a
-// #tag, a table's header tint.
+// #tag, a table's header tint, a picture embedded alone on its line.
 // Every character of the source stays in the rich text, a hidden one 0.1 pt and transparent,
 // so a position in the editor is the same position in the source; a grid gives Qt its own
 // characters in the places of its pipes and newlines (grid(), merge()).
@@ -482,6 +482,34 @@ function fences(text) {
                       .map(l => ({ "lang": l.block.lang, "code": l.block.code.join("\n") }));
 }
 
+// The picture a paragraph embeds alone (![alt](path), Obsidian's ![[name.png]]) as a file://
+// url, "" for none. A path is the note's folder's (base) or absolute; a copied note has no
+// folder. An address on the web is never fetched: it stays a link. None in a %%comment%% (hush),
+// nor on the line under a table, Markdown's next row, which the grid leaves no room under (all)
+function embed(l, base, all, hush) {
+    const m = l.kind === "p" && !all?.[l.index - 1]?.table && !hush?.some(([a, b]) => a <= l.to && l.from <= b) ? /^!(?:\[\[([^\[\]|]+)(?:\|[^\[\]]*)?\]\]|\[[^\[\]]*\]\(([^()\s]+)(?:\s+"[^"]*")?\))$/.exec(l.text.trim()) : null;
+    if (!m)
+        return "";
+    let path = m[1] ?? m[2].replace(/^file:\/\//i, "");
+    if (/^[a-z][\w+.-]*:/i.test(path))
+        return "";
+    // A Markdown link's address is percent-encoded (%20 a space), a wiki name is not
+    if (m[2] !== undefined)
+        try {
+            path = decodeURIComponent(path);
+        } catch (e) {
+            return "";
+        }
+    if (!path.startsWith("/"))
+        path = base ? base + "/" + path : "";
+    return path !== "" && Peek.form(path, "") === "image" ? "file://" + path.split("/").map(encodeURIComponent).join("/") : "";
+}
+
+// A picture's height in the text (px) once the editor has loaded it (look.shapes, by url), 0 before
+function room(l, all, hush, look) {
+    return look.shapes?.[embed(l, look.base ?? "", all, hush)] ?? 0;
+}
+
 // --- Markdown: rich text ---------------------------------------------------------------
 function escape(s) {
     return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -572,6 +600,9 @@ function chars(l, all, sel, hush, look) {
     }
     for (const [a, b] of quiet)
         set(a, b, touches(sel, l.from + a, l.from + b) ? faint : hide);
+    // A loaded picture is drawn under its line (decor()): its source hides until the cursor comes
+    if (room(l, all, hush, look) > 0 && !touches(sel, l.from, l.to))
+        set(0, n, hide);
     if (card && l.from === c.from)
         for (let i = head; i < n; i++)
             style[i].title = true;
@@ -691,6 +722,9 @@ function paragraph(l, all, sel, hush, look) {
         if (shown || tabs > 0)
             para.push("text-indent:-" + Math.min(x, tabs + (shown ? Math.round(look.width(l.text.slice(l.lead, l.prefix - l.from))) : 0)) + "px");
     }
+    // The room of its picture under the line, a title's air above it
+    if (room(l, all, hush, look) > 0)
+        para.push("margin-bottom:" + (room(l, all, hush, look) + look.air) + "px");
     // An empty paragraph Qt keeps (it drops a bare <p></p>), without the <br>'s character
     return n === 0 ? "<p style=\"-qt-paragraph-type:empty;" + para.filter(p => p.startsWith("margin")).join(";") + "\"><br/></p>" : "<p style=\"" + para.join(";") + "\">" + wrap + "</p>";
 }
@@ -729,7 +763,8 @@ function grid(t, all, sel, hush, look) {
 // (a done task's, a footnote's), accent, mark (a
 // highlight's background), rule (a table's lines), hues (an accent slot's ink, for callouts),
 // width (a function: a string's width in the text's font, px), paints ({ lang + "\n" + code:
-// bat's spans per line }), flipped (the callouts turned from their fold) }
+// bat's spans per line }), flipped (the callouts turned from their fold), base (the note's
+// folder, "" for a copied note), shapes ({ a picture's url: its height, once loaded }) }
 function html(text, sel, look) {
     const all = lines(text);
     const hush = comments(String(text ?? ""), all);
@@ -751,7 +786,7 @@ function html(text, sel, look) {
 // fold: "" or the state it shows, "-" folded, "+" open, key for flipped), a quote's bars (depth),
 // a rule, a grid's header (from in its row, to in the delimiter's, edge at that row's end), the short rule over the
 // footnotes under an empty line, a bullet's dot and a task's box (at the item's text; done), the chip under a
-// code span or a #tag (style: "code", "pill")
+// code span or a #tag (style: "code", "pill"), a picture embedded alone on its line (url, drawn under it)
 function decor(text, sel, look) {
     const out = [];
     const all = lines(text);
@@ -776,6 +811,8 @@ function decor(text, sel, look) {
             out.push({ "kind": "foot", "from": l.from, "to": l.to });
         else if ((l.kind === "li" || l.kind === "task") && !touches(sel, l.mark[0], l.mark[1]))
             out.push({ "kind": l.kind === "task" ? "box" : "dot", "from": l.prefix, "to": l.prefix, "done": l.done });
+        else if (embed(l, look.base ?? "", all, hush) !== "")
+            out.push({ "kind": "image", "from": l.from, "to": l.to, "url": embed(l, look.base ?? "", all, hush) });
         // Nothing inline in code, nor in a folded callout's hidden lines
         if (l.block || shut && l.from !== c.from)
             continue;
