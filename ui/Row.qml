@@ -446,10 +446,10 @@ Item {
                 places.said(I18n.trFor("shelf", "Files on Proton only stay there while it does not answer"));
             // A file or a folder that is on the drive only comes down first: its row wears the
             // ring, and leaves with the next drag
-            if (line.placed && line.face.daemon.places.online(model))
-                return line.face.daemon.places.fetch(line.at);
+            if (line.placed && places.online(model))
+                return places.fetch(line.at);
             // A ticked row carries every ticked row, as the bar's "Drag all" does; a place's, every
-            // ticked file of this computer (one on the drive only comes down first, on its own)
+            // ticked file of this computer (those on the drive only came down above)
             if (!line.placed && line.ticked && line.face.daemon.picked.length > 1)
                 return line.face.daemon.grabStack(line.shot?.url ?? "");
             const here = line.placed && line.ticked ? line.face.daemon.places.tickedFiles() : [];
