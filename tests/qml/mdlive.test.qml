@@ -139,6 +139,13 @@ Item {
             ev.keyClick(Qt.Key_Return, Qt.NoModifier, 0);
         }, () => {
             tally.check("Enter on the line before a fenced block is kept", ed.src.includes("---\n\n\n```js"), true);
+            // Qt reads a lone \r as a paragraph's end: a key is read back against Qt's own text, the rest kept as written
+            const crlf = "# T\r\n\r\nSome **b** x\r\n";
+            ed.open("c|8", crlf, "", 8, "md");
+            area.forceActiveFocus();
+            area.cursorPosition = 3;
+            ev.keyClick(Qt.Key_Z, Qt.NoModifier, 0);
+            tally.check("a note's \\r\\n line ends stay as they are around a key", ed.src, "# Tz" + crlf.slice(3));
         }]
 
     Timer {
