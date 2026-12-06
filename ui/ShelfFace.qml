@@ -2660,6 +2660,9 @@ FocusScope {
         // drawn scaled to the surface on its way (zoom), as it grows or shrinks; until all is still
         property bool zooming: false
         readonly property real zoom: zooming ? (width - edge) / (width - side) : 1
+        // Closing, the edge's overshoot draws the pane smaller while the header still unfolds: it is
+        // drawn at least as tall as the surface, so its top and foot never part from the surface's
+        readonly property real zoomY: zooming && !root.previewing ? Math.max(zoom, tall / height) : zoom
 
         function settle() {
             if (still)
@@ -3015,10 +3018,10 @@ FocusScope {
                             Scale {
                                 origin.x: body.width
                                 xScale: body.zoom
-                                yScale: body.zoom
+                                yScale: body.zoomY
                             },
                             Translate {
-                                y: body.zooming ? (body.tall - body.height * body.zoom) / 2 : body.rest
+                                y: body.zooming ? (body.tall - body.height * body.zoomY) / 2 : body.rest
                             }
                         ]
 

@@ -44,6 +44,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **The wide preview closes flush with the panel.** As Space narrowed it, the pane drawn on its way could stop about 3 px short of the panel's top and foot for a few frames; it now meets both all the way.
 - **An idle panel no longer redraws all the time.** The glow behind the preview breathes twice when a row is shown, then rests, where it used to breathe on at about 60 frames a second while nothing moved. Another row wakes it again.
 - **Grabbing a file of Proton Drive no longer restarts the shell.** A file that is only on the drive starts its download when you drag it, as before; that drag used to crash DMS. The row now comes down with its ring while you hold it, and leaves with the next drag.
 - **Windows line ends survive the live preview.** In a Markdown file or note written with `\r\n` line ends, the first key typed doubled every line break of the text. Only what you type changes now.
