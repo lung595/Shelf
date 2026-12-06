@@ -757,10 +757,20 @@ Item {
                         editor.find();
                     else if (editor.asked !== "" && (event.key === Qt.Key_Escape || ctrl && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)))
                         editor.end();
-                    else if (event.key === Qt.Key_Tab && editor.live) {
-                        // Qt's rich text would indent its list; Markdown wants the character
+                    else if (editor.live && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab || !ctrl && !shift && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter))) {
+                        // In a table's raw lines, Obsidian's keys: Tab and Shift+Tab from cell to cell, Enter a new row
+                        const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
+                        const to = enter ? Edit.row(editor.src, area.cursorPosition) : Edit.cell(editor.src, area.cursorPosition, event.key === Qt.Key_Backtab);
                         const a = area.selectionStart, b = area.selectionEnd;
-                        editor.change(editor.src.slice(0, a) + "\t" + editor.src.slice(b), a + 1, a + 1, false);
+                        if (to && to.text === editor.src)
+                            area.select(to.from, to.to);
+                        else if (to)
+                            editor.change(to.text, to.from, to.to, false);
+                        else if (event.key === Qt.Key_Tab)
+                            // Qt's rich text would indent its list; Markdown wants the character
+                            editor.change(editor.src.slice(0, a) + "\t" + editor.src.slice(b), a + 1, a + 1, false);
+                        else
+                            return;
                     } else
                         return;
                     event.accepted = true;

@@ -416,6 +416,64 @@ function toggle(text, n) {
     return all.join("\n");
 }
 
+// A table row's cells, absolute: [[from, to]] between its pipes, the outer ones left out
+function cells(l) {
+    const cut = pipes(l.text);
+    const ends = cut.inner.concat([cut.trail < 0 ? l.text.length : cut.trail]);
+    return [cut.lead + 1].concat(cut.inner.map(p => p + 1)).map((a, c) => [l.from + a, l.from + ends[c]]);
+}
+
+// What Tab selects in a cell: its text without the blanks around it, or a caret a blank in
+function inside([a, b], text) {
+    const s = a + /^[ \t]*/.exec(text.slice(a, b))[0].length, e = b - /[ \t]*$/.exec(text.slice(s, b))[0].length;
+    return s < e ? { "text": text, "from": s, "to": e } : { "text": text, "from": Math.min(a + 1, b), "to": Math.min(a + 1, b) };
+}
+
+// The cursor's table line in a text, null off a table
+function rowAt(all, pos) {
+    const l = all.find(l => pos >= l.from && pos <= l.to);
+    return l?.table ? l : null;
+}
+
+// An empty row in the header's style: its indent, outer pipes and number of cells
+function blank(t, all) {
+    const head = all[t.first].text, cut = pipes(head);
+    return head.slice(0, head.search(/\S/)) + (cut.lead >= 0 ? "|" : "") + new Array(t.cols).fill("  ").join("|") + (cut.trail >= 0 ? "|" : "");
+}
+
+// Tab in a table's raw lines, as Obsidian's: the next cell's text selected (back: the one before),
+// the delimiter row skipped; Tab in the last cell adds an empty row. { text, from, to }, null off a table
+function cell(text, pos, back) {
+    const all = lines(text), l = rowAt(all, pos);
+    if (!l)
+        return null;
+    const t = l.table;
+    const spots = [].concat(...all.slice(t.first, t.last + 1).filter(r => r.kind === "row").map(cells));
+    // The last cell that starts at or before the cursor; between two (a delimiter row, before an outer pipe) it is the one behind
+    const k = spots.filter(([a]) => a <= pos).length - 1;
+    const on = k >= 0 && pos <= spots[k][1];
+    if (!back && k + 1 >= spots.length) {
+        const next = text.slice(0, t.to) + "\n" + blank(t, all) + text.slice(t.to);
+        return inside(cells(lines(next)[t.last + 1])[0], next);
+    }
+    return inside(spots[Math.max(0, back ? on ? k - 1 : k : k + 1)], text);
+}
+
+// Enter in a table's raw lines: an empty row under the cursor's (under the delimiter row at least),
+// the caret in its first cell; on an empty last row, the row goes and the table ends there, as an
+// empty list item ends its list. { text, from, to }, null off a table
+function row(text, pos) {
+    const all = lines(text), l = rowAt(all, pos);
+    if (!l)
+        return null;
+    const t = l.table;
+    if (l.index === t.last && l.index > t.first + 1 && cells(l).every(([a, b]) => text.slice(a, b).trim() === ""))
+        return { "text": text.slice(0, l.from) + text.slice(l.to), "from": l.from, "to": l.from };
+    const under = all[Math.max(l.index, t.first + 1)];
+    const next = text.slice(0, under.to) + "\n" + blank(t, all) + text.slice(under.to);
+    return inside(cells(lines(next)[under.index + 1])[0], next);
+}
+
 // The fenced blocks bat may colour: [{ lang, code }]
 function fences(text) {
     return lines(text).filter(l => l.kind === "fence" && l.block.from === l.from && l.block.lang !== "" && l.block.code.length > 0)

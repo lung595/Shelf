@@ -179,7 +179,7 @@ function sheet(tr) {
         [["Alt+1", "Alt+9"], tr("Alt held: the drop pane of the row or the ticked rows; a digit runs a line, or opens it and then picks its choice")],
         [["Menu", tr("Shift+F10")], tr("Open the row menu, or the QR code's while it shows")],
         [["/", "Ctrl+F"], tr("Search (or just type)")],
-        [["Tab"], tr("Switch tabs · A path typed in the search: complete the chosen name (a folder's ends in /, to type on inside it)")],
+        [["Tab"], tr("Switch tabs · A path typed in the search: complete the chosen name (a folder's ends in /, to type on inside it) · In a Markdown note's table: the next cell (Shift+Tab, the one before), a new row after the last; ↵ adds a row")],
         [["Ctrl+1", "Ctrl+2"], tr("Go to the Shelf or Clipboard tab")],
         [[tr("Del"), "⌫"], tr("Remove the row, or the ticked rows (⌫ with the search closed)")],
         [[tr("Shift+Del")], tr("Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation · Clipboard: as Del")],
