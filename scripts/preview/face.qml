@@ -33,6 +33,7 @@ import "../../core/Queue.js" as Queue
 // terminal-lines and terminal-lines-edit (the same with a command of two indented lines),
 // batch (five made-up shelf files, four ticked, F2 and "trip 08" typed in the field at the foot),
 // named (two made-up clipboard rows given a name, as F2 gives a pinned entry).
+// converted (a made-up picture just converted: the pane's result card),
 // video, video-wide and video-fault (a made-up screen recording on the real shelf: its poster
 // under the play button, the same after Space, and one ffmpeg cannot draw; video-playing with
 // video=FILE among the arguments plays that file: the button gone, the wave bar),
@@ -1348,6 +1349,44 @@ Window {
                     finder(face, o => o.editable !== undefined && o.objectName !== "ghost").editable = true;
                     finder(face, o => o.was !== undefined && o.begin !== undefined).begin();
                 }],
+            // A made-up picture just converted: the pane's result card (ui/ActionCard.qml), whose
+            // corners are the row's and the pane's own
+            "converted": [() => pictures(["capture-island.jpg", "notes.png"]), () => {
+                    daemon.store.items.set(0, {
+                        "done": "Converted to JPG",
+                        "ok": true
+                    });
+                    daemon.details = {
+                        "p0": {
+                            "id": "j1",
+                            "label": "Convert",
+                            "action": "convert",
+                            "choiceId": "jpg",
+                            "choice": "JPG",
+                            "kind": "image",
+                            "tool": "ffmpeg",
+                            "commands": [["ffmpeg", "-i", "/made/up/capture-island.png", "/made/up/capture-island.jpg"]],
+                            "started": 0,
+                            "ended": 4200,
+                            "log": [],
+                            "ok": true,
+                            "error": "",
+                            "hash": "",
+                            "algo": "",
+                            "verdict": "",
+                            "count": -1,
+                            "before": {
+                                "name": "capture-island.png",
+                                "size": 2202009
+                            },
+                            "after": {
+                                "name": "capture-island.jpg",
+                                "size": 419430
+                            },
+                            "iso": null
+                        }
+                    };
+                }, () => {}],
             // A video on the shelf: its poster with the play button and the bar, the same wide,
             // and one ffmpeg cannot draw (the chip on its stage)
             "video": [() => filmed(true), () => poster(), () => {}],
