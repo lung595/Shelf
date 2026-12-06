@@ -332,7 +332,7 @@ Item {
         drawn = live ? Edit.html(text, showing, look()) : "";
         area.text = live ? drawn : text;
         // A grid shows other characters than the source's; read back always, so redraw() knows a key in flight
-        seen = live ? Edit.plain(area.getText(0, area.length)) : text;
+        seen = live ? Edit.plain(area.getText(0, area.length)) : area.text;
         decor = live ? Edit.decor(text, showing, look()) : [];
         tint.restart();
         area.cursorPosition = Math.min(from, area.length);
@@ -351,13 +351,19 @@ Item {
         return area.cursorPosition === area.selectionStart ? area.selectionEnd : area.selectionStart;
     }
 
+    // Qt moves the cursor past a key's character before it says the text changed: edited() comes
+    // next. Plain text is told by its length (Qt's, a \r\n is one character), so typing over one
+    // selected character goes unseen
+    function inFlight() {
+        return live ? Edit.plain(area.getText(0, area.length)) !== seen : area.length !== seen.length;
+    }
+
     // The live preview again for where the cursor is now
     function redraw() {
         if (!live || applying || held)
             return;
-        // Qt moves the cursor past a key's character before it says the text changed: drawing
-        // the source now would wipe the character out. edited() comes next, and draws
-        if (Edit.plain(area.getText(0, area.length)) !== seen)
+        // Drawing the source now would wipe the key's character out
+        if (inFlight())
             return;
         if (Edit.html(src, revealing(anchor(), area.cursorPosition), look()) !== drawn)
             put(src, anchor(), area.cursorPosition);
@@ -391,6 +397,11 @@ Item {
                 "to": sel.to
             }, Date.now(), Edit.typed(src, now));
             src = now;
+            seen = now;
+            sel = {
+                "from": area.selectionStart,
+                "to": area.selectionEnd
+            };
             autosave.restart();
             if (finding)
                 search();
@@ -728,10 +739,12 @@ Item {
                 onCursorPositionChanged: {
                     if (editor.applying)
                         return;
-                    editor.sel = {
-                        "from": area.selectionStart,
-                        "to": area.selectionEnd
-                    };
+                    // A key's cursor, ahead of its text: undo goes back to where it was typed
+                    if (!editor.inFlight())
+                        editor.sel = {
+                            "from": area.selectionStart,
+                            "to": area.selectionEnd
+                        };
                     editor.redraw();
                 }
                 onSelectionEndChanged: cursorPositionChanged()
