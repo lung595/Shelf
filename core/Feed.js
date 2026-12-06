@@ -56,9 +56,9 @@ function order(entries) {
 const TYPES = { image: "image", text: "text", texte: "text", long: "long_text" };
 // Shelf's own kinds, filtered on the loaded entries (row.kind, Code.detect for code)
 const KINDS = { link: "link", lien: "link", color: "color", colour: "color", couleur: "color", code: "code", json: "json",
-                path: "path", chemin: "path", email: "email", command: "command", commande: "command" };
+                path: "path", chemin: "path", email: "email", command: "command", commande: "command", md: "markdown", markdown: "markdown" };
 const LABELS = { image: "Image", text: "Text", long_text: "Long text", link: "Link", color: "Color", code: "Code", json: "JSON",
-                 path: "Path", email: "Email", command: "Command" };
+                 path: "Path", email: "Email", command: "Command", markdown: "Markdown" };
 
 // The search split into { type, kind, words, label }: a leading is:<name> Shelf knows becomes the
 // backend's type or a kind, the rest are the words searched. Anything else (no token, an unknown
@@ -74,11 +74,20 @@ function filter(query, on) {
     return { type, kind, words: q.slice(m[0].length).trim(), label: LABELS[type || kind] };
 }
 
+// A row's kind once its whole text is read: a preview (one line of 100 bytes, its whitespace
+// joined) is too little to tell most notes by, the text's first 64 KiB, as the pane reads them, is not
+function whole(kind, text) {
+    return kind === "text" && Detect.kind(String(text ?? "").slice(0, 65536)) === "markdown" ? "markdown" : kind;
+}
+
 // Whether an entry of clipboard.search shows under a filter's kind (none: every entry). Code is
-// a text the pane shows as code, as ui/Row.qml tells it, never a secret.
-function passes(entry, f) {
+// a text the pane shows as code, as ui/Row.qml tells it, never a secret. note: its whole text
+// made it a note (whole()), which it stays under every filter, whatever its preview says
+function passes(entry, f, note) {
     if (!f || f.kind === "")
         return true;
+    if (note === true)
+        return f.kind === "markdown";
     const kind = fields(entry).kind;
     if (f.kind === "code")
         return kind === "text" && Detect.secret(entry.preview || "") === null && Code.detect(entry.preview || "") !== null;

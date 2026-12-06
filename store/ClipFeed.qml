@@ -52,6 +52,9 @@ QtObject {
             "id": -1,
             "value": ""
         })
+    // The rows their whole text showed to be notes (Feed.whole): a refresh, which reads the kind
+    // from the preview again, keeps them
+    property var _notes: ({})
 
     // clipboard.search's params, with the backend's type while a filter asks for one
     function search(params) {
@@ -173,7 +176,7 @@ QtObject {
 
     // The loaded entries again, once hides() changed its mind (a removal held for undo)
     function refilter() {
-        sync(Feed.order(_named.concat(_entries)).filter(e => !hides(e) && Feed.passes(e, filter)));
+        sync(Feed.order(_named.concat(_entries)).filter(e => !hides(e) && Feed.passes(e, filter, _notes[e.id])));
     }
 
     function labelOf(entry) {
@@ -187,16 +190,18 @@ QtObject {
             let j = i;
             while (j < rows.count && rows.get(j).id !== e.id)
                 j++;
-            const label = {
+            const own = {
                 "label": labelOf(e)
             };
+            if (_notes[e.id] === true)
+                own.kind = "markdown";
             if (j === rows.count) {
-                rows.insert(i, Object.assign(Feed.row(e), label));
+                rows.insert(i, Object.assign(Feed.row(e), own));
                 return;
             }
             if (j !== i)
                 rows.move(j, i, 1);
-            rows.set(i, Object.assign(Feed.fields(e), label));
+            rows.set(i, Object.assign(Feed.fields(e), own));
         });
         if (rows.count > top + entries.length)
             rows.remove(top + entries.length, rows.count - top - entries.length);
@@ -231,6 +236,11 @@ QtObject {
                 return;
             const entry = r.result;
             _text.value = Feed.entryText(entry);
+            const i = indexOf(id);
+            if (i >= 0 && Feed.whole(rows.get(i).kind, _text.value) !== rows.get(i).kind) {
+                _notes[id] = true;
+                rows.setProperty(i, "kind", "markdown");
+            }
             _text.callbacks.splice(0).forEach(f => f(_text.value));
         });
     }
@@ -400,7 +410,7 @@ QtObject {
     // entries then answer an older query (or none, the whole history).
     // shortcut: loaded pages only (100 a page); page the rest in if long searches need it
     function matching() {
-        return query.trim() === "" || query.trim() !== _found ? [] : _entries.filter(e => e.pinned !== true && !hides(e) && Feed.passes(e, filter)).map(e => e.id);
+        return query.trim() === "" || query.trim() !== _found ? [] : _entries.filter(e => e.pinned !== true && !hides(e) && Feed.passes(e, filter, _notes[e.id])).map(e => e.id);
     }
 
     function pin(id) {

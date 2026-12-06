@@ -201,6 +201,9 @@ Item {
             h.ids.pic = store.addData(h.picture, "image/png");
             tally.check("picture data becomes a png in the cache", [row(h.ids.pic).kind, row(h.ids.pic).name.endsWith(".png"), ran("sh")[1].argv[4]], ["image", true, "base64"]);
             tally.check("blank text adds nothing", [store.addText("  "), store.addData("", "image/png")], ["", ""]);
+            const note = store.addText("- [ ] buy milk\n- [x] call the bank");
+            tally.check("a Markdown note keeps .md, so the editor and other apps read it as one", [row(note).kind, /^text-\d{8}-\d{6}\.md$/.test(row(note).name)], ["markdown", true]);
+            store.remove(note);
 
             const saved = JSON.stringify(plugins.state);
             tally.check("the state file holds metadata only", [saved.includes(h.token), saved.includes(h.note), saved.includes(h.picture)], [false, false, false]);

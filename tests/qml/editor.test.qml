@@ -12,10 +12,10 @@ import "core/Edit.js" as Edit
 // unchanged text is never written; undo and redo walk back and forth and are saved too; the find
 // bar counts and selects matches; a plain .txt is plain text, flushed at once when the row
 // changes; a binary file and a file over 1 MiB stay in the read-only preview; a copied text is
-// edited through clipboard.editEntry, copied code keeps its coloured view. A .py shows first in
-// Source's coloured card (bat reading its path), a click or Ctrl+E turns it into the editor,
-// numbered, and Esc, Ctrl+Enter or a click out saves it and gives the card back; a file whose
-// name names no language is coloured in the one Code.detect finds.
+// edited through clipboard.editEntry, copied code keeps its coloured view, a copied note opens
+// in live preview. A .py shows first in Source's coloured card (bat reading its path), a click
+// or Ctrl+E turns it into the editor, numbered, and Esc, Ctrl+Enter or a click out saves it and
+// gives the card back; a file whose name names no language is coloured in the one Code.detect finds.
 // Made-up files and entries only. Run with tests/qml/run.sh.
 Item {
     id: h
@@ -25,7 +25,8 @@ Item {
     readonly property string md: "# Title\n\nhello **bold** and more\n- [ ] buy milk\n"
     readonly property var texts: ({
             "1": "made up words for a test, nothing more",
-            "2": "def add(a, b):\n    return a + b\n\nprint(add(1, 2))"
+            "2": "def add(a, b):\n    return a + b\n\nprint(add(1, 2))",
+            "3": "# Made-up note\n\nA few words written for a test, **nothing** more.\n- [ ] one task"
         })
 
     QtObject {
@@ -48,7 +49,7 @@ Item {
             const p = pending.splice(i, 1)[0];
             p.callback(p.method === "clipboard.search" ? {
                 "result": {
-                    "entries": [1, 2].map(id => ({
+                    "entries": [1, 2, 3].map(id => ({
                                 "id": id,
                                 "preview": h.texts[id],
                                 "isImage": false,
@@ -57,7 +58,7 @@ Item {
                                 "timestamp": Math.floor(Date.now() / 1000) - 300,
                                 "pinned": false
                             })),
-                    "total": 2,
+                    "total": 3,
                     "hasMore": false
                 }
             } : p.method === "clipboard.getEntry" ? {
@@ -185,7 +186,7 @@ Item {
         }, () => {
             tally.check("a Markdown file opens in the editor, in live preview, the preview hidden", [ed.shows, ed.live, area.textFormat === TextEdit.RichText, peek.visible, hero.visible], [true, true, true, false, false]);
             tally.check("every source character at its own position", [area.length, Edit.plain(area.getText(0, area.length))], [h.md.length, h.md]);
-            tally.check("off the cursor its marks are hidden, its task a box", [area.text.includes("font-size:1px"), area.text.includes("unchecked")], [true, true]);
+            tally.check("off the cursor its marks are hidden, its task a box", [ed.drawn.includes("font-size:0.1pt"), ed.decor.some(d => d.kind === "box")], [true, true]);
             const at = h.md.indexOf("hello") + 5;
             area.cursorPosition = at;
             area.insert(at, "!");
@@ -297,6 +298,11 @@ Item {
             while (dms.answer("clipboard.getEntry")) {}
         }, () => {
             tally.check("copied code keeps its coloured view", ed.shows, false);
+            face.show(daemon.feed.indexOf(3));
+        }, () => {
+            while (dms.answer("clipboard.getEntry")) {}
+        }, () => {
+            tally.check("a copied note is Markdown, edited in live preview with its marks hidden", [face.it.kind, ed.shows, ed.doc?.look, ed.live, area.textFormat === TextEdit.RichText, area.length, area.getText(0, 2)], ["markdown", true, "md", true, true, h.texts["3"].length, "# "]);
             // Ctrl+A loads the rest of the history first; the shelf's tab taken meanwhile
             daemon.feed.hasMore = true;
             face.focusFace();

@@ -1,0 +1,158 @@
+import QtQuick
+import QtQuick.Controls
+import QtTest
+import qs.Common
+import "ui"
+import "core/Code.js" as Code
+import "core/Edit.js" as Edit
+
+// Markdown's live preview in the pane's editor (ui/Editor.qml) on a copied note with a table,
+// callouts, a fenced block, a rule, a comment and a task: away from the cursor the table is Qt's
+// grid and every position after it is still the source's; a key typed after it is read back
+// right; the cursor in it shows its raw lines, of the same length; the cards, bars, rules, boxes
+// and chips come from Edit.decor; a callout's chevron, clicked, opens it in the view only; a
+// click on a task's box ticks it; bat colours the fenced block once, on stdin, and only that block. A stand-in face, no daemon. Run with tests/qml/run.sh.
+Item {
+    id: h
+    width: 560
+    height: 900
+
+    readonly property string note: "# Title\n\nSome **bold** words.\n\n| Name | Size |\n| --- | ---: |\n| shelf | 12 MB |\n\n> [!faq]- Why?\n> Hidden body.\n\n> a quote\n\n---\n\n```js\nconst a = 1;\n```\n\nAfter %%hidden%% the end.\n- [ ] do `it` #now"
+    property var runs: []
+    property var edits: []
+    property string was: ""
+
+    QtObject {
+        id: feed
+        function fullText(id, done) {
+            done(h.note);
+        }
+        function edit(id, text) {
+            h.edits.push(text);
+        }
+    }
+    QtObject {
+        id: tools
+        function has(tool) {
+            return tool === "bat";
+        }
+        function spawn(argv, on) {
+            h.runs.push({
+                "argv": argv,
+                "on": on
+            });
+            return {
+                "kill": () => {}
+            };
+        }
+    }
+    QtObject {
+        id: face
+        property var it: ({
+                "kind": "markdown",
+                "id": 7
+            })
+        readonly property var daemon: ({
+                "mock": false,
+                "feed": feed,
+                "tools": tools
+            })
+        readonly property bool remote: true
+        readonly property bool onShelf: false
+        readonly property bool browsing: false
+        readonly property color accent: Theme.primary
+        function focusFace() {}
+    }
+    Editor {
+        id: ed
+        anchors.fill: parent
+        face: face
+        peek: QtObject {
+            property string form: ""
+            property bool ready: false
+            property var done: ({})
+            property string path: ""
+            function reread() {}
+        }
+    }
+    Tally {
+        id: tally
+    }
+    TestEvent {
+        id: ev
+    }
+
+    function find(node, test) {
+        if (test(node))
+            return node;
+        for (const kid of Array.from(node.children ?? [])) {
+            const hit = find(kid, test);
+            if (hit)
+                return hit;
+        }
+        return null;
+    }
+    property var area: null
+    readonly property int after: note.indexOf("> a quote")
+    readonly property string text: area ? area.getText(0, area.length) : ""
+
+    readonly property var steps: [() => {
+            h.area = find(ed, o => o.objectName === "editorArea");
+        }, () => {
+            tally.check("a copied note opens in live preview, its table a grid while the cursor is away", [ed.live, h.text.includes("\ufdd0"), area.text.includes("<table")], [true, true, true]);
+            tally.check("every character keeps its place: the same length, the source read back, a line after the table where it is", [area.length, Edit.merge(ed.src, ed.seen, Edit.plain(h.text)), h.text.slice(h.after, h.after + 9)], [h.note.length, h.note, "> a quote"]);
+            tally.check("its header's tint, cards, bars and rule, its task's box, its chip and its pill", ed.decor.map(d => d.kind), ["table", "callout", "quote", "rule", "code", "box", "chip", "chip"]);
+            tally.check("bat colours the fenced block once, its code on stdin", h.runs.map(r => [r.argv.slice(-2).join(" "), r.on.input]), [["--language js", "const a = 1;\n"]]);
+            h.runs[0].on.stdout("\u001b[35mconst\u001b[0m a = \u001b[33m1\u001b[0m;\n");
+            h.runs[0].on.exit(0);
+            area.insert(h.after, "X");
+        }, () => {
+            tally.check("bat's colours on the block, nothing added", [area.length, ed.paints["js\nconst a = 1;"].length, area.text.includes(String(Code.inks(Theme.accents, Theme.isLightMode, Theme.surfaceVariantText)[5]).slice(1))], [h.note.length + 1, 1, true]);
+            tally.check("a key after the table is read back in its place", ed.src, h.note.slice(0, h.after) + "X" + h.note.slice(h.after));
+            ed.step(true);
+            area.forceActiveFocus();
+            area.cursorPosition = h.note.indexOf("shelf");
+        }, () => {
+            tally.check("the cursor in the table shows its raw lines, of the same length", [h.text.includes("\ufdd0"), area.length, Edit.plain(h.text)], [false, h.note.length, h.note]);
+            tally.check("the cursor where it was put", area.cursorPosition, h.note.indexOf("shelf"));
+            const chevron = find(area, o => o.name === "chevron_right" && o.visible);
+            ev.mouseClick(chevron, chevron.width / 2, chevron.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+        }, () => {
+            tally.check("a click on the chevron opens the callout, in the view only", [ed.decor.find(d => d.kind === "callout").fold, ed.src.includes("[!faq]- Why?"), ed.flipped["> [!faq]- Why?"]], ["+", true, true]);
+            tally.check("its body shows, its '> ' hidden", ed.drawn.includes("&gt; </span>Hidden body."), true);
+            const text = area.positionToRectangle(h.note.indexOf("do `it`"));
+            ev.mouseClick(area, text.x - ed.sizes.step / 2, text.y + text.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+        }, () => {
+            tally.check("a click on the task's box, in the step before its text, ticks it", [ed.src.endsWith("- [x] do `it` #now"), ed.decor.find(d => d.kind === "box").done], [true, true]);
+            h.was = ed.drawn;
+            Theme.isLightMode = !Theme.isLightMode;
+        }, () => {
+            tally.check("the other theme redraws the text in its inks at once", [ed.drawn !== h.was, ed.drawn === Edit.html(ed.src, ed.revealing(ed.anchor(), area.cursorPosition), ed.look())], [true, true]);
+            Theme.isLightMode = !Theme.isLightMode;
+            // A key whose step onto the next element reveals its marks: Qt moves the cursor before it says the text changed
+            area.forceActiveFocus();
+            area.cursorPosition = ed.src.indexOf(" **bold**");
+            ev.keyClick(Qt.Key_Q, Qt.NoModifier, 0);
+            tally.check("a key just before an element is kept, the element's marks shown at the cursor", [ed.src.includes("Someq **bold** words."), area.cursorPosition, ed.drawn === Edit.html(ed.src, ed.revealing(ed.anchor(), area.cursorPosition), ed.look())],
+                        [true, ed.src.indexOf(" **bold**"), true]);
+            area.cursorPosition = ed.src.indexOf("\n```js") + 1;
+            ev.keyClick(Qt.Key_Return, Qt.NoModifier, 0);
+        }, () => {
+            tally.check("Enter on the line before a fenced block is kept", ed.src.includes("---\n\n\n```js"), true);
+            // Qt reads a lone \r as a paragraph's end: a key is read back against Qt's own text, the rest kept as written
+            const crlf = "# T\r\n\r\nSome **b** x\r\n";
+            ed.open("c|8", crlf, "", 8, "md");
+            area.forceActiveFocus();
+            area.cursorPosition = 3;
+            ev.keyClick(Qt.Key_Z, Qt.NoModifier, 0);
+            tally.check("a note's \\r\\n line ends stay as they are around a key", ed.src, "# Tz" + crlf.slice(3));
+        }]
+
+    Timer {
+        property int step: 0
+        interval: 400
+        running: true
+        repeat: true
+        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+    }
+}

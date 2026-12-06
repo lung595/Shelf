@@ -99,7 +99,7 @@ function entries(row, on) {
     // (on.translated) the entry sends it away, as the card's close button does
     const named = String(row.name ?? row.title ?? "");
     if (on.translate && !secret && !row.held && !row.missing
-        && (on.shelf ? file && (["txt"].concat(Peek.markdown).includes(Peek.extOf(named)) || row.kind === "pdf" && on.pdf === true) : row.kind === "text"))
+        && (on.shelf ? file && (["txt"].concat(Peek.markdown).includes(Peek.extOf(named)) || row.kind === "pdf" && on.pdf === true) : row.kind === "text" || row.kind === "markdown"))
         out.push(on.translated ? item("untranslate", "close", tr("Close the translation")) : item("translate", "translate", tr("Translate")));
     // Two texts ticked, this row one of them: the stack's Compare (core/Stack.js says when)
     if (on.compare)

@@ -13,7 +13,7 @@ const glyph = {
     image: "image", pdf: "picture_as_pdf", doc: "description", iso: "album",
     archive: "folder_zip", video: "movie", audio: "music_note", file: "draft",
     command: "terminal", link: "link", color: "palette", secret: "key",
-    otp: "pin", json: "data_object", text: "notes", timestamp: "schedule",
+    otp: "pin", json: "data_object", text: "notes", markdown: "markdown", timestamp: "schedule",
     email: "mail", phone: "call", path: "folder", base64: "code", folder: "folder"
 };
 
@@ -90,6 +90,9 @@ const quick = {
     base64: [tool("decode", "lock_open_right", "Decode", ["Base64", "URL"])]
 };
 
+// A note is text with marks: the same tools
+quick.markdown = quick.text;
+
 const files = ["image", "pdf", "doc", "iso", "archive", "video", "audio", "file", "folder"];
 
 // A real clipboard row gets only the actions that really work; made-up rows get them all.
@@ -161,7 +164,7 @@ const hue = {
 
 // How each kind shows itself in the preview; the others get a Material shape
 const form = {
-    pdf: "page", doc: "page", text: "page", command: "terminal", link: "link",
+    pdf: "page", doc: "page", text: "page", markdown: "page", command: "terminal", link: "link",
     json: "code", color: "swatch", secret: "hidden", otp: "hidden", video: "poster",
     timestamp: "code", email: "code", phone: "code", path: "code", base64: "code"
 };
@@ -414,7 +417,7 @@ const danger = {
 };
 
 const named = {
-    text: tr("Text"), link: tr("Link"), color: tr("Color"), json: tr("JSON"), command: tr("Command"),
+    text: tr("Text"), markdown: tr("Markdown"), link: tr("Link"), color: tr("Color"), json: tr("JSON"), command: tr("Command"),
     timestamp: tr("Date"), email: tr("Email"), phone: tr("Phone"), path: tr("Path"), base64: tr("Base64"),
     image: tr("Image")
 };
