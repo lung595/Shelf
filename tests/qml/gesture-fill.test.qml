@@ -3,7 +3,8 @@ import qs.Common
 import "ui"
 
 // The zooming stage (ui/Zoomable.qml) wider than its fitted picture: fitted, the picture is
-// clipped to its centred frame; zoomed in, to the whole stage, and it pans to its real edges.
+// clipped to its centred frame; zoomed in, to the whole stage, and it pans until any corner of
+// it is in the middle of the stage.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -42,13 +43,13 @@ Item {
             tally.check("zoomed: the whole stage shows it, edge to edge", [Math.round(clip.width), Math.round(clip.height), Math.round(at.x), Math.round(at.y)], [400, 100, 0, 0]);
             stage.drag(10000, 10000);
             const left = stage.fitFrame.mapToItem(stage, stage.ox, stage.oy);
-            tally.check("panned to its corner: it reaches the stage's own corner", [Math.round(left.x), Math.round(left.y)], [0, 0]);
+            tally.check("panned as far as it goes: its corner comes to the middle of the stage, no further", [Math.round(left.x), Math.round(left.y)], [200, 50]);
             stage.drag(-10000, -10000);
             const right = stage.fitFrame.mapToItem(stage, stage.ox + f.width * 3, stage.oy + f.height * 3);
-            tally.check("and the far one", [Math.round(right.x), Math.round(right.y)], [400, 100]);
+            tally.check("and the far one", [Math.round(right.x), Math.round(right.y)], [200, 50]);
             stage.zoomTo(1.5, f.width / 2, f.height / 2, false);
-            const mid = stage.fitFrame.mapToItem(stage, stage.ox + f.width * 0.75, 0);
-            tally.check("zoomed but narrower than the stage: centred", Math.round(mid.x), 200);
+            const mid = stage.fitFrame.mapToItem(stage, stage.ox + f.width * 1.5, stage.oy + f.height * 1.5);
+            tally.check("zoomed out about the middle: the corner there stays there", [Math.round(mid.x), Math.round(mid.y)], [200, 50]);
             stage.fit();
             tally.check("fitted again: back in its frame", [stage.ox, stage.oy, Math.round(clip.width)], [0, 0, 178]);
         }]

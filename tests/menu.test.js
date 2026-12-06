@@ -215,4 +215,9 @@ const drive = Menu.placeEntries({ "kind": "pdf", "online": true, "trash": true, 
 eq("on the drive only: what needs its path is greyed, nothing is sent, the Trash is a delete there", [drive.filter(e => e.enabled === false).map(e => e.id === "sub" ? e.key : e.id + (e.what ? " " + e.what : "")), drive.some(e => e.id === "send"), drive[drive.length - 1].label], [["reveal", "with", "copy path"], false, "Delete from the drive…"]);
 eq("Keep greyed where nothing can come down (a column's entry on the drive only)", Menu.placeEntries({ "kind": "pdf", "online": true, "keep": false }, { "apps": [], "devices": [] }).find(e => e.id === "keep").enabled, false);
 eq("a folder on the drive only: its copy waits too (it never comes down for a copy)", Menu.placeEntries({ "kind": "folder", "folder": true, "online": true }, { "apps": [], "devices": [] }).find(e => e.id === "copyfile").enabled, false);
+eq("the QR code's menu: its picture copied, saved, put on the shelf; its text copied, a link opened; no device, no Send",
+   [tree(Menu.qrEntries("https://duck.ai", [])), tree(Menu.qrEntries("made up words", [])), tree(Menu.qrEntries("", undefined))],
+   [["qrimage", "qrsave", "qrtext", "qrlink", "qrshelf"], ["qrimage", "qrsave", "qrtext", "qrshelf"], ["qrimage", "qrsave", "qrtext", "qrshelf"]]);
+eq("a device reachable: Send to it after a line; two: a submenu", [tree(Menu.qrEntries("x", [phone])).slice(-2), tree(Menu.qrEntries("x", [phone, { "id": "t", "name": "Tab" }])).slice(-2)], [["|", "send"], ["|", ["Send to", ["send", "send"]]]]);
+
 done();

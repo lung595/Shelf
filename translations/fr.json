@@ -803,6 +803,27 @@
   "1 week": {
     "1 week": "1 semaine"
   },
+  "Unlimited": {
+    "Unlimited": "Illimité"
+  },
+  "QR actions": {
+    "QR actions": "actions du QR"
+  },
+  "Save as PNG…": {
+    "Save as PNG…": "Enregistrer en PNG…"
+  },
+  "Copy text": {
+    "Copy text": "Copier le texte"
+  },
+  "Put on the shelf": {
+    "Put on the shelf": "Mettre sur l'étagère"
+  },
+  "QR code put on the shelf": {
+    "QR code put on the shelf": "Code QR mis sur l'étagère"
+  },
+  "The QR code could not be saved": {
+    "The QR code could not be saved": "Le code QR n'a pas pu être enregistré"
+  },
   "15 min": {
     "15 min": "15 min"
   },
@@ -1343,8 +1364,8 @@
   "Tick or untick the row (or Ctrl+click)": {
     "Tick or untick the row (or Ctrl+click)": "Cocher ou décocher la ligne (ou Ctrl+clic)"
   },
-  "Open the row menu": {
-    "Open the row menu": "Ouvrir le menu de la ligne"
+  "Open the row menu, or the QR code's while it shows": {
+    "Open the row menu, or the QR code's while it shows": "Ouvrir le menu de la ligne, ou celui du code QR quand il est affiché"
   },
   "Show or hide these keys": {
     "Show or hide these keys": "Afficher ou masquer ces touches"
@@ -3564,8 +3585,8 @@
   "Text in pictures, with the language packs of your languages": {
     "Text in pictures, with the language packs of your languages": "Texte dans les images, avec les paquets de vos langues"
   },
-  "Widen or narrow the preview: → widens it as Space does, ← narrows it": {
-    "Widen or narrow the preview: → widens it as Space does, ← narrows it": "Agrandir ou réduire l'aperçu : → l'agrandit comme Espace, ← le réduit"
+  "Widen or narrow the preview: → widens it as Space does, ← narrows it, as the mouse's back button does; its forward button widens it again on the same row": {
+    "Widen or narrow the preview: → widens it as Space does, ← narrows it, as the mouse's back button does; its forward button widens it again on the same row": "Agrandir ou réduire l'aperçu : → l'agrandit comme Espace, ← le réduit, comme le bouton Précédent de la souris ; son bouton Suivant le rouvre sur la même ligne"
   },
   "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview": {
     "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview": "Dans l'aperçu agrandi d'un dossier : → y entre, ↑ ↓ choisissent, → ou Espace ouvre l'élément à côté, ← revient, et depuis la première colonne réduit l'aperçu"

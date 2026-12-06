@@ -25,7 +25,8 @@ DContextMenu {
     // for "Apply to all…" { id: "batch", batch: true, kinds }; for a new file's card on the
     // Island (ui/NewCard.qml) { id: "card", card: true, kind, name, buttons }; for a place's row or a
     // column's entry { id, place: true, kind, folder, online, rename, trash, drive, pick }
-    // (ShelfFace.fileMenu)
+    // (ShelfFace.fileMenu); for the QR code the pane shows { id: "qr", qr: true, text } (its text
+    // in memory only, as the code itself)
     property var model: null
     property var row: null
     // "Open with"'s apps for the row, read on each open (daemon.appsFor); null until they come
@@ -57,7 +58,7 @@ DContextMenu {
     property real panelLeft: 0
     property real panelRight: 0
 
-    readonly property var tree: !row ? [] : row.batch ? Entries.batch(row.kinds, {
+    readonly property var tree: !row ? [] : row.qr ? Entries.qrEntries(row.text, face.daemon.devices) : row.batch ? Entries.batch(row.kinds, {
         "clouds": face.daemon.clouds,
         // A tool missing for any of the kinds greys the action
         "lacks": (action, choice) => row.kinds.map(k => face.daemon.lacking(model, k, action, choice)).find(n => n) ?? null,

@@ -340,7 +340,7 @@ Item {
 
         onHoveredChanged: {
             if (hovered)
-                line.face.rest(line.at);
+                line.face.rest(line.at, point.scenePosition);
             line.hint(hovered);
         }
     }

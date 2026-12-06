@@ -90,14 +90,16 @@ Item {
             qt.touchEvent(stage).release(0, stage, 100, 150).release(1, stage, 300, 150).commit();
             h.at = stage.zoom;
         }, () => {
-            tally.check("let go: it stays zoomed, inside the frame", [stage.zoom === h.at, stage.ox <= 0, stage.oy <= 0], [true, true, true]);
+            tally.check("let go: it stays zoomed, inside its bounds", [stage.zoom === h.at, stage.ox <= h.frame.width / 2, stage.oy <= h.frame.height / 2], [true, true, true]);
             // Two fingers move it up-left 60 px, fast, and lift while moving
             const o = Qt.point(stage.ox, stage.oy);
             fingers(Qt.point(170, 170), Qt.point(250, 170), Qt.point(110, 130), Qt.point(190, 130), 8);
             tally.check("two fingers on a screen move the zoomed picture with them, and it glides on", [stage.ox < o.x - 30, stage.oy < o.y - 20, h.coaster.running, list.contentY], [true, true, true, 0]);
             h.at = Qt.point(stage.ox, stage.oy);
         }, () => {
-            tally.check("…and comes to rest further on, inside the frame", [stage.ox < h.at.x, h.coaster.running, stage.ox >= h.frame.width - h.frame.width * stage.zoom], [true, false, true]);
+            // Free to go as far as an edge in the middle, it glides on a little longer
+        }, () => {
+            tally.check("…and comes to rest further on, inside its bounds", [stage.ox < h.at.x, h.coaster.running, stage.ox >= h.frame.width / 2 - h.frame.width * stage.zoom], [true, false, true]);
             // The recorded double tap: 153 ms apart, here 20 px apart
             tap(150, 120);
             qt.wait(153);

@@ -418,16 +418,14 @@ Item {
             const aim = stage.mapToItem(frame, was.x, was.y);
             tally.check("fitted at first: no pill, the words' own pointer", [stage.zoom, pill.visible, t.zoomed], [1, false, false]);
             stage.zoomBy(2, aim.x, aim.y);
-            // A zoomed picture still flatter than the stage keeps a band above and under it
-            const band = Math.max(0, Math.round((stage.height - frame.height * stage.zoom) / 2));
-            // Zoomed past the stage's height, the picture covers the stage (core/Zoom.js bounds()):
-            // a word near its top rises with it rather than leave a band above
-            tally.check("two notches of the wheel on a word: larger, the word still under the pointer across, the picture's top at the stage's, its box with it", [Math.round(stage.zoom * 100), Math.round(where().x - was.x), Math.round(stage.oy + frame.y), pill.visible, t.zoomed], [156, 0, band, true, true]);
+            // The pan is free (core/Zoom.js bounds()): the word stays under the pointer both ways,
+            // whatever band that leaves above the picture
+            tally.check("two notches of the wheel on a word: larger, the word still under the pointer, its box with it", [Math.round(stage.zoom * 100), Math.round(where().x - was.x), Math.round(where().y - was.y), pill.visible, t.zoomed], [156, 0, 0, true, true]);
             const button = find(stage, o => o.objectName === "liveButton");
             const low = Math.min(stage.height, stage.oy + frame.y + frame.height * stage.zoom) - Theme.spacingS;
             tally.check("zoomed in, the pill and the Text button stand in a corner of what is seen of the picture, not of the fitted frame", [Math.round(frame.y + pill.y + pill.height - low), Math.round(frame.y + button.y + button.height - low), Math.round(frame.x + pill.x + pill.width - (stage.width - Theme.spacingS)), button.x + button.width <= pill.x], [0, 0, 0, true]);
             stage.drag(-9999, -9999);
-            tally.check("a drag moves the picture, never past the stage's edge", [Math.round(stage.ox + frame.x + frame.width * stage.zoom - stage.width), Math.round(stage.oy + frame.y + frame.height * stage.zoom - stage.height)], [0, -band]);
+            tally.check("a drag moves the picture until its far corner is in the frame's middle, no further", [Math.round(stage.ox + frame.width * stage.zoom - frame.width / 2), Math.round(stage.oy + frame.height * stage.zoom - frame.height / 2)], [0, 0]);
             const under = find(stage, o => o.objectName === "stageBack");
             t.press(at(2)[0], at(2)[1], false);
             t.release(at(2)[0], at(2)[1]);

@@ -26,6 +26,7 @@ import "core/Ocr.js" as OcrRules
 import "core/Peek.js" as Peek
 import "core/Parse.js" as Parse
 import "core/Private.js" as Private
+import "core/Qr.js" as Qr
 import "core/Queue.js" as Queue
 import "core/Rename.js" as Rename
 import "core/Stack.js" as Stack
@@ -338,6 +339,8 @@ Item {
     property real queueSince: 0
     property var gave: null
     property var fresh: []
+    // When a transform put its result on the clipboard (offer()), until the history lists it; 0 for none
+    property real offered: 0
     // Private mode (core/Private.js): until its deadline (ms, 0 when off) DMS's clipboard history
     // keeps nothing, paused with DMS's own "disabled" setting; privateNow ticks each second while it
     // is on, for the header's minutes. pausedByUs, kept in the plugin state too ("privateOurs"), says
@@ -2778,8 +2781,8 @@ Item {
     }
 
     // A real action on a clipboard row (Actions.tool). It works on the whole text, fetched
-    // first; a transform's result is pasted as a new clipboard text, the entry stays as it was.
-    // A made-up row's outward actions only say their name: its text is made up.
+    // first; a transform's result becomes a new clipboard entry (offer()), the entry stays as it
+    // was. A made-up row's outward actions only say their name: its text is made up.
     function use(model, index, action, choice) {
         const row = model.get(index);
         const real = model === feed.rows;
@@ -2798,7 +2801,7 @@ Item {
         const give = out => {
             if (out === null)
                 return ToastService.showError(I18n.trFor("shelf", "This text cannot be converted"));
-            real || words ? feed.put(out, deliver) : paste(model, index);
+            offer(model, row, out);
         };
         const work = text => {
             if (key === "open" && kind === "path")
@@ -2816,6 +2819,68 @@ Item {
             give(Actions.transform(key, choice, text));
         };
         textOf(model, row, work);
+    }
+
+    // A transform's result: a new clipboard entry, never pasted, the panel left open. Once the
+    // history lists it (spot()) it is the current row with its check, for Enter to paste it; a
+    // dropped text's on the Shelf tab says Copied on its own row. A made-up row's: a made-up entry
+    function offer(model, row, out) {
+        if (model === feed.rows) {
+            const since = Date.now();
+            // Once DMS has it (a failed copy says so itself); the history may list it already
+            return feed.put(out, () => {
+                offered = since;
+                offerWait.restart();
+                spot();
+            });
+        }
+        if (model === mockClips) {
+            // Under the pinned rows and the held secrets (their countdown), as the history lists it
+            let at = 0;
+            while (at < model.count && (model.get(at).pinned === true || model.get(at).ttl > 0))
+                at++;
+            const kind = Detect.kind(out);
+            model.insert(at, item({
+                kind,
+                "title": out,
+                "sub": mockLine(kind, 0)
+            }));
+            return check(model, model.get(at).id);
+        }
+        const said = () => shine(model, [row.id]) || ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+        dropped(model, row) ? feed.put(out, said) : said();
+    }
+
+    // The newest entry since offer() (whole seconds, as the history stamps them), once listed
+    function spot() {
+        if (offered === 0)
+            return;
+        const since = Math.floor(offered / 1000) * 1000;
+        let best = -1;
+        for (let i = 0; i < feed.rows.count; i++) {
+            const t = Actions.msOf(feed.rows.get(i).time);
+            if (t >= since && (best < 0 || t > Actions.msOf(feed.rows.get(best).time)))
+                best = i;
+        }
+        if (best < 0)
+            return;
+        offered = 0;
+        offerWait.stop();
+        check(feed.rows, feed.rows.get(best).id);
+    }
+
+    // A new entry's check (flash takes it away), and it becomes the current row where it shows
+    function check(model, id) {
+        const at = indexOf(model, id);
+        if (at < 0)
+            return;
+        model.set(at, {
+            "done": I18n.trFor("shelf", "Copied"),
+            "ok": true
+        });
+        flash.restart();
+        if (face?.items === model)
+            face.select(at);
     }
 
     // PyYAML's tidy copy of a YAML text (the code view's Format), then(text), or then(null) when
@@ -2978,6 +3043,13 @@ Item {
         const path = model === store.items && Actions.files.includes(model.get(index).kind) ? Outgoing.pathOf(model.get(index).url) : "";
         if (path === "")
             return ToastService.showInfo(I18n.trFor("shelf", "This item has no file to save"));
+        saveCopy(path);
+    }
+
+    // The saver on one file. A Move or Copy to "another folder…" whose picker was cancelled must
+    // not take this folder instead (saveIn() reads `bound` first)
+    function saveCopy(path) {
+        bound = null;
         saving = path;
         saver.open();
     }
@@ -3254,16 +3326,8 @@ Item {
             return feed.put(path, said);
         if (what === "name")
             return feed.put(path.slice(path.lastIndexOf("/") + 1), said);
-        if (what === "image") {
-            const type = Menu.imageMime(path);
-            const whole = () => files.copyFile(path, said);
-            if (type === "" || !dms)
-                return whole();
-            return dms.sendRequest("clipboard.copyFileContents", {
-                "filePath": path,
-                "mimeType": type
-            }, r => r?.error ? whole() : said());
-        }
+        if (what === "image")
+            return copyPicture(path, said);
         const unread = () => ToastService.showError(I18n.trFor("shelf", "Could not read the file"));
         files.run(Peek.statArgv(path), (code, out) => {
             const st = code === 0 ? Peek.stamped(out) : null;
@@ -3276,6 +3340,47 @@ Item {
                 feed.put(got.text, () => ToastService.showInfo(got.cut ? I18n.trFor("shelf", "Copied the first 64 KiB") : I18n.trFor("shelf", "Copied")));
             });
         });
+    }
+
+    // A picture as its data, so a web page takes the paste; the file itself where DMS cannot
+    function copyPicture(path, said) {
+        const type = Menu.imageMime(path);
+        const whole = () => files.copyFile(path, said);
+        if (type === "" || !dms)
+            return whole();
+        dms.sendRequest("clipboard.copyFileContents", {
+            "filePath": path,
+            "mimeType": type
+        }, r => r?.error ? whole() : said());
+    }
+
+    // The QR code's menu (core/Menu.js qrEntries), on the code the pane shows ({ rows, text }):
+    // its text copied, opened or sent; its picture, drawn into the cache first, copied, saved
+    // or put on the shelf
+    function qrDo(entry, code) {
+        const said = () => ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+        if (entry.id === "qrtext")
+            return feed.put(code.text, said);
+        if (entry.id === "qrlink")
+            return opened(Actions.target("link", code.text));
+        if (entry.id === "send")
+            return sendWith(Menu.shareText(entry.device.id, code.text), entry.device);
+        qrFile(code.rows, path => {
+            if (entry.id === "qrimage")
+                copyPicture(path, said);
+            else if (entry.id === "qrsave")
+                saveCopy(path);
+            else if (entry.id === "qrshelf" && store.addFile(path, "", true) !== "")
+                ToastService.showInfo(I18n.trFor("shelf", "QR code put on the shelf"));
+        });
+    }
+
+    // The QR code's picture (core/Qr.js png) as qr-STAMP.png, in a folder of its own in the cache
+    // so a saved or sent copy keeps that name; the next load sweeps it (Store.orphans). then(path)
+    function qrFile(rows, then) {
+        const dir = store.cacheRoot + "/" + store.newId(), name = "qr-" + Store.stamp(Date.now()) + ".png";
+        const failed = () => ToastService.showError(I18n.trFor("shelf", "The QR code could not be saved"));
+        store.run(["install", "-d", "-m", "700", "--", store.cacheRoot, dir], null, made => made !== 0 ? failed() : store.run(["sh", store.cacheScript, dir, name, "base64"], Qr.png(rows), wrote => wrote !== 0 ? failed() : then(dir + "/" + name)));
     }
 
     // "Copy to ›" and the drag's tile: a copy into a favourite folder, made as "Save a copy…" makes
@@ -4076,7 +4181,8 @@ Item {
         folderMode: true
         onAccepted: paths => {
             root.saveIn(paths[0] ?? "");
-            root.open("shelf", false);
+            // Back on the tab it was asked from (the QR code's Save as PNG…: either tab)
+            root.open(root.tab, false);
         }
     }
 
@@ -4393,16 +4499,39 @@ Item {
         onTriggered: root.acted = null
     }
 
-    // Takes the "dropped" check away again
+    // Takes the "dropped" check, and a new entry's "copied" one (check()), away again
     Timer {
         id: flash
 
         interval: 1400
         onTriggered: {
-            for (const model of [store.items, mockShelf, mockClips])
+            const words = [I18n.trFor("shelf", "Dropped"), I18n.trFor("shelf", "Copied")];
+            for (const model of [store.items, mockShelf, mockClips, feed.rows])
                 for (let i = 0; i < model.count; i++)
-                    if (model.get(i).done === I18n.trFor("shelf", "Dropped"))
+                    if (words.includes(model.get(i).done))
                         model.setProperty(i, "done", "");
+        }
+    }
+
+    // A transform's entry the history never listed (private mode, a search that hides it): said
+    Timer {
+        id: offerWait
+
+        interval: 2000
+        onTriggered: {
+            root.offered = 0;
+            ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+        }
+    }
+
+    // Each page the history answers may hold a transform's entry (spot())
+    Connections {
+        target: feed
+        enabled: root.offered > 0
+
+        function onLoadingChanged() {
+            if (!feed.loading)
+                Qt.callLater(root.spot);
         }
     }
 

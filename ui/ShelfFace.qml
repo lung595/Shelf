@@ -164,6 +164,12 @@ FocusScope {
     readonly property int rowHeight: Theme.listItemHeight
     // Space widens the pane over the list
     property bool previewing: false
+    // The row whose wide preview was last closed by hand (Esc, Space, ←, its back arrow, the
+    // mouse's back button), by id: the mouse's forward button widens it again while that row is
+    // still the current one. Another row, folder, place or tab forgets it, so forward never
+    // opens a preview that was not open on the row chosen
+    property var narrowed: null
+    readonly property bool reopens: narrowed !== null && !previewing && it !== null && it.id === narrowed
     // The way of the last move in a place (PlaceStore went): -1 up, 0 straight, 1 down
     property int wentWay: 0
     // What the wide preview shows (the pane's `shown`), and the size of the face that would show
@@ -261,6 +267,10 @@ FocusScope {
     // A row the pointer chose was cut by the list's edge and has just been scrolled whole: the
     // pointer picks no other row until it moves again, or the list would scroll row after row
     property bool settled: false
+    // Where the pointer was (in the scene) when the wide preview narrowed: the list comes back
+    // under a still pointer, and the row there is no choice either (or forward could not widen
+    // the preview again); null when it was not over the face
+    property var stillAt: null
     // fxFollow: the pointer's height in the list and its speed there, px per ms; 0 once it
     // rests. `mark` is the height and the time (ms) the speed was last measured from.
     property real pointerY: 0
@@ -289,9 +299,13 @@ FocusScope {
     readonly property alias search: head.search
     // Where the drag is, in this item's coordinates
     property point dragPos: Qt.point(-1, -1)
-    // The QR code the row menu made of a row's text, { id, rows } (core/Qr.js): the pane shows
-    // it instead of the preview until Esc, its close button or another row
+    // The QR code the row menu made of a row's text, { id, rows, text } (core/Qr.js): the pane
+    // shows it instead of the preview until Esc, its close button or another row; a right click
+    // on it, Menu or Shift+F10 open its own menu (qrMenu())
     property var qr: null
+    // Its menu is on while it shows; a secret's code has none, so its text and its picture never
+    // leave memory (no file, no copy, no device)
+    readonly property bool qrMenuOn: qr !== null && qr.id === it?.id && !qr.secret
     // The row menu's Translate on a row: { id, text }, its whole text (a file's start). The pane
     // shows the translation card instead of the preview until Esc, its close button or another
     // row. useTranslation: Ctrl+T, or a click on the translation, chose it for Enter and Ctrl+C
@@ -620,6 +634,8 @@ FocusScope {
             return daemon.batchPick(entry);
         if (menu.row?.place && menu.row.id === id)
             return menu.row.pick(entry) || daemon.menuDo(model, id, entry);
+        if (id === "qr")
+            return qrMenuOn && daemon.qrDo(entry, qr);
         const at = daemon.indexOf(model, id);
         if (at < 0)
             return;
@@ -697,10 +713,31 @@ FocusScope {
         if (!rows)
             return ToastService.showInfo(I18n.trFor("shelf", "This text does not fit in a QR code"));
         previewing = false;
+        const row = items.get(daemon.indexOf(items, id));
         qr = {
             "id": id,
-            "rows": rows
+            "rows": rows,
+            "text": text,
+            "secret": !row || daemon.held(items, row) || row.kind === "secret" || row.kind === "otp"
         };
+    }
+
+    // The QR code's menu (core/Menu.js qrEntries), its corner at x, y in the face; from the
+    // keyboard its first entry is selected. The devices are read again, as for a row's menu
+    function qrMenu(x, y, keyboard) {
+        if (!qrMenuOn)
+            return;
+        daemon.listDevices();
+        const where = surface();
+        menu.model = items;
+        menu.row = {
+            "id": "qr",
+            "qr": true,
+            "text": qr.text
+        };
+        menu.transientSurfaceTracker = where?.tracker ?? null;
+        const top = where?.y ?? 0;
+        menu.show(where?.screen ?? null, (where?.x ?? 0) + x + Theme.spacingXS, top + y + Theme.spacingXS, keyboard === true, top, top + root.height);
     }
 
     // What a command acts on, the ticked rows else the current one:
@@ -797,6 +834,7 @@ FocusScope {
                 "folders": []
             }) : [],
             "link": one && onShelf ? it.cloud ?? "" : "",
+            "qr": qrMenuOn ? Menu.qrEntries(qr.text, daemon.devices) : [],
             "usb": places.usb?.name ?? "",
             // Nothing is mounted from a blank or locked drive, nor from one being formatted: no Eject for it
             "bare": places.usbBare !== "" || daemon.formatter.working,
@@ -822,6 +860,8 @@ FocusScope {
             return panelDo(c.what);
         if (c.id === "menu" && browsing)
             return placeDo(it.id, c.entry) || daemon.menuDo(items, it.id, c.entry);
+        if (c.id === "qr")
+            return qrMenuOn && daemon.qrDo(c.entry, qr);
         if (c.id === "menu")
             return c.entry.id === "translate" ? translateRow(it.id) : c.entry.id === "untranslate" ? closeTranslation() : daemon.menuDo(items, it.id, c.entry);
         if (c.id === "link")
@@ -918,10 +958,12 @@ FocusScope {
                 return show(i);
     }
 
-    // A row the pointer rests on becomes the current one, unless it moves on first
-    function rest(at) {
-        // The list just moved under a still pointer (settled): the row that slid under it is not a choice
-        if (pinned || settled)
+    // A row the pointer rests on becomes the current one, unless it moves on first. scene: where
+    // the pointer is
+    function rest(at, scene) {
+        // The list just moved under a still pointer (settled), or came back under it: the row that
+        // slid under it is not a choice
+        if (pinned || settled || stillAt !== null && scene?.x === stillAt.x && scene?.y === stillAt.y)
             return;
         // Back on the row the pane shows before the wait ended: the row left meanwhile is forgotten
         if (at === list.currentIndex) {
@@ -974,6 +1016,9 @@ FocusScope {
         lead = -1;
         pointerSpeed = 0;
         pinned = true;
+        // A row just inserted above: the list moves its current row only at its next layout,
+        // which would push this one down a row after it is set
+        list.forceLayout();
         list.currentIndex = at;
         whole(at);
     }
@@ -1469,7 +1514,24 @@ FocusScope {
             hop.go(from, crumbRect(), true, tile.icon, strip.name(tile), i, lit);
     }
 
+    // The wide preview closed by hand: forward may widen it again (narrowed)
+    function narrow() {
+        previewing = false;
+        narrowed = it?.id ?? null;
+    }
+
+    // The mouse's side buttons. With a preview wide, back narrows it first; forward then widens
+    // it again while its row stays the current one. Otherwise back goes up a folder (out of the
+    // place from its root) and forward back down; on the shelf, forward opens the place last left
     function sideButton(ahead) {
+        if (previewing)
+            return ahead || narrow();
+        if (ahead && reopens) {
+            // As Space: a small file of the drive comes down for its preview
+            if (browsing)
+                places.glimpse(list.currentIndex);
+            return previewing = true;
+        }
         if (browsing)
             return ahead ? places.forward() : places.path.length > 0 ? places.up() : closePlace();
         if (!ahead || lastPlace === null)
@@ -1541,6 +1603,8 @@ FocusScope {
     function arrived(way) {
         // A folder entered from a path typed stays open as any place once its words go
         typedPlace = false;
+        // Another folder: forward never widens a preview of the one left
+        narrowed = null;
         addressFrom = null;
         guessed = false;
         search.text = "";
@@ -1926,7 +1990,11 @@ FocusScope {
             root.daemon.togglePin(root.items, list.currentIndex);
         else if (k === Qt.Key_Tab || k === Qt.Key_Backtab)
             root.daemon.tab = root.onShelf ? "clipboard" : "shelf";
-        else if ((k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)) && root.it) {
+        else if ((k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)) && root.qrMenuOn) {
+            // The QR code shows: its own menu, from its middle
+            const at = pane.qrCode.mapToItem(root, pane.qrCode.width / 2, pane.qrCode.height / 2);
+            root.qrMenu(at.x, at.y, true);
+        } else if ((k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)) && root.it) {
             const at = pane.more.mapToItem(root, 0, pane.more.height);
             root.menuAt(list.currentIndex, at.x, at.y, true);
         } else if (k === Qt.Key_Z && ctrl && root.undoing)
@@ -1948,7 +2016,7 @@ FocusScope {
         else if (k === Qt.Key_Escape && root.translation.shows && !root.previewing && (root.translating !== null || root.useTranslation))
             root.closeTranslation();
         else if (k === Qt.Key_Escape && root.previewing)
-            root.previewing = false;
+            root.narrow();
         else if (k === Qt.Key_Escape && root.daemon.diff)
             root.daemon.diff = null;
         else if (k === Qt.Key_Escape && root.searching) {
@@ -1969,15 +2037,17 @@ FocusScope {
         // place's own ← and →, and a folder's columns, had the key first). Not an arrow the pane's
         // editor let pass, nor → with words typed: those stay the text's. Held, the key does it once
         else if (k === Qt.Key_Left && plain && root.previewing && !passed)
-            event.isAutoRepeat || (root.previewing = false);
+            event.isAutoRepeat || root.narrow();
         else if (k === Qt.Key_Right && plain && !root.previewing && !typed && root.found > 0 && !passed)
             event.isAutoRepeat || (root.previewing = true);
         // The wide preview: +, - and 0 zoom its picture or page in, out, or fit it again (an
         // AZERTY keyboard gives à for 0 without Shift)
         else if (root.previewing && !ctrl && [Qt.Key_Plus, Qt.Key_Equal, Qt.Key_Minus, Qt.Key_0, Qt.Key_Agrave].includes(k) && root.zoomer() !== null)
             root.zoomer().key(k);
-        else if (k === Qt.Key_Space && (root.previewing || search.text === "")) {
-            root.previewing = !root.previewing && list.count > 0;
+        else if (k === Qt.Key_Space && root.previewing)
+            root.narrow();
+        else if (k === Qt.Key_Space && search.text === "") {
+            root.previewing = list.count > 0;
             if (root.previewing)
                 root.heldKey = [k, Date.now()];
         }
@@ -2014,8 +2084,11 @@ FocusScope {
     onWideNaturalChanged: regrowing.restart()
     onPreviewingChanged: {
         // Widened, a path's best match is a row chosen: narrowed again, its preview stays
-        if (previewing)
+        if (previewing) {
             guessed = false;
+            narrowed = null;
+        } else
+            stillAt = pointer.hovered ? Qt.point(pointer.point.scenePosition.x, pointer.point.scenePosition.y) : null;
         // The pane is drawn scaled to the surface until it has grown or shrunk (body.zoom); with
         // nothing to move (motion off), not at all once the bindings have followed
         body.zooming = true;
@@ -2108,12 +2181,13 @@ FocusScope {
         if (event.key === Qt.Key_F1)
             keysShown = false;
         else
-            previewing = false;
+            narrow();
     }
 
     onOnShelfChanged: {
         Qt.callLater(focusFace);
         previewing = false;
+        narrowed = null;
         pinned = false;
         lead = -1;
         tileFocus = -1;
@@ -2143,6 +2217,8 @@ FocusScope {
         const id = it?.id;
         Qt.callLater(() => shownId = id);
         fetchFull();
+        if (narrowed !== null && it?.id !== narrowed)
+            narrowed = null;
         if (qr && qr.id !== it?.id)
             qr = null;
         if (translating && translating.id !== it?.id)
@@ -2426,6 +2502,8 @@ FocusScope {
     // New files (ui/Arrivals.qml): the files just made, one line between the places and the list.
     // It waits for a pointer on its way somewhere in the face to rest before it moves the rows.
     HoverHandler {
+        id: pointer
+
         onPointChanged: news.stirred()
         onHoveredChanged: news.pointed = hovered
     }
@@ -2442,15 +2520,16 @@ FocusScope {
         reachable: !root.dropHot && search.text === "" && (root.found === 0 || list.currentIndex === 0)
     }
 
-    // The mouse's side buttons: back goes up a folder (out of the place from its root),
-    // forward back down, as the header's arrows do; on the shelf, forward opens the place last
+    // The mouse's side buttons (sideButton()): back narrows the wide preview, then goes up a
+    // folder (out of the place from its root), forward widens the preview just narrowed again,
+    // else goes back down, as the header's arrows do; on the shelf, forward opens the place last
     // left again. On press, not as a tap: a click that moves a little is still taken. Other
     // buttons and the wheel go through to what is under it
     MouseArea {
         anchors.fill: parent
         z: 1000
         acceptedButtons: Qt.BackButton | Qt.ForwardButton
-        enabled: root.renaming === null && !root.previewing && !menu.renderActive && (root.browsing || root.lastPlace !== null && root.onShelf)
+        enabled: root.renaming === null && !menu.renderActive && (root.previewing || root.reopens || root.browsing || root.lastPlace !== null && root.onShelf)
         onPressed: mouse => root.sideButton(mouse.button === Qt.ForwardButton)
     }
 
@@ -3225,7 +3304,8 @@ FocusScope {
                     "address": root.address !== null,
                     "formatting": root.formatting
                 } : null,
-                "cut": root.cuts.length
+                "cut": root.cuts.length,
+                "qr": root.qrMenuOn
             }, s => I18n.trFor("shelf", s))
 
             Row {

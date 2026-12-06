@@ -72,14 +72,15 @@ function fromMenu(tree) {
     return out;
 }
 
-// Every command for s: { shelf, browse, file, many, kind, places, menu, link, usb, format, priv, queue }.
+// Every command for s: { shelf, browse, file, many, kind, places, menu, link, qr, usb, format, priv, queue }.
 // browse: a place is browsed, where Ctrl+S puts the row on the shelf rather than pins it.
 // kind: the current row's ("" for none: the panel's own commands only); file: every row it acts
 // on has a file; many: ticked rows (more than one); places: where a file can go,
 // [{ key, name, icon, cloud }] (named, never translated: a folder's or an account's own name, or
 // already in the user's language); menu: the row menu's tree (core/Menu.js entries), [] for
 // ticked rows; link: the account a row's file was sent to ("" for none), whose link can be
-// copied again; usb: the plugged drive's name ("" for none); bare: nothing is mounted from it
+// copied again; qr: the entries of the QR code's menu while it shows ([] for none); usb: the
+// plugged drive's name ("" for none); bare: nothing is mounted from it
 // and nothing can be (blank, locked), so it has no Eject; format: that drive is the one
 // browsed or the tile the keys are on, and may be formatted; priv, queue: private mode and the
 // paste queue are on.
@@ -105,6 +106,10 @@ function commands(s) {
     }
     if (s.shelf && (s.link ?? "") !== "" && !many)
         out.push(command("link", tr("Share"), "link", tr("Copy the link again"), { "text": s.link }));
+    // The QR code the pane shows: its own menu's entries (core/Menu.js qrEntries), a device's too
+    for (const e of (s.qr ?? []).reduce((all, e) => all.concat(e.id === "sub" ? e.items : [e]), []))
+        if (e.id !== "")
+            out.push(command("qr", tr("QR code"), e.icon, e.label, { "entry": e, "arg": e.device ? e.device.name : undefined }));
     // A menu entry the keys already say ("Copy path" of Copy as) comes once, with its key
     const menu = fromMenu(s.menu ?? []).filter(m => m.choice !== "" || !out.some(c => c.label === m.label));
     // A family of several (Open with, Copy as, Actions, Share) is one line while nothing is

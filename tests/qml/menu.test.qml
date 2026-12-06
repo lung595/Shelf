@@ -10,6 +10,9 @@ import "core/Actions.js" as Actions
 // the QR code are the face's, Esc lets the QR code go. On a real daemon with fake services:
 // the devices kdeconnect-cli lists, a file and a text sent to one, a copy saved into the
 // picked folder, a history entry marked sensitive, a Catalogue action refused on a made-up row.
+// The QR code's own menu: a right click on it, Menu or Shift+F10, the palette; never on a secret's
+// code; its picture drawn into the cache, then copied, saved, put on the shelf; its text copied
+// or sent.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -34,6 +37,23 @@ Item {
     }
     function entry(text) {
         return face.menu.menuItems.find(i => i.text === text);
+    }
+    // The first made-up clipboard text, not pinned
+    function firstText() {
+        for (let i = 0; i < daemon.clipItems.count; i++)
+            if (daemon.clipItems.get(i).kind === "text" && daemon.clipItems.get(i).pinned !== true)
+                return i;
+        return -1;
+    }
+    function find(node, test) {
+        if (test(node))
+            return node;
+        for (const kid of Array.from(node.children ?? []).concat(Array.from(node.data ?? []))) {
+            const hit = kid !== node && find(kid, test);
+            if (hit)
+                return hit;
+        }
+        return null;
     }
 
     ShelfDaemon {
@@ -110,11 +130,30 @@ Item {
             tally.check("a clipboard link: pin, mark sensitive, its actions, the QR code, delete", h.texts(), ["Pin", "Mark sensitive", "Open", "Clean", "QR code", "Delete"]);
             face.menu.activate(h.entry("QR code"));
             tally.check("the QR code of its text shows in the pane", [face.qr?.id, face.qr?.rows.length], [daemon.clipItems.get(at).id, 29]);
+            face.key(h.ev(Qt.Key_Menu));
+            // The made-up link has no scheme: a text to Detect, so no Open link (tests/menu.test.js has one)
+            tally.check("Menu on the QR code opens its own menu, first entry selected", [face.menu.renderActive, face.menu.row.id, face.menu.selectedMenuIndex, h.texts()], [true, "qr", 0, ["Copy image", "Save as PNG…", "Copy text", "Put on the shelf"]]);
+            face.key(h.ev(Qt.Key_Escape));
+            const area = h.find(face, o => o.objectName === "qrArea");
+            face.qrMenu(10, 10, false);
+            tally.check("over the code, the right button alone opens it (a click: nothing selected)", [area.visible, area.acceptedButtons, face.menu.renderActive, face.menu.selectedMenuIndex], [true, Qt.RightButton, true, -1]);
+            face.menu.hide();
+            tally.check("the palette lists its entries under QR code", face.commands().filter(c => c.id === "qr").map(c => c.entry.id), ["qrimage", "qrsave", "qrtext", "qrshelf"]);
             face.key(h.ev(Qt.Key_Escape));
             tally.check("Esc lets the QR code go first", face.qr, null);
             face.menuAt(1, 40, 40, false);
             tally.check("a secret gets the QR code from its own menu, never Mark sensitive", [h.texts().includes("QR code"), h.texts().includes("Mark sensitive")], [true, false]);
+            face.menu.activate(h.entry("QR code"));
+            face.key(h.ev(Qt.Key_Menu));
+            tally.check("a secret's QR code has no menu of its own: Menu opens the row's, the palette lists none", [face.qr?.id === face.it.id, face.menu.row.id, face.commands().some(c => c.id === "qr")], [true, face.it.id, false]);
             face.menu.hide();
+            face.qr = null;
+            // A transform on a made-up text: a made-up entry on top of the unpinned ones, the
+            // current row with its check, the panel open, the row it came from as it was
+            const text = h.firstText();
+            const was = [daemon.clipItems.count, daemon.clipItems.get(text).title, PopoutService.closed];
+            daemon.run(daemon.clipItems, text, Actions.actions("text", true).find(a => a.key === "case"), "ABC");
+            tally.check("a transform keeps the panel open: its result is a new entry, current, with its check", [daemon.clipItems.count, face.it.title, face.it.done, face.it.ok, daemon.clipItems.get(text + 1).title, PopoutService.closed], [was[0] + 1, was[1].toUpperCase(), "Copied", true, was[1], was[2]]);
             daemon.tab = "shelf";
 
             // --- a real daemon, fake services ---
@@ -189,7 +228,53 @@ Item {
             }, t => held = t.length);
             tally.check("a held secret's text is read from memory", held, h.text.length);
             tally.check("three toasts: two sends and the copy", ToastService.shown, toasts + 3);
+
+            // The QR code's menu: its text as it is, its picture a PNG written into the cache
+            const code = {
+                "rows": [[true, false], [false, true]],
+                "text": "https://example.org/made-up"
+            };
+            h.asked = [];
+            d.qrDo({
+                "id": "qrtext"
+            }, code);
+            tally.check("Copy text puts the code's text on the clipboard", h.asked.map(a => [a[0], a[1].text]), [["clipboard.copy", "https://example.org/made-up"]]);
+            d.qrDo({
+                "id": "send",
+                "device": device
+            }, code);
+            tally.check("Send to sends its text", h.spawned[h.spawned.length - 1], ["kdeconnect-cli", "--device=abc123", "--share-text=https://example.org/made-up"]);
+            const wrote = [];
+            d.store.runner = (argv, input, done) => {
+                wrote.push([argv, input]);
+                done(0, argv[0] === "stat" ? "1000 regular file" : "");
+            };
+            h.asked = [];
+            d.qrDo({
+                "id": "qrimage"
+            }, code);
+            const png = h.asked[0]?.[1].filePath ?? "";
+            tally.check("Copy image: a folder of its own in the cache, the PNG written there by cache.sh from base64, copied as image/png", [wrote[0][0].slice(0, 4), wrote[0][0][6].startsWith(d.store.cacheRoot + "/"), wrote[1][0][0], wrote[1][0].slice(-3, -2)[0] + "/" + wrote[1][0].slice(-2, -1)[0] === png, /\/qr-\d{8}-\d{6}\.png$/.test(png), wrote[1][0].slice(-1)[0], wrote[1][1].startsWith("iVBORw0KGgo"), h.asked[0][0], h.asked[0][1].mimeType], [["install", "-d", "-m", "700"], true, "sh", true, true, "base64", true, "clipboard.copyFileContents", "image/png"]);
+            // A Move to "another folder…" whose picker was cancelled: the picture's folder is not for it
+            d.bound = {
+                "model": d.shelfItems,
+                "ids": [],
+                "move": true
+            };
+            d.qrDo({
+                "id": "qrsave"
+            }, code);
+            tally.check("Save as PNG… asks for a folder for that picture, and for nothing else", [d.saver.opens, d.saving.endsWith(".png"), d.saving.startsWith(d.store.cacheRoot + "/"), d.bound], [2, true, true, null]);
+            d.saving = "";
             d.destroy();
+            // A daemon of its own: the made-up rows above have ids of another type than the store's
+            const q = served.createObject(h);
+            q.store.runner = (argv, input, done) => done(0, argv[0] === "stat" ? "1000 regular file" : "");
+            q.qrDo({
+                "id": "qrshelf"
+            }, code);
+            tally.check("Put on the shelf: the picture lands as a row of its own", [q.store.items.count, q.store.items.get(0).name.startsWith("qr-"), q.store.items.get(0).kind], [1, true, "image"]);
+            q.destroy();
         }]
 
     Timer {

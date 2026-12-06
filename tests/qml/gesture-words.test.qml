@@ -119,7 +119,7 @@ Item {
             tally.check("dragged beside the words, it moves the picture", stage.ox < -40, true);
         }, () => {
             const f = find(stage, o => o.objectName === "stageBack").parent;
-            tally.check("…and settles inside the frame", [stage.from, stage.ox <= 0, stage.ox >= f.width - f.width * stage.zoom], [null, true, true]);
+            tally.check("…and settles inside its bounds", [stage.from, stage.ox <= f.width / 2, stage.ox >= f.width / 2 - f.width * stage.zoom], [null, true, true]);
         }]
 
     Timer {

@@ -72,6 +72,13 @@ Item {
             tally.check("a click on it pins the row", daemon.store.items.get(0).pinned, true);
         }, () => {
             tally.check("pinned, it says nothing of an end", h.shown("expires in 1 h"), false);
+            // Unlimited (0): an unpinned row a week old stays, and says nothing of an end
+            daemon.store.lifetime = 0;
+            daemon.store.items.setProperty(0, "pinned", false);
+            daemon.store.items.setProperty(0, "added", Date.now() - 168 * h.hour);
+            daemon.store.expire();
+        }, () => {
+            tally.check("Unlimited: a week-old unpinned row stays, with no end said", [daemon.store.items.count, h.walk(face, c => c.visible && String(c.text).startsWith("expires"), []).length], [1, 0]);
         }]
 
     Timer {
