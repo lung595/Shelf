@@ -282,6 +282,11 @@ Item {
             tally.check("and the face shows it landing (shelved): one file, its kind's icon", [fx.visible, fx.coming, fx.look], [true, 1, "description"]);
             // The drag itself is the daemon's, with the entry's file; ended before lift fires, so no real drag starts offscreen
             const list = find(cols, o => o.objectName === "columnList" && o.visible && o.dir === "/d/Musique");
+            // Under the pointer it is drawn as a shelf row draws itself, not as the column's line
+            const line = rowOf("notes.md"), carried = find(list, o => o.objectName === "columnCarried");
+            qt.mousePress(line, line.width / 2, line.height / 2);
+            tally.check("pressed, the entry is drawn as a row of the shelf for the drag to carry: its name, its format and size", [carried.of.name, carried.height, find(carried, o => String(o.text ?? "").startsWith("MD · ")) !== null], ["notes.md", face.rowHeight, true]);
+            qt.mouseRelease(line, line.width / 2, line.height / 2);
             list.dragged(cols.nav.cursor, "");
             const mime = Object.assign({}, daemon.data.find(c => c.Drag && c.Drag.dragType === Drag.Automatic).Drag.mimeData);
             daemon.release(Qt.IgnoreAction);
