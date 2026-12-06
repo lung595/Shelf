@@ -22,7 +22,7 @@ Ticking two rows (the stack's bar grows the foot) and removing them (the undo's 
 
 ## The surface (2.1.0)
 
-The surface the current row and the pane share was one `Shape` whose SVG outline (`Actions.outline`) was built and traced again on the GUI thread at each change of the pane's edge, the tab or the height. It is now rectangles and two small inner corners (`ui/Fillet.qml`) that the motion only moves, sizes and scales. Outline traces counted by `tests/qml/wide-motion.test.qml` over 56 frames (0.9 s):
+The surface the current row and the pane share was one `Shape` whose SVG outline (`Actions.outline`) was built and traced again on the GUI thread at each change of the pane's edge, the tab or the height. It is now rectangles and two small inner corners (`ui/Fillet.qml`) that the motion only moves, sizes and scales. They are drawn opaque and overlapping in one layer, faded as a whole: each at its own alpha, they showed a lighter or darker hairline where they met off the pixel grid (a real-GPU grab at half-pixel positions: up to half the tint again, or missing, on one pixel row and column). Outline traces counted by `tests/qml/wide-motion.test.qml` over 56 frames (0.9 s):
 
 | Motion | Before | After |
 | --- | --- | --- |

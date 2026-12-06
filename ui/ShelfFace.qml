@@ -2838,8 +2838,10 @@ FocusScope {
         }
 
         // The shared surface, in the colour of what it shows, drawn where the motion is: the current
-        // row's tab flows into the pane, the two inner corners curved the other way. Pieces side by
-        // side that the motion only moves and sizes (one outline would be traced again at each frame)
+        // row's tab flows into the pane, the two inner corners curved the other way. Pieces that the
+        // motion only moves and sizes (one outline would be traced again at each frame), drawn opaque
+        // and overlapping in one layer, faded as a whole: each at its own alpha, their edges showed a
+        // lighter or darker hairline where they met off the pixel grid
         Item {
             id: surface
 
@@ -2849,7 +2851,9 @@ FocusScope {
             // The pane's corners over and under the tab bend no more than half the room they have
             readonly property real a: Math.min(root.bend, body.tab / 2)
             readonly property real b: Math.min(root.bend, (height - body.tabEnd) / 2)
-            property color tint: Theme.withAlpha(root.accent, 0.1)
+            // How far the tab and the inner corners run under the pane and the tab
+            readonly property real overlap: 2
+            property color tint: Theme.withAlpha(root.accent, 1)
 
             // The tests find it by this name
             objectName: "surface"
@@ -2857,6 +2861,8 @@ FocusScope {
             width: parent.width
             height: body.tall
             visible: root.it !== null
+            opacity: 0.1
+            layer.enabled: true
 
             Behavior on tint {
                 Motion.Tint {}
@@ -2875,7 +2881,7 @@ FocusScope {
             // The tab
             Rectangle {
                 y: body.tab
-                width: surface.p
+                width: surface.p + surface.overlap
                 height: body.tabEnd - body.tab
                 visible: surface.joined
                 color: surface.tint
@@ -2889,6 +2895,7 @@ FocusScope {
                 y: body.tab - size
                 full: root.bend
                 size: surface.a
+                overlap: surface.overlap
                 visible: surface.joined
                 color: surface.tint
             }
@@ -2898,6 +2905,7 @@ FocusScope {
                 y: body.tabEnd
                 full: root.bend
                 size: surface.b
+                overlap: surface.overlap
                 under: true
                 visible: surface.joined
                 color: surface.tint
