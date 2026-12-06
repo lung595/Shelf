@@ -122,6 +122,12 @@ function download(remote, path, dest) {
     return ["rclone", "copyto", at(remote, path), dest].concat(stats);
 }
 
+// A folder of the drive comes down whole to dest, its mirror in Shelf's cache (landing()): sync,
+// so a file gone from the drive is gone from the copy too; it deletes only inside dest
+function pull(remote, path, dest) {
+    return ["rclone", "sync", at(remote, path), dest, "--create-empty-src-dirs"].concat(stats);
+}
+
 // "Send back to Proton", after its yes: the local copy replaces the file on the drive
 function sendBack(src, remote, path) {
     return ["rclone", "copyto", src, at(remote, path)].concat(stats);

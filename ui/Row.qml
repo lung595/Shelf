@@ -453,9 +453,9 @@ Item {
                 return;
             }
             press.dragged = true;
-            // A file that is on the drive only comes down first: its row wears the ring, and
-            // leaves with the next drag
-            if (line.placed && model.cloud === "online")
+            // A file or a folder that is on the drive only comes down first: its row wears the
+            // ring, and leaves with the next drag
+            if (line.placed && line.face.daemon.places.online(model))
                 return line.face.daemon.places.fetch(line.at);
             // A ticked row carries every ticked row, as the bar's "Drag all" does
             // shortcut: a place's ticked rows leave one by one (grabStack carries the shelf's); give

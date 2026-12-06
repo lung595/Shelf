@@ -552,9 +552,11 @@ Item {
         went(0);
     }
 
-    // Back to the shelf and its tiles
+    // Back to the shelf and its tiles; a download still on its way stops
     function close() {
         reading.stop();
+        Object.values(pulls).forEach(job => job.kill?.());
+        pulls = {};
         wanted = "";
         at = "";
         path = [];
@@ -891,13 +893,36 @@ Item {
         };
     }
 
+    // Not on this computer yet: a file on the drive only, or a folder of the drive not brought
+    // down since it was listed. Dragged or opened, it comes down first (fetch)
+    function online(r) {
+        return !!r && (r.cloud === "online" || at === "proton" && r.folder === true && r.path === "" && r.dest === "");
+    }
+
+    // The downloads running, by row id: their rclone, which Esc on the row and leaving the place
+    // stop. A row becomes draggable only once its copy is whole, so a stop leaves nothing half
+    // there to drag (the part already down stays in the cache, and the next try goes on from it)
+    property var pulls: ({})
+
+    function cancel(index) {
+        const r = rows.get(index);
+        const job = r ? pulls[r.id] : undefined;
+        if (!job)
+            return false;
+        delete pulls[r.id];
+        // (true while its folder is still being made: the download then never starts)
+        job.kill?.();
+        return true;
+    }
+
     // A cloud file comes down to the cache: its row wears the ring, then is a file like any
-    // other; then(file) once it is there
+    // other; then(file) once it is there. A folder comes down whole (Drive.pull), then leaves by
+    // drag as a folder of this computer
     function fetch(index, then) {
         const r = rows.get(index);
-        if (!r || r.cloud !== "online" || r.op !== "" || offline)
+        if (!online(r) || r.op !== "" || offline)
             return;
-        const id = r.id, name = r.title, stamp = r.stamp, kind = r.kind, want = key, where = path.slice();
+        const id = r.id, name = r.title, stamp = r.stamp, kind = r.kind, folder = r.folder, want = key, where = path.slice();
         const file = Drive.landing(cache, remote, where, name);
         if (file === "")
             return;
@@ -907,7 +932,20 @@ Item {
             "lock": true,
             "done": ""
         });
-        run(Drive.room(cache, Drive.drop(cache, remote, where)), made => run(made === 0 ? Drive.download(remote, where.concat([name]), file) : null, (code, out, err) => {
+        pulls[id] = true;
+        run(Drive.room(cache, Drive.drop(cache, remote, where)), made => {
+            const job = run(made === 0 && id in pulls ? (folder ? Drive.pull : Drive.download)(remote, where.concat([name]), file) : null, (code, out, err) => {
+                // Stopped by cancel(), which took it out of pulls first
+                const stopped = !(id in pulls);
+                delete pulls[id];
+                if (stopped && code !== 0)
+                    return set(id, {
+                        "op": "",
+                        "progress": 0,
+                        "lock": false,
+                        "done": I18n.trFor("shelf", "Download stopped"),
+                        "ok": false
+                    });
                 if (code !== 0) {
                     const why = made === 0 ? Drive.failure(code, err) : "";
                     if (why === "offline" || why === "expired")
@@ -921,6 +959,16 @@ Item {
                         "done": I18n.trFor("shelf", "The download failed"),
                         "ok": false
                     });
+                }
+                if (folder) {
+                    set(id, {
+                        "op": "",
+                        "progress": 0,
+                        "lock": false,
+                        "path": file,
+                        "url": Outgoing.uri(file)
+                    });
+                    return then?.(file);
                 }
                 copies = Object.assign({}, copies, {
                     [want]: Object.assign({}, copies[want], {
@@ -941,7 +989,10 @@ Item {
                 then?.(file);
             }, {
                 "stderr": moved(id)
-            }));
+            });
+            if (id in pulls && job)
+                pulls[id] = job;
+        });
     }
 
     // Space: a file that is on the drive only comes down for its preview when it is small
@@ -954,12 +1005,13 @@ Item {
 
     // "Keep": the file goes on the shelf, the row says so. A file of the drive is copied there:
     // the shelf deletes its own copies when a row leaves, never the one that may be sent back.
-    // folders: a folder of this computer goes too, as itself (Ctrl+Enter on a path typed)
+    // folders: a folder goes too, as itself (Ctrl+S, Ctrl+Enter on a path typed); one of the
+    // drive comes down whole first
     function keep(index, folders) {
         const r = rows.get(index);
-        if (!r || r.folder && !(folders && r.path !== "") || r.op !== "" || r.partial || r.missing)
+        if (!r || r.folder && !folders || r.op !== "" || r.partial || r.missing || r.denied || !online(r) && r.path === "")
             return;
-        const id = r.id, own = r.cloud !== "";
+        const id = r.id, own = r.cloud !== "" || online(r);
         const shelve = file => {
             if (daemon.mock)
                 daemon.shelfItems.insert(0, daemon.item({
@@ -975,7 +1027,7 @@ Item {
                 "ok": true
             });
         };
-        r.cloud === "online" ? fetch(index, shelve) : shelve(r.path);
+        online(r) ? fetch(index, shelve) : shelve(r.path);
     }
 
     // Ctrl+C: the file itself on the clipboard, as a file manager's copy puts it

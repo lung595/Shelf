@@ -1566,6 +1566,9 @@ FocusScope {
             found > 0 && places.copyAll(places.chosen(list.currentIndex));
         else if (k === Qt.Key_S && ctrl)
             found > 0 && places.keep(list.currentIndex);
+        // Esc first stops the current row's download, then lets the ticks go
+        else if (k === Qt.Key_Escape && !previewing && !searching && places.cancel(list.currentIndex))
+            return true;
         else if (k === Qt.Key_Escape && !previewing && !searching && places.ticks.length > 0)
             places.ticks = [];
         else if (k === Qt.Key_Escape && !previewing && !searching)

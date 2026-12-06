@@ -280,7 +280,8 @@ QtObject {
             drive = next;
             return answer(0, "");
         }
-        if (a[1] !== "copyto")
+        // copyto: a file; sync: a folder of the drive brought down whole
+        if (a[1] !== "copyto" && a[1] !== "sync")
             return answer(1, "");
         // A transfer: its stats on stderr as rclone --use-json-log writes them, then its end
         const coming = a[2].startsWith(remote + ":");

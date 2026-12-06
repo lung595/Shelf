@@ -86,7 +86,8 @@ eq("a download still on its way", ["a.iso.part", "b.zip.crdownload", "c.PART", "
 
 const can = row => Places.can(row);
 eq("a local file: open, drag, keep", can({}), { open: true, drag: true, keep: true, fetch: false, dim: false });
-eq("a folder opens, is not dragged or kept", [can({ folder: true }).open, can({ folder: true }).drag, can({ folder: true }).keep], [true, false, false]);
+eq("a folder opens and is dragged, is not kept", [can({ folder: true }).open, can({ folder: true }).drag, can({ folder: true }).keep], [true, true, false]);
+eq("offline: a folder of the drive is not dragged (it would come down first)", can({ folder: true, offline: true }).drag, false);
 eq("a cloud file downloads first", [can({ cloud: "online" }).fetch, can({ cloud: "online" }).drag, can({ cloud: "local" }).fetch], [true, true, false]);
 eq("a download on its way stays put", can({ partial: true }), { open: false, drag: false, keep: false, fetch: false, dim: false });
 eq("a file being moved stays put", can({ busy: true, cloud: "online" }).drag, false);
