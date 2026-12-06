@@ -198,6 +198,69 @@ Item {
     // What the face shows: with mock on, only made-up rows, so a grab never pictures real data
     readonly property var shelfItems: mock ? mockShelf : store.items
     readonly property var clipItems: mock ? mockClips : feed.rows
+    // The files on the shelf, path -> true: a place's row and a column's entry whose file is
+    // among them wear a check (ui/Row.qml, ui/ColumnList.qml). Set anew only when a path came or went
+    property var shelfPaths: ({})
+    // A file kept from a place or a column -> the id of its shelf row. The shelf takes a copy of
+    // its own of some (one of the drive, one under /tmp): that row has the copy's path, and the
+    // file kept still wears its check.
+    // shortcut: in memory only, so a copied file's check is gone after a restart; keep the
+    // source in the store's row if it must last
+    property var keptAs: ({})
+
+    function readShelfPaths() {
+        const now = {}, ids = {};
+        for (let i = 0; i < shelfItems.count; i++) {
+            const it = shelfItems.get(i);
+            ids[it.id] = true;
+            if ((it.path ?? "") !== "")
+                now[it.path] = true;
+        }
+        for (const path in keptAs)
+            if (ids[keptAs[path]])
+                now[path] = true;
+        if (Object.keys(now).sort().join("\n") !== Object.keys(shelfPaths).sort().join("\n"))
+            shelfPaths = now;
+    }
+
+    // A file of a place or of a folder's columns goes on the shelf (Ctrl+S, the menu's Keep):
+    // false when it was there already. own: a copy the cache holds, the shelf's to delete with
+    // its row. row: { kind, title, size, src }, for the mockup's made-up row
+    function shelve(path, own, row) {
+        if (shelfPaths[path] === true)
+            return false;
+        if (mock) {
+            shelfItems.insert(0, item({
+                "kind": row.kind,
+                "title": row.title,
+                "sub": Actions.fileLine(row.kind, row.title, row.size),
+                "src": row.src ?? "",
+                "path": path
+            }));
+            return true;
+        }
+        // The same id as the last time: its row is still on its way (the store looks at the file first)
+        const id = store.addFile(path, "", own);
+        if (id === "" || keptAs[path] === id)
+            return false;
+        keptAs[path] = id;
+        readShelfPaths();
+        return true;
+    }
+
+    onShelfItemsChanged: readShelfPaths()
+
+    Connections {
+        target: root.shelfItems
+
+        function onCountChanged() {
+            root.readShelfPaths();
+        }
+        // A rename gives a row another path
+        function onDataChanged() {
+            Qt.callLater(root.readShelfPaths);
+        }
+    }
     // Shelf row id -> { job }: the job running on it
     property var jobOf: ({})
     // Shelf row id -> the record of the last action on it (run/Jobs.qml, core/Details.js), under
@@ -805,11 +868,19 @@ Item {
     // Its press and its drag, as a row's (prepare, grab): the file leaves for another app without
     // ever being a row. The model is an empty one: nothing on the shelf follows the drop.
     function prepareNew(path) {
-        hand(Outgoing.uri(path), [path]);
+        prepareFiles([path]);
     }
     // picture: what the drag carries under the pointer (the card's badge), none for a chip
     function grabNew(path, picture) {
-        const url = Outgoing.uri(path);
+        grabFiles([path], picture);
+    }
+    // Files that are no shelf row leave the same way, one or several in one drag: a place's
+    // ticked rows, a column's entry. Known to the portal by their uri, or their paths' list
+    function prepareFiles(paths) {
+        hand(paths.length === 1 ? Outgoing.uri(paths[0]) : paths.join("\n"), paths);
+    }
+    function grabFiles(paths, picture) {
+        const key = paths.length === 1 ? Outgoing.uri(paths[0]) : paths.join("\n");
         grabbed = {
             "model": {
                 "count": 0,
@@ -817,7 +888,7 @@ Item {
             },
             "id": ""
         };
-        carrier.Drag.mimeData = Outgoing.mime([url], url === portalFor ? portalKey : "");
+        carrier.Drag.mimeData = Outgoing.mime(paths.map(p => Outgoing.uri(p)), key === portalFor ? portalKey : "");
         carrier.Drag.imageSource = picture ?? "";
         lift.restart();
     }
@@ -2800,6 +2871,9 @@ Item {
             openWith(model, at, entry.app);
         else if (entry.id === "copy")
             copyAs(model, at, entry.what);
+        // A place's or a column's Copy: the file itself, as a file manager copies it
+        else if (entry.id === "copyfile" && fileOf(model, at) !== "")
+            files.copyFile(fileOf(model, at), () => ToastService.showInfo(I18n.trFor("shelf", "Copied")));
         else if (entry.id === "copyto")
             copyTo(model, at, entry.folder);
         else if (entry.id === "compare")
@@ -2820,7 +2894,8 @@ Item {
     // file itself. DMS's confirmation names it in its title and its folder under it, Cancel first;
     // only the delete for good wears the danger style, the Trash gives the file back. Once it is
     // gone, every row of it leaves the shelf (Remove from the shelf only takes the row away).
-    function discard(model, index, forever) {
+    // then: called once the file went (a column reads its folder again)
+    function discard(model, index, forever, then) {
         if (gone(model, index))
             return;
         if (!own(model, index))
@@ -2828,7 +2903,8 @@ Item {
         const path = fileOf(model, index);
         const name = path.slice(path.lastIndexOf("/") + 1);
         const dir = model.get(index).kind === "folder";
-        const what = forever ? (dir ? I18n.trFor("shelf", "The folder and everything in it are erased from the disk, not moved to the Trash. This cannot be undone.") : I18n.trFor("shelf", "The file is erased from the disk, not moved to the Trash. This cannot be undone.")) : dir ? I18n.trFor("shelf", "The folder leaves the shelf too. You can restore it from the Trash.") : I18n.trFor("shelf", "The file leaves the shelf too. You can restore it from the Trash.");
+        // A column's entry leaves the shelf only when it is on it
+        const what = forever ? (dir ? I18n.trFor("shelf", "The folder and everything in it are erased from the disk, not moved to the Trash. This cannot be undone.") : I18n.trFor("shelf", "The file is erased from the disk, not moved to the Trash. This cannot be undone.")) : model.files === true && shelfPaths[path] !== true ? I18n.trFor("shelf", "You can restore it from the Trash.") : dir ? I18n.trFor("shelf", "The folder leaves the shelf too. You can restore it from the Trash.") : I18n.trFor("shelf", "The file leaves the shelf too. You can restore it from the Trash.");
         confirm.showWithOptions({
             "title": (forever ? I18n.trFor("shelf", "Delete “%1” permanently?") : I18n.trFor("shelf", "Move “%1” to the Trash?")).arg(name),
             "message": I18n.trFor("shelf", "In %1").arg(FileRules.folderOf(path, store.home)) + "\n\n" + what,
@@ -2843,7 +2919,10 @@ Item {
                     if (store.items.get(i).path === path)
                         store.remove(store.items.get(i).id);
                 ToastService.showInfo(I18n.trFor("shelf", "%1 deleted").arg(name));
-            }) : trash([path], () => ToastService.showInfo(I18n.trFor("shelf", "%1 moved to the Trash").arg(name)))
+            }) : trash([path], () => {
+                ToastService.showInfo(I18n.trFor("shelf", "%1 moved to the Trash").arg(name));
+                then?.();
+            })
         });
     }
 
@@ -2966,6 +3045,9 @@ Item {
     // account can read while it runs (/proc without hidepid); upgrade if it ever reads stdin.
     function sendTo(model, index, device) {
         const row = model.get(index);
+        // A place's row, a column's entry: its own file
+        if (model === places.first || model === places.second || model.files === true)
+            return fileOf(model, index) !== "" ? sendFile(fileOf(model, index), device) : ToastService.showInfo(I18n.trFor("shelf", "This item has no file to send"));
         const path = Actions.files.includes(row.kind) ? Outgoing.pathOf(row.url ?? "") : "";
         if (model !== store.items && model !== feed.rows)
             return ToastService.showInfo(I18n.trFor("shelf", "Not available yet")); // made-up rows
@@ -3102,6 +3184,9 @@ Item {
     // The file of a shelf row, "" for a text, a link or a made-up row (which has none of its own)
     function fileOf(model, index) {
         const row = model.get(index);
+        // A place's row, a column's entry (model.files): its own path, "" for one on the drive only
+        if (model === places.first || model === places.second || model.files === true)
+            return row?.path ?? "";
         return model === store.items && Actions.files.includes(row.kind) ? Outgoing.pathOf(row.url ?? "") : "";
     }
 

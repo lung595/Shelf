@@ -210,6 +210,10 @@ Item {
         }
     }
 
+    // The middle of what the wide bar leaves free between the name and the buttons: the Shelf pill
+    // comes there for a file kept from the columns (ShelfFace.shelfSpot)
+    readonly property point barSpot: Qt.point((top.x + top.width + actions.x) / 2, top.y + top.height / 2)
+
     Row {
         id: top
 
@@ -291,7 +295,7 @@ Item {
                 "label": I18n.trFor("shelf", "Keep on the shelf (Ctrl+S)"),
                 "on": !!pane.it && !pane.it.folder,
                 "can": pane.may.keep,
-                "run": () => pane.source.keep(pane.current)
+                "run": () => pane.face.keepRows([pane.current])
             }, {
                 "icon": "content_copy",
                 "label": I18n.trFor("shelf", "Copy the file (Ctrl+C)"),

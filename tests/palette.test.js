@@ -64,4 +64,7 @@ eq("a picture: Actions, Image, Send to; the first places, where it is shared, th
 eq("no places: Send to is only where it is shared, with no Copy | Move", [pane({ places: null }).find(f => f.id === "send").choices.map(c => c.label), pane({ places: null }).find(f => f.id === "send").verbs], [["Text"], undefined]);
 eq("another kind's extras are named More", pane({ more: true })[1].label, "More");
 eq("several rows: Group in Image's place; no places, no Move to; an empty family is left out", pane({ group: [{ label: "ZIP", stack: "zip" }], places: null, share: [] }).map(f => f.id), ["own", "group"]);
+// In a place Ctrl+S puts the row on the shelf; its menu's Trash and Send to come with it
+const placed = Palette.commands(at({ browse: true, file: false, places: [], menu: [{ "id": "send", "icon": "phonelink", "label": "Send to %1", "device": { "name": "Pixel" } }, { "id": "trash", "icon": "delete", "label": "Delete from the drive…", "danger": true }] }));
+eq("in a place: Ctrl+S keeps, its menu's Send to and delete are there", [placed.find(c => c.keys === "Ctrl+S").label, placed.filter(c => c.id === "menu").map(c => c.entry.id)], ["Keep on the shelf", ["send", "trash"]]);
 done();

@@ -200,4 +200,19 @@ eq("several accounts: Cloud is a submenu of them; no rclone: its fixes are its c
 const lackingCard = flatCard("video", { "lacks": (a, c) => Cat.lacks("video", a, c, () => false), "installing": "" });
 eq("a tool missing: its actions greyed, one Install entry for its package", [lackingCard.filter(e => e.id === "act" && e.enabled === false).length > 0, lackingCard.filter(e => e.id === "install").map(e => e.pkg)], [true, ["ffmpeg-free", "rclone"]]);
 
+// A place's row or a column's entry: a file manager's menu
+const place = (row, on) => tree(Menu.placeEntries(row, Object.assign({ "apps": [{ "name": "Viewer", "icon": "v" }], "devices": [] }, on)));
+eq("a file of this computer: open, show, open with, copy, path, keep, rename, Trash", place({ "kind": "pdf", "rename": true, "trash": true }), ["open", "reveal", ["Open with", ["with"]], "|", "copyfile", "copy path", "keep", "rename", "|", "trash"]);
+eq("what it shares with the shelf's menu has the shelf's words and icons", (() => {
+    const shelf = Menu.entries({ "kind": "pdf", "name": "a.pdf" }, { "shelf": true, "own": true, "apps": [] });
+    const here = Menu.placeEntries({ "kind": "pdf", "rename": true, "trash": true }, { "apps": [], "devices": [] });
+    const said = (list, id) => list.filter(e => e.id === id || e.key === id).map(e => [e.icon, e.label])[0];
+    return ["rename", "reveal", "with", "trash"].map(id => JSON.stringify(said(here, id)) === JSON.stringify(said(shelf, id)));
+})(), [true, true, true, true]);
+eq("a folder: no Open with; a phone gets no folder", place({ "kind": "folder", "folder": true }, { "devices": [phone] }), ["open", "reveal", "|", "copyfile", "copy path", "keep"]);
+eq("a file with a phone near: Send to it", place({ "kind": "pdf" }, { "devices": [phone] }).slice(-2), ["|", "send"]);
+const drive = Menu.placeEntries({ "kind": "pdf", "online": true, "trash": true, "drive": true }, { "apps": [], "devices": [phone] });
+eq("on the drive only: what needs its path is greyed, nothing is sent, the Trash is a delete there", [drive.filter(e => e.enabled === false).map(e => e.id === "sub" ? e.key : e.id + (e.what ? " " + e.what : "")), drive.some(e => e.id === "send"), drive[drive.length - 1].label], [["reveal", "with", "copy path"], false, "Delete from the drive…"]);
+eq("Keep greyed where nothing can come down (a column's entry on the drive only)", Menu.placeEntries({ "kind": "pdf", "online": true, "keep": false }, { "apps": [], "devices": [] }).find(e => e.id === "keep").enabled, false);
+eq("a folder on the drive only: its copy waits too (it never comes down for a copy)", Menu.placeEntries({ "kind": "folder", "folder": true, "online": true }, { "apps": [], "devices": [] }).find(e => e.id === "copyfile").enabled, false);
 done();

@@ -3,6 +3,7 @@ import qs.Common
 import qs.DCommon.Widgets
 import "../core/Actions.js" as Actions
 import "../core/Columns.js" as Rules
+import "../core/Drag.js" as Outgoing
 import "../core/Drive.js" as Drive
 import "../core/Places.js" as Places
 
@@ -136,10 +137,15 @@ Item {
     // The entry's file on this computer: its own, or a drive file's downloaded copy; "" for
     // what is on the drive only
     function fileOf(e) {
+        return fileIn(here, e);
+    }
+
+    // The same for an entry of any folder drawn (level): its column says whether it is on the shelf
+    function fileIn(level, e) {
         if (!view.cloud)
-            return Rules.child(here.path, e.name);
-        const state = e.folder ? "online" : Drive.copyState(e.time, view.places.copies[at]?.[e.name]);
-        return state === "online" ? "" : Drive.landing(view.places.cache, view.places.remote, here.where ?? [], e.name);
+            return Rules.child(level.path, e.name);
+        const state = e.folder ? "online" : Drive.copyState(e.time, view.places.copies[keyOf(level)]?.[e.name]);
+        return state === "online" ? "" : Drive.landing(view.places.cache, view.places.remote, level.where ?? [], e.name);
     }
 
     // ↵, or the panel's button: the chosen entry in its app. One that is on the drive only: the
@@ -155,8 +161,105 @@ Item {
         view.places.goto((here.where ?? []).concat(e.folder ? [e.name] : []));
     }
 
-    // A plain key (no Ctrl, Alt, Shift or Meta: those stay the face's): true when it was taken
+    // An entry of the column shown as a model of one row, for the daemon and the menu
+    // (daemon.fileOf reads its path: "" for one on the drive only)
+    function standFor(index) {
+        const e = rows[index];
+        const row = e ? {
+            "id": "column",
+            "kind": e.folder ? "folder" : Actions.kindOf(e.name),
+            "title": e.name,
+            "path": fileOf(e),
+            "missing": false
+        } : undefined;
+        return {
+            "count": row ? 1 : 0,
+            "files": true,
+            "get": i => i === 0 ? row : undefined
+        };
+    }
+
+    // The column shown, its entries drawn (ui/ColumnList.qml)
+    function shownList() {
+        return columns.itemAt(view.depth - 1)?.item?.list ?? null;
+    }
+
+    // A press on an entry may become its drag: its file goes to the portal now, since the drag's
+    // data is fixed when it starts
+    function prepare(index) {
+        const file = standFor(index).get(0)?.path ?? "";
+        if (file !== "")
+            view.daemon.prepareFiles([file]);
+    }
+
+    // The entry leaves for another app as its file, carried by the daemon. One on the drive only
+    // has no file here and stays (nothing is downloaded from a column)
+    function carry(index, picture) {
+        const file = standFor(index).get(0)?.path ?? "";
+        if (file !== "")
+            view.daemon.grabFiles([file], picture);
+    }
+
+    // Ctrl+S, the menu's Keep: the entry's file on the shelf, and the face shows it landing
+    // (its icon flies to the Shelf pill); one that was there already says so with its check
+    function keep(index) {
+        const r = standFor(index).get(0);
+        if (!r || r.path === "")
+            return;
+        if (!view.daemon.shelve(r.path, view.cloud, {
+            "kind": r.kind,
+            "title": r.title,
+            "size": rows[index].size ?? 0
+        }))
+            return shownList()?.nod(index);
+        view.face.shelved(shownList()?.markOf(index) ?? Qt.rect(0, 0, 0, 0), r.kind === "image" && !view.cloud && !view.daemon.mock ? Outgoing.uri(r.path) : Actions.glyph[r.kind] ?? "draft", 1, view.face.accent);
+    }
+
+    // A right click, Menu or Shift+F10 on an entry: a file manager's menu on its file (core/Menu.js
+    // placeEntries). What is on the drive only has no file here: what needs one is greyed
+    function menuAt(index, x, y, keyboard) {
+        const model = standFor(index);
+        const r = model.get(0);
+        if (!r)
+            return;
+        pick(index, false);
+        view.face.fileMenu(model, "column", {
+            "kind": r.kind,
+            "name": r.title,
+            "folder": r.kind === "folder",
+            "online": r.path === "",
+            "keep": r.path !== "",
+            "trash": !view.cloud && r.path !== ""
+        }, entry => {
+            if (entry.id === "open")
+                launch();
+            else if (entry.id === "keep")
+                keep(index);
+            // The folder is read again once the file went; the preview may be closed by then
+            else if (entry.id === "trash") {
+                const self = view;
+                view.daemon.discard(model, 0, false, () => self && self.ask(self.here));
+            }
+            else
+                return false;
+            return true;
+        }, x, y, keyboard);
+    }
+
+    // A plain key (no Ctrl, Alt, Shift or Meta: those stay the face's): true when it was taken.
+    // With an entry chosen, Ctrl+S keeps it on the shelf, Menu and Shift+F10 open its menu
     function key(event) {
+        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+        const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+        if (entered && entry && (event.key === Qt.Key_S && ctrl || event.key === Qt.Key_Menu || event.key === Qt.Key_F10 && shift)) {
+            if (event.key === Qt.Key_S)
+                keep(nav.cursor);
+            else {
+                const at = shownList()?.rectOf(nav.cursor) ?? Qt.rect(0, 0, 0, 0);
+                menuAt(nav.cursor, at.x + Theme.spacingXL, at.y + at.height, true);
+            }
+            return true;
+        }
         if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier))
             return false;
         const k = ({
@@ -551,6 +654,7 @@ Item {
                 // Beside a file's preview the list stands on a tone of its own, as a side bar does
                 sourceComponent: Rectangle {
                     readonly property alias page: list.page
+                    readonly property alias list: list
 
                     radius: Theme.cornerRadiusM
                     color: Theme.withAlpha(Theme.surfaceContainerHigh, Math.max(0, Math.min(1, view.opening)))
@@ -569,8 +673,13 @@ Item {
                         // The folder above keeps the one we went into chosen
                         chosen: slot.last ? view.nav.cursor : rows.findIndex(e => e.name === view.nav.trail[slot.index + 1]?.name)
                         tight: view.opening
+                        kept: e => !!slot.level && view.daemon.shelfPaths[view.fileIn(slot.level, e)] === true
                         onPicked: at => view.pick(at, false)
                         onOpened: at => view.pick(at, true)
+                        onPressing: at => view.prepare(at)
+                        onLetGo: view.daemon.unprepare()
+                        onDragged: (at, picture) => view.carry(at, picture)
+                        onMenu: (at, x, y) => view.menuAt(at, x, y, false)
                     }
                 }
             }

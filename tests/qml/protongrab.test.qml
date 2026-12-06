@@ -1,0 +1,156 @@
+import QtQuick
+import QtTest
+import "ui"
+import "scripts/preview"
+
+// A file of the drive grabbed with a real mouse (ui/Row.qml): its drag starts the download,
+// which locks its row from inside Qt's own mouse handler. The shell used to crash there (the
+// drag's target went null under Qt); the row now comes down and wears its ring, the press goes on.
+// A folder of the drive grabbed comes down whole (rclone sync into the cache), then leaves as a
+// folder of this computer; Esc stops a download and leaves the row as it was.
+// Run with tests/qml/run.sh.
+Item {
+    id: h
+    width: 650
+    height: 550
+
+    function walk(item, keep, out) {
+        for (const child of item.children) {
+            if (keep(child))
+                out.push(child);
+            walk(child, keep, out);
+        }
+        return out;
+    }
+    function rowOf(name) {
+        return walk(face, c => c.entry !== undefined && c.at !== undefined && c.entry?.title === name && c.visible, [])[0] ?? null;
+    }
+    function state(name) {
+        const r = h.get(name);
+        return r ? [r.cloud, r.op !== ""] : null;
+    }
+    function get(name) {
+        const rows = daemon.places.rows;
+        for (let i = 0; i < rows.count; i++)
+            if (rows.get(i).title === name)
+                return Object.assign({
+                    "at": i
+                }, rows.get(i));
+        return null;
+    }
+    function grab(name) {
+        h.row = h.rowOf(name);
+        ev.mousePress(h.row, 40, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+        for (let i = 1; i <= 8; i++)
+            ev.mouseMove(h.row, 40 + i * 8, h.row.height / 2, 0, Qt.LeftButton, Qt.NoModifier);
+    }
+    function carrier() {
+        return daemon.data.find(c => c.Drag && c.Drag.dragType === Drag.Automatic);
+    }
+
+    FakePlaces {
+        id: fake
+        moveMs: 400
+    }
+    ShelfDaemon {
+        id: daemon
+    }
+    ShelfFace {
+        id: face
+        anchors.fill: parent
+        daemon: daemon
+    }
+    Tally {
+        id: tally
+    }
+    TestEvent {
+        id: ev
+    }
+    Component.onCompleted: fake.wire(daemon)
+
+    property var row: null
+    property int shelf: 0
+    readonly property var steps: [() => {
+            daemon.tab = "shelf";
+            daemon.places.glance(true);
+        }, () => {
+            face.openPlace(daemon.places.tiles.findIndex(t => t.id === "proton"));
+        }, () => {
+            h.row = h.rowOf("Passeport.pdf");
+            tally.check("the drive's file is on the drive only, its row drawn", [h.state("Passeport.pdf"), h.row !== null], [["online", false], true]);
+            ev.mousePress(h.row, 40, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            for (let i = 1; i <= 8; i++)
+                ev.mouseMove(h.row, 40 + i * 8, h.row.height / 2, 0, Qt.LeftButton, Qt.NoModifier);
+            tally.check("the drag starts the download: the row is locked and wears its ring", h.state("Passeport.pdf"), ["online", true]);
+            for (let i = 1; i <= 4; i++)
+                ev.mouseMove(h.row, 104 + i * 8, h.row.height / 2 + i, 0, Qt.LeftButton, Qt.NoModifier);
+        }, () => {
+            ev.mouseRelease(h.row, 140, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            tally.check("the press went on and let go: the file came down, ready for the next drag", h.state("Passeport.pdf"), ["local", false]);
+            tally.check("a folder of the drive may be dragged, unlike one offline", [h.get("Documents").lock, daemon.places.online(h.get("Documents"))], [false, true]);
+            h.grab("Documents");
+            const calls = fake.calls.filter(a => a[1] === "sync").map(a => a.slice(0, 3).join(" "));
+            tally.check("its drag brings it down whole into the cache, the row wearing its ring", [calls, h.get("Documents").op !== "", h.get("Documents").lock], [["rclone sync Proton:Documents"], true, true]);
+        }, () => {
+            for (let i = 0; i < 10; i++)
+                fake.step();
+            ev.mouseRelease(h.row, 140, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            const d = h.get("Documents");
+            tally.check("then it is a folder of this computer, in the cache", [d.op, d.lock, /\/dms-shelf\/drive\/[0-9a-f]{16}\/Documents$/.test(d.path), d.url.startsWith("file:///"), daemon.places.online(d)], ["", false, true, true, false]);
+            daemon.grab(daemon.places.rows, d.at, {
+                "text/uri-list": d.url
+            }, "");
+            const mime = Object.assign({}, h.carrier().Drag.mimeData);
+            // Ends before lift fires, so no real drag starts offscreen
+            daemon.release(Qt.IgnoreAction);
+            tally.check("and the next drag carries it as a folder of this computer", mime["text/uri-list"].trim(), d.url);
+            fake.frozen = true;
+            h.grab("Photos");
+            face.select(h.get("Photos").at);
+            ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            tally.check("a folder coming down", [h.get("Photos").op !== "", fake.moves.length], [true, 1]);
+            face.key({
+                "key": Qt.Key_Escape,
+                "modifiers": Qt.NoModifier,
+                "accepted": false
+            });
+        }, () => {
+            const p = h.get("Photos");
+            tally.check("Esc stops it: the row is as it was, said stopped, the place still open", [p.op, p.lock, p.path, p.done, fake.moves.length, face.browsing], ["", false, "", "Download stopped", 0, true]);
+            fake.frozen = false;
+            // Ticked rows leave together: the file and the folder that came down, not the one on the drive only
+            ["Passeport.pdf", "Documents", "Photos"].forEach(n => face.tick(daemon.places.rows.get(h.get(n).at)));
+            h.grab("Passeport.pdf");
+            const mime = Object.assign({}, h.carrier().Drag.mimeData);
+            daemon.release(Qt.IgnoreAction);
+            tally.check("a ticked row's drag carries every ticked file of this computer", mime["text/uri-list"].trim().split(/\r?\n/), [h.get("Documents").url, h.get("Passeport.pdf").url]);
+        }, () => {
+            ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            face.select(h.get("Passeport.pdf").at);
+            h.shelf = daemon.shelfItems.count;
+            face.key({
+                "key": Qt.Key_S,
+                "modifiers": Qt.ControlModifier,
+                "accepted": false
+            });
+            const fx = h.walk(face, o => o.play !== undefined && o.look !== undefined && o.count !== undefined, [])[0];
+            tally.check("Ctrl+S on ticked rows: the face shows those of this computer leaving together (shelved); the drive's follows once down", [fx.visible, fx.coming], [true, 2]);
+        }, () => {
+            for (let i = 0; i < 10; i++)
+                fake.step();
+            tally.check("every ticked row is kept, the drive's folder once down", daemon.shelfItems.count - h.shelf, 3);
+            h.row = h.rowOf("Documents");
+            ev.mouseClick(h.row, 40, h.row.height / 2, Qt.RightButton, Qt.NoModifier, 0);
+        }, () => {
+            tally.check("a right click on a place's row opens its own menu", [face.menu.renderActive, face.menu.row.place, face.menu.row.name], [true, true, "Documents"]);
+            face.menu.hide();
+        }]
+
+    Timer {
+        property int step: 0
+        interval: 700
+        running: true
+        repeat: true
+        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+    }
+}

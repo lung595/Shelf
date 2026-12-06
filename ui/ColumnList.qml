@@ -9,7 +9,10 @@ import "../core/Parse.js" as Parse
 // One column of a folder's wide preview (ui/Columns.qml): the folder's entries, each with its
 // glyph or its picture, its name and its size, the chosen one on a tonal pill that glides from
 // row to row. A folder still being read says so after a moment; an empty one, one that may not
-// be read and one that went each say it in one line. Only the rows on view are built.
+// be read and one that went each say it in one line. Only the rows on view are built. An entry
+// is dragged into another app (dragged: the daemon carries the drag, never Drag.* here; under the
+// pointer it is drawn as a shelf row, `carried`) and has its menu on a right click (menu). One whose file is on the shelf wears a small tonal check on
+// its glyph's corner, as a place's row does (kept).
 Item {
     id: column
 
@@ -28,6 +31,8 @@ Item {
     // fade and fold away with it, so the names keep the room. The glyphs' gutter stays as it
     // is: a picture would sit glued to its name, and the glyphs would step aside as a file opens
     property real tight: 0
+    // Whether an entry's file is on the shelf (ui/Columns.qml reads the daemon's shelfPaths)
+    property var kept: e => false
     readonly property real squeeze: Math.max(0, Math.min(1, tight))
     readonly property var rows: Rules.rows(listing, hidden)
     readonly property real rowHeight: Theme.buttonHeightS + Theme.spacingXS
@@ -40,6 +45,28 @@ Item {
 
     signal picked(int index)
     signal opened(int index)
+    // A press that may become a drag, the drag itself (picture: the entry as it looked), a press
+    // let go without one; a right click at x, y in the face
+    signal pressing(int index)
+    signal dragged(int index, string picture)
+    signal letGo()
+    signal menu(int index, real x, real y)
+
+    // Where an entry is drawn, in the face; an empty rect when it is not built
+    function rectOf(index) {
+        const row = view.itemAtIndex(index);
+        return row ? row.mapToItem(column.face, 0, 0, row.width, row.height) : Qt.rect(0, 0, 0, 0);
+    }
+
+    // Where an entry's glyph is drawn, in the face: a kept file's icon leaves from there
+    function markOf(index) {
+        return view.itemAtIndex(index)?.markRect() ?? Qt.rect(0, 0, 0, 0);
+    }
+
+    // Kept again while on the shelf already: its check says so with one more ring
+    function nod(index) {
+        view.itemAtIndex(index)?.nod();
+    }
 
     // The chosen entry is on view: when the choice moves, and when the rows come (a column
     // built again on the way back up is already on the folder left). Its neighbours are too,
@@ -90,6 +117,89 @@ Item {
             wrapMode: Text.Wrap
             text: column.said?.[1] ?? ""
             color: Theme.surfaceVariantText
+        }
+    }
+
+    // What a dragged entry carries under the pointer: drawn as a row of the shelf draws itself
+    // (ui/Row.qml: its icon on its tinted tile, its name, its format and size), not as the column's
+    // line with its size a whole column away, so a file leaves the same from everywhere. Never
+    // seen here (a grab takes it whatever its opacity), filled at the press
+    Item {
+        id: carried
+
+        property var of: null
+        readonly property string kind: !of ? "" : of.folder ? "folder" : Actions.kindOf(of.name)
+        readonly property color accent: column.face.accentOf({
+            "kind": kind
+        })
+
+        function take(entry, then) {
+            of = entry;
+            grabToImage(then);
+        }
+
+        objectName: "columnCarried"
+        opacity: 0
+        width: Math.min(column.width, Theme.buttonHeightS * 8)
+        height: column.face.rowHeight
+
+        ClippingRectangle {
+            id: tile
+
+            x: Theme.spacingS
+            anchors.verticalCenter: parent.verticalCenter
+            width: Theme.buttonHeightS
+            height: width
+            radius: Theme.cornerRadiusM
+            color: Theme.withAlpha(carried.accent, 0.16)
+
+            DIcon {
+                anchors.centerIn: parent
+                visible: shot.status !== Image.Ready
+                name: Actions.glyph[carried.kind] ?? "draft"
+                filled: carried.kind === "folder"
+                size: Theme.iconSize - 4
+                color: carried.accent
+            }
+
+            // The entry's own thumbnail, as its line loaded it: there at once
+            Image {
+                id: shot
+
+                anchors.fill: parent
+                source: carried.kind === "image" && column.dir !== "" ? Rules.row(carried.of, column.dir, "").url : ""
+                sourceSize: Qt.size((Theme.iconSize + Theme.spacingXS) * 2, (Theme.iconSize + Theme.spacingXS) * 2)
+                fillMode: Image.PreserveAspectCrop
+            }
+        }
+
+        Column {
+            anchors.left: tile.right
+            anchors.leftMargin: Theme.spacingM
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.spacingS
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+
+            StyledText {
+                width: parent.width
+                text: (carried.of?.name ?? "").replace(/[\n\r\t]/g, " ")
+                textFormat: Text.PlainText
+                wrapMode: Text.NoWrap
+                elide: Text.ElideMiddle
+                font.pixelSize: Theme.fontSizeMedium
+                color: Theme.surfaceText
+            }
+
+            StyledText {
+                width: parent.width
+                visible: text !== ""
+                text: !carried.of || carried.of.folder ? "" : Actions.fileLine(carried.kind, carried.of.name, carried.of.size ?? 0)
+                wrapMode: Text.NoWrap
+                elide: Text.ElideRight
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.surfaceVariantText
+            }
         }
     }
 
@@ -193,8 +303,25 @@ Item {
             readonly property string kind: modelData.folder ? "folder" : Actions.kindOf(modelData.name)
             // A picture of this computer is its own thumbnail
             readonly property bool pictured: kind === "image" && column.dir !== ""
+            readonly property bool kept: column.kept(modelData)
+            // Built with its check: only one that comes later lands
+            property bool built: false
+
+            function markRect() {
+                return mark.mapToItem(column.face, 0, 0, mark.width, mark.height);
+            }
+
+            function nod() {
+                if (kept)
+                    ring.restart();
+            }
 
             objectName: "columnRow"
+            onKeptChanged: {
+                if (kept && built && column.face.moving)
+                    ring.restart();
+            }
+            Component.onCompleted: built = true
             width: ListView.view.width
             height: column.rowHeight
             // A folder that may not be read: it cannot be entered
@@ -235,6 +362,79 @@ Item {
                     asynchronous: true
                     sourceSize: Qt.size(width * 2, height * 2)
                     fillMode: Image.PreserveAspectCrop
+                }
+            }
+
+            // On the shelf: the check of a place's row (ui/Row.qml), smaller, on the glyph's corner.
+            // It lands with a quarter turn and one ring going out
+            Item {
+                objectName: "columnKept"
+                x: mark.x + mark.width - width / 2 - 2
+                y: mark.y - height / 2 + 2
+                width: Math.round(Theme.iconSize * 0.6)
+                height: width
+                visible: tag.scale > 0
+
+                Rectangle {
+                    id: halo
+
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Theme.primary
+                    opacity: 0
+                }
+
+                ParallelAnimation {
+                    id: ring
+
+                    NumberAnimation {
+                        target: halo
+                        property: "scale"
+                        from: 1
+                        to: 2.6
+                        duration: Theme.expressiveDurations.expressiveSlowEffects * 1.5
+                        easing.type: Easing.OutCubic
+                    }
+                    NumberAnimation {
+                        target: halo
+                        property: "opacity"
+                        from: 0.9
+                        to: 0
+                        duration: Theme.expressiveDurations.expressiveSlowEffects * 1.5
+                    }
+                }
+
+                Rectangle {
+                    id: tag
+
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: Theme.secondaryContainer
+                    border.width: 1
+                    border.color: Theme.withAlpha(Theme.primary, 0.5)
+                    scale: entry.kept ? 1 : 0
+                    rotation: entry.kept ? 0 : -90
+
+                    Behavior on scale {
+                        enabled: column.face.moving
+
+                        Motion.Spatial {}
+                    }
+                    Behavior on rotation {
+                        enabled: column.face.moving
+
+                        Motion.Spatial {}
+                    }
+
+                    DIcon {
+                        anchors.centerIn: parent
+                        name: "check"
+                        weight: 700
+                        size: parent.width - 4
+                        color: Theme.primary
+                    }
                 }
             }
 
@@ -294,10 +494,57 @@ Item {
                 id: over
             }
 
+            // Moved by the press area only, so it sees the drag start
+            Item {
+                id: ghost
+            }
+
             MouseArea {
+                id: press
+
+                // This press became a drag: its release leaves the portal job alone
+                property bool dragged: false
+                // The entry's picture as a shelf row (carried), grabbed on press, for the drag to carry
+                property var shot: null
+
                 anchors.fill: parent
-                onClicked: column.picked(entry.index)
-                onDoubleClicked: column.opened(entry.index)
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                // Set at the press, never inside drag.onActiveChanged: Qt reads it again right after
+                drag.target: pressedButtons & Qt.LeftButton ? ghost : null
+                onPressed: mouse => {
+                    dragged = false;
+                    if (mouse.button !== Qt.LeftButton)
+                        return;
+                    carried.take(entry.modelData, result => press.shot = result);
+                    column.pressing(entry.index);
+                }
+                onReleased: mouse => {
+                    if (!dragged && mouse.button === Qt.LeftButton)
+                        column.letGo();
+                }
+                onClicked: mouse => {
+                    if (dragged)
+                        return;
+                    if (mouse.button === Qt.RightButton) {
+                        const at = mapToItem(column.face, mouse.x, mouse.y);
+                        column.menu(entry.index, at.x, at.y);
+                    } else
+                        column.picked(entry.index);
+                }
+                onDoubleClicked: mouse => {
+                    if (!dragged && mouse.button === Qt.LeftButton)
+                        column.opened(entry.index);
+                }
+                drag.onActiveChanged: {
+                    // The ghost went where the pointer did: back to the entry for the next drag
+                    if (!drag.active) {
+                        ghost.x = 0;
+                        ghost.y = 0;
+                        return;
+                    }
+                    dragged = true;
+                    column.dragged(entry.index, shot?.url ?? "");
+                }
             }
         }
 

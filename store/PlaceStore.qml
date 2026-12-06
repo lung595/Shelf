@@ -123,6 +123,9 @@ Item {
     // Every listing read since the shell started: "place:folder/folder" -> [entry], and for the
     // drive's folders the downloaded copies found there, key -> { name: { time } }
     property var seen: ({})
+    // When each folder of the drive was last read (ms), by key: one read seconds ago is not read
+    // again (Drive.fresh). Kept as `seen` is, in memory only
+    property var readAt: ({})
     property var copies: ({})
     // What the tiles say, from the last glance
     property var newest: null
@@ -249,9 +252,19 @@ Item {
             return run(Drive.remotes(), (code, out) => {
                 remote = code === 0 ? Drive.protonOf(out) : "";
                 proton = remote === "" ? "none" : "ok";
-                room(true);
+                room(true, () => warm(Drive.warmAge));
             });
-        room(proton !== "ok");
+        room(proton !== "ok", () => warm(Drive.warmAge));
+        warm(Drive.warmAge);
+    }
+
+    // The drive's root is read ahead, so that its tile opens on its rows at once: when the tiles
+    // show, when the pointer rests on the tile, when a drag starts over the panel; unless it was
+    // read in the last `age` ms. Its names stay in memory, as every listing.
+    function warm(age) {
+        const root = keyOf("proton", []);
+        if (ready && remote !== "" && proton === "ok" && Date.now() - (readAt[root] ?? 0) >= age)
+            readCloud([], list => list && remember(root, list));
     }
 
     // The drive's quota, asked at most every ten minutes; its answer also tells whether the
@@ -342,6 +355,7 @@ Item {
             run(remote === "" ? null : Drive.listing(remote, where), (code, out, err) => {
                 const list = code === 0 ? Drive.listed(out) : null;
                 if (list) {
+                    readAt[want] = Date.now();
                     copies = Object.assign({}, copies, {
                         [want]: here
                     });
@@ -363,20 +377,24 @@ Item {
     }
 
     // The current folder's rows: one read before shows at once and is read again behind; one
-    // never read has nothing to show until its listing comes
-    function load() {
+    // never read has nothing to show until its listing comes. A folder of the drive read seconds
+    // ago is not read again, unless forced (F5, a change made from here)
+    function load(force) {
         // Any read now stands for the one a path typed still waited to make (address)
         reading.stop();
         const want = key;
         const had = seen[want];
         const before = JSON.stringify([had, copies[want]]);
+        const recent = force !== true && !!had && at === "proton" && Date.now() - (readAt[want] ?? 0) < Drive.fresh;
         ask = null;
         fault = false;
         loading = !had;
-        refreshing = !!had;
+        refreshing = !!had && !recent;
         // (read again in place, the rows shown stay as they are until the answer differs)
         if (shownFor !== want || !had)
             show();
+        if (recent)
+            return;
         const done = list => {
             if (list)
                 remember(want, list);
@@ -534,9 +552,11 @@ Item {
         went(0);
     }
 
-    // Back to the shelf and its tiles
+    // Back to the shelf and its tiles; a download still on its way stops
     function close() {
         reading.stop();
+        Object.values(pulls).forEach(job => job.kill?.());
+        pulls = {};
         wanted = "";
         at = "";
         path = [];
@@ -658,7 +678,7 @@ Item {
     function refresh() {
         if (at === "" || at === "proton")
             room(true);
-        at === "" ? glance(true) : load();
+        at === "" ? glance(true) : load(true);
     }
 
     // What the cloud folder of that row holds, as the pane lists it ({ total, entries }); null
@@ -727,7 +747,7 @@ Item {
             }
             // A folder renamed or deleted may be on the way forward
             ahead = [];
-            load();
+            load(true);
         };
     }
 
@@ -738,6 +758,11 @@ Item {
 
     function mark(r) {
         return r.path !== "" ? r.path : r.name;
+    }
+
+    // The ticked rows' files of this computer, for one drag: one on the drive only, or busy, stays
+    function tickedFiles() {
+        return chosen(-1).map(i => rows.get(i)).filter(r => r.path !== "" && r.op === "" && !r.partial && !r.missing && !r.denied).map(r => r.path);
     }
 
     // The ticked rows' indexes, or the current one's when none of them is shown
@@ -790,7 +815,7 @@ Item {
             failed(I18n.trFor("shelf", "Could not delete %1").arg(missed.join(", ")));
         // A folder deleted may be on the way forward
         ahead = [];
-        load();
+        load(true);
     }
 
     // F2's field, once Enter gave the name: the row's file takes it, never over another one
@@ -873,13 +898,36 @@ Item {
         };
     }
 
+    // Not on this computer yet: a file on the drive only, or a folder of the drive not brought
+    // down since it was listed. Dragged or opened, it comes down first (fetch)
+    function online(r) {
+        return !!r && (r.cloud === "online" || at === "proton" && r.folder === true && r.path === "" && r.dest === "");
+    }
+
+    // The downloads running, by row id: their rclone, which Esc on the row and leaving the place
+    // stop. A row becomes draggable only once its copy is whole, so a stop leaves nothing half
+    // there to drag (the part already down stays in the cache, and the next try goes on from it)
+    property var pulls: ({})
+
+    function cancel(index) {
+        const r = rows.get(index);
+        const job = r ? pulls[r.id] : undefined;
+        if (!job)
+            return false;
+        delete pulls[r.id];
+        // (true while its folder is still being made: the download then never starts)
+        job.kill?.();
+        return true;
+    }
+
     // A cloud file comes down to the cache: its row wears the ring, then is a file like any
-    // other; then(file) once it is there
+    // other; then(file) once it is there. A folder comes down whole (Drive.pull), then leaves by
+    // drag as a folder of this computer
     function fetch(index, then) {
         const r = rows.get(index);
-        if (!r || r.cloud !== "online" || r.op !== "" || offline)
+        if (!online(r) || r.op !== "" || offline)
             return;
-        const id = r.id, name = r.title, stamp = r.stamp, kind = r.kind, want = key, where = path.slice();
+        const id = r.id, name = r.title, stamp = r.stamp, kind = r.kind, folder = r.folder, want = key, where = path.slice();
         const file = Drive.landing(cache, remote, where, name);
         if (file === "")
             return;
@@ -889,7 +937,20 @@ Item {
             "lock": true,
             "done": ""
         });
-        run(Drive.room(cache, Drive.drop(cache, remote, where)), made => run(made === 0 ? Drive.download(remote, where.concat([name]), file) : null, (code, out, err) => {
+        pulls[id] = true;
+        run(Drive.room(cache, Drive.drop(cache, remote, where)), made => {
+            const job = run(made === 0 && id in pulls ? (folder ? Drive.pull : Drive.download)(remote, where.concat([name]), file) : null, (code, out, err) => {
+                // Stopped by cancel(), which took it out of pulls first
+                const stopped = !(id in pulls);
+                delete pulls[id];
+                if (stopped && code !== 0)
+                    return set(id, {
+                        "op": "",
+                        "progress": 0,
+                        "lock": false,
+                        "done": I18n.trFor("shelf", "Download stopped"),
+                        "ok": false
+                    });
                 if (code !== 0) {
                     const why = made === 0 ? Drive.failure(code, err) : "";
                     if (why === "offline" || why === "expired")
@@ -903,6 +964,16 @@ Item {
                         "done": I18n.trFor("shelf", "The download failed"),
                         "ok": false
                     });
+                }
+                if (folder) {
+                    set(id, {
+                        "op": "",
+                        "progress": 0,
+                        "lock": false,
+                        "path": file,
+                        "url": Outgoing.uri(file)
+                    });
+                    return then?.(file);
                 }
                 copies = Object.assign({}, copies, {
                     [want]: Object.assign({}, copies[want], {
@@ -923,7 +994,10 @@ Item {
                 then?.(file);
             }, {
                 "stderr": moved(id)
-            }));
+            });
+            if (id in pulls && job)
+                pulls[id] = job;
+        });
     }
 
     // Space: a file that is on the drive only comes down for its preview when it is small
@@ -934,30 +1008,31 @@ Item {
             fetch(index);
     }
 
+    // Whether keep() can take that row now (the row menu greys its Keep otherwise): one of the
+    // drive only comes down first, so not while offline
+    function keepable(r) {
+        return !!r && r.op === "" && !r.partial && !r.missing && !r.denied && (r.path !== "" || online(r) && !offline);
+    }
+
     // "Keep": the file goes on the shelf, the row says so. A file of the drive is copied there:
     // the shelf deletes its own copies when a row leaves, never the one that may be sent back.
-    // folders: a folder of this computer goes too, as itself (Ctrl+Enter on a path typed)
-    function keep(index, folders) {
+    // folders: a folder goes too, as itself (Ctrl+S, Ctrl+Enter on a path typed); one of the
+    // drive comes down whole first. then(id, added): once it is there, at once for a file of this
+    // computer; added is false for one the shelf had already. The row's check says the rest
+    // (daemon.shelfPaths)
+    function keep(index, folders, then) {
         const r = rows.get(index);
-        if (!r || r.folder && !(folders && r.path !== "") || r.op !== "" || r.partial || r.missing)
+        if (!keepable(r) || r.folder && !folders)
             return;
-        const id = r.id, own = r.cloud !== "";
-        const shelve = file => {
-            if (daemon.mock)
-                daemon.shelfItems.insert(0, daemon.item({
-                    "kind": r.kind,
-                    "title": r.title,
-                    "sub": Actions.fileLine(r.kind, r.title, r.size),
-                    "src": r.src
-                }));
-            else if (daemon.store.idOfPath(Outgoing.uri(file)) === "")
-                daemon.store.addFile(file, "", own);
-            set(id, {
-                "done": I18n.trFor("shelf", "Kept on the shelf"),
-                "ok": true
-            });
+        const id = r.id, own = r.cloud !== "" || online(r);
+        const row = {
+            "kind": r.kind,
+            "title": r.title,
+            "size": r.size,
+            "src": r.src
         };
-        r.cloud === "online" ? fetch(index, shelve) : shelve(r.path);
+        const shelve = file => then?.(id, daemon.shelve(file, own, row));
+        online(r) ? fetch(index, shelve) : shelve(r.path);
     }
 
     // Ctrl+C: the file itself on the clipboard, as a file manager's copy puts it
@@ -1078,7 +1153,7 @@ Item {
                     failed(I18n.trFor("shelf", "Could not copy to %1").arg(names[place]));
                 else if (place !== at)
                     said(I18n.trFor("shelf", "Copied to %1").arg(names[place]));
-                place === at ? load() : glance(true);
+                place === at ? load(true) : glance(true);
             }));
     }
 
@@ -1236,12 +1311,13 @@ Item {
         interval: 1500
         onTriggered: {
             if (places.key === want && places.at !== "")
-                places.load();
+                places.load(true);
             else {
                 // Not shown any more: the next visit reads it first
                 const rest = Object.assign({}, places.seen);
                 delete rest[want];
                 places.seen = rest;
+                delete places.readAt[want];
             }
         }
     }
@@ -1269,8 +1345,8 @@ Item {
         target: places.daemon
 
         function onDraggingChanged() {
-            if (places.daemon.dragging && places.ready && places.proton === "ok" && !places.seen["proton:"])
-                places.readCloud([], list => list && places.remember("proton:", list));
+            if (places.daemon.dragging)
+                places.warm(Drive.warmAge);
             // A held drag that left the panel, or ended elsewhere: nothing waits for a folder
             if (!places.daemon.dragging && places.carry?.held)
                 places.letGo();

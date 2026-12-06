@@ -247,6 +247,10 @@ Item {
         }
     }
 
+    // The middle of what the wide bar leaves free between the name and the buttons: the Shelf pill
+    // comes there for a file kept from the columns (ShelfFace.shelfSpot)
+    readonly property point barSpot: Qt.point((top.x + top.width + actions.x) / 2, top.y + top.height / 2)
+
     Row {
         id: top
 

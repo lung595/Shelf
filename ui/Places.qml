@@ -3,6 +3,7 @@ import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
 import qs.Widgets
+import "../core/Drive.js" as Drive
 import "../core/Format.js" as Format
 import "../core/Places.js" as Rules
 
@@ -139,6 +140,13 @@ Item {
         menu.hide();
         if (shown)
             source.glance();
+    }
+
+    // The pointer rests on the drive's tile: its root is read now, so that the click finds it there
+    Timer {
+        interval: 250
+        running: strip.shown && strip.all[strip.hovered]?.id === "proton"
+        onTriggered: strip.source.warm(Drive.fresh)
     }
 
     Behavior on height {

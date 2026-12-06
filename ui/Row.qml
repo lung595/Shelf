@@ -25,8 +25,9 @@ import "../core/Store.js" as Store
 // dropped again says "Already on the shelf" for a moment.
 // The rows of a place being browsed (ui/Places.qml) are drawn here too: a folder shows a chevron
 // and opens on a double click, a file not ready to leave (still downloading, on the drive only)
-// is not dragged, and none is swept over, renamed or given the row menu; ticks there are the
-// place's own (PlaceStore.ticks), by file.
+// comes down first when dragged, and none is swept over; a right click opens a file manager's
+// menu (ShelfFace.placeMenuAt). Ticks there are the place's own (PlaceStore.ticks), by file, and a
+// ticked row's drag carries every ticked file.
 Item {
     id: line
 
@@ -105,6 +106,17 @@ Item {
     property var shot: null
     // The clipboard image whose thumbnail this row asked for, to cancel it when the row leaves
     property var thumb: null
+
+    // Where the leading visual is drawn, in the face: a kept file's icon leaves from there (ShelfFace.flew)
+    function leadRect() {
+        return lead.mapToItem(line.face, 0, 0, lead.width, lead.height);
+    }
+
+    // Kept again while on the shelf already: its check says so with one more ring
+    function nod() {
+        if (sky.kept)
+            ring.restart();
+    }
 
     // "Link · 5 min ago", or "Image · PNG · 2,1 Mo · 2560×1440" from the feed; read on each
     // build, no timer keeps it fresh
@@ -375,6 +387,9 @@ Item {
         property bool dragged: false
         // Held still 400 ms: this press sweeps ticks over the rows (ShelfFace.sweepTo), never drags
         property bool sweeping: false
+        // The row's lock as the press found it: Qt reads the target again right after
+        // drag.onActiveChanged, where a drive file's fetch locks its row; null there crashed the shell
+        property bool locked: false
 
         function unsweep() {
             if (!sweeping)
@@ -385,7 +400,7 @@ Item {
 
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        drag.target: line.gone || sweeping || model.lock === true ? null : ghost
+        drag.target: line.gone || sweeping || locked ? null : ghost
         // The list must not take the press for a scroll while it sweeps
         preventStealing: sweeping
         pressAndHoldInterval: 400
@@ -405,12 +420,17 @@ Item {
         Component.onDestruction: unsweep()
         onPressed: {
             dragged = false;
+            locked = model.lock === true;
             line.grabToImage(result => line.shot = result);
             // The portal key must exist before the drag leaves the shell; the dwell that made
             // this row current usually started it already
             // A ticked row leaves with every ticked row: their files go to the portal together
+            const many = line.placed && line.ticked ? line.face.daemon.places.tickedFiles() : [];
             if (!line.placed && line.ticked && line.face.daemon.picked.length > 1)
                 line.face.daemon.prepareStack();
+            // A place's ticked files, under the key grabFiles will look for (made-up ones have none)
+            else if (many.length > 1 && !line.face.daemon.mock)
+                line.face.daemon.prepareFiles(many);
             else if (!line.placed)
                 line.face.daemon.prepare(line.face.items, line.at);
         }
@@ -449,15 +469,17 @@ Item {
                 return;
             }
             press.dragged = true;
-            // A file that is on the drive only comes down first: its row wears the ring, and
-            // leaves with the next drag
-            if (line.placed && model.cloud === "online")
+            // A file or a folder that is on the drive only comes down first: its row wears the
+            // ring, and leaves with the next drag
+            if (line.placed && line.face.daemon.places.online(model))
                 return line.face.daemon.places.fetch(line.at);
-            // A ticked row carries every ticked row, as the bar's "Drag all" does
-            // shortcut: a place's ticked rows leave one by one (grabStack carries the shelf's); give
-            // places a stack mime if several files must leave a place together
+            // A ticked row carries every ticked row, as the bar's "Drag all" does; a place's, every
+            // ticked file of this computer (one on the drive only comes down first, on its own)
             if (!line.placed && line.ticked && line.face.daemon.picked.length > 1)
                 return line.face.daemon.grabStack(line.shot?.url ?? "");
+            const here = line.placed && line.ticked ? line.face.daemon.places.tickedFiles() : [];
+            if (here.length > 1)
+                return line.face.daemon.grabFiles(here, line.shot?.url ?? "");
             // shortcut: a made-up row has no file, so it leaves as its name; real rows carry their file.
             // grab() swaps in a history text's whole text, a copied picture's bytes, a dropped text's words
             line.face.daemon.grab(line.face.items, line.at, model.url !== "" ? {
@@ -468,9 +490,8 @@ Item {
         }
     }
 
-    // A right click opens the row menu where the pointer is
+    // A right click opens the row menu where the pointer is (a place's own, ShelfFace.placeMenuAt)
     TapHandler {
-        enabled: !line.placed
         acceptedButtons: Qt.RightButton
         onTapped: point => {
             const at = line.mapToItem(line.face, point.position.x, point.position.y);
@@ -679,10 +700,13 @@ Item {
     // Already on a cloud account: a small cloud on the corner the stack's check leaves free. It
     // lands as a send ends (a quarter turn, a little overshoot, one ring going out) and is simply
     // there on a row built with it. A row passing through says it with its whole leading visual.
+    // A place's row whose file is on the shelf (daemon.shelfPaths) wears a tonal check there, which
+    // lands the same way when the file is kept (Ctrl+S, the menu)
     Item {
         id: sky
 
-        readonly property bool on: line.onCloud !== "" && !line.busy && !line.gone && !line.transit
+        readonly property bool kept: line.placed && (model.path ?? "") !== "" && line.face.daemon.shelfPaths[model.path] === true
+        readonly property bool on: kept || line.onCloud !== "" && !line.busy && !line.gone && !line.transit
         property bool built: false
 
         objectName: "sky"
@@ -733,9 +757,9 @@ Item {
 
             anchors.fill: parent
             radius: width / 2
-            color: Theme.surfaceContainerHighest
+            color: sky.kept ? Theme.secondaryContainer : Theme.surfaceContainerHighest
             border.width: 1
-            border.color: Theme.withAlpha(Theme.outline, 0.5)
+            border.color: Theme.withAlpha(sky.kept ? Theme.primary : Theme.outline, 0.5)
             scale: sky.on ? 1 : 0
             rotation: sky.on ? 0 : -90
 
@@ -748,8 +772,9 @@ Item {
 
             DIcon {
                 anchors.centerIn: parent
-                name: "cloud_done"
+                name: sky.kept ? "check" : "cloud_done"
                 filled: true
+                weight: sky.kept ? 700 : 400
                 size: parent.width - 5
                 color: Theme.primary
             }

@@ -12,6 +12,11 @@
 const previewMax = 5 * 1024 * 1024;
 // The quota is asked again only after this long (ms)
 const quotaAge = 600000;
+// A folder of the drive read this recently (ms) is shown as it is, not read again: rclone takes
+// about 2 s to start on Proton (its keys are unlocked on each run), 4 to 5 s cold
+const fresh = 30000;
+// The drive's root is read ahead when the tiles show, unless it was read this recently (ms)
+const warmAge = 300000;
 // How many rows Recents holds
 const recentCap = 20;
 
@@ -115,6 +120,12 @@ const site = "https://drive.proton.me/";
 // drive's modification time, which changed() then compares
 function download(remote, path, dest) {
     return ["rclone", "copyto", at(remote, path), dest].concat(stats);
+}
+
+// A folder of the drive comes down whole to dest, its mirror in Shelf's cache (landing()): sync,
+// so a file gone from the drive is gone from the copy too; it deletes only inside dest
+function pull(remote, path, dest) {
+    return ["rclone", "sync", at(remote, path), dest, "--create-empty-src-dirs"].concat(stats);
 }
 
 // "Send back to Proton", after its yes: the local copy replaces the file on the drive

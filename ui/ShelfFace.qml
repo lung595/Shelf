@@ -456,6 +456,8 @@ FocusScope {
     function menuAt(at, x, y, keyboard, into) {
         if (at < 0 || at >= list.count)
             return;
+        if (browsing)
+            return placeMenuAt(at, x, y, keyboard);
         select(at);
         daemon.listDevices();
         const row = items.get(at);
@@ -478,6 +480,125 @@ FocusScope {
         menu.show(where?.screen ?? null, (where?.x ?? 0) + x + Theme.spacingXS, top + y + Theme.spacingXS, keyboard === true, top, top + root.height, into);
     }
 
+    // A place's row: a file manager's menu (core/Menu.js placeEntries). The place does what
+    // changes its folder or needs the drive; the daemon the rest, on the row's own file
+    function placeMenuAt(at, x, y, keyboard) {
+        const r = items.get(at);
+        // A recent destination while a file waits for its folder has nothing to offer
+        if (!r || r.dest !== "")
+            return;
+        select(at);
+        const id = r.id;
+        fileMenu(items, id, placeRow(r), entry => placeDo(id, entry), x, y, keyboard);
+    }
+
+    // What core/Menu.js placeEntries reads of a place's row
+    function placeRow(r) {
+        return {
+            "kind": r.kind,
+            "name": r.title,
+            "folder": r.folder === true,
+            "online": places.online(r),
+            "keep": places.keepable(r),
+            "rename": places.changeable(r),
+            "trash": places.changeable(r),
+            "drive": places.at === "proton"
+        };
+    }
+
+    // An entry of a place's menu, or of the palette in a place: true when the place did it (what
+    // changes its folder or needs the drive); the rest is the daemon's (menuDo)
+    function placeDo(id, entry) {
+        const i = daemon.indexOf(places.rows, id);
+        if (i < 0)
+            return true;
+        if (entry.id === "open")
+            openRow(i);
+        else if (entry.id === "keep")
+            keepRows([i]);
+        else if (entry.id === "rename") {
+            previewing = false;
+            renaming = id;
+        } else if (entry.id === "trash")
+            places.remove([i], false);
+        // A folder's copy is the daemon's: the place copies a file, one of the drive once down
+        else if (entry.id === "copyfile" && !places.rows.get(i).folder)
+            places.copy(i);
+        else
+            return false;
+        return true;
+    }
+
+    // The row menu on a file that is no shelf row (a place's row, a column's entry): pick(entry)
+    // does what is its owner's and says so (true); the daemon does the rest (menuDo)
+    function fileMenu(model, id, row, pick, x, y, keyboard) {
+        const where = surface();
+        daemon.listDevices();
+        menu.model = model;
+        menu.row = Object.assign({
+            "id": id,
+            "place": true,
+            "pick": pick
+        }, row);
+        menu.transientSurfaceTracker = where?.tracker ?? null;
+        const top = where?.y ?? 0;
+        menu.show(where?.screen ?? null, (where?.x ?? 0) + x + Theme.spacingXS, top + y + Theme.spacingXS, keyboard === true, top, top + root.height);
+    }
+
+    // Ctrl+S, the menu's Keep, the pane's button: those rows of the place go on the shelf, a
+    // folder too. The files of this computer land at once and leave their rows together (flew);
+    // one of the drive follows once it came down
+    function keepRows(indexes) {
+        const now = [];
+        let together = true;
+        indexes.forEach(i => places.keep(i, true, (id, added) => {
+            // On the shelf already: nothing leaves, the row's check says so again
+            if (!added)
+                list.itemAtIndex(daemon.indexOf(places.rows, id))?.nod();
+            else if (together)
+                now.push(id);
+            else
+                flew([id]);
+        }));
+        together = false;
+        flew(now);
+    }
+
+    // Those rows of the place just went on the shelf: the icon of one of them, the current row's
+    // when it is among them, flies there for all
+    function flew(ids) {
+        const at = ids.map(id => daemon.indexOf(places.rows, id)).filter(i => i >= 0);
+        // A drive file may land once its folder, or the place, was left: nothing to show from
+        if (at.length === 0 || !browsing)
+            return;
+        const lead = at.includes(list.currentIndex) ? list.currentIndex : at[0];
+        const r = items.get(lead);
+        // Only a row on view lets its icon fly: the wide preview hides the list, and a row built
+        // past the list's edge is out of sight; the pill then only counts
+        const row = previewing ? null : list.itemAtIndex(lead);
+        const seen = !!row && row.y + row.height > list.contentY && row.y < list.contentY + list.height;
+        shelved(seen ? row.leadRect() : Qt.rect(0, 0, 0, 0), r.src || (Actions.glyph[r.kind] ?? "draft"), ids.length, accentOf(r));
+    }
+
+    // THE hook of the confirmation that files went on the shelf from a place or a folder's columns:
+    // from (a rect in the face: the icon they leave from, empty when it is not on view), look (a
+    // picture's url, else a Material icon's name), count (how many), tint (the icon's colour).
+    // ui/Shelved.qml plays it
+    function shelved(from, look, count, tint) {
+        shelvedFx.play(from, look, count, tint ?? Theme.primary);
+    }
+
+    // Where the Shelf pill comes back for that moment, its tab being away (ui/Shelved.qml): the
+    // middle of a pill `width` wide. In the header, where it has room (ui/Head.qml shelfSpot);
+    // with the header folded for the wide preview, on the preview's own bar, in the room
+    // between its name and its buttons
+    function shelfSpot(width) {
+        const wide = browsing ? placePane : pane;
+        const spot = head.folded ? wide.barSpot : head.shelfSpot(width);
+        const at = (head.folded ? wide : head).mapToItem(root, spot.x, spot.y);
+        return Qt.point(at.x, at.y);
+    }
+
     // "Apply to all…": the actions the ticked files share, under the bar it was pressed in
     function batchMenu() {
         const where = surface();
@@ -497,6 +618,8 @@ FocusScope {
     function picked(model, id, entry) {
         if (id === "batch")
             return daemon.batchPick(entry);
+        if (menu.row?.place && menu.row.id === id)
+            return menu.row.pick(entry) || daemon.menuDo(model, id, entry);
         const at = daemon.indexOf(model, id);
         if (at < 0)
             return;
@@ -653,7 +776,12 @@ FocusScope {
             "many": s.count > 1,
             "kind": s.kind,
             "places": s.file && onShelf && !browsing ? destinations() : [],
-            "menu": one && !browsing ? Menu.entries(Object.assign({}, it, {
+            "browse": browsing,
+            // In a place, its row's own menu (placeDo does what is the place's)
+            "menu": one && browsing ? Menu.placeEntries(placeRow(it), {
+                "apps": kbar.apps ?? [],
+                "devices": daemon.devices
+            }) : one ? Menu.entries(Object.assign({}, it, {
                 "own": onShelf && daemon.own(model, list.currentIndex)
             }), {
                 "translate": daemon.translator.on,
@@ -692,6 +820,8 @@ FocusScope {
             });
         if (c.id === "do")
             return panelDo(c.what);
+        if (c.id === "menu" && browsing)
+            return placeDo(it.id, c.entry) || daemon.menuDo(items, it.id, c.entry);
         if (c.id === "menu")
             return c.entry.id === "translate" ? translateRow(it.id) : c.entry.id === "untranslate" ? closeTranslation() : daemon.menuDo(items, it.id, c.entry);
         if (c.id === "link")
@@ -1487,7 +1617,7 @@ FocusScope {
             if (k === Qt.Key_Tab)
                 search.text = Typed.complete(search.text, address.dir, it.title, it.folder);
             else if (ctrl)
-                places.keep(at, true);
+                keepRows([at]);
             else if (it.folder)
                 openRow(at);
             else {
@@ -1565,14 +1695,22 @@ FocusScope {
         else if (k === Qt.Key_C && ctrl && quiet)
             found > 0 && places.copyAll(places.chosen(list.currentIndex));
         else if (k === Qt.Key_S && ctrl)
-            found > 0 && places.keep(list.currentIndex);
+            found > 0 && keepRows(places.chosen(list.currentIndex));
+        // Esc first stops the current row's download, then lets the ticks go
+        else if (k === Qt.Key_Escape && !previewing && !searching && places.cancel(list.currentIndex))
+            return true;
         else if (k === Qt.Key_Escape && !previewing && !searching && places.ticks.length > 0)
             places.ticks = [];
         else if (k === Qt.Key_Escape && !previewing && !searching)
             closePlace();
-        else
-            // The shelf's own keys have no row to act on here: the menu, Ctrl+Z
-            return k === Qt.Key_Menu || k === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier) !== 0 || ctrl && k === Qt.Key_Z;
+        // The row's menu, under the row
+        else if ((k === Qt.Key_Menu || k === Qt.Key_F10 && shift) && found > 0) {
+            const row = list.itemAtIndex(list.currentIndex);
+            const at = row ? row.mapToItem(root, Theme.spacingXL, row.height) : Qt.point(Theme.spacingXL, root.height / 2);
+            placeMenuAt(list.currentIndex, at.x, at.y, true);
+        } else
+            // The shelf's own keys have no row to act on here: the menu with no row, Ctrl+Z
+            return k === Qt.Key_Menu || k === Qt.Key_F10 && shift || ctrl && k === Qt.Key_Z;
         return true;
     }
 
@@ -1997,7 +2135,13 @@ FocusScope {
         if (placing)
             list.currentIndex = 0;
     }
+    // The current row's id once every handler of its change ran: the list's own, which runs
+    // first, tells a row that only moved from another one by it
+    property var shownId: undefined
+
     onItChanged: {
+        const id = it?.id;
+        Qt.callLater(() => shownId = id);
         fetchFull();
         if (qr && qr.id !== it?.id)
             qr = null;
@@ -2746,7 +2890,14 @@ FocusScope {
                         }
                         onCurrentIndexChanged: {
                             root.byPointer = dwell.choosing;
-                            pane.freshen(currentIndex);
+                            // A row that came above the current one (a file kept from its own
+                            // folder's columns) only moved it down: the pane shows it still, and
+                            // does not blink
+                            const id = root.items.get(currentIndex)?.id;
+                            if (id !== undefined && id === root.shownId)
+                                pane.before = currentIndex;
+                            else
+                                pane.freshen(currentIndex);
                         }
                         // The next page comes while three screens of rows are still ahead
                         onContentYChanged: {
@@ -3308,6 +3459,13 @@ FocusScope {
         anchors.right: body.right
         anchors.top: body.bottom
         anchors.topMargin: Theme.spacingS
+        face: root
+    }
+
+    // Files kept on the shelf from a place or a column land (shelved)
+    Shelved {
+        id: shelvedFx
+
         face: root
     }
 

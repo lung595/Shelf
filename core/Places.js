@@ -228,7 +228,8 @@ function can(row) {
     const stuck = dead || row.partial === true || row.busy === true || away && row.offline === true;
     return {
         "open": !stuck,
-        "drag": !stuck && row.folder !== true,
+        // A folder leaves as itself; one of the drive comes down first, so not while offline
+        "drag": !stuck && !(row.folder === true && row.offline === true),
         "keep": !stuck && row.folder !== true,
         "fetch": !stuck && away && row.folder !== true,
         "dim": dead || row.offline === true && row.cloud !== "local" && row.cloud !== "changed"
