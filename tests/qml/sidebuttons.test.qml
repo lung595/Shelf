@@ -1,4 +1,5 @@
 import QtQuick
+import QtTest
 import qs.Common
 import "ui"
 
@@ -7,7 +8,8 @@ import "ui"
 // once closed or while the Island shows another activity; the IPC status' "open" says the same.
 // Then the face's own use of them: with a preview wide, back narrows it; forward widens again
 // the one just narrowed (by back, Esc, Space, ←, its back arrow) only while its row is still the
-// current one, and opens nothing else. Made-up shelf rows, nothing runs.
+// current one, and opens nothing else; the list that comes back under a still pointer does not
+// choose the row there. Made-up shelf rows, nothing runs.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -67,6 +69,9 @@ Item {
     Tally {
         id: tally
     }
+    TestEvent {
+        id: mouse
+    }
 
     Component {
         id: faceMaker
@@ -89,6 +94,12 @@ Item {
             "modifiers": Qt.NoModifier,
             "accepted": false
         });
+    }
+    // The pointer moved onto the row at `at`, dy px off its middle
+    function point(at, dy) {
+        const r = h.find(h.face, o => o.entry !== undefined && o.at === at && o.ticked !== undefined);
+        const p = r.mapToItem(h, r.width * 0.6, r.height / 2 + dy);
+        mouse.mouseMove(h, p.x, p.y, 0, Qt.NoButton, Qt.NoModifier);
     }
     // [wide, forward would widen it again]
     function wide() {
@@ -180,7 +191,23 @@ Item {
             daemon.tab = "clipboard";
             tally.check("another tab forgets it too", h.wide(), [false, false]);
             daemon.tab = "shelf";
-            face.destroy();
+            // A real pointer rests on the last row; the keys then choose the first and widen it
+            h.point(2, -3);
+            h.point(2, 0);
+        }, () => {
+            const face = h.face;
+            tally.check("the pointer at rest on a row chooses it", face.it.title, "a.txt");
+            h.key(Qt.Key_Up);
+            h.key(Qt.Key_Up);
+            h.key(Qt.Key_Space);
+        }, () => {
+            h.face.sideButton(false);
+        }, () => {
+            tally.check("narrowed, the list comes back under the still pointer: its row is no choice, forward still widens the first", [h.face.it.title, h.wide()], ["c.txt", [false, true]]);
+            h.point(1, 0);
+        }, () => {
+            tally.check("the pointer moves onto another row: it is chosen, forward forgets", [h.face.it.title, h.wide()], ["b.txt", [false, false]]);
+            h.face.destroy();
         }]
 
     Timer {

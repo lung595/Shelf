@@ -267,6 +267,10 @@ FocusScope {
     // A row the pointer chose was cut by the list's edge and has just been scrolled whole: the
     // pointer picks no other row until it moves again, or the list would scroll row after row
     property bool settled: false
+    // Where the pointer was (in the scene) when the wide preview narrowed: the list comes back
+    // under a still pointer, and the row there is no choice either (or forward could not widen
+    // the preview again); null when it was not over the face
+    property var stillAt: null
     // fxFollow: the pointer's height in the list and its speed there, px per ms; 0 once it
     // rests. `mark` is the height and the time (ms) the speed was last measured from.
     property real pointerY: 0
@@ -824,10 +828,12 @@ FocusScope {
                 return show(i);
     }
 
-    // A row the pointer rests on becomes the current one, unless it moves on first
-    function rest(at) {
-        // The list just moved under a still pointer (settled): the row that slid under it is not a choice
-        if (pinned || settled)
+    // A row the pointer rests on becomes the current one, unless it moves on first. scene: where
+    // the pointer is
+    function rest(at, scene) {
+        // The list just moved under a still pointer (settled), or came back under it: the row that
+        // slid under it is not a choice
+        if (pinned || settled || stillAt !== null && scene?.x === stillAt.x && scene?.y === stillAt.y)
             return;
         // Back on the row the pane shows before the wait ended: the row left meanwhile is forgotten
         if (at === list.currentIndex) {
@@ -1943,7 +1949,8 @@ FocusScope {
         if (previewing) {
             guessed = false;
             narrowed = null;
-        }
+        } else
+            stillAt = pointer.hovered ? Qt.point(pointer.point.scenePosition.x, pointer.point.scenePosition.y) : null;
         // The pane is drawn scaled to the surface until it has grown or shrunk (body.zoom); with
         // nothing to move (motion off), not at all once the bindings have followed
         body.zooming = true;
@@ -2351,6 +2358,8 @@ FocusScope {
     // New files (ui/Arrivals.qml): the files just made, one line between the places and the list.
     // It waits for a pointer on its way somewhere in the face to rest before it moves the rows.
     HoverHandler {
+        id: pointer
+
         onPointChanged: news.stirred()
         onHoveredChanged: news.pointed = hovered
     }
