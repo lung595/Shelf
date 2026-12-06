@@ -371,8 +371,9 @@ function level(a, b) {
 // than its line (an icon read as "oO"); each line is cut where two of its words are out of
 // reach of each other; an icon read as a short word at an end of a line (iconic); a line
 // less than half of whose words are left (a fragment is worse than nothing), whose words are
-// unsure in the middle or too slight to be text; a block tesseract read more junk than words
-// in (blurred text behind a window), unsure in the middle or too slight. Then what is kept is
+// unsure in the middle (three Vietnamese words or more need only each word's own floor) or too
+// slight to be text; a block tesseract read more junk than words in (blurred text behind a
+// window), unsure in the middle (the same for Vietnamese) or too slight. Then what is kept is
 // put together: the punctuation tesseract reads as words of its own (" : ", " ? ", a dash)
 // comes back between or after the words kept, though it never counts for or against a line;
 // the lines of a block that stand in columns or far under each other make a block each; a
@@ -384,6 +385,8 @@ function clean(scan) {
     const kept = (from, to) => words.slice(from, to + 1).filter((o, k) => ok[from + k]);
     const drop = (from, to) => ok.fill(false, from, to + 1);
     const gap = (i, j) => words[j].x - words[i].x - words[i].w;
+    // Three words or more of Vietnamese: a display font reads at ~59 and is text all the same
+    const viet = list => list.length >= 3 && Lang.vietnamese(list.map(o => o.text).join(" "));
     // How many of the words from..to could have been text: all but the marks tesseract is sure of
     const read = (from, to) => words.slice(from, to + 1).filter((o, k) => !sure[from + k] || alnum(o.text) > 0).length;
     // The lines, cut where two words read one after the other are out of reach: { lo, hi
@@ -417,7 +420,7 @@ function clean(scan) {
             }
         }
         const left = c.from < 0 ? [] : kept(c.from, c.to);
-        if (left.length > 0 && (left.length * 2 < read(c.lo, c.hi) || median(left.map(o => o.conf ?? 100)) < most.line || slight(left)))
+        if (left.length > 0 && (left.length * 2 < read(c.lo, c.hi) || median(left.map(o => o.conf ?? 100)) < (viet(left) ? most.conf : most.line) || slight(left)))
             drop(c.from, c.to);
     }
     for (let a = 0; a < scan.lines.length;) {
@@ -425,7 +428,7 @@ function clean(scan) {
         while (b + 1 < scan.lines.length && scan.lines[b + 1].block === scan.lines[a].block)
             b++;
         const from = scan.lines[a].from, to = scan.lines[b].to, left = kept(from, to);
-        if (left.length * 2 < read(from, to) || median(left.map(o => o.conf ?? 100)) < most.block || slight(left))
+        if (left.length * 2 < read(from, to) || median(left.map(o => o.conf ?? 100)) < (viet(left) ? most.conf : most.block) || slight(left))
             drop(from, to);
         a = b + 1;
     }

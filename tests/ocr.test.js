@@ -150,6 +150,9 @@ eq("a Japanese comma jpn boxes as tall as its line stays; a Latin mark that tall
 const vie = Ocr.shape(Ocr.clean(Ocr.parse(fixture("vie.tsv"))));
 eq("a Vietnamese paragraph: no word is left out for its stacked marks", [vie.words.length, Ocr.text(vie, 0, 12)], [44, "Tất cả mọi người sinh ra đều được tự do và bình dang"]);
 eq("Select all (Ctrl+A, the bubble's) marks every line of a Japanese and a Vietnamese text, and copies them whole", [kana, vie].map(t => [t.lines.every(l => Ocr.mark(t, l, 0, t.words.length - 1, 0, 0) !== null), Ocr.text(t, 0, t.words.length - 1) === Ocr.all(t)]), [[true, true], [true, true]]);
+eq("a Vietnamese line in a display font, unsure at 55 to 62, stays; junk as unsure, or two Vietnamese words alone, still go",
+   [left(made([[["Tất", 58], ["cả", 62], ["mọi", 55], ["người", 59], ["đều", 60]]])), left(made([[["Xkcd", 59], ["Brrt", 59], ["Qzvw", 60], ["Plmn", 58]]])), left(made([[["Tất", 59], ["cả", 59]]]))],
+   [["Tất", "cả", "mọi", "người", "đều"], [], []]);
 eq("a small Vietnamese word at an end of its line is no icon", lined(laid([[10, ["Tôi", 95, 10, 40], ["ở", 95, 80, 16]], [40, ["đi", 95, 10, 20], ["đâu", 95, 60, 40]]])).map(l => l[1]), ["Tôi ở", "đi đâu"]);
 // --- vertical text (real tesseract answers: jpn and jpn_vert read kana-vert.png, three columns,
 // as a page and as one block of vertical text)
