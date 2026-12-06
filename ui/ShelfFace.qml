@@ -2130,7 +2130,13 @@ FocusScope {
     }
     onDragPosChanged: mapMoved()
     // Alt let go: the family it opened closes
+    // The current row's id once every handler of its change ran: the list's own, which runs
+    // first, tells a row that only moved from another one by it
+    property var shownId: undefined
+
     onMapByKeyChanged: mapByKey || dropHot || (mapOpen = -1)
+        const id = it?.id;
+        Qt.callLater(() => shownId = id);
     // Ready as soon as the controller is known: at creation when the Loader parents the
     // face first, else when it is parented. A second call is harmless (nothing pending).
     onControllerChanged: {
@@ -2852,7 +2858,14 @@ FocusScope {
                         }
                         onCurrentIndexChanged: {
                             root.byPointer = dwell.choosing;
-                            pane.freshen(currentIndex);
+                            // A row that came above the current one (a file kept from its own
+                            // folder's columns) only moved it down: the pane shows it still, and
+                            // does not blink
+                            const id = root.items.get(currentIndex)?.id;
+                            if (id !== undefined && id === root.shownId)
+                                pane.before = currentIndex;
+                            else
+                                pane.freshen(currentIndex);
                         }
                         // The next page comes while three screens of rows are still ahead
                         onContentYChanged: {
