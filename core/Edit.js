@@ -327,7 +327,7 @@ function comments(text, all) {
 // this order, each one's marks blanked so the next rules never read them again; a code span,
 // an escape, an HTML tag and a link's address are blanked whole, nothing is found inside them.
 // style: "code", "esc", one of an HTML pair's ("b", "i", "u", "s", "hl", "kbd", "sub", "sup"),
-// "html" (any other tag), "auto" and "link" (a link), "wiki", "sup" (a footnote), "pill" (a
+// "html" (any other tag, hidden whole off the cursor), "auto" and "link" (a link), "wiki", "sup" (a footnote), "pill" (a
 // #tag), "bi" (bold and italic at once), "b", "s", "hl", "i"
 const pairs = { "b": "b", "strong": "b", "i": "i", "em": "i", "u": "u", "s": "s", "del": "s", "strike": "s", "mark": "hl", "kbd": "kbd", "sub": "sub", "sup": "sup" };
 function inline(line, skip, quiet) {
@@ -343,7 +343,8 @@ function inline(line, skip, quiet) {
         ["esc", /\\[!-\/:-@\[-`{-~]/g, m => [[0, 1]], true],
         ["pair", /<(b|strong|i|em|u|s|del|strike|mark|kbd|sub|sup)>([^\u0001]*?)<\/\1\s*>/gi, m => [[0, m[0].indexOf(">") + 1], [m[0].lastIndexOf("</"), m[0].length]]],
         ["auto", /<((?:https?|mailto):[^\s<>\u0001]+)>/g, m => [[0, 1], [m[0].length - 1, m[0].length]], true],
-        ["html", /<\/?[A-Za-z][\w.:-]*(?:\s[^<>\u0001]*?)?\/?>|<!--[^\u0001]*?-->/g, m => [], true],
+        // Any other tag is all mark, as Obsidian draws HTML: hidden off the cursor, its text alone shows
+        ["html", /<\/?[A-Za-z][\w.:-]*(?:\s[^<>\u0001]*?)?\/?>|<!--[^\u0001]*?-->/g, m => [[0, m[0].length]], true],
         ["wiki", /!?\[\[([^\[\]\u0001]+?)\]\]/g, m => [[0, m[0].indexOf("[") + 2 + (m[1].includes("|") ? m[1].indexOf("|") + 1 : 0)], [m[0].length - 2, m[0].length]]],
         ["link", /!?\[([^\[\]\u0001]+)\]\(([^()\s\u0001]+)(?:\s+"[^"\u0001]*")?\)/g, m => [[0, m[0].indexOf("[") + 1], [m[0].indexOf("[") + 1 + m[1].length, m[0].length]]],
         ["sup", /\[\^([^\]\s\u0001]+)\]/g, m => [[0, 2], [m[0].length - 1, m[0].length]]],

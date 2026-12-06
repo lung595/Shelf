@@ -143,9 +143,12 @@ eq("a tag's pill and a code span's chip are the editor's: small text with room i
    ["<p style=\"margin:0;white-space:pre-wrap\">a<span style=\"letter-spacing:7px\"> </span><span style=\"color:#0af;font-size:12px\">#</span><span style=\"letter-spacing:7px;color:#0af;font-size:12px\">t</span> <span style=\"letter-spacing:4px;" + hid + "\">`</span><span style=\"font-family:'monospace';font-size:12px\">c</span><span style=\"letter-spacing:4px;" + hid + "\">`</span></p>",
     [{ "kind": "chip", "from": 5, "to": 8, "style": "code" }, { "kind": "chip", "from": 2, "to": 4, "style": "pill" }]]);
 eq("the cursor in a code span shows its marks, the chip tight around them", Edit.html("`c`", { "from": 1, "to": 1 }, look), "<p style=\"margin:0;white-space:pre-wrap\"><span style=\"color:#888;font-family:'monospace';font-size:12px\">`</span><span style=\"font-family:'monospace';font-size:12px\">c</span><span style=\"color:#888;font-family:'monospace';font-size:12px\">`</span></p>");
-eq("HTML: a known pair styles its text, its tags hidden; any other tag shows, faint and monospace",
-   [styled("<u>x</u>", "u"), Edit.html("<CommitMap a=\"b\">", far, look).includes("color:#888;font-family:'monospace';font-size:12px\">&lt;CommitMap a=&quot;b&quot;&gt;</span>"), Edit.decor("<kbd>K</kbd>", far, look)],
+eq("HTML: a known pair styles its text, its tags hidden; any other tag hides off the cursor, as Obsidian draws it",
+   [styled("<u>x</u>", "u"), Edit.html("<CommitMap a=\"b\">", far, look).includes(hid), Edit.decor("<kbd>K</kbd>", far, look)],
    [[[0, 8, [[0, 3], [4, 8]]]], true, [{ "kind": "chip", "from": 0, "to": 12, "style": "code" }]]);
+eq("HTML: a tag's text stays, the tag shows faint and monospace under the cursor",
+   [Edit.html("<C>txt</C>", far, look).includes(">txt<"), Edit.html("<C>txt</C>", at(1), look).includes("color:#888;font-family:'monospace';font-size:12px\">&lt;C&gt;</span>")],
+   [true, true]);
 eq("bare and bracketed addresses are links, Ctrl+click opens them", [Edit.linkAt("see https://e.org/a.", 6), Edit.linkAt("<https://e.org>", 3), styled("see https://e.org/a.", "link")[0].slice(0, 2)], ["https://e.org/a", "https://e.org", [4, 19]]);
 eq("an escaped mark is no mark: its backslash hides", [styled("\\*no\\*", "i"), Edit.html("\\*", far, look)], [[], "<p style=\"margin:0;white-space:pre-wrap\"><span style=\"" + hid + "\">\\</span>*</p>"]);
 eq("a picture's and an embed's '!' hide with their marks", [styled("![alt](a.png)", "link")[0][2], styled("![[Note]]", "wiki")[0][2]], [[[0, 2], [5, 13]], [[0, 3], [7, 9]]]);

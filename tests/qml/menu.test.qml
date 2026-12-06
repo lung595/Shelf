@@ -1,4 +1,5 @@
 import QtQuick
+import QtTest
 import qs.Common
 import qs.Services
 import "ui"
@@ -88,6 +89,9 @@ Item {
     Tally {
         id: tally
     }
+    TestEvent {
+        id: ev
+    }
 
     readonly property var steps: [() => {
             daemon.tab = "shelf";
@@ -141,6 +145,12 @@ Item {
             tally.check("the palette lists its entries under QR code", face.commands().filter(c => c.id === "qr").map(c => c.entry.id), ["qrimage", "qrsave", "qrtext", "qrshelf"]);
             face.key(h.ev(Qt.Key_Escape));
             tally.check("Esc lets the QR code go first", face.qr, null);
+            // A real right click in the middle of the preview, through whatever lies over the pane
+            const back = h.find(face, o => o.objectName === "paneBack");
+            ev.mouseClick(back, back.width / 2, back.height / 2, Qt.RightButton, Qt.NoModifier, 0);
+        }, () => {
+            tally.check("a right click on the preview opens the current row's menu there", [face.menu.renderActive, face.menu.row?.id === face.it?.id, face.menu.selectedMenuIndex], [true, true, -1]);
+            face.menu.hide();
             face.menuAt(1, 40, 40, false);
             tally.check("a secret gets the QR code from its own menu, never Mark sensitive", [h.texts().includes("QR code"), h.texts().includes("Mark sensitive")], [true, false]);
             face.menu.activate(h.entry("QR code"));

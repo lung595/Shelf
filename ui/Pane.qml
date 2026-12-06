@@ -193,11 +193,18 @@ Item {
     }
 
     // Keeps clicks away from the list while the pane covers it; a click on the pane beside the
-    // picture's text lets its selection go, as a click beside it on the picture does
+    // picture's text lets its selection go, as a click beside it on the picture does. A right
+    // click anywhere on the preview the pieces over it leave alone opens the row's menu there
     MouseArea {
         objectName: "paneBack"
         anchors.fill: parent
-        onClicked: pane.face.daemon.ocr.clear()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: mouse => {
+            if (mouse?.button !== Qt.RightButton)
+                return pane.face.daemon.ocr.clear();
+            const at = mapToItem(pane.face, mouse.x, mouse.y);
+            pane.face.menuAt(pane.current, at.x, at.y, false);
+        }
     }
 
     // Built only while wide or fading out: live effects in the list slowed every row change
