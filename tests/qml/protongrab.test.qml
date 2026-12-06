@@ -180,8 +180,10 @@ Item {
             tally.check("its next drag carries the copy, with no second sync", [mime["text/uri-list"].trim(), fake.calls.filter(a => a[1] === "sync").length - h.syncs], [d.url, 0]);
         }, () => {
             ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            face.tick(daemon.places.rows.get(h.get("Documents").at));
             daemon.places.refresh();
-            tally.check("F5 forgets it: on the drive only again", [h.get("Documents").path, daemon.places.online(h.get("Documents"))], ["", true]);
+            tally.check("F5 forgets it: on the drive only again, still ticked", [h.get("Documents").path, daemon.places.online(h.get("Documents")), daemon.places.chosen(-1).map(i => daemon.places.rows.get(i).title)], ["", true, ["Documents"]]);
+            daemon.places.ticks = [];
         }, () => {
             h.grab("Documents");
             tally.check("so its next drag syncs it anew", fake.calls.filter(a => a[1] === "sync").length - h.syncs, 1);

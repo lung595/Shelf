@@ -697,12 +697,18 @@ Item {
             if (!k.startsWith(under))
                 kept[k] = true;
         pulled = kept;
-        for (let i = 0; i < rows.count; i++)
-            if (rows.get(i).folder && rows.get(i).path.startsWith(under))
-                rows.set(i, {
-                    "path": "",
-                    "url": ""
-                });
+        for (let i = 0; i < rows.count; i++) {
+            const r = rows.get(i);
+            if (!r.folder || !r.path.startsWith(under))
+                continue;
+            // Its tick was its copy (mark): back to its name, so it stays ticked
+            if (ticks.includes(r.path))
+                ticks = ticks.map(t => t === r.path ? r.name : t);
+            rows.set(i, {
+                "path": "",
+                "url": ""
+            });
+        }
     }
 
     // What the cloud folder of that row holds, as the pane lists it ({ total, entries }); null
