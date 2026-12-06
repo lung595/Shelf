@@ -3,11 +3,14 @@
 # markdown.qml, on mock/note.md: one picture per state and theme, named <state>-<theme>.png.
 # bat, when installed, colours the note's fenced block as the editor would have it do. A QML
 # warning fails the run.
-#   sh scripts/preview/markdown.sh OUTDIR [WIDTH]
+# Another note than the mock one, and the picture's height, for a look at a text of your own.
+#   sh scripts/preview/markdown.sh OUTDIR [WIDTH] [NOTE.md] [HEIGHT]
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: markdown.sh OUTDIR [WIDTH]}
+out=${1:?usage: markdown.sh OUTDIR [WIDTH] [NOTE.md] [HEIGHT]}
 width=${2:-560}
+height=${4:-}
+note=${3:+$(cd "$(dirname "$3")" && pwd)/${3##*/}}
 mkdir -p -m 700 "$out"
 out=$(cd "$out" && pwd)
 log=$(mktemp)
@@ -26,7 +29,7 @@ for theme in dark light; do
     for state in away table callout open; do
         png="$out/$state-$theme.png"
         rm -f "$png"
-        set -- "$state" "$png" "width=$width"
+        set -- "$state" "$png" "width=$width" ${note:+"note=$note"} ${height:+"height=$height"}
         [ "$theme" = light ] && set -- "$@" light
         [ -n "$ansi" ] && set -- "$@" "$ansi"
         if ! (cd "$here" && QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 timeout 60 "$qml" -I imports markdown.qml -- "$@") >"$log" 2>&1 || [ ! -s "$png" ] || [ -s "$log" ]; then
