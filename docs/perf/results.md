@@ -1,0 +1,21 @@
+# Perf results
+
+Before/after numbers of each perf step, taken as in [baseline.md](baseline.md) with [`scripts/dev/perf-measure.sh`](../../scripts/dev/perf-measure.sh), offscreen. The machine was busy with other work during these runs, so the CPU column is a rough guide; frames per second are the telling figure.
+
+## The idle glow (2.1.0)
+
+The glow behind the preview (`ui/Preview.qml`) breathed for as long as the face was shown, with a `FrameAnimation`. It now breathes twice after each row (14.4 s) and rests. Before: `e119092`, `WARM=5 WINDOW=15`; after: `0cc5b14`, `WARM=18 WINDOW=15` (sampled once the two breaths are over).
+
+| Phase | Before: CPU % / wake-ups/s / frames/s | After: CPU % / wake-ups/s / frames/s |
+| --- | --- | --- |
+| hidden (daemon, no face) | 0.1 / 20 / 0 | 0.1 / 20 / 0 |
+| shown (face idle) | 2.3 / 464 / 62.5 | 0.1 / 32 / 2.0 |
+| video (720p30 H.264 playing) | 3.7 / 1083 / 73.4 | 3.5 / 1066 / 31.8 |
+| video (720p30 VP9 playing) | 3.3 / 1020 / 72.0 | 2.6 / 857 / 29.8 |
+| open (build to first frame) | cold 159 ms, warm median 44 ms | cold 243 ms, warm median 46 ms |
+
+A playing video now draws its own 30 frames/s, no more.
+
+## The foot's motion (2.1.0)
+
+Ticking two rows (the stack's bar grows the foot) and removing them (the undo's hint shrinks it), counted by `tests/qml/wide-motion.test.qml`: before, the body took 33 sizes and the list and the pane 2652 size changes after the first frame (2388 for the removal); now the body takes one size and nothing in the list or the pane changes size after the first frame.
