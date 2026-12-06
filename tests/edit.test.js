@@ -198,8 +198,8 @@ eq("its entry in decor(), loaded or not; nothing for a copied note's relative on
    [Edit.decor(note2, far, shown), Edit.decor(note2, far, Object.assign({}, look, { "base": "/n" })).length, Edit.decor(note2, far, look)],
    [[{ "kind": "image", "from": 2, "to": 13, "url": "file:///n/b.png" }], 1, []]);
 eq("loaded, its source hides off the cursor and its height is room under the line; on the line the source shows, the room stays",
-   [Edit.html("![x](b.png)", far, shown), Edit.html("![x](b.png)", at(3), shown).includes(hid), Edit.html("![x](b.png)", at(3), shown).includes("margin-bottom:120px")],
-   ["<p style=\"margin:0;white-space:pre-wrap;margin-bottom:120px\"><span style=\"" + hid + "\">![x](b.png)</span></p>", false, true]);
+   [Edit.html("![x](b.png)", far, shown), Edit.html("![x](b.png)", at(3), shown).includes(hid), Edit.html("![x](b.png)", at(3), shown).includes("margin-bottom:124px")],
+   ["<p style=\"margin:0;white-space:pre-wrap;margin-bottom:124px\"><span style=\"" + hid + "\">![x](b.png)</span></p>", false, true]);
 eq("not loaded yet (or never), it stays the link it is", Edit.html("![x](b.png)", far, Object.assign({}, look, { "base": "/n" })), Edit.html("![x](b.png)", far, look));
 eq("every character keeps its place", Edit.plain(Edit.html(note2, far, shown).replace(/<[^>]*>/g, "")), "a![x](b.png)c");
 

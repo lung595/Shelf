@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtTest
+import Quickshell.Io
 import qs.Common
 import "ui"
 import "core/Code.js" as Code
@@ -13,7 +14,8 @@ import "core/Edit.js" as Edit
 // and chips come from Edit.decor; a callout's chevron, clicked, opens it in the view only; a
 // click on a task's box ticks it; bat colours the fenced block once, on stdin, and only that block;
 // a picture alone on its line, next to the note, takes its room under the line once loaded, its
-// source hidden off the cursor and shown on it. A stand-in face, no daemon. Run with tests/qml/run.sh.
+// source hidden off the cursor and shown on it; a copied note's picture at an absolute path is read
+// quietly first, a missing one never asked of Qt (whose warning would log its path). A stand-in face, no daemon. Run with tests/qml/run.sh.
 Item {
     id: h
     width: 560
@@ -155,16 +157,24 @@ Item {
             tally.check("a note's \\r\\n line ends stay as they are around a key", ed.src, "# Tz" + crlf.slice(3));
             ed.open("f|" + h.dir + "/n.md", h.pics, h.dir + "/n.md", -1, "md");
         }, () => {
-            h.pic = find(area, o => String(o.source ?? "") === h.url);
+            h.pic = find(area, o => o.objectName === "editorPicture");
             const room = ed.shapes[h.url];
             const line = area.positionToRectangle(h.pics.indexOf(")"));
-            tally.check("a picture next to the note: loaded, as wide as the text, its room under its hidden line", [room > 100 && room === h.pic.height && h.pic.visible, Math.abs(room / (area.width - area.leftPadding - area.rightPadding) * 640 - 360) < 2, ed.drawn.includes("margin-bottom:" + room + "px"), line.height < 4],
+            tally.check("a picture next to the note: loaded, as wide as the text, its room under its hidden line", [room > 100 && room === h.pic.height && h.pic.visible, Math.abs(room / (area.width - area.leftPadding - area.rightPadding) * 640 - 360) < 2, ed.drawn.includes("margin-bottom:" + (room + ed.sizes.air) + "px"), line.height < 4],
                         [true, true, true, true]);
             tally.check("the text after it starts under it, every character in its place", [area.positionToRectangle(h.pics.length - 1).y >= h.pic.y + h.pic.height, area.length, Edit.merge(ed.src, ed.seen, Edit.plain(h.text))], [true, h.pics.length, h.pics]);
             area.cursorPosition = h.pics.indexOf("![w]") + 2;
         }, () => {
             const line = area.positionToRectangle(h.pics.indexOf(")"));
+            h.pic = find(area, o => o.objectName === "editorPicture");
             tally.check("the cursor on its line shows its source, the picture under it still", [line.height > 8, h.pic.visible, h.pic.y >= line.y + line.height], [true, true, true]);
+            // A copied note: an absolute path, read first on the (pretend) disk; a missing one stays a link
+            ed.shapes = {};
+            Disk.files[h.dir + "/wallpaper.png"] = "png";
+            ed.open("c|9", "![w](" + h.dir + "/wallpaper.png)\n\n![m](/made/up/missing.png)", "", 9, "md");
+        }, () => {
+            tally.check("a copied note's picture at an absolute path shows once read; a missing one is never loaded, nor tried again",
+                        [ed.shapes[h.url] > 100, ed.shapes["file:///made/up/missing.png"], ed.decor.map(d => d.kind), find(area, o => o.objectName === "editorPicture" && o.visible) !== null], [true, -1, ["image", "image"], true]);
         }]
 
     Timer {

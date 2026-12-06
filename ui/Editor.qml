@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import Quickshell.Io
+import Quickshell.Widgets
 import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
@@ -107,7 +108,8 @@ Item {
     }
     // The callouts turned from their fold by a click: { first line: true }, until the text is opened again
     property var flipped: ({})
-    // The pictures' heights in the text once loaded: { url: px }, Edit's room under their lines
+    // The pictures' heights in the text once loaded: { url: px }, Edit's room under their lines;
+    // -1 for one that is not there or does not load
     property var shapes: ({})
     // bat's colours of the fenced blocks: { lang + "\n" + code: spans per line }, [] when bat
     // cannot; those running, and the runs ({ kill() })
@@ -924,27 +926,53 @@ Item {
                 Repeater {
                     model: editor.near.filter(d => d.kind === "image")
 
-                    Image {
+                    // Rounded as Obsidian's pictures are, at the cards' radius
+                    ClippingRectangle {
+                        id: pic
+
                         required property var modelData
                         readonly property rect at: (editor.drawn, area.width, area.contentHeight, editor.spot(modelData.to))
                         readonly property real wide: area.width - area.leftPadding - area.rightPadding
-                        readonly property int room: status === Image.Ready && implicitWidth > 0 ? Math.round(Math.min(implicitHeight * Math.min(1, wide / implicitWidth), flick.height * 0.6)) : 0
+                        readonly property int room: shot.status === Image.Ready && shot.implicitWidth > 0 ? Math.round(Math.min(shot.implicitHeight * Math.min(1, wide / shot.implicitWidth), flick.height * 0.6)) : 0
+                        // Read when it is made (shapes tells no change): one that failed is not asked
+                        // again on every key, where Qt would warn each time
+                        readonly property bool gone: (editor.shapes[modelData.url] ?? 0) < 0
+                        // A copied note's text never goes into a log, and Qt's warning for a missing
+                        // picture would put its path there: FileView reads it first, quietly
+                        property bool sure: editor.doc?.path !== "" || (editor.shapes[modelData.url] ?? 0) > 0
+                        readonly property FileView probe: FileView {
+                            path: pic.sure || pic.gone ? "" : decodeURIComponent(String(pic.modelData.url).slice(7))
+                            printErrors: false
+                            onLoaded: pic.sure = true
+                            onLoadFailed: editor.shapes[pic.modelData.url] = -1
+                        }
 
+                        objectName: "editorPicture"
                         z: -1
                         x: area.leftPadding
-                        y: at.y + at.height
-                        width: wide
+                        y: at.y + at.height + editor.sizes.air
+                        width: room > 0 ? Math.round(room * shot.implicitWidth / shot.implicitHeight) : 0
                         height: room
                         visible: room > 0
-                        source: modelData.url
-                        // A camera's photo decoded at most this wide: the text is never wider
-                        sourceSize.width: 2048
-                        asynchronous: true
-                        fillMode: Image.PreserveAspectFit
-                        horizontalAlignment: Image.AlignLeft
+                        radius: Theme.cornerRadiusS
+                        color: "transparent"
                         onRoomChanged: editor.shape(modelData.url, room)
                         // A picture Qt kept from before is ready at once: no change to hear
                         Component.onCompleted: editor.shape(modelData.url, room)
+
+                        Image {
+                            id: shot
+
+                            anchors.fill: parent
+                            source: pic.sure && !pic.gone ? pic.modelData.url : ""
+                            // A camera's photo decoded at most this wide: the text is never wider
+                            sourceSize.width: 2048
+                            asynchronous: true
+                            onStatusChanged: {
+                                if (status === Image.Error)
+                                    editor.shapes[pic.modelData.url] = -1;
+                            }
+                        }
                     }
                 }
 

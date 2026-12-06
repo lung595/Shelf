@@ -650,9 +650,9 @@ function paragraph(l, all, sel, hush, look) {
         if (shown)
             para.push("text-indent:-" + Math.min(x, Math.round(look.width(l.text.slice(l.lead, l.prefix - l.from)))) + "px");
     }
-    // The room of its picture, under the line
+    // The room of its picture under the line, a title's air above it
     if (room(l, look) > 0)
-        para.push("margin-bottom:" + room(l, look) + "px");
+        para.push("margin-bottom:" + (room(l, look) + look.air) + "px");
     // An empty paragraph Qt keeps (it drops a bare <p></p>), without the <br>'s character
     return n === 0 ? "<p style=\"-qt-paragraph-type:empty;" + para.filter(p => p.startsWith("margin")).join(";") + "\"><br/></p>" : "<p style=\"" + para.join(";") + "\">" + wrap + "</p>";
 }
