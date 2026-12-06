@@ -44,6 +44,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A copy that keeps the panel open says *Copied* on its row.** On the Clipboard tab, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Shift</kbd>+click and the preview's Copy button now light the row with a sheen and write *Copied* on it, as on the Shelf tab, in place of a notification. A copy that closes the panel (<kbd>Shift</kbd>+<kbd>Enter</kbd>) keeps its notification.
 - **A video's round button plays it.** The round button on its picture is a real Play button (click, hover, keyboard), a click on the picture or <kbd>Shift</kbd>+<kbd>Space</kbd> plays or pauses, and it steps aside while the video plays. What ffmpeg could not draw is said in a quiet chip on the stage, no longer over the scrub bar; tooltips open above the controls.
 - **The *Drag all* button shows what leaves.** In the bar of the ticked rows, it shows the first three ticked items as a small hand of cards (a picture's thumbnail, a colour's tint, the kind's icon for the others) with their count (*Drag 7*). The hand opens a little under the pointer, and the drag carries the same hand with the count on a badge instead of a picture of the button. The bar's tooltips open above it.
+- **A note's chevron turns and its task's box fills.** In a Markdown note's live preview, a click on a callout's chevron turns it to its new side, and a click on a task's box brings its colour in and lands its check with a little overshoot (it empties the same way). Nothing moves with DMS's animations off.
 
 ### Fixed
 
@@ -68,6 +69,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A copied Python module is no longer a note.** A module copied whole, whose docstring holds RST, **bold** or *- item* lines, was taken for Markdown and opened in the live preview. A text opened by a docstring, or with an `import`, `def` or `class` at the start of a line outside a fenced block, is no longer read as Markdown; Python inside a fenced block keeps a note a note.
 - **Undo puts the cursor back where you typed.** In the pane's editor, undoing a key left the cursor one character past where the key had gone, in a note's live preview and in plain text alike.
 - **A task's box shows it can be ticked.** In a note's live preview, the pointer over a task's box is a hand, no longer the text's I-beam.
+- **A folder's columns move smoothly.** Opening or closing a file beside the list, and going into or out of a folder, no longer lay the whole list and the preview out again at each frame: about a thousand size changes per motion became forty. The motion is the same; on its way a name too long is cut by the preview's edge and gets its … where it ends.
+- **A dragged row reads over any window.** The picture under the pointer while you drag a row, a place's row or an entry of a folder's columns now stands on a soft tonal plate with a fine edge: its words used to be bare, light on a light window. The row in the list does not change.
 
 ## 2.0.0 - 2026-12-04
 

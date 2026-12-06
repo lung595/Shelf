@@ -192,6 +192,35 @@ Item {
         to: 0
     }
 
+    // What a drag carries under the pointer: the row's picture on a tonal plate with a hairline
+    // edge, so its words read over any window (bare, light words were lost on a light one). Put
+    // together here and never seen (a grab takes it whatever its opacity): the row in the list
+    // does not change under a press
+    Item {
+        id: lift
+
+        objectName: "lift"
+        anchors.fill: parent
+        opacity: 0
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.topMargin: 2
+            anchors.bottomMargin: 2
+            anchors.rightMargin: Theme.spacingS
+            radius: line.face.bend
+            color: Theme.surfaceContainerHigh
+            border.width: Theme.outlineWidth
+            border.color: Theme.outlineHeavy
+        }
+
+        Image {
+            id: bare
+
+            anchors.fill: parent
+        }
+    }
+
     Sheen {
         id: sheen
 
@@ -388,7 +417,12 @@ Item {
         onPressed: {
             dragged = false;
             locked = model.lock === true;
-            line.grabToImage(result => line.shot = result);
+            // The row as it is first, alone should the drag start at once; then on its plate
+            line.grabToImage(result => {
+                line.shot = result;
+                bare.source = result.url;
+                lift.grabToImage(plated => line.shot = plated);
+            });
             // The portal key must exist before the drag leaves the shell; the dwell that made
             // this row current usually started it already
             // A ticked row leaves with every ticked row: their files go to the portal together

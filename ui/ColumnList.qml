@@ -28,9 +28,16 @@ Item {
     // The entry chosen, -1 for none
     property int chosen: -1
     // How far a file's preview is open beside it, 0 to 1 (ui/Columns.qml opening): the sizes
-    // fade and fold away with it, so the names keep the room. The glyphs' gutter stays as it
-    // is: a picture would sit glued to its name, and the glyphs would step aside as a file opens
+    // fade with it, and fold away once it rests (snug), so the names keep the room. The glyphs'
+    // gutter stays as it is: a picture would sit glued to its name, and the glyphs would step
+    // aside as a file opens
     property real tight: 0
+    // That preview has come to rest open: the sizes give their room to the names. Only then, so
+    // the rows are laid out once and not at each frame of the way (ui/Columns.qml snug)
+    property bool snug: false
+    // How much of the column's width shows while a window cuts it on that way: the chosen
+    // entry's pill ends there, round
+    property real seen: width
     // Whether an entry's file is on the shelf (ui/Columns.qml reads the daemon's shelfPaths)
     property var kept: e => false
     readonly property real squeeze: Math.max(0, Math.min(1, tight))
@@ -142,6 +149,17 @@ Item {
         opacity: 0
         width: Math.min(column.width, Theme.buttonHeightS * 8)
         height: column.face.rowHeight
+
+        // The plate a carried row stands on (ui/Row.qml's lift), so its words read over any window
+        Rectangle {
+            anchors.fill: parent
+            anchors.topMargin: 2
+            anchors.bottomMargin: 2
+            radius: column.face.bend
+            color: Theme.surfaceContainerHigh
+            border.width: Theme.outlineWidth
+            border.color: Theme.outlineHeavy
+        }
 
         ClippingRectangle {
             id: tile
@@ -271,7 +289,7 @@ Item {
             parent: view.contentItem
             z: -1
             y: Math.max(0, column.chosen) * column.rowHeight
-            width: view.width
+            width: Math.min(view.width, column.seen)
             height: column.rowHeight
             radius: Theme.cornerRadiusM
             color: Theme.withAlpha(column.face.accent, 0.16)
@@ -446,7 +464,7 @@ Item {
                 anchors.left: mark.right
                 anchors.leftMargin: Theme.spacingS
                 anchors.right: tail.left
-                anchors.rightMargin: entry.modelData.folder ? Theme.spacingS : Theme.spacingS * (1 - column.squeeze)
+                anchors.rightMargin: entry.modelData.folder || !column.snug ? Theme.spacingS : 0
                 anchors.verticalCenter: parent.verticalCenter
                 text: entry.modelData.name.replace(/[\n\r\t]/g, " ")
                 textFormat: Text.PlainText
@@ -464,9 +482,13 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.spacingS
                 anchors.verticalCenter: parent.verticalCenter
-                width: entry.modelData.folder ? into.width : weight.implicitWidth * (1 - column.squeeze)
+                width: entry.modelData.folder ? into.width : column.snug ? 0 : weight.implicitWidth
                 height: parent.height
                 clip: true
+                // A folder's arrow stays on the edge that shows while a window cuts the column
+                transform: Translate {
+                    x: entry.modelData.folder ? Math.min(0, column.seen - column.width) : 0
+                }
 
                 DIcon {
                     id: into
