@@ -129,8 +129,15 @@ Item {
             visible: bar.daemon.stackActions.some(a => a.id === "drag")
             width: inside.implicitWidth + Theme.spacingL * 2
             height: Theme.buttonHeightS
-            radius: height / 2
+            // DMS's button shape, as its neighbours': the user's shape setting, tighter under a press
+            radius: Theme.buttonRadius(width, height, Theme.buttonHeightS, carry.pressed, true)
             color: Theme.secondaryContainer
+
+            Behavior on radius {
+                Motion.Spatial {
+                    duration: Theme.expressiveDurations.expressiveFastSpatial
+                }
+            }
             Accessible.role: Accessible.Button
             Accessible.name: I18n.trFor("shelf", "Drag %1").arg(bar.daemon.picked.length)
             Accessible.description: I18n.trFor("shelf", "Drag the ticked items into another app")
