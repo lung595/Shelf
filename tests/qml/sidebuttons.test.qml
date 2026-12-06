@@ -1,9 +1,13 @@
 import QtQuick
 import qs.Common
+import "ui"
 
 // takesSideButtons, which the swipeBack plugin reads to swipe where no app has the keyboard:
 // true while the face is open, in Shelf's own window or on an Island's clipboard sheet, false
 // once closed or while the Island shows another activity; the IPC status' "open" says the same.
+// Then the face's own use of them: with a preview wide, back narrows it; forward widens again
+// the one just narrowed (by back, Esc, Space, ←, its back arrow) only while its row is still the
+// current one, and opens nothing else. Made-up shelf rows, nothing runs.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -64,6 +68,33 @@ Item {
         id: tally
     }
 
+    Component {
+        id: faceMaker
+
+        ShelfFace {
+            width: 650
+            height: 550
+        }
+    }
+    property var face: null
+    function add(name) {
+        const store = daemon.store;
+        store.items.insert(0, Object.assign(store.row(store.newId(), "file", name, "/made/up/" + name, 1000, Date.now(), false, ""), {
+            "src": ""
+        }));
+    }
+    function key(k) {
+        h.face.key({
+            "key": k,
+            "modifiers": Qt.NoModifier,
+            "accepted": false
+        });
+    }
+    // [wide, forward would widen it again]
+    function wide() {
+        return [h.face.previewing, h.face.reopens];
+    }
+
     function find(node, test) {
         if (test(node))
             return node;
@@ -109,6 +140,47 @@ Item {
             ctl.activeActivity = "clipboard";
             ctl.expanded = false;
             tally.check("the Island collapsed: gives them back", h.seen(), [false, false, false]);
+            daemon.store.runner = (argv, input, done) => done && done(0, argv[0] === "stat" ? "1000 regular file" : "");
+            ["a.txt", "b.txt", "c.txt"].forEach(h.add);
+            daemon.tab = "shelf";
+            h.face = faceMaker.createObject(h, {
+                "daemon": daemon
+            });
+        }, () => {
+            const face = h.face;
+            face.select(0);
+            face.sideButton(true);
+            tally.check("no preview ever widened: forward opens none", h.wide(), [false, false]);
+            h.key(Qt.Key_Space);
+            tally.check("Space widens the preview", h.wide(), [true, false]);
+            const area = h.find(face, o => o.acceptedButtons === (Qt.BackButton | Qt.ForwardButton));
+            tally.check("the side buttons are taken while it is wide, on the shelf with no place left", area.enabled, true);
+            face.sideButton(true);
+            tally.check("forward while it is wide does nothing", h.wide(), [true, false]);
+            face.sideButton(false);
+            tally.check("back narrows it", h.wide(), [false, true]);
+            face.sideButton(true);
+            tally.check("forward widens it again on the same row", h.wide(), [true, false]);
+            for (const [how, close] of [["Esc", () => h.key(Qt.Key_Escape)], ["Space", () => h.key(Qt.Key_Space)], ["←", () => h.key(Qt.Key_Left)], ["the back arrow", () => h.find(face, o => o.iconName === "arrow_back" && o.visible).clicked()]]) {
+                close();
+                tally.check("narrowed by " + how + ": forward would widen it again", h.wide(), [false, true]);
+                face.sideButton(true);
+                tally.check("…and does", h.wide(), [true, false]);
+            }
+            face.sideButton(false);
+            face.select(1);
+            tally.check("another row chosen: forgotten, and the side buttons go through again", [h.wide(), h.find(face, o => o.acceptedButtons === (Qt.BackButton | Qt.ForwardButton)).enabled], [[false, false], false]);
+            face.sideButton(true);
+            tally.check("forward opens no other row's preview", h.wide(), [false, false]);
+            face.select(0);
+            face.sideButton(true);
+            tally.check("nor the first one's again once the selection left it", h.wide(), [false, false]);
+            h.key(Qt.Key_Right);
+            face.sideButton(false);
+            daemon.tab = "clipboard";
+            tally.check("another tab forgets it too", h.wide(), [false, false]);
+            daemon.tab = "shelf";
+            face.destroy();
         }]
 
     Timer {

@@ -3576,8 +3576,8 @@
   "Text in pictures, with the language packs of your languages": {
     "Text in pictures, with the language packs of your languages": "Texte dans les images, avec les paquets de vos langues"
   },
-  "Widen or narrow the preview: → widens it as Space does, ← narrows it": {
-    "Widen or narrow the preview: → widens it as Space does, ← narrows it": "Agrandir ou réduire l'aperçu : → l'agrandit comme Espace, ← le réduit"
+  "Widen or narrow the preview: → widens it as Space does, ← narrows it, as the mouse's back button does; its forward button widens it again on the same row": {
+    "Widen or narrow the preview: → widens it as Space does, ← narrows it, as the mouse's back button does; its forward button widens it again on the same row": "Agrandir ou réduire l'aperçu : → l'agrandit comme Espace, ← le réduit, comme le bouton Précédent de la souris ; son bouton Suivant le rouvre sur la même ligne"
   },
   "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview": {
     "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview": "Dans l'aperçu agrandi d'un dossier : → y entre, ↑ ↓ choisissent, → ou Espace ouvre l'élément à côté, ← revient, et depuis la première colonne réduit l'aperçu"

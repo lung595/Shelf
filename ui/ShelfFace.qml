@@ -164,6 +164,12 @@ FocusScope {
     readonly property int rowHeight: Theme.listItemHeight
     // Space widens the pane over the list
     property bool previewing: false
+    // The row whose wide preview was last closed by hand (Esc, Space, ←, its back arrow, the
+    // mouse's back button), by id: the mouse's forward button widens it again while that row is
+    // still the current one. Another row, folder, place or tab forgets it, so forward never
+    // opens a preview that was not open on the row chosen
+    property var narrowed: null
+    readonly property bool reopens: narrowed !== null && !previewing && it !== null && it.id === narrowed
     // The way of the last move in a place (PlaceStore went): -1 up, 0 straight, 1 down
     property int wentWay: 0
     // What the wide preview shows (the pane's `shown`), and the size of the face that would show
@@ -1339,7 +1345,24 @@ FocusScope {
             hop.go(from, crumbRect(), true, tile.icon, strip.name(tile), i, lit);
     }
 
+    // The wide preview closed by hand: forward may widen it again (narrowed)
+    function narrow() {
+        previewing = false;
+        narrowed = it?.id ?? null;
+    }
+
+    // The mouse's side buttons. With a preview wide, back narrows it first; forward then widens
+    // it again while its row stays the current one. Otherwise back goes up a folder (out of the
+    // place from its root) and forward back down; on the shelf, forward opens the place last left
     function sideButton(ahead) {
+        if (previewing)
+            return ahead || narrow();
+        if (ahead && reopens) {
+            // As Space: a small file of the drive comes down for its preview
+            if (browsing)
+                places.glimpse(list.currentIndex);
+            return previewing = true;
+        }
         if (browsing)
             return ahead ? places.forward() : places.path.length > 0 ? places.up() : closePlace();
         if (!ahead || lastPlace === null)
@@ -1411,6 +1434,8 @@ FocusScope {
     function arrived(way) {
         // A folder entered from a path typed stays open as any place once its words go
         typedPlace = false;
+        // Another folder: forward never widens a preview of the one left
+        narrowed = null;
         addressFrom = null;
         guessed = false;
         search.text = "";
@@ -1810,7 +1835,7 @@ FocusScope {
         else if (k === Qt.Key_Escape && root.translation.shows && !root.previewing && (root.translating !== null || root.useTranslation))
             root.closeTranslation();
         else if (k === Qt.Key_Escape && root.previewing)
-            root.previewing = false;
+            root.narrow();
         else if (k === Qt.Key_Escape && root.daemon.diff)
             root.daemon.diff = null;
         else if (k === Qt.Key_Escape && root.searching) {
@@ -1831,15 +1856,17 @@ FocusScope {
         // place's own ← and →, and a folder's columns, had the key first). Not an arrow the pane's
         // editor let pass, nor → with words typed: those stay the text's. Held, the key does it once
         else if (k === Qt.Key_Left && plain && root.previewing && !passed)
-            event.isAutoRepeat || (root.previewing = false);
+            event.isAutoRepeat || root.narrow();
         else if (k === Qt.Key_Right && plain && !root.previewing && !typed && root.found > 0 && !passed)
             event.isAutoRepeat || (root.previewing = true);
         // The wide preview: +, - and 0 zoom its picture or page in, out, or fit it again (an
         // AZERTY keyboard gives à for 0 without Shift)
         else if (root.previewing && !ctrl && [Qt.Key_Plus, Qt.Key_Equal, Qt.Key_Minus, Qt.Key_0, Qt.Key_Agrave].includes(k) && root.zoomer() !== null)
             root.zoomer().key(k);
-        else if (k === Qt.Key_Space && (root.previewing || search.text === "")) {
-            root.previewing = !root.previewing && list.count > 0;
+        else if (k === Qt.Key_Space && root.previewing)
+            root.narrow();
+        else if (k === Qt.Key_Space && search.text === "") {
+            root.previewing = list.count > 0;
             if (root.previewing)
                 root.heldKey = [k, Date.now()];
         }
@@ -1876,8 +1903,10 @@ FocusScope {
     onWideNaturalChanged: regrowing.restart()
     onPreviewingChanged: {
         // Widened, a path's best match is a row chosen: narrowed again, its preview stays
-        if (previewing)
+        if (previewing) {
             guessed = false;
+            narrowed = null;
+        }
         // The pane is drawn scaled to the surface until it has grown or shrunk (body.zoom); with
         // nothing to move (motion off), not at all once the bindings have followed
         body.zooming = true;
@@ -1970,12 +1999,13 @@ FocusScope {
         if (event.key === Qt.Key_F1)
             keysShown = false;
         else
-            previewing = false;
+            narrow();
     }
 
     onOnShelfChanged: {
         Qt.callLater(focusFace);
         previewing = false;
+        narrowed = null;
         pinned = false;
         lead = -1;
         tileFocus = -1;
@@ -1999,6 +2029,8 @@ FocusScope {
     }
     onItChanged: {
         fetchFull();
+        if (narrowed !== null && it?.id !== narrowed)
+            narrowed = null;
         if (qr && qr.id !== it?.id)
             qr = null;
         if (translating && translating.id !== it?.id)
@@ -2298,15 +2330,16 @@ FocusScope {
         reachable: !root.dropHot && search.text === "" && (root.found === 0 || list.currentIndex === 0)
     }
 
-    // The mouse's side buttons: back goes up a folder (out of the place from its root),
-    // forward back down, as the header's arrows do; on the shelf, forward opens the place last
+    // The mouse's side buttons (sideButton()): back narrows the wide preview, then goes up a
+    // folder (out of the place from its root), forward widens the preview just narrowed again,
+    // else goes back down, as the header's arrows do; on the shelf, forward opens the place last
     // left again. On press, not as a tap: a click that moves a little is still taken. Other
     // buttons and the wheel go through to what is under it
     MouseArea {
         anchors.fill: parent
         z: 1000
         acceptedButtons: Qt.BackButton | Qt.ForwardButton
-        enabled: root.renaming === null && !root.previewing && !menu.renderActive && (root.browsing || root.lastPlace !== null && root.onShelf)
+        enabled: root.renaming === null && !menu.renderActive && (root.previewing || root.reopens || root.browsing || root.lastPlace !== null && root.onShelf)
         onPressed: mouse => root.sideButton(mouse.button === Qt.ForwardButton)
     }
 

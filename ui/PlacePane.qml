@@ -232,7 +232,7 @@ Item {
             iconName: "arrow_back"
             iconColor: glass.ink
             tooltipText: I18n.trFor("shelf", "Back to the list")
-            onClicked: pane.face.previewing = false
+            onClicked: pane.face.narrow()
         }
 
         StyledText {
