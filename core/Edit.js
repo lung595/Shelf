@@ -323,7 +323,7 @@ function comments(text, all) {
 // an escape, an HTML tag and a link's address are blanked whole, nothing is found inside them.
 // style: "code", "esc", one of an HTML pair's ("b", "i", "u", "s", "hl", "kbd", "sub", "sup"),
 // "html" (any other tag), "auto" and "link" (a link), "wiki", "sup" (a footnote), "pill" (a
-// #tag), "b", "s", "hl", "i"
+// #tag), "bi" (bold and italic at once), "b", "s", "hl", "i"
 const pairs = { "b": "b", "strong": "b", "i": "i", "em": "i", "u": "u", "s": "s", "del": "s", "strike": "s", "mark": "hl", "kbd": "kbd", "sub": "sub", "sup": "sup" };
 function inline(line, skip, quiet) {
     const nodes = [];
@@ -344,6 +344,7 @@ function inline(line, skip, quiet) {
         ["sup", /\[\^([^\]\s\u0001]+)\]/g, m => [[0, 2], [m[0].length - 1, m[0].length]]],
         ["auto", /\b(?:https?:\/\/|www\.)[^\s<>\u0001]*[^\s<>\u0001.,;:!?'")\]*_~]/g, m => [], true],
         ["pill", /(^|[\s(\u0001])(#[\w\/\u00c0-\uffff-]*[A-Za-z_\/\u00c0-\uffff-][\w\/\u00c0-\uffff-]*)/g, m => []],
+        ["bi", /(\*\*\*|___)(?=[^\s\u0001])([^\u0001]*?[^\s\u0001])\1/g, m => [[0, 3], [m[0].length - 3, m[0].length]]],
         ["b", /(\*\*|__)(?=[^\s\u0001])([^\u0001]*?[^\s\u0001])\1/g, m => [[0, 2], [m[0].length - 2, m[0].length]]],
         ["s", /~~(?=[^\s\u0001])([^\u0001]*?[^\s\u0001])~~/g, m => [[0, 2], [m[0].length - 2, m[0].length]]],
         ["hl", /==(?=[^\s\u0001])([^\u0001]*?[^\s\u0001])==/g, m => [[0, 2], [m[0].length - 2, m[0].length]]],
@@ -509,9 +510,9 @@ function spans(l, ch, a, b, look) {
                 css.push("color:" + hue);
             if (ch.paint[i])
                 css.push(ch.paint[i]);
-            if (s.b || s.title)
+            if (s.b || s.bi || s.title)
                 css.push("font-weight:700");
-            if (s.i)
+            if (s.i || s.bi)
                 css.push("font-style:italic");
             if (s.s)
                 css.push("text-decoration:line-through");

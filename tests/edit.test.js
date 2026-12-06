@@ -56,6 +56,7 @@ const look = Object.assign(Edit.sizes(14), { "size": 14, "mono": "monospace", "f
 const hid = "font-size:0.1pt;color:transparent";
 const far = { "from": 999, "to": 999 };
 eq("away from the cursor the marks hide and the text is bold", Edit.html("a **b** c", far, look), "<p style=\"margin:0;white-space:pre-wrap\">a <span style=\"" + hid + "\">**</span><span style=\"font-weight:700\">b</span><span style=\"" + hid + "\">**</span> c</p>");
+eq("three stars are bold and italic at once", [nodes("***x***"), /font-weight:\d+;font-style:italic">x</.test(Edit.html("***x***", far, look))], [[["bi", 0, 7, [[0, 3], [4, 7]]]], true]);
 eq("touching the element shows its marks, faint, bounds included", [2, 7].map(at => /color:#888[^"]*">\*\*/.test(Edit.html("a **b** c", { "from": at, "to": at }, look))), [true, true]);
 eq("one step outside it hides them again", Edit.html("a **b** c", { "from": 8, "to": 8 }, look).includes(hid), true);
 eq("a selection over the element shows them too", Edit.html("a **b** c", { "from": 0, "to": 3 }, look).includes(hid), false);
