@@ -11,7 +11,9 @@ import "core/Edit.js" as Edit
 // grid and every position after it is still the source's; a key typed after it is read back
 // right; the cursor in it shows its raw lines, of the same length; the cards, bars, rules, boxes
 // and chips come from Edit.decor; a callout's chevron, clicked, opens it in the view only; a
-// click on a task's box ticks it; bat colours the fenced block once, on stdin, and only that block. A stand-in face, no daemon. Run with tests/qml/run.sh.
+// click on a task's box ticks it; bat colours the fenced block once, on stdin, and only that block;
+// a picture alone on its line, next to the note, takes its room under the line once loaded, its
+// source hidden off the cursor and shown on it. A stand-in face, no daemon. Run with tests/qml/run.sh.
 Item {
     id: h
     width: 560
@@ -21,6 +23,11 @@ Item {
     property var runs: []
     property var edits: []
     property string was: ""
+    // A note beside the fixture picture (640 x 360), the copy of the plugin the runner made
+    readonly property string dir: decodeURIComponent(String(Qt.resolvedUrl("scripts/preview/mock")).replace(/^file:\/\//, ""))
+    readonly property string pics: "a\n\n![w](wallpaper.png)\n\nb"
+    readonly property string url: "file://" + dir + "/wallpaper.png"
+    property var pic: null
 
     QtObject {
         id: feed
@@ -146,6 +153,18 @@ Item {
             area.cursorPosition = 3;
             ev.keyClick(Qt.Key_Z, Qt.NoModifier, 0);
             tally.check("a note's \\r\\n line ends stay as they are around a key", ed.src, "# Tz" + crlf.slice(3));
+            ed.open("f|" + h.dir + "/n.md", h.pics, h.dir + "/n.md", -1, "md");
+        }, () => {
+            h.pic = find(area, o => String(o.source ?? "") === h.url);
+            const room = ed.shapes[h.url];
+            const line = area.positionToRectangle(h.pics.indexOf(")"));
+            tally.check("a picture next to the note: loaded, as wide as the text, its room under its hidden line", [room > 100 && room === h.pic.height && h.pic.visible, Math.abs(room / (area.width - area.leftPadding - area.rightPadding) * 640 - 360) < 2, ed.drawn.includes("margin-bottom:" + room + "px"), line.height < 4],
+                        [true, true, true, true]);
+            tally.check("the text after it starts under it, every character in its place", [area.positionToRectangle(h.pics.length - 1).y >= h.pic.y + h.pic.height, area.length, Edit.merge(ed.src, ed.seen, Edit.plain(h.text))], [true, h.pics.length, h.pics]);
+            area.cursorPosition = h.pics.indexOf("![w]") + 2;
+        }, () => {
+            const line = area.positionToRectangle(h.pics.indexOf(")"));
+            tally.check("the cursor on its line shows its source, the picture under it still", [line.height > 8, h.pic.visible, h.pic.y >= line.y + line.height], [true, true, true]);
         }]
 
     Timer {

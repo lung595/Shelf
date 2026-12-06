@@ -25,7 +25,8 @@ import "../core/Peek.js" as Peek
 // same places: what a key changed is read back against the text shown (Edit.merge). Under the
 // text, what rich text cannot draw, from Edit.decor: the cards (a fenced block, a callout), a
 // quote's bars, a rule, a grid's header tint, a bullet's dot, a task's box, the rounded chip of
-// a code span and of a #tag; over it, a callout's icon, its title when it has none and its
+// a code span and of a #tag, a picture embedded alone on its line (its height Edit's room
+// under the line, once loaded); over it, a callout's icon, its title when it has none and its
 // fold. A fenced block is coloured by bat.
 // Setting the text clears Qt's undo, hence our own history (Edit.history) in every mode.
 //
@@ -106,6 +107,8 @@ Item {
     }
     // The callouts turned from their fold by a click: { first line: true }, until the text is opened again
     property var flipped: ({})
+    // The pictures' heights in the text once loaded: { url: px }, Edit's room under their lines
+    property var shapes: ({})
     // bat's colours of the fenced blocks: { lang + "\n" + code: spans per line }, [] when bat
     // cannot; those running, and the runs ({ kill() })
     property var paints: ({})
@@ -149,7 +152,9 @@ Item {
             "width": text => metrics.advanceWidth(text),
             "hues": hues,
             "paints": paints,
-            "flipped": flipped
+            "flipped": flipped,
+            "base": (doc?.path ?? "").slice(0, Math.max(0, (doc?.path ?? "").lastIndexOf("/"))),
+            "shapes": shapes
         });
     }
 
@@ -408,6 +413,14 @@ Item {
             return;
         put(to.text, to.from, to.to);
         autosave.restart();
+    }
+
+    // A picture loaded (or its room changed with the width): the text makes room for it under its line
+    function shape(url, room) {
+        if (room <= 0 || shapes[url] === room)
+            return;
+        shapes[url] = room;
+        redraw();
     }
 
     // A callout's chevron: folded the other way, in the view only (Obsidian's fold, the text untouched)
@@ -903,6 +916,35 @@ Item {
                             radius: chip.pill ? height / 2 : Theme.cornerRadiusXS
                             color: chip.pill ? Theme.withAlpha(face.accent, 0.14) : Theme.withAlpha(Theme.surfaceText, 0.08)
                         }
+                    }
+                }
+
+                // A picture embedded alone on its line, in the room Edit leaves under it: as wide as
+                // the text at most, 60 % of the view's height at most, the file's own size when smaller
+                Repeater {
+                    model: editor.near.filter(d => d.kind === "image")
+
+                    Image {
+                        required property var modelData
+                        readonly property rect at: (editor.drawn, area.width, area.contentHeight, editor.spot(modelData.to))
+                        readonly property real wide: area.width - area.leftPadding - area.rightPadding
+                        readonly property int room: status === Image.Ready && implicitWidth > 0 ? Math.round(Math.min(implicitHeight * Math.min(1, wide / implicitWidth), flick.height * 0.6)) : 0
+
+                        z: -1
+                        x: area.leftPadding
+                        y: at.y + at.height
+                        width: wide
+                        height: room
+                        visible: room > 0
+                        source: modelData.url
+                        // A camera's photo decoded at most this wide: the text is never wider
+                        sourceSize.width: 2048
+                        asynchronous: true
+                        fillMode: Image.PreserveAspectFit
+                        horizontalAlignment: Image.AlignLeft
+                        onRoomChanged: editor.shape(modelData.url, room)
+                        // A picture Qt kept from before is ready at once: no change to hear
+                        Component.onCompleted: editor.shape(modelData.url, room)
                     }
                 }
 

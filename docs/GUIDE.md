@@ -238,6 +238,7 @@ A copied text written in Markdown says *Markdown* on its row and in its pill: a 
 - Callouts (`> [!note] Title`) are cards in their type's colour with its icon: note, abstract, info, todo, tip, success, question, warning, failure, danger, bug, example, quote, and their other names. `[!faq]-` starts folded and `+` open; the chevron after its title folds or opens it in the view only, the text stays as written. The cursor in a callout shows its source.
 - Footnotes: `[^1]` is a small raised number, `[^1]: …` its text, small under a short rule. `%%comments%%` hide until the cursor is in them; `#tags` are pills and `code` sits on a rounded chip; `<u>`, `<mark>`, `<kbd>`, `<sub>`, `<sup>` and their kind style their text, any other tag (JSX too) shows faint.
 - A fenced block is a card coloured by `bat` in its language, named in its corner, its fences hidden until the cursor is in it.
+- A picture alone on its line (`![alt](picture.png)`, Obsidian's `![[picture.png]]`) shows under it, as wide as the text at most, its source hidden until the cursor is on its line. A `.md` file finds it next to itself or at an absolute path; a copied note, at an absolute path only. A picture on the web is never fetched: it stays a link.
 
 A note over 256 KiB is edited as plain text. Dropped on the shelf, a Markdown note is kept as a `.md` file.
 
