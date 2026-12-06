@@ -185,7 +185,7 @@ function sheet(tr) {
         [[tr("Shift+Del")], tr("Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation · Clipboard: as Del")],
         [["Ctrl+Z"], tr("Bring back what was just removed, moved to the Trash or moved elsewhere (5 s)")],
         [["Ctrl+S"], tr("Pin or unpin the row, or the ticked rows · In a place, or in a folder's wide preview: put the file or folder, or the ticked ones, on the shelf")],
-        [[tr("Esc")], tr("Close the menu, the palette, the picture's selection, then its text, the QR code, the preview, the comparison, the search, the ticks, then the panel · In a place: first stop the row's download")],
+        [[tr("Esc")], tr("Close the menu, the palette, the picture's selection, then its text, the QR code, the preview, the comparison, the search, the ticks, then the panel · In a place or a folder's columns: first stop the row's or the entry's download")],
         [["←", "→"], tr("On the row of places (↑ from the first row): the next place; ↵ opens it, ↓ or Esc leaves it")],
         [["←", "⌫"], tr("In a place: up one folder, onto the one just left; from its root, back to the shelf")],
         [["→"], tr("In a place: open the folder, or widen the file's preview as Space does")],

@@ -1926,6 +1926,8 @@ Item {
         grabbed = null;
         outgoing = null;
         dragging = false;
+        // Qt asks the next picture at this one's size, which a grabToImage picture refuses (a warning)
+        carrier.Drag.imageSource = "";
         portalStop.restart();
         if (from?.stack && action !== Qt.IgnoreAction && !from.home) {
             ticks = [];
