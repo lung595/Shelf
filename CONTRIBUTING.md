@@ -28,7 +28,7 @@ Then **Settings → Plugins → *Scan for plugins***, and turn **Shelf** on.
 Useful while working (the dev-only commands are listed in [DEBUGGING.md](docs/DEBUGGING.md#developer-commands)):
 
 ```sh
-dms ipc call shelf status        # JSON: Islands found, incompatible, gaveUp, mock, open, window, tab, face and drop sizes, entries, private mode
+dms ipc call shelf status        # JSON: Islands found, incompatible, gaveUp, mock, open, window, tab, face and drop sizes, entries, private mode, rclone rcd state
 dms ipc call shelf mock on       # made-up rows in both tabs (default only on the offscreen platform)
 dms ipc call shelf demo          # open on made-up rows
 dms ipc call shelf fake image 300 200  # a drag of that kind at x, y (pixels) in the face; an empty kind ends it
@@ -57,7 +57,8 @@ Shelf is a composite plugin with a single daemon. The daemon holds every bit of 
 | Format | `ui/FormatSheet.qml`, `ui/FormatCard.qml`, `ui/FormatPill.qml`, `run/Format.qml`, `core/Format.js`, `scripts/format.py` | *Format…* on the places' USB drive: its sheet (a DModal of its own), the runner, the rules (which drive may be formatted, the formats, a name as each keeps it, UDisks' options) and the script that asks UDisks2 over D-Bus, its job on stdin. The daemon's `formatAsk` opens the sheet, `formatConfirm` asks before anything runs; `formatPill` lends the closed Island's clipboard pill to the format's step and wave while it runs, and gives it back after. With the sheet closed, the drive's tile and the card inside the drive show the step |
 | System logos | `ui/OsLogo.qml`, `ui/OsBadge.qml`, `run/Os.qml`, `core/Os.js` | The logo of the system an ISO holds (its row, the pane, Flash to USB…) and of the running one (Format…): the image's label and telling files read without a mount, an id as os-release writes one, the icon theme's logo turned into a one-colour mark on a canvas. Nothing is bundled; without a logo the glyph stays |
 | Places rules | `core/Places.js`, `core/Path.js` | The tiles and what each says, their widths in a narrow row, the breadcrumb and its fold, the order of a folder's rows, what a row's state allows; a path typed in the search (the folder it names, the entries that match, Tab's completion), browsed as the place `folder` |
-| Places commands | `core/Drive.js` | Every command of the places as an argument array, and each answer read back: `find`, `recently-used.xbel`, `rclone lsjson`, `about` and `copyto`, `lsblk`, `udisksctl`, `kdeconnect-cli` |
+| Places commands | `core/Drive.js` | Every command of the places as an argument array, and each answer read back: `find`, `recently-used.xbel`, `rclone lsjson`, `about` and `copyto`, `lsblk`, `udisksctl`, `kdeconnect-cli`; the drive's asks for `rclone rc` (`listAsk`, `aboutAsk`...) |
+| rclone rcd | `run/Rclone.qml` | One `rclone rcd` the daemon starts on the first Proton call, on a unix socket under `$XDG_RUNTIME_DIR/dms-shelf/` (mode 700, a password in memory, no `--rc-no-auth`), ended with the daemon; `PlaceStore.rclone()` sends lists, about, delete, move and mkdir through it, and plain rclone when it is not up |
 | Places source | `store/PlaceStore.qml` | What the tiles say, the folder being browsed, downloads from the drive into the cache's `drive/`, drops copied or sent; listings in memory only. `scripts/preview/FakePlaces.qml` plays its programs for the tests and the previews |
 | Password managers | `store/Watch.qml` | Holds a copy marked `x-kde-passwordManagerHint` as a secret |
 | Runners | `run/*.qml` | Processes the daemon starts: tools and installs, jobs, files, Live Text, cloud, Flash to USB, Format |
