@@ -236,12 +236,16 @@ QtObject {
                 return then(null, null);
             const first = Rules.parse(out), k = Rules.enlarge(first);
             // Text in columns is read once more as one block of them, then turned (Rules.turn),
-            // so its columns are lines; when that read keeps nothing, the first one turned
+            // so its columns are lines; small columns in a copy drawn larger (larger, psm 5).
+            // When that read keeps nothing, the first one turned
+            const turn = up => {
+                if (ticket === mine)
+                    again = false;
+                const kept = up === null ? null : Rules.clean(Rules.turn(up));
+                then(first, kept !== null && kept.words.length > 0 ? kept : Rules.clean(Rules.turn(first)));
+            };
             if (Rules.upright(first, codes))
-                return listen(Rules.argv(path, codes, 5), Rules.most.answer, up => {
-                    const kept = up === null ? null : Rules.clean(Rules.turn(Rules.parse(up)));
-                    then(first, kept !== null && kept.words.length > 0 ? kept : Rules.clean(Rules.turn(first)));
-                });
+                return k > 1 ? larger(mine, path, k, codes, turn, 5) : listen(Rules.argv(path, codes, 5), Rules.most.answer, up => turn(up === null ? null : Rules.parse(up)));
             // Small text (a screenshot's labels) is read once more, larger, and the two
             // reads make one (Rules.both). No second read (null): the first one stands
             const keep = second => {
@@ -299,10 +303,12 @@ QtObject {
     // times larger in the cache folder (deleted as soon as it is read), its words brought
     // back to the picture's own pixels; without ffmpeg, tesseract's sparse mode on the picture
     // itself. codes: the first read's languages. keep(scan), null when the second read gave nothing.
-    function larger(mine, path, k, codes, keep) {
+    // psm: tesseract's mode for both reads, 5 for columns (which then reads the picture itself
+    // once, at its size, without ffmpeg); none for a page
+    function larger(mine, path, k, codes, keep, psm) {
         again = true;
         if (!tools.has("ffmpeg"))
-            return listen(Rules.argv(path, codes, 11), Rules.most.answer, out => keep(out === null ? null : Rules.parse(out)));
+            return listen(Rules.argv(path, codes, psm ?? 11), Rules.most.answer, out => keep(out === null ? null : Rules.parse(out)));
         const big = store.cacheRoot + "/" + Rules.tempName(Date.now(), made++, "png");
         step(["install", "-d", "-m", "700", "--", store.cacheRoot], {}, code => {
             if (ticket !== mine || code !== 0)
@@ -312,7 +318,7 @@ QtObject {
                     store.erase(big);
                     return keep(null);
                 }
-                listen(Rules.argv(big, codes), Rules.most.answer, out => {
+                listen(Rules.argv(big, codes, psm), Rules.most.answer, out => {
                     store.erase(big);
                     keep(out === null ? null : Rules.shrunk(Rules.parse(out), k));
                 });

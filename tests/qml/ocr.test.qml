@@ -1095,6 +1095,41 @@ Item {
             tally.check("Select all takes both columns, and copies them in order", [ocr.chosen, copies()], ["すべて\n人間は", ["すべて\n人間は"]]);
             tally.check("the handles lie across the columns", [named("liveHandleStart")?.visible, named("liveHandleStart")?.height > 0], [true, true]);
             ocr.clear();
+            daemon.tools.present = Object.assign({}, daemon.tools.present, {
+                "ffmpeg": true
+            });
+            h.add("columns-small.png");
+            pick("columns-small.png");
+        }, () => {
+            // The same two columns, their letters 10 pixels tall: the page mode reads a letter a word
+            answer(take()[0], "Script: Japanese\n");
+            answer(take()[0], h.row(400, 200, [[1, 1, 300, 10, 10, 10, 90, "す"], [1, 1, 300, 22, 10, 10, 90, "べ"], [1, 1, 300, 34, 10, 10, 90, "て"], [2, 1, 250, 10, 10, 10, 90, "人"], [2, 1, 250, 22, 10, 10, 90, "間"], [2, 1, 250, 34, 10, 10, 90, "は"]]));
+            const root = daemon.store.cacheRoot;
+            answer(take()[0], "");
+            const draw = take();
+            const big = draw[0]?.argv[draw[0].argv.length - 1] ?? "";
+            tally.check("small columns: ffmpeg draws the picture three times larger", [draw.map(r => r.argv), new RegExp("^" + root + "/ocr-\\d+-\\d+\\.png$").test(big), ocr.again], [[Ocr.enlargeArgv(path("columns-small.png"), big, 3)], true, true]);
+            answer(draw[0], "");
+            const up = take();
+            tally.check("that copy is read as one block of vertical text", up.map(r => r.argv), [Ocr.argv(big, "jpn+jpn_vert", 5)]);
+            h.stored = [];
+            answer(up[0], h.row(1200, 600, [[1, 1, 900, 30, 90, 240, 95, "すべ"], [1, 1, 900, 270, 90, 120, 96, "て"], [1, 2, 750, 30, 90, 180, 94, "人間"], [1, 2, 750, 210, 90, 90, 95, "は"]]));
+            const scan = ocr.done?.scan, w = scan?.words[0];
+            tally.check("its columns are lines, in the picture's own pixels and turned; the copy is deleted", [ocr.again, ocr.reading, scan?.turned, scan?.width, Ocr.all(scan), [w?.x, w?.y, w?.w, w?.h], h.stored.filter(a => a[0] === "realpath").map(a => a[a.length - 1])],
+                        [false, false, true, 400, "すべて\n人間は", [10, 70, 80, 30], [big]]);
+            const present = Object.assign({}, daemon.tools.present);
+            delete present.ffmpeg;
+            daemon.tools.present = present;
+            h.add("columns-small2.png");
+            pick("columns-small2.png");
+        }, () => {
+            answer(take()[0], "Script: Japanese\n");
+            answer(take()[0], h.row(400, 200, [[1, 1, 300, 10, 10, 10, 90, "す"], [1, 1, 300, 22, 10, 10, 90, "べ"], [1, 1, 300, 34, 10, 10, 90, "て"], [2, 1, 250, 10, 10, 10, 90, "人"], [2, 1, 250, 22, 10, 10, 90, "間"], [2, 1, 250, 34, 10, 10, 90, "は"]]));
+            const up = take();
+            tally.check("without ffmpeg: one read of the picture itself as vertical text", up.map(r => r.argv), [Ocr.argv(path("columns-small2.png"), "jpn+jpn_vert", 5)]);
+            answer(up[0], h.row(400, 200, [[1, 1, 300, 10, 30, 80, 95, "すべ"], [1, 1, 300, 90, 30, 40, 96, "て"], [1, 2, 250, 10, 30, 60, 94, "人間"], [1, 2, 250, 70, 30, 30, 95, "は"]]));
+            tally.check("its columns are its lines", [ocr.again, ocr.done?.scan.turned, Ocr.all(ocr.done?.scan)], [false, true, "すべて\n人間は"]);
+            ocr.clear();
             // No script detection, Russian's pack there
             daemon.tools.present = {
                 "tesseract": true,
