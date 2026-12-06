@@ -1494,7 +1494,7 @@ Window {
             // on the drive only open beside the list; an empty folder of Downloads
             "columns-cloud": [() => browse("proton"), () => face.select(placed("Documents")), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Right]), () => keys([Qt.Key_Down, Qt.Key_Space])],
             "columns-place": [() => browse("downloads"), () => face.select(placed("Nouveau dossier")), () => face.previewing = true],
-            "columns-kept": [() => album(), () => ["03 - Néons.flac", "cover.jpg"].forEach(shelvedToo), () => face.select(1), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Right]), () => keys([Qt.Key_Down])],
+            "columns-kept": [() => album(), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Right]), () => keys([Qt.Key_Down]), () => ["03 - Néons.flac", "cover.jpg"].forEach(shelvedToo), () => {}],
             "listing": [() => folder()],
             "listing-wide": [() => folder(), () => face.previewing = true],
             "menu": [() => daemon.tab = "shelf", () => face.key({
