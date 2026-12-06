@@ -14,8 +14,8 @@ import "core/peek/Media.js" as Media
 // Shift+Left and Shift+Right; a plain Left narrows the preview), a frame drawn once is not
 // drawn again, Play opens it in its app, and moving on kills what still runs. A video hides the
 // plain preview from the start, with its round Play button on the stage. A stream whose level
-// the decoder refuses (H.264 6.0) is drawn again with the level relabelled, and played from a
-// relabelled copy made first; Shift+Space plays through the face. A video ffmpeg cannot draw
+// the decoder refuses (H.264 6.0) is drawn again with the level relabelled (a frame asked before
+// that too), and played from a relabelled copy made first; Shift+Space plays through the face. A video ffmpeg cannot draw
 // says so in a chip on its stage, not in the pane's line under the preview. Every file is made
 // up and nothing is read. Run with tests/qml/run.sh.
 Item {
@@ -269,6 +269,24 @@ Item {
             tally.check("Play waits meanwhile", [find(media(), o => o.objectName === "bigPlay").enabled, media().copying], [false, true]);
             answer(copy[0], "");
             tally.check("then the copy is what plays", [media().film?.path, media().copying], [file, false]);
+            h.add("race.mp4");
+            pick("race.mp4");
+        }, () => {
+            kills();
+            answer(take()[0], "1700000000 1000");
+            answer(take()[0], JSON.stringify({ "streams": [{ "codec_type": "video", "codec_name": "h264", "width": 2880, "height": 1920, "level": 60 }], "format": { "duration": "40" } }));
+            answer(take()[0], "");
+            const poster = take()[0];
+            // The bar moved on before the poster's refusal came back: two frames asked as they are
+            media().step = 30;
+            media().frame(30);
+            const later = take()[0];
+            answer(poster, "", 69);
+            take().forEach(r => answer(r, ""));
+            answer(later, "", 69);
+            const retried = take();
+            tally.check("a frame asked before the level was relabelled is asked again so, not said undrawable", [retried.map(r => r.argv), media().fault], [[Media.frameArgv(path("race.mp4"), 30, frame("race.mp4", 30), true)], ""]);
+            retried.forEach(r => answer(r, ""));
             h.add("odd.mkv");
             pick("odd.mkv");
         }, () => {

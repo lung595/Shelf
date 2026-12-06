@@ -195,7 +195,8 @@ Item {
             old.run.kill();
         }
         const file = Media.frameFile(host.store.cacheRoot, row, path, stamp, wanted);
-        const one = { "step": wanted, "run": null, "dropped": false };
+        // relabelled: how this run asked it, as another frame's failure may relabel the rest meanwhile
+        const one = { "step": wanted, "run": null, "dropped": false, "relabelled": relabelled };
         flying = flying.concat([one]);
         one.run = runs.start(Media.frameArgv(path, Media.at(wanted, info.duration), file, relabelled), {
             "exit": code => {
@@ -203,7 +204,7 @@ Item {
                 // Killed for a newer frame: it says nothing of the video
                 if (one.dropped)
                     return;
-                if (code !== 0 && !relabelled && Media.relabels(info)) {
+                if (code !== 0 && !one.relabelled && Media.relabels(info)) {
                     relabelled = true;
                     return frame(wanted);
                 }
