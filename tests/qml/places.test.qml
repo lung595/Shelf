@@ -388,9 +388,8 @@ Item {
             h.press(Qt.Key_Left);
             face.select(h.at("Contrats"));
             face.sideButton(true);
-            tally.check("← narrowed it, then another row: forward opens no other preview", [face.previewing, places.path], [false, ["Documents"]]);
-            h.press(Qt.Key_Return);
             fake.step();
+            tally.check("← narrowed it, then another row: forward opens no preview, it goes down the way left as before", [face.previewing, places.path], [false, ["Documents", "Contrats"]]);
             h.press(Qt.Key_Left, Qt.AltModifier);
             fake.step();
             h.press(Qt.Key_N, Qt.ControlModifier | Qt.ShiftModifier);
