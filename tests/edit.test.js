@@ -206,5 +206,6 @@ const added = Edit.row(table, table.indexOf("shelf"));
 eq("Enter adds an empty row under the cursor's, under the delimiter row from the header, and an empty last row ends the table",
    [added.text.split("\n")[4], grab(added), Edit.row(table, table.indexOf("Name")).text.split("\n")[3], Edit.row(added.text, added.from).text, Edit.row(table, 2)],
    ["|  |  |", ["", 62, 62], "|  |  |", table.replace("\nafter", "\n\nafter"), null]);
+eq("Enter before a table's first character is a new line, as anywhere", [Edit.row(table, table.indexOf("|")), Edit.row("| a |\n| - |", 0), Edit.row("  | a |\n  | - |", 2)], [null, null, null]);
 
 done();

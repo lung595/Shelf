@@ -462,10 +462,11 @@ function cell(text, pos, back) {
 
 // Enter in a table's raw lines: an empty row under the cursor's (under the delimiter row at least),
 // the caret in its first cell; on an empty last row, the row goes and the table ends there, as an
-// empty list item ends its list. { text, from, to }, null off a table
+// empty list item ends its list. { text, from, to }, null off a table and before its first character
 function row(text, pos) {
     const all = lines(text), l = rowAt(all, pos);
-    if (!l)
+    // Before the table, Enter stays a new line: the only way to write above a table that opens the note
+    if (!l || text.slice(l.table.from, pos).trim() === "")
         return null;
     const t = l.table;
     if (l.index === t.last && l.index > t.first + 1 && cells(l).every(([a, b]) => text.slice(a, b).trim() === ""))
