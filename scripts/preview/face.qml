@@ -23,7 +23,8 @@ import "../../core/Queue.js" as Queue
 // listing-wide (the same after Space), rename (F2 on the second row), menu (the Menu key on
 // the first shelf row, a made-up phone reachable), menu-sub and menu-with (its Convert ›, or its
 // Open with › and made-up apps, opened with Right), copyto (two favourite folders: the first row
-// dragged, Copy to's folders open), qr (the made-up link's QR code in the pane),
+// dragged, Copy to's folders open), qr (the made-up link's QR code in the pane), clip-made
+// (Upper case on the first made-up text: its result on top, current, with its check),
 // missing (only 7z, python3 and rclone found: the first row dragged over its Actions, open,
 // the pointer on the second; the pane's buttons greyed under it), missing-menu
 // (the same probe, the Menu key on the first shelf row: greyed actions and their Install entries),
@@ -1279,6 +1280,16 @@ Window {
                     "n": 1
                 }],
             "clip-rest": [() => daemon.tab = "clipboard"],
+            // The daemon selects the new entry through its face, unhooked here (see below): done by hand
+            "clip-made": [() => daemon.tab = "clipboard", () => {
+                    let at = 0;
+                    while (daemon.clipItems.get(at).kind !== "text")
+                        at++;
+                    daemon.run(daemon.clipItems, at, Actions.actions("text", true).find(a => a.key === "case"), "ABC");
+                    for (let i = 0; i < daemon.clipItems.count; i++)
+                        if (daemon.clipItems.get(i).done !== "")
+                            return face.select(i);
+                }, () => {}],
             // The made-up command's terminal card, its Copy button on the dots' line; then edited
             // in place (made-up rows are never editable: the pane's flag is forced here)
             "terminal": [() => daemon.tab = "clipboard", () => face.show(2)],

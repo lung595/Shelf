@@ -2764,8 +2764,9 @@ Item {
             });
         }
         if (model === mockClips) {
+            // Under the pinned rows and the held secrets (their countdown), as the history lists it
             let at = 0;
-            while (at < model.count && model.get(at).pinned === true)
+            while (at < model.count && (model.get(at).pinned === true || model.get(at).ttl > 0))
                 at++;
             const kind = Detect.kind(out);
             model.insert(at, item({

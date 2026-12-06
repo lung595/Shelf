@@ -880,6 +880,9 @@ FocusScope {
         lead = -1;
         pointerSpeed = 0;
         pinned = true;
+        // A row just inserted above: the list moves its current row only at its next layout,
+        // which would push this one down a row after it is set
+        list.forceLayout();
         list.currentIndex = at;
         whole(at);
     }
