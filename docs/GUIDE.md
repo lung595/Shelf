@@ -433,7 +433,7 @@ Without a reachable device, a text or a link gets *QR code*: the code is drawn i
 
 *Move to* moves at once. A folder of this computer takes the file, never over another one, and the row follows it; an account gets it by an upload, then the file goes to the Trash (Shelf's own copy is only let go) and its row leaves. On the way the row is outlined in dashes; the foot then says *Moved · Ctrl+Z undo* for 5 seconds. <kbd>Ctrl</kbd>+<kbd>Z</kbd> moves the file back to its folder, or takes it out of the Trash and deletes the copy the account received.
 
-<kbd>Ctrl</kbd>+<kbd>C</kbd> on a shelf row says *Copied* on the row itself, with a sheen across it, in place of a notification.
+A copy that leaves the panel open (<kbd>Ctrl</kbd>+<kbd>C</kbd> on a row of either tab, <kbd>Shift</kbd>+click on the Clipboard tab, the preview's Copy button, a click on a contact card's address) says *Copied* on the row itself, with a sheen across it, in place of a notification.
 
 ## Writing an ISO to a USB stick
 

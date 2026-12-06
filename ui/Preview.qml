@@ -6,6 +6,7 @@ import qs.Widgets as Shell
 import "../core/Actions.js" as Actions
 import "../core/Detect.js" as Detect
 import "../core/Parse.js" as Parse
+import "../core/Shape.js" as Shape
 
 // The item itself, not its symbol: a picture, a page, a terminal line, a link
 // card, an e-mail address's contact card, a swatch, what a folder or an archive holds. A file with nothing to show keeps a Material shape that
@@ -47,7 +48,8 @@ Item {
     // The terminal card's text may be edited in place (a click on it): a clipboard row whose whole
     // text was read
     property bool editable: false
-    // The terminal card shows its Copy button: only where `copied` is heard
+    // The terminal card shows its Copy button, the contact card's address copies at a click: only
+    // where `copied` is heard
     property bool copyable: false
     // The terminal card is being edited
     readonly property bool editing: forms.item?.editing === true
@@ -55,10 +57,11 @@ Item {
     function edit() {
         return form === "terminal" && forms.item?.begin() === true;
     }
-    // The copy the terminal card's Copy (or Ctrl+C) asked reached the clipboard: its tick shows,
-    // only while the card still shows row `id`
+    // The copy the terminal card's Copy, a click on the contact card's address (or Ctrl+C) asked
+    // reached the clipboard: the tick shows, a light crosses the address, only while the card
+    // still shows row `id`
     function confirm(id) {
-        form === "terminal" && forms.item?.confirm(id);
+        (form === "terminal" || form === "contact") && forms.item?.confirm(id);
     }
     // What it shows is the row asked for: false while that row's picture is still being read
     readonly property bool ready: form !== "picture" || forms.item?.pending === false
@@ -74,7 +77,7 @@ Item {
     }
 
     signal opened(string name)
-    // The terminal card's Copy button
+    // The terminal card's Copy button, a click on the contact card's address
     signal copied
     // An edit of the terminal card kept (Ctrl+Enter, a click out, another row): the row's id and
     // its new text; only when the text changed
@@ -608,7 +611,8 @@ Item {
     // A copied e-mail address as a contact card: its monogram on a Material shape picked by the
     // address (two contacts differ, and one turns into the next), the local part large, the
     // domain as a pill, and the service of a known alias domain (core/Detect.js address: read
-    // from the text alone, nothing is looked up)
+    // from the text alone, nothing is looked up). A click on the address copies it whole
+    // (view.copyable), and the panel stays
     Component {
         id: contact
 
@@ -628,6 +632,14 @@ Item {
             readonly property string wanted: shapes[Array.from(parts.local + parts.domain).reduce((sum, c) => sum + c.charCodeAt(0), 0) % shapes.length]
             property string from: wanted
             property string to: wanted
+
+            // Only once the copy is confirmed, as the terminal card's tick
+            function confirm(id) {
+                if (id !== view.it?.id)
+                    return;
+                told.restart();
+                sheen.restart();
+            }
 
             onWantedChanged: {
                 from = to;
@@ -653,9 +665,31 @@ Item {
                     progress: 1
                     color: Theme.withAlpha(view.accent, 0.22)
 
+                    // Where the shape's weight sits, from the middle of its box in shares of its
+                    // side: a pentagon's is lower than its box's middle. On the way from one
+                    // shape to the next, between theirs. Square shapes (DMS's setting): the middle
+                    readonly property var was: Shape.centroid(monogram.fromProfile)
+                    readonly property var now: Shape.centroid(monogram.toProfile)
+                    readonly property bool square: Theme.shapeScale === 0
+                    readonly property real turned: Math.max(0, Math.min(1, progress))
+                    readonly property real midX: width * (0.5 + (square ? 0 : was.x + (now.x - was.x) * turned))
+                    readonly property real midY: height * (0.5 + (square ? 0 : was.y + (now.y - was.y) * turned))
+
+                    // The letter's ink, not its line: a J, a Q or an I has no more room on one
+                    // side of its line than an M, and no font puts its capitals at mid-line
+                    TextMetrics {
+                        id: ink
+
+                        font: initial.font
+                        text: initial.text
+                    }
+
                     StyledText {
+                        id: initial
+
                         objectName: "contactInitial"
-                        anchors.centerIn: parent
+                        x: Math.round(monogram.midX - ink.tightBoundingRect.x - ink.tightBoundingRect.width / 2)
+                        y: Math.round(monogram.midY - baselineOffset - ink.tightBoundingRect.y - ink.tightBoundingRect.height / 2)
                         text: who.parts.initial
                         textFormat: Text.PlainText
                         font.pixelSize: Math.round(who.side * 0.42)
@@ -681,40 +715,106 @@ Item {
                     }
                 }
 
-                // An address may be long: two lines, cut anywhere, then cut short
-                StyledText {
-                    objectName: "contactLocal"
+                // The address, one thing to click: it goes to the clipboard whole (view.copied, as
+                // the terminal card's Copy), a light crosses it once it is there, the panel stays
+                Item {
+                    objectName: "contactAddress"
                     width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: who.parts.local
-                    textFormat: Text.PlainText
-                    wrapMode: Text.WrapAnywhere
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
-                    font.pixelSize: Theme.fontSizeXLarge
-                    font.weight: Font.Medium
-                    color: Theme.surfaceText
-                }
+                    height: words.height
 
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    visible: who.parts.domain !== ""
-                    width: Math.min(parent.width, domain.implicitWidth + Theme.spacingM * 2)
-                    height: Theme.buttonHeightXS
-                    radius: height / 2
-                    color: Theme.withAlpha(Theme.surfaceText, 0.08)
+                    // M3's state layer, a little wider than the words; it stands in the gaps
+                    // around them, so nothing moves when the address can be clicked
+                    Rectangle {
+                        id: layer
 
-                    StyledText {
-                        id: domain
-
-                        objectName: "contactDomain"
                         anchors.centerIn: parent
-                        width: Math.min(implicitWidth, parent.width - Theme.spacingM * 2)
-                        text: "@" + who.parts.domain
-                        textFormat: Text.PlainText
-                        elide: Text.ElideMiddle
-                        font.pixelSize: Theme.fontSizeMedium
-                        color: Theme.surfaceVariantText
+                        width: Math.min(parent.width, Math.max(local.contentWidth, pill.width) + Theme.spacingM * 2)
+                        height: parent.height + Theme.spacingXS * 2
+                        radius: Theme.cornerRadius
+                        color: Theme.withAlpha(Theme.surfaceText, press.pressed ? Theme.stateLayerPressed : press.containsMouse ? Theme.stateLayerHover : 0)
+
+                        Behavior on color {
+                            Motion.Tint {}
+                        }
+
+                        Sheen {
+                            id: sheen
+
+                            radius: layer.radius
+                            tint: view.accent
+                        }
+
+                        MouseArea {
+                            id: press
+
+                            objectName: "contactCopy"
+                            anchors.fill: parent
+                            visible: view.copyable
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: view.copied()
+                        }
+
+                        DTooltipHost {
+                            objectName: "contactTip"
+                            text: told.running ? I18n.trFor("shelf", "Copied") : I18n.trFor("shelf", "Click to copy")
+                            target: layer
+                            hoverArea: press
+                        }
+
+                        Timer {
+                            id: told
+
+                            interval: 1500
+                        }
+                    }
+
+                    Column {
+                        id: words
+
+                        width: parent.width
+                        spacing: Theme.spacingM
+
+                        // An address may be long: two lines, cut anywhere, then cut short
+                        StyledText {
+                            id: local
+
+                            objectName: "contactLocal"
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: who.parts.local
+                            textFormat: Text.PlainText
+                            wrapMode: Text.WrapAnywhere
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                            font.pixelSize: Theme.fontSizeXLarge
+                            font.weight: Font.Medium
+                            color: Theme.surfaceText
+                        }
+
+                        Rectangle {
+                            id: pill
+
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            visible: who.parts.domain !== ""
+                            width: Math.min(parent.width, domain.implicitWidth + Theme.spacingM * 2)
+                            height: Theme.buttonHeightXS
+                            radius: height / 2
+                            color: Theme.withAlpha(Theme.surfaceText, 0.08)
+
+                            StyledText {
+                                id: domain
+
+                                objectName: "contactDomain"
+                                anchors.centerIn: parent
+                                width: Math.min(implicitWidth, parent.width - Theme.spacingM * 2)
+                                text: "@" + who.parts.domain
+                                textFormat: Text.PlainText
+                                elide: Text.ElideMiddle
+                                font.pixelSize: Theme.fontSizeMedium
+                                color: Theme.surfaceVariantText
+                            }
+                        }
                     }
                 }
 

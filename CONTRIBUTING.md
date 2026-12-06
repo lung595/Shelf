@@ -47,9 +47,9 @@ Shelf is a composite plugin with a single daemon. The daemon holds every bit of 
 | Daemon | `ShelfDaemon.qml` | IPC target `shelf`; finds every Island, checks the DMS internals it needs, swaps the Island's clipboard view for Shelf's face and gives the original back on disable, reload or failure (1.5 s watchdog); owns the tab, the rows, the drag carrier and the drop target |
 | Face | `ui/ShelfFace.qml` | The panel: header, list, pane, tiles, keys; reads and writes only the daemon |
 | Header | `ui/Head.qml` | Tab pill, search that unfolds, **+** |
-| Row | `ui/Row.qml` | One row of the list, drawn as one surface with the pane |
+| Row | `ui/Row.qml`, `ui/Sheen.qml` | One row of the list, drawn as one surface with the pane; the light that crosses what was copied |
 | Pane | `ui/Pane.qml` | The current row's actions, preview and figures; seen wide (Space), the preview fills it between two floating bars, the foot's in `ui/WideBar.qml`, both on the dark glass of `ui/Glass.qml`, over the frosted margin of `ui/Ambient.qml`; a PDF page fills the stage's width and scrolls (`Zoomable.fill`), and the face asks its host to grow (`wantWidth`, `wantHeight`: `window/ShelfWindow.qml` follows, the Island cannot) |
-| Preview | `ui/Preview.qml` | Picture, page, terminal, link card, code, swatch, shape |
+| Preview | `ui/Preview.qml`, `core/Shape.js` | Picture, page, terminal, link card, contact card, code, swatch, shape |
 | Zoom | `ui/Zoomable.qml` | The zooming stage of a picture and of a PDF page, with the Live Text overlay |
 | Tiles | `ui/Tiles.qml` | The four tiles while dragging, and the second row of choices |
 | Places | `ui/Places.qml`, `ui/Crumbs.qml`, `ui/PlacePane.qml`, `ui/Loading.qml`, `ui/Stow.qml`, `ui/Shelved.qml`, `core/Arc.js` | The row of places under the header, and a place browsed in the face: its breadcrumb, its pane, its first listing; the bar of a file that waits for its folder on the drive; a file kept on the shelf from there, its icon flying to the Shelf pill (`ShelfFace.shelved`), and the check of what is on the shelf already (`daemon.shelfPaths`) |

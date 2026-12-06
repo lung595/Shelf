@@ -83,8 +83,8 @@ Item {
     readonly property var carried: line.face.onShelf ? line.face.daemon.carried[model.id] ?? null : null
     readonly property bool transit: line.face.onShelf && (carried !== null || line.face.daemon.passing.includes(model.id)) && !(model.done !== "" && !model.ok) && model.pinned !== true
     readonly property bool sent: transit && (carried !== null ? carried.there === true : model.done !== "")
-    // Ctrl+C on this row, while the panel shows (daemon.copied): one light crosses it and its
-    // status line says Copied, in place of a toast
+    // This row copied while the panel shows and stays (daemon.copied): one light crosses it and
+    // its status line says Copied, in place of a toast
     property bool copiedNow: false
     // A file manager's cut, kept in face.cuts: the row is half there behind a dashed edge.
     // shortcut: nothing fills face.cuts yet; Ctrl+X waits for DMS's clipboard.copyFile with cut
@@ -166,7 +166,8 @@ Item {
         target: line.face.daemon
 
         function onCopiedChanged() {
-            if (!(line.face.daemon.copied?.ids ?? []).includes(model.id) || !line.face.onShelf)
+            // The two tabs count their rows apart: the same id is another row on the other one
+            if (!(line.face.daemon.copied?.ids ?? []).includes(model.id) || line.face.daemon.copied.model !== line.face.items)
                 return;
             pop.restart();
             sheen.restart();
@@ -191,48 +192,11 @@ Item {
         to: 0
     }
 
-    // Copied: one light crosses the row, in its colour (still under reduced motion, as M3's
-    // effects: it moves nothing)
-    ClippingRectangle {
-        anchors.fill: parent
+    Sheen {
+        id: sheen
+
         radius: line.face.bend
-        color: "transparent"
-        visible: sheen.running
-
-        Rectangle {
-            id: glint
-
-            width: parent.width * 0.5
-            height: parent.height
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-
-                GradientStop {
-                    position: 0
-                    color: Theme.withAlpha(line.accent, 0)
-                }
-                GradientStop {
-                    position: 0.5
-                    color: Theme.withAlpha(line.accent, 0.26)
-                }
-                GradientStop {
-                    position: 1
-                    color: Theme.withAlpha(line.accent, 0)
-                }
-            }
-
-            NumberAnimation {
-                id: sheen
-
-                target: glint
-                property: "x"
-                from: -glint.width
-                to: line.width
-                duration: Theme.expressiveDurations.expressiveDefaultSpatial * 1.2
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
-            }
-        }
+        tint: line.accent
     }
 
     SequentialAnimation {

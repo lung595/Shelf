@@ -94,8 +94,9 @@ Item {
     // { name, icon, cloud, there }: they wear the dashed Outline look (ui/Row.qml) on the way,
     // then a solid one while Ctrl+Z can still bring them back
     property var carried: ({})
-    // Ctrl+C on shelf rows while a face shows: { ids, n }. ui/Row.qml's light crosses them and
-    // says Copied, in place of the toast; n counts, so the same row copied twice plays twice
+    // Rows copied while a face shows and stays (Ctrl+C, Shift+click, the pane's Copy): { model,
+    // ids, n }. ui/Row.qml's light crosses them and says Copied, in place of the toast; n counts,
+    // so the same row copied twice plays twice
     property var copied: null
     // "Move to" or "Copy to" another folder…: { model, ids, move } until DMS's picker gives it
     property var bound: null
@@ -2158,9 +2159,10 @@ Item {
             done && done();
             return close();
         }
-        // done: called once the copy is confirmed (the terminal card's tick)
+        // done: called once the copy is confirmed (the terminal card's tick). The panel stays:
+        // the row says it, as a shelf row does (shine), not a toast
         const copied = () => {
-            ToastService.showInfo(I18n.trFor("shelf", "Copied"));
+            stay && shine(model, [row.id]) || ToastService.showInfo(I18n.trFor("shelf", "Copied"));
             done && done();
             stay || close();
         };
@@ -3228,11 +3230,12 @@ Item {
         files.copyFiles(paths, () => shine(model, ids) || ToastService.showInfo(I18n.trFor("shelf", "%1 files copied").arg(paths.length)));
     }
 
-    // Copied shelf rows a face shows say so themselves (copied): true, and no toast
+    // Copied rows a face shows say so themselves (copied): true, and no toast
     function shine(model, ids) {
-        if (model !== store.items || faces.length === 0)
+        if (model !== store.items && model !== feed.rows || faces.length === 0)
             return false;
         copied = {
+            model,
             ids,
             "n": (copied?.n ?? 0) + 1
         };
