@@ -134,7 +134,7 @@ Item {
                 "accepted": false
             });
             const fx = h.walk(face, o => o.play !== undefined && o.look !== undefined && o.count !== undefined, [])[0];
-            tally.check("Ctrl+S on ticked rows: the face shows the three landing (shelved)", [fx.visible, fx.count], [true, 3]);
+            tally.check("Ctrl+S on ticked rows: the face shows those of this computer leaving together (shelved); the drive's follows once down", [fx.visible, fx.coming], [true, 2]);
         }, () => {
             for (let i = 0; i < 10; i++)
                 fake.step();
