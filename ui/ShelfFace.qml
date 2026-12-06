@@ -183,8 +183,9 @@ FocusScope {
     readonly property Item columns: !previewing ? null : placePane.visible ? placePane.columns : pane.visible ? pane.columns : null
     readonly property real wideAspect: {
         const stage = !previewing ? null : placePane.visible ? placePane.stage : pane.stage;
-        if (stage && stage.photo.sourceSize.width > 0 && stage.photo.sourceSize.height > 0)
-            return stage.photo.sourceSize.width / stage.photo.sourceSize.height;
+        // Its own pixels: a video's, not its smaller poster's (Zoomable.pixels)
+        if (stage && stage.pixels.width > 0 && stage.pixels.height > 0)
+            return stage.pixels.width / stage.pixels.height;
         return 0;
     }
     // A Markdown or office document: as tall as its text, past which it scrolls
@@ -2078,7 +2079,7 @@ FocusScope {
         const stage = placePane.visible ? placePane.stage : pane.stage;
         const bars = stage ? stage.roomTop + stage.roomBottom : 0;
         // A picture is never blown up past its own pixels (stage.upscale)
-        const most = stage && !stage.upscale ? stage.photo.sourceSize.width : Infinity;
+        const most = stage && !stage.upscale ? stage.pixels.width : Infinity;
         const w = wideAspect >= 1 ? Math.round(width + Math.max(0, Math.min(most, (box.height - bars) * wideAspect) - box.width)) : 0;
         const h = wideNatural > 0 ? Math.round(height + wideNatural - box.height) : wideAspect > 0 && wideAspect < 1 ? Math.round(height + Math.min(most, box.width) / wideAspect + bars - box.height) : 0;
         if (Math.abs(w - wantWidth) >= 1)
