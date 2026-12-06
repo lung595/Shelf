@@ -2837,25 +2837,70 @@ FocusScope {
             Motion.Spatial {}
         }
 
-        // The shared surface, in the colour of what it shows, drawn where the motion is
-        Shape {
+        // The shared surface, in the colour of what it shows, drawn where the motion is: the current
+        // row's tab flows into the pane, the two inner corners curved the other way. Pieces side by
+        // side that the motion only moves and sizes (one outline would be traced again at each frame)
+        Item {
+            id: surface
+
+            // The pane's left edge; too narrow to hold its inner corners, the surface is one rounded card
+            readonly property real p: body.edge
+            readonly property bool joined: p >= root.bend * 2
+            // The pane's corners over and under the tab bend no more than half the room they have
+            readonly property real a: Math.min(root.bend, body.tab / 2)
+            readonly property real b: Math.min(root.bend, (height - body.tabEnd) / 2)
+            property color tint: Theme.withAlpha(root.accent, 0.1)
+
+            // The tests find it by this name
+            objectName: "surface"
             y: body.lift
             width: parent.width
             height: body.tall
             visible: root.it !== null
-            preferredRendererType: Shape.CurveRenderer
 
-            ShapePath {
-                fillColor: Theme.withAlpha(root.accent, 0.1)
-                strokeColor: "transparent"
+            Behavior on tint {
+                Motion.Tint {}
+            }
 
-                Behavior on fillColor {
-                    Motion.Tint {}
-                }
+            Rectangle {
+                x: surface.joined ? surface.p : 0
+                width: parent.width - x
+                height: parent.height
+                color: surface.tint
+                radius: root.bend
+                topLeftRadius: surface.joined ? surface.a : root.bend
+                bottomLeftRadius: surface.joined ? surface.b : root.bend
+            }
 
-                PathSvg {
-                    path: Actions.outline(body.width, body.tall, body.edge, body.tab, body.tabEnd, root.bend)
-                }
+            // The tab
+            Rectangle {
+                y: body.tab
+                width: surface.p
+                height: body.tabEnd - body.tab
+                visible: surface.joined
+                color: surface.tint
+                radius: root.bend
+                topRightRadius: 0
+                bottomRightRadius: 0
+            }
+
+            Ui.Fillet {
+                x: surface.p - size
+                y: body.tab - size
+                full: root.bend
+                size: surface.a
+                visible: surface.joined
+                color: surface.tint
+            }
+
+            Ui.Fillet {
+                x: surface.p - size
+                y: body.tabEnd
+                full: root.bend
+                size: surface.b
+                under: true
+                visible: surface.joined
+                color: surface.tint
             }
         }
 

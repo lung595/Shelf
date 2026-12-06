@@ -49,17 +49,6 @@ eq("roomy: a narrow strip drops Folder first", labels(Actions.roomy(iso, list =>
 eq("roomy: then Copy to", labels(Actions.roomy(iso, list => list.length <= 4)), ["Checksum", "Mount", "Flash to USB…", "Cloud"]);
 eq("roomy: never an action of its own kind", labels(Actions.roomy(Actions.tiles("image"), () => false)), labels(Actions.tiles("image")));
 
-// --- outline ----------------------------------------------------------------------
-eq("a narrow pane is a plain rounded rectangle", Actions.outline(100, 50, 10, 0, 0, 8),
-   "M 8 0 L 92 0 A 8 8 0 0 1 100 8 L 100 42 A 8 8 0 0 1 92 50 L 8 50 A 8 8 0 0 1 0 42 L 0 8 A 8 8 0 0 1 8 0 Z");
-eq("the row flows into the pane, inner corners curved the other way", Actions.outline(300, 200, 100, 40, 96, 16),
-   "M 116 0 L 284 0 A 16 16 0 0 1 300 16 L 300 184 A 16 16 0 0 1 284 200 L 116 200 A 16 16 0 0 1 100 184 " +
-   "L 100 112 A 16 16 0 0 0 84 96 L 16 96 A 16 16 0 0 1 0 80 L 0 56 A 16 16 0 0 1 16 40 " +
-   "L 84 40 A 16 16 0 0 0 100 24 L 100 16 A 16 16 0 0 1 116 0 Z");
-const top = Actions.outline(300, 200, 100, 0, 56, 16);
-eq("a row at the very top meets the pane with straight lines, no zero arc", [top.startsWith("M 100 0 "), top.includes("A 0 ")], [true, false]);
-eq("a row near the top bends no more than half the room above it", Actions.outline(300, 200, 100, 10, 66, 16).startsWith("M 105 0 "), true);
-
 // --- cell -------------------------------------------------------------------------
 // Four tiles across 400 px, the band from y 60 to 116
 const at = (x, y) => Actions.cell(x, y, 400, 60, 56, 4);

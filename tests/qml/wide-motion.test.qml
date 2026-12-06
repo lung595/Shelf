@@ -30,6 +30,9 @@ Item {
     property real listGap: 0
     // How far the surface's tab strays from the row it joins, at worst
     property real tabOff: 0
+    // The surface's inner corners traced again after the first frame (the rest of it is only moved,
+    // sized or scaled)
+    property int traced: 0
     property Item pane: null
     property Item list: null
     property Item body: null
@@ -54,11 +57,17 @@ Item {
             item.widthChanged.connect(bump);
             item.heightChanged.connect(bump);
         }
+        // Every path of the surface: its corners' (Shape › ShapePath › PathSvg)
+        for (const corner of walk(face, []).filter(o => o.objectName === "fillet"))
+            corner.children[0].data[0].pathElements[0].pathChanged.connect(() => {
+                if (h.counting && h.armed === gen && h.frames > 0)
+                    h.traced++;
+            });
         sizes = {};
         frames = 0;
         edges = [];
         bodySizes = [];
-        paneGap = paneTop = listGap = tabOff = 0;
+        paneGap = paneTop = listGap = tabOff = traced = 0;
         least = most = 1;
         counting = true;
         go();
@@ -129,6 +138,7 @@ Item {
             tally.check("…the pane drawn smaller first, grown to its size", [h.least < 0.95, h.body.zoom, h.body.zooming], [true, 1, false]);
             tally.check("…the body keeps one size all the way", new Set(h.bodySizes).size, 1);
             tally.check("…nothing in the pane or the list changes size after the first frame", h.later(), 0);
+            tally.check("…the surface is never traced again", h.traced, 0);
             tally.check("at rest, the wide pane fills the body and nothing is clipped", [h.pane.width, h.pane.height, h.body.still], [h.body.width, h.body.height, true]);
             h.watch(() => face.previewing = false);
         }, () => {
@@ -141,6 +151,7 @@ Item {
             tally.check("…the list and the pane reach the surface's foot all the way", [h.listGap, h.paneGap < 0.5], [0, true]);
             tally.check("…the pane reaches the surface's top all the way", h.paneTop < 0.5, true);
             tally.check("…the surface's tab stays on its row", h.tabOff < 0.5, true);
+            tally.check("…the surface is never traced again", h.traced, 0);
             h.watch(() => {
                 daemon.tick(face.items.get(0).id);
                 daemon.tick(face.items.get(1).id);
@@ -161,6 +172,7 @@ Item {
             tally.check("a tab switch: the split moves and the places fold over many frames", [new Set(h.edges).size > 3, h.body.edge, h.body.side], [true, h.body.split, h.body.split]);
             tally.check("…the pane is not scaled", [h.least, h.most], [1, 1]);
             tally.check("…the list is laid out at its new width at once", h.list.width, h.body.split);
+            tally.check("…the surface is never traced again", h.traced, 0);
             tally.check("…the body keeps one size all the way", new Set(h.bodySizes).size, 1);
             Theme.currentAnimationBaseDuration = 0;
             face.previewing = true;

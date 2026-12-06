@@ -228,21 +228,6 @@ function countdown(seconds) {
     return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 }
 
-// A quarter turn to x, y; a straight line when there is no room to bend
-function arc(rad, sweep, x, y) {
-    return rad < 0.5 ? `L ${x} ${y} ` : `A ${rad} ${rad} 0 0 ${sweep} ${x} ${y} `;
-}
-
-// The current row (0..p wide, y0..y1) and the pane (p..w wide, full height) as one
-// outline, an SVG path. Where they meet, the two inner corners curve the other way.
-function outline(w, h, p, y0, y1, r) {
-    if (p < r * 2)
-        return `M ${r} 0 L ${w - r} 0 ` + arc(r, 1, w, r) + `L ${w} ${h - r} ` + arc(r, 1, w - r, h) + `L ${r} ${h} ` + arc(r, 1, 0, h - r) + `L 0 ${r} ` + arc(r, 1, r, 0) + "Z";
-    const a = Math.min(r, y0 / 2);
-    const b = Math.min(r, (h - y1) / 2);
-    return `M ${p + a} 0 L ${w - r} 0 ` + arc(r, 1, w, r) + `L ${w} ${h - r} ` + arc(r, 1, w - r, h) + `L ${p + b} ${h} ` + arc(b, 1, p, h - b) + `L ${p} ${y1 + b} ` + arc(b, 0, p - b, y1) + `L ${r} ${y1} ` + arc(r, 1, 0, y1 - r) + `L 0 ${y0 + r} ` + arc(r, 1, r, y0) + `L ${p - a} ${y0} ` + arc(a, 0, p, y0 - a) + `L ${p} ${a} ` + arc(a, 1, p + a, 0) + "Z";
-}
-
 // Which of `count` equal cells of a band (w wide, top..top+h) holds the point x, y; -1 for
 // none. A band still opening (under 20 px) holds nothing, so a drop never hits a half-drawn tile.
 function cell(x, y, w, top, h, count) {

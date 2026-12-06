@@ -44,6 +44,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **Lighter motion of the row's tab.** The panel's surface, where the current row flows into the preview, is no longer traced again at each frame as the tab follows the pointer, as Space opens or closes the preview, or as a tab switch or a fold moves it: it is only moved and sized.
 - **Ticking rows no longer lays the panel out at each frame.** As the bar of the ticked rows, a removal's undo or the bar of a file waiting for its folder grows or shrinks the foot, the list and the preview take their new height at once and only the panel's surface follows, as the header already does.
 - **The wide preview closes flush with the panel.** As Space narrowed it, the pane drawn on its way could stop about 3 px short of the panel's top and foot for a few frames; it now meets both all the way.
 - **An idle panel no longer redraws all the time.** The glow behind the preview breathes twice when a row is shown, then rests, where it used to breathe on at about 60 frames a second while nothing moved. Another row wakes it again.
