@@ -22,7 +22,19 @@ eq("the percent of its own pixels", [Zoom.percent(1, 1248, 390), Zoom.percent(3.
 
 // Gestures, on numbers from the recorded touchpad and touchscreen (~/.cache/shelf-gestures)
 eq("rubber: nothing inside, less and less past an edge, never more than its size", [Zoom.stretch(-50, -400, 0, 400), r(Zoom.stretch(40, -400, 0, 400)), r(Zoom.stretch(-440, -400, 0, 400)), Zoom.stretch(1e9, -400, 0, 400) < 400], [-50, 20.85, -420.85, true]);
-eq("bounds: zoomed, any point (its edges too) comes to the frame's middle; at the fit or under it is centred", [Zoom.bounds(2, 400), Zoom.bounds(1.25, 400), Zoom.bounds(1, 400), Zoom.bounds(0.5, 400)], [{ "lo": -600, "hi": 200 }, { "lo": -300, "hi": 200 }, { "lo": 0, "hi": 0 }, { "lo": 100, "hi": 100 }]);
+eq("bounds: from twice the fit, any point (its edges too) comes to the frame's middle; just past the fit a little; at the fit or under it is centred", [Zoom.bounds(2, 400), Zoom.bounds(1.25, 400), Zoom.bounds(1, 400), Zoom.bounds(0.5, 400)], [{ "lo": -600, "hi": 200 }, { "lo": -150, "hi": 50 }, { "lo": 0, "hi": 0 }, { "lo": 100, "hi": 100 }]);
+eq("bounds grow with the zoom from the fit's, never in a jump", (() => {
+    const b = Zoom.bounds(1.0001, 400), zooms = [1.01, 1.1, 1.3, 1.6, 1.9, 2, 3].map(z => Zoom.bounds(z, 400)), slack = z => { const c = Zoom.bounds(z, 400); return [c.hi, c.lo + 400 * z - 400]; };
+    return [r(b.lo), r(b.hi), zooms.every((c, i) => i === 0 || c.hi >= zooms[i - 1].hi && c.lo <= zooms[i - 1].lo), slack(1.5), slack(4)];
+})(), [-0.06, 0.02, true, [100, -100], [200, -200]]);
+eq("a side that is not free (a PDF page's height) stays covered at any zoom: its edges stop at the frame's", [Zoom.bounds(1.5, { "size": 400, "free": false }), Zoom.bounds(3, { "size": 400, "free": false }), Zoom.hold(9999, 3, { "size": 400, "free": false })], [{ "lo": -200, "hi": 0 }, { "lo": -800, "hi": 0 }, 0]);
+// A tall page in a 300 px stage under bars of 56 px, scrolled to its top: the page starts 56 px
+// down its window (sy -56), what is seen runs from 56 to 244
+eq("a tall page: its edges stop at the bars, not at the stage's edges; free, they come to the middle between them", (() => {
+    const tall = { "size": 300, "view": 300, "at": 0, "a": 56, "b": 244, "start": 56, "end": 300 };
+    const held = Zoom.bounds(1.5, Object.assign({ "free": false }, tall)), free = Zoom.bounds(2, tall);
+    return [held, held.hi + 56 * 1.5, held.lo + 300 * 1.5, free, Zoom.bounds(1, tall)];
+})(), [{ "lo": -206, "hi": -28 }, 56, 244, { "lo": -450, "hi": 38 }, { "lo": 0, "hi": 0 }]);
 eq("free pan: the left edge, the right edge and a corner of a zoomed picture reach the middle of a 400 px frame", (() => {
     const b = Zoom.bounds(3, 400), mid = 200;
     return [b.hi, b.lo + 400 * 3, Zoom.under(mid, mid, Zoom.hold(9999, 3, 400), Zoom.hold(9999, 3, 400), 3, 400, 400)];

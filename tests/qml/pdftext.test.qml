@@ -226,8 +226,9 @@ Item {
             stage.zoomBy(2, was.x, was.y);
             // The pan is free (core/Zoom.js bounds()): the word stays under the pointer both ways
             tally.check("two notches of the wheel on a word: the page larger, the word still under the pointer", [Math.round(stage.zoom * 100), Math.round(where().x - was.x), Math.round(where().y - was.y), pill.visible, text.zoomed], [156, 0, 0, true, true]);
+            stage.zoomTo(2, was.x, was.y, false);
             stage.drag(-9999, -9999);
-            tally.check("a drag moves the page until its far corner is in the frame's middle, no further", [Math.round(stage.ox + frame.width * stage.zoom - frame.width / 2), Math.round(stage.oy + frame.height * stage.zoom - frame.height / 2)], [0, 0]);
+            tally.check("a drag moves the page until its right edge is in the frame's middle, its foot no further than the frame's", [Math.round(stage.ox + frame.width * stage.zoom - frame.width / 2), Math.round(stage.oy + frame.height * stage.zoom - frame.height)], [0, 0]);
             stage.hover(100, 50, Qt.AltModifier);
             tally.check("Alt held: the loupe", find(stage, o => o.objectName === "loupe").visible, true);
             stage.hover(100, 50, 0);

@@ -219,6 +219,24 @@ Item {
             stage.trail = [];
             stage.scroll(h.pad(0, Qt.ScrollEnd), 100, 100);
             tally.check("…let go that far past the edge: the page before", [h.turns, h.way], [9, -1]);
+
+            // --- a zoomed page's height stays covered: its edge stops at the frame's, a pull turns
+            stage.zoomTo(1.5, 0, 0, false);
+            stage.drag(0, 1000);
+            tally.check("zoomed 150 %, a page's top comes down to the frame's top, no further", Math.round(stage.oy), 0);
+            // 15 events of 4 px: 60 px past it
+            for (let i = 0; i < 15; i++)
+                stage.scroll(h.pad(48), 100, 100);
+            stage.trail = [];
+            stage.scroll(h.pad(0, Qt.ScrollEnd), 100, 100);
+            tally.check("pulled 60 px past it and let go: no page turns", h.turns, 9);
+        }, () => {
+            // 20 events of 4.25 px: 85 px past it
+            for (let i = 0; i < 20; i++)
+                stage.scroll(h.pad(51), 100, 100);
+            stage.trail = [];
+            stage.scroll(h.pad(0, Qt.ScrollEnd), 100, 100);
+            tally.check("85 px past it: the page before", [h.turns, h.way], [10, -1]);
             stage.paged = false;
             stage.zoomTo(1, 0, 0, false);
 

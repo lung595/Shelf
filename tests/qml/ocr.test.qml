@@ -424,6 +424,8 @@ Item {
             const button = find(stage, o => o.objectName === "liveButton");
             const low = Math.min(stage.height, stage.oy + frame.y + frame.height * stage.zoom) - Theme.spacingS;
             tally.check("zoomed in, the pill and the Text button stand in a corner of what is seen of the picture, not of the fitted frame", [Math.round(frame.y + pill.y + pill.height - low), Math.round(frame.y + button.y + button.height - low), Math.round(frame.x + pill.x + pill.width - (stage.width - Theme.spacingS)), button.x + button.width <= pill.x], [0, 0, 0, true]);
+            // From twice the fit, any point of it comes to the middle (core/Zoom.js bounds())
+            stage.zoomTo(2, aim.x, aim.y, false);
             stage.drag(-9999, -9999);
             tally.check("a drag moves the picture until its far corner is in the frame's middle, no further", [Math.round(stage.ox + frame.width * stage.zoom - frame.width / 2), Math.round(stage.oy + frame.height * stage.zoom - frame.height / 2)], [0, 0]);
             const under = find(stage, o => o.objectName === "stageBack");
