@@ -17,8 +17,8 @@ import "../core/Parse.js" as Parse
 // shelf. A click on the name renames the file there; the badge can be dragged into another app.
 // It never takes the keys by itself: whatever is being typed goes on, even when it opens under
 // the pointer. The pointer moved over it takes them (F2 renames, Delete moves to the Trash,
-// Escape folds, the arrows and Enter walk its open menu) until it leaves, unless a name is
-// being typed or the menu is open; a click on the card keeps them until it folds; the name's
+// Escape folds, the arrows and Enter walk its open menu) until a moment after it leaves, unless
+// a name is being typed or the menu is open; a click on the card keeps them until it folds; the name's
 // field has them while it is open. `dms ipc call shelf renameNew` opens the field from a key of
 // the user's.
 // The name comes from the disk: plain text, as the drive's label is.

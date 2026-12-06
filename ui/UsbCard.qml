@@ -155,7 +155,7 @@ FocusScope {
         if (chosen || renaming)
             return;
         // Back before the grace ran out, or its menu just closed: the Island has the keys still,
-        // and asking again would flip the keyboard
+        // so there is nothing to ask for
         if (controller?.keyboardDismissRequested !== true)
             takeKeys();
         card.forceActiveFocus();
@@ -320,9 +320,9 @@ FocusScope {
     }
 
     // The pointer on a file's card takes the keys once it moved there, and gives them back a
-    // moment after it leaves (pointedAt, grace). A move counts only while the card stayed where it was in its
-    // window: a sheet that opens, grows or is lifted to the whole screen under a pointer at rest
-    // moves the card, never the pointer over it.
+    // moment after it leaves (pointedAt, grace). A move counts only while the card stayed where
+    // it was in its window: a sheet that opens, grows or is lifted to the whole screen under a
+    // pointer at rest moves the card, never the pointer over it.
     HoverHandler {
         // The pointer on the card and the card in its window, at the last event
         property var last: null
