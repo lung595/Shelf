@@ -111,6 +111,23 @@ Next up. Shelf already draws on the GPU; this pass is about less CPU work and fe
 - [ ] The music glow follows a loudness curve computed once per track and animated on the GPU; lyrics fill with a gradient or a shader, never a Canvas.
 - [ ] After the steps: measure again and write the before/after table in `docs/perf/results.md`.
 
+## Drop pane, reorganised
+
+The drop pane works, but where things are and what a drop does can surprise. This pass makes it predictable: each family has one meaning, an action keeps the same place for every kind of file, and a drop never runs something you did not pick. The drop pane, the row's menu and the palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>) change together, so they keep the same words and order. No action goes away.
+
+- [ ] **Print goes in *Send to*.**
+  *Problem:* *Print* sits in *Image* (or *More*) next to *Clean metadata* and *Resize*, which work on the file. Printing does not: it sends the file out, so it is not where you look for it.
+  *Solution:* *Print* comes in *Send to*, after the places and the accounts and before *Other…*, for pictures, PDFs and documents. It is in the same spot in the row's menu and the palette.
+- [ ] **One meaning per family, the same for every kind.**
+  *Problem:* a picture gets an *Image* family, but every other kind gets a vague *More*. The same action can sit in a different family from one kind to the next, and some families hold a single item.
+  *Solution:* three families. *Actions* holds the main changes, the ones a drop is most often for (convert, shrink, ZIP, extract). The kind's own family, named after it (*Image*, *PDF*, *Video*, *Audio*, *Document*, *ISO*, *Archive*, *Folder*), holds its finer tools (clean metadata, resize, extract pages, merge, checksum). *Send to* lists where it goes (places, accounts, devices, the printer, *Other…*). An action keeps its name, icon and family in every kind, the most used first. A family with a single item joins another one.
+- [ ] **A drop on *Copy* or *Move* asks where.**
+  *Problem:* in *Send to*, the *Copy | Move* switch only picks the verb. A file dropped on it goes nowhere, and *Other…* opens the palette, not a folder.
+  *Solution:* a drop on *Copy* or *Move* opens Shelf's own folder browser in a "pick a folder" mode, headed *Copy to…* or *Move to…*, with a button to confirm. It works with the mouse and the keys. Confirming copies or moves the file there; a move is undone by <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s, as the other moves are. <kbd>Esc</kbd> cancels and nothing changes.
+- [ ] **A drop on a closed family opens it instead of running it.**
+  *Problem:* dropping on a family's line runs its first choice (the one used last) at once. Aiming at *Image* can run *Convert › JPG* without you seeing it, and the pane closes as soon as the drag ends.
+  *Solution:* a drop on a closed family opens it in place, its first choice focused. <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> runs, <kbd>Esc</kbd> closes, and a click runs a choice. The pane stays open after the drag until you pick or cancel. A drop straight on a choice that is already shown still runs it at once. This replaces the quick drop of the *Actions* section above.
+
 ## When DMS 2.2 is out
 
 - [ ] Move to the Island's plugin interface that DMS 2.2 brings: Shelf then asks DMS for its place in the Island instead of taking the clipboard view through DMS internals (see *Known limits*), and the checks for those internals go.
