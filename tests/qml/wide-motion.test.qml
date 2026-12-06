@@ -5,7 +5,8 @@ import "ui"
 // Space's motion lays nothing out frame by frame: the body, the list and the pane take their
 // new size once, as the wide preview opens or closes, and only the surface and the pane's
 // drawing (its window, its scale) follow the header, the places and the edge on their way.
-// The same with a tab switch, which moves the split and folds the places. Made-up rows,
+// The same with a tab switch, which moves the split and folds the places, and with the foot as
+// the stack's bar comes and goes. Made-up rows,
 // motion on. Run with tests/qml/run.sh.
 Item {
     id: h
@@ -24,9 +25,14 @@ Item {
     property var bodySizes: []
     // How far above the surface's foot the pane and the list stop being drawn, at worst
     property real paneGap: 0
+    // How far below the surface's top the pane starts being drawn, at worst
+    property real paneTop: 0
     property real listGap: 0
     // How far the surface's tab strays from the row it joins, at worst
     property real tabOff: 0
+    // The surface's inner corners traced again after the first frame (the rest of it is only moved,
+    // sized or scaled)
+    property int traced: 0
     property Item pane: null
     property Item list: null
     property Item body: null
@@ -51,11 +57,17 @@ Item {
             item.widthChanged.connect(bump);
             item.heightChanged.connect(bump);
         }
+        // Every path of the surface: its corners' (Shape › ShapePath › PathSvg)
+        for (const corner of walk(face, []).filter(o => o.objectName === "fillet"))
+            corner.children[0].data[0].pathElements[0].pathChanged.connect(() => {
+                if (h.counting && h.armed === gen && h.frames > 0)
+                    h.traced++;
+            });
         sizes = {};
         frames = 0;
         edges = [];
         bodySizes = [];
-        paneGap = listGap = tabOff = 0;
+        paneGap = paneTop = listGap = tabOff = traced = 0;
         least = most = 1;
         counting = true;
         go();
@@ -66,6 +78,14 @@ Item {
         for (let p = item.parent; p !== h.body; p = p.parent)
             if (p.clip)
                 y = Math.min(y, p.mapToItem(h.body, 0, p.height).y);
+        return y;
+    }
+    // Where an item starts being drawn in the body: its top, cut by every clipping item above it
+    function drawnTop(item) {
+        let y = item.mapToItem(h.body, 0, 0).y;
+        for (let p = item.parent; p !== h.body; p = p.parent)
+            if (p.clip)
+                y = Math.max(y, p.mapToItem(h.body, 0, 0).y);
         return y;
     }
     // Size changes after the switch's own frame
@@ -81,8 +101,10 @@ Item {
             h.bodySizes.push(h.body.width + "x" + h.body.height);
             h.least = Math.min(h.least, h.body.zoom);
             h.most = Math.max(h.most, h.body.zoom);
-            if (h.pane.visible)
+            if (h.pane.visible) {
                 h.paneGap = Math.max(h.paneGap, h.body.height - h.drawnFoot(h.pane));
+                h.paneTop = Math.max(h.paneTop, h.drawnTop(h.pane) - h.body.lift);
+            }
             if (h.list.visible)
                 h.listGap = Math.max(h.listGap, h.body.height - h.drawnFoot(h.list));
             if (h.list.visible && h.list.currentItem)
@@ -116,6 +138,7 @@ Item {
             tally.check("…the pane drawn smaller first, grown to its size", [h.least < 0.95, h.body.zoom, h.body.zooming], [true, 1, false]);
             tally.check("…the body keeps one size all the way", new Set(h.bodySizes).size, 1);
             tally.check("…nothing in the pane or the list changes size after the first frame", h.later(), 0);
+            tally.check("…the surface is never traced again", h.traced, 0);
             tally.check("at rest, the wide pane fills the body and nothing is clipped", [h.pane.width, h.pane.height, h.body.still], [h.body.width, h.body.height, true]);
             h.watch(() => face.previewing = false);
         }, () => {
@@ -124,16 +147,32 @@ Item {
             tally.check("…nothing in the pane or the list changes size after the first frame", h.later(), 0);
             tally.check("…the body keeps one size all the way", new Set(h.bodySizes).size, 1);
             // The header unfolds over it meanwhile: the list rests where it goes, its foot on the
-            // surface's, and the pane drawn larger reaches the foot too (but for a few px where the
-            // header's curve and the edge's part)
-            tally.check("…the list and the pane reach the surface's foot all the way", [h.listGap, h.paneGap < 4], [0, true]);
+            // surface's, and the pane, even drawn smaller as the edge overshoots, reaches the foot and the top too
+            tally.check("…the list and the pane reach the surface's foot all the way", [h.listGap, h.paneGap < 0.5], [0, true]);
+            tally.check("…the pane reaches the surface's top all the way", h.paneTop < 0.5, true);
             tally.check("…the surface's tab stays on its row", h.tabOff < 0.5, true);
+            tally.check("…the surface is never traced again", h.traced, 0);
+            h.watch(() => {
+                daemon.tick(face.items.get(0).id);
+                daemon.tick(face.items.get(1).id);
+            });
+        }, () => {
+            h.counting = false;
+            // The stack's bar grows the foot: the body is laid out over it at once, the surface's foot follows
+            tally.check("two ticks: the foot grows, the body keeps one size all the way", [daemon.picked.length, new Set(h.bodySizes).size, h.body.sink, h.body.still], [2, 1, 0, true]);
+            tally.check("…nothing in the pane or the list changes size after the first frame", h.later(), 0);
+            h.watch(() => daemon.removeAll(face.items, daemon.picked.map(r => r.id)));
+        }, () => {
+            h.counting = false;
+            tally.check("removed: the undo's hint shrinks the foot, the body keeps one size all the way", [face.undoing, new Set(h.bodySizes).size, h.body.sink, h.body.still], [true, 1, 0, true]);
+            tally.check("…nothing in the pane or the list changes size after the first frame", h.later(), 0);
             h.watch(() => daemon.tab = "clipboard");
         }, () => {
             h.counting = false;
             tally.check("a tab switch: the split moves and the places fold over many frames", [new Set(h.edges).size > 3, h.body.edge, h.body.side], [true, h.body.split, h.body.split]);
             tally.check("…the pane is not scaled", [h.least, h.most], [1, 1]);
             tally.check("…the list is laid out at its new width at once", h.list.width, h.body.split);
+            tally.check("…the surface is never traced again", h.traced, 0);
             tally.check("…the body keeps one size all the way", new Set(h.bodySizes).size, 1);
             Theme.currentAnimationBaseDuration = 0;
             face.previewing = true;

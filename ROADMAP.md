@@ -102,7 +102,7 @@ On `dev`. Reading Proton Drive was run against a real account; the rest on progr
 Next up. Shelf already draws on the GPU; this pass is about less CPU work and fewer wake-ups. Measure before and after each step with `sh scripts/dev/perf-measure.sh <tree>`; the numbers before the work, and what they show, are in [docs/perf/baseline.md](docs/perf/baseline.md). Each step must keep the gjs and QML tests green.
 
 - [x] A measurement script and the baseline on 2.0.0: idle CPU hidden and shown, CPU while a video plays, time to open, frame times, wake-ups.
-- [ ] **The idle face redraws at about 60 frames/s**, because a looping animation runs while nothing moves (5–6 % of a core, about 450 wake-ups/s). Find it and stop it while idle. Start here: it is the biggest win the baseline found.
+- [x] **The idle face redraws at about 60 frames/s**, because a looping animation runs while nothing moves (5–6 % of a core, about 450 wake-ups/s). It was the preview's glow (`ui/Preview.qml`): it now breathes twice after each row, then rests.
 - [ ] Video preview (`ui/peek/Player.qml`) decoded on the GPU with VA-API, falling back to the CPU. Needs the Intel VA-API driver (`intel-media-driver`), which is not installed on the test machine: see [docs/DEBUGGING.md](docs/DEBUGGING.md).
 - [ ] The glass blur (`ui/Glass.qml`, `ui/EdgeFade.qml`) computed again only when the background changes, and off while Shelf is hidden.
 - [ ] The timers that drive visuals become display-synced animations; the others run only when needed, and nothing wakes the CPU while Shelf is hidden.

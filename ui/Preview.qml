@@ -97,13 +97,24 @@ Item {
     readonly property color sheet: Theme.isLightMode ? Theme.surface : Theme.surfaceText
     readonly property color type: Theme.isLightMode ? Theme.surfaceText : Theme.surface
 
+    onItChanged: glow.wake()
+    Component.onCompleted: glow.wake()
+
     // Breathes slowly behind the content
     Shape {
         id: glow
 
         // One breath every 7.2 s, from 0.92 to 1.06 and back; held still it keeps scale 1
         property real breath: 0
+        // The phase still to breathe: two breaths after each row, so an idle face stops redrawing
+        property real due: 0
 
+        // Ends on a full or an empty breath, where the glow is still, so it stops without a jolt
+        function wake() {
+            due = Math.PI * 4 + (Math.PI - breath % Math.PI) % Math.PI;
+        }
+
+        objectName: "glow"
         anchors.centerIn: parent
         width: Math.min(parent.width, parent.height) * 1.25
         height: width
@@ -113,8 +124,14 @@ Item {
         preferredRendererType: Shape.CurveRenderer
 
         FrameAnimation {
-            running: view.visible && view.moving
-            onTriggered: glow.breath = (glow.breath + frameTime * Math.PI * 2 / 7.2) % (Math.PI * 2)
+            objectName: "breath"
+            running: view.visible && view.moving && glow.due > 0
+            onTriggered: {
+                const step = Math.min(glow.due, frameTime * Math.PI * 2 / 7.2);
+                glow.due -= step;
+                // Its last step lands on the turn itself, not a rounding error past it
+                glow.breath = glow.due > 0 ? (glow.breath + step) % (Math.PI * 2) : Math.round(glow.breath / Math.PI + step / Math.PI) % 2 * Math.PI;
+            }
         }
 
         ShapePath {

@@ -2665,18 +2665,28 @@ FocusScope {
         // laid out at its new top at once; only the surface and the window on what it holds follow
         // them. 0 at rest, below 0 while they unfold
         readonly property real lift: head.height - head.room + root.gapOver(strip.height) - root.gapOver(strip.room) + strip.height - strip.room + root.gapOver(news.height) - root.gapOver(news.room) + news.height - news.room
+        // The room the docked bar of a waiting file takes under the body, at once; `docking` on its way
+        readonly property real dock: stow.docked ? stow.dock : 0
+        property real docking: dock
+        // How far the surface's foot still is below the body's: the foot and the docked bar grow or
+        // shrink under it (on their way to their room), the body laid out over their room at once.
+        // 0 at rest, below 0 while they shrink
+        readonly property real sink: foot.room - foot.height + dock - docking
         // The surface's height as drawn
-        readonly property real tall: height - lift
+        readonly property real tall: height - lift + sink
         // How far below the surface's top what the body holds is drawn: while they unfold it stays
         // where it rests, its foot on the surface's, and only the surface's top comes down to it.
         // As they fold it glides up with the surface's top (0)
         readonly property real rest: Math.max(0, -lift)
         // Nothing moves: the window on the body is the body again
-        readonly property bool still: lift === 0 && edge === side && cut === split
+        readonly property bool still: lift === 0 && sink === 0 && edge === side && cut === split
         // Space opened or closed the wide preview: the pane, laid out at its new size at once, is
         // drawn scaled to the surface on its way (zoom), as it grows or shrinks; until all is still
         property bool zooming: false
         readonly property real zoom: zooming ? (width - edge) / (width - side) : 1
+        // Closing, the edge's overshoot draws the pane smaller while the header still unfolds: it is
+        // drawn at least as tall as the surface, so its top and foot never part from the surface's
+        readonly property real zoomY: zooming && !root.previewing ? Math.max(zoom, tall / height) : zoom
 
         function settle() {
             if (still)
@@ -2792,18 +2802,18 @@ FocusScope {
 
         // The tests find it by this name
         objectName: "body"
-        // Where it rests under the header, the places and the new files (their `room`), at once:
-        // `lift` draws it from where they are on their way
+        // Where it rests under the header, the places and the new files, and over the foot and the
+        // docked bar (their `room`), at once: `lift` and `sink` draw it from where they are on their way
         anchors.top: parent.top
-        anchors.bottom: foot.top
+        anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
         anchors.topMargin: Theme.spacingM + head.room + root.gapOver(strip.room) + strip.room + root.gapOver(news.room) + news.room + Theme.spacingS
         // The bar of a file that waits for its folder docks under the body
-        anchors.bottomMargin: Theme.spacingS + (stow.docked ? stow.dock : 0)
+        anchors.bottomMargin: foot.anchors.bottomMargin + foot.room + Theme.spacingS + dock
 
-        Behavior on anchors.bottomMargin {
+        Behavior on docking {
             Motion.Spatial {}
         }
 
@@ -2844,25 +2854,78 @@ FocusScope {
             Motion.Spatial {}
         }
 
-        // The shared surface, in the colour of what it shows, drawn where the motion is
-        Shape {
+        // The shared surface, in the colour of what it shows, drawn where the motion is: the current
+        // row's tab flows into the pane, the two inner corners curved the other way. Pieces that the
+        // motion only moves and sizes (one outline would be traced again at each frame), drawn opaque
+        // and overlapping in one layer, faded as a whole: each at its own alpha, their edges showed a
+        // lighter or darker hairline where they met off the pixel grid
+        Item {
+            id: surface
+
+            // The pane's left edge; too narrow to hold its inner corners, the surface is one rounded card
+            readonly property real p: body.edge
+            readonly property bool joined: p >= root.bend * 2
+            // The pane's corners over and under the tab bend no more than half the room they have
+            readonly property real a: Math.min(root.bend, body.tab / 2)
+            readonly property real b: Math.min(root.bend, (height - body.tabEnd) / 2)
+            // How far the tab and the inner corners run under the pane and the tab
+            readonly property real overlap: 2
+            property color tint: Theme.withAlpha(root.accent, 1)
+
+            // The tests find it by this name
+            objectName: "surface"
             y: body.lift
             width: parent.width
             height: body.tall
             visible: root.it !== null
-            preferredRendererType: Shape.CurveRenderer
+            opacity: 0.1
+            layer.enabled: true
 
-            ShapePath {
-                fillColor: Theme.withAlpha(root.accent, 0.1)
-                strokeColor: "transparent"
+            Behavior on tint {
+                Motion.Tint {}
+            }
 
-                Behavior on fillColor {
-                    Motion.Tint {}
-                }
+            Rectangle {
+                x: surface.joined ? surface.p : 0
+                width: parent.width - x
+                height: parent.height
+                color: surface.tint
+                radius: root.bend
+                topLeftRadius: surface.joined ? surface.a : root.bend
+                bottomLeftRadius: surface.joined ? surface.b : root.bend
+            }
 
-                PathSvg {
-                    path: Actions.outline(body.width, body.tall, body.edge, body.tab, body.tabEnd, root.bend)
-                }
+            // The tab
+            Rectangle {
+                y: body.tab
+                width: surface.p + surface.overlap
+                height: body.tabEnd - body.tab
+                visible: surface.joined
+                color: surface.tint
+                radius: root.bend
+                topRightRadius: 0
+                bottomRightRadius: 0
+            }
+
+            Ui.Fillet {
+                x: surface.p - size
+                y: body.tab - size
+                full: root.bend
+                size: surface.a
+                overlap: surface.overlap
+                visible: surface.joined
+                color: surface.tint
+            }
+
+            Ui.Fillet {
+                x: surface.p - size
+                y: body.tabEnd
+                full: root.bend
+                size: surface.b
+                overlap: surface.overlap
+                under: true
+                visible: surface.joined
+                color: surface.tint
             }
         }
 
@@ -3032,10 +3095,10 @@ FocusScope {
                             Scale {
                                 origin.x: body.width
                                 xScale: body.zoom
-                                yScale: body.zoom
+                                yScale: body.zoomY
                             },
                             Translate {
-                                y: body.zooming ? (body.tall - body.height * body.zoom) / 2 : body.rest
+                                y: body.zooming ? (body.tall - body.height * body.zoomY) / 2 : body.rest
                             }
                         ]
 
@@ -3176,6 +3239,7 @@ FocusScope {
             // On the surface as drawn: a drag over the places folds their row a little (rail)
             anchors.fill: parent
             anchors.topMargin: body.lift
+            anchors.bottomMargin: -body.sink
             opacity: root.dropHot ? 1 : 0
             visible: opacity > 0
 
@@ -3248,16 +3312,20 @@ FocusScope {
     }
 
     // The foot of the face: the keys that matter, the stack's bar once a row is ticked, or the
-    // batch rename's field. Its height follows the one shown, so the list gives it room smoothly.
+    // batch rename's field. Its height follows the one shown; the body is laid out over its room
+    // at once and only the surface follows it (body.sink).
     Item {
         id: foot
+
+        // Its height once grown or shrunk
+        readonly property real room: batch.shown ? batch.implicitHeight : bar.shown && !root.undoing ? bar.implicitHeight : hint.implicitHeight
 
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
         anchors.bottomMargin: Theme.spacingS
-        height: batch.shown ? batch.implicitHeight : bar.shown && !root.undoing ? bar.implicitHeight : hint.implicitHeight
+        height: room
 
         Behavior on height {
             Motion.Spatial {}
@@ -3563,7 +3631,8 @@ FocusScope {
         anchors.left: body.left
         anchors.right: body.right
         anchors.top: body.bottom
-        anchors.topMargin: Theme.spacingS
+        // Under the surface's foot as drawn
+        anchors.topMargin: Theme.spacingS + body.sink
         face: root
     }
 

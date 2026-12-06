@@ -45,7 +45,7 @@ Shelf is a composite plugin with a single daemon. The daemon holds every bit of 
 | Component | File | Role |
 | --- | --- | --- |
 | Daemon | `ShelfDaemon.qml` | IPC target `shelf`; finds every Island, checks the DMS internals it needs, swaps the Island's clipboard view for Shelf's face and gives the original back on disable, reload or failure (1.5 s watchdog); owns the tab, the rows, the drag carrier and the drop target |
-| Face | `ui/ShelfFace.qml` | The panel: header, list, pane, tiles, keys; reads and writes only the daemon |
+| Face | `ui/ShelfFace.qml`, `ui/Fillet.qml` | The panel: header, list, pane, tiles, keys; reads and writes only the daemon. The surface the current row and the pane share is drawn in pieces the motion only moves, its two inner corners in `ui/Fillet.qml` |
 | Header | `ui/Head.qml` | Tab pill, search that unfolds, **+** |
 | Row | `ui/Row.qml`, `ui/Sheen.qml` | One row of the list, drawn as one surface with the pane; the light that crosses what was copied |
 | Pane | `ui/Pane.qml` | The current row's actions, preview and figures; seen wide (Space), the preview fills it between two floating bars, the foot's in `ui/WideBar.qml`, both on the dark glass of `ui/Glass.qml`, over the frosted margin of `ui/Ambient.qml`; a PDF page fills the stage's width and scrolls (`Zoomable.fill`), and the face asks its host to grow (`wantWidth`, `wantHeight`: `window/ShelfWindow.qml` follows, the Island cannot) |
