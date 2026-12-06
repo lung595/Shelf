@@ -15,7 +15,8 @@ import "core/peek/Media.js" as Media
 // drawn again, Play opens it in its app, and moving on kills what still runs. A video hides the
 // plain preview from the start, with its round Play button on the stage. A stream whose level
 // the decoder refuses (H.264 6.0) is drawn again with the level relabelled (a frame asked before
-// that too), and played from a relabelled copy made first; Shift+Space plays through the face. A video ffmpeg cannot draw
+// that too), and played from a relabelled copy made first, once per mtime, its frames then drawn
+// from it; Shift+Space plays through the face. A video ffmpeg cannot draw
 // says so in a chip on its stage, not in the pane's line under the preview. Every file is made
 // up and nothing is read. Run with tests/qml/run.sh.
 Item {
@@ -263,12 +264,35 @@ Item {
                 "accepted": false
             };
             face.key(e);
-            const copy = take();
+            const kept = take();
             const file = Media.playFile(daemon.store.cacheRoot, String(h.ids["screen.mp4"]), path("screen.mp4"), "1700000000");
-            tally.check("Shift+Space plays it, the preview stays narrow: a relabelled copy is made first, in the row's folder", [e.accepted, face.previewing, copy.map(r => r.argv), media().film], [true, false, [Media.playArgv(path("screen.mp4"), file)], null]);
+            tally.check("Shift+Space plays it, the preview stays narrow: a relabelled copy kept from before is looked for first", [e.accepted, face.previewing, kept.map(r => r.argv), media().film], [true, false, [Peek.statArgv(file)], null]);
+            answer(kept[0], "", 1);
+            const copy = take();
+            tally.check("none: it is made, in the row's folder, under a name it takes once whole", copy.map(r => r.argv), [Media.playArgv(path("screen.mp4"), file + ".part")]);
             tally.check("Play waits meanwhile", [find(media(), o => o.objectName === "bigPlay").enabled, media().copying], [false, true]);
             answer(copy[0], "");
+            const named = take();
+            tally.check("then it takes its name", named.map(r => r.argv), [["mv", "-T", "--", file + ".part", file]]);
+            answer(named[0], "");
             tally.check("then the copy is what plays", [media().film?.path, media().copying], [file, false]);
+            media().step = 20;
+            media().frame(20);
+            const drawn = take();
+            tally.check("frames are drawn from the copy as it is now, so an ffmpeg that cannot relabel its input draws them", drawn.map(r => r.argv), [Media.frameArgv(file, 20, frame("screen.mp4", 20))]);
+            drawn.forEach(r => answer(r, ""));
+            // Played again later (the copy forgotten as on the next pick): the kept one plays, nothing is made
+            media().copy = "";
+            media().recopy();
+            answer(take()[0], "1700000000 1000");
+            tally.check("a copy kept from before plays at once", [take().length, media().copy, media().copying], [0, file, false]);
+            // stat's size, not the row's (it may be a formatted string), keeps a huge file from being copied
+            media().copy = "";
+            media().bytes = Media.most.copy + 1;
+            media().recopy();
+            answer(take()[0], "", 1);
+            tally.check("a file over a GiB is not copied: it says it cannot be played", [take().length, media().fault], [0, "This video cannot be played"]);
+            media().fault = "";
             h.add("race.mp4");
             pick("race.mp4");
         }, () => {

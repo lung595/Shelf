@@ -44,6 +44,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **A video whose level the decoder refuses plays at once the second time.** Its relabelled copy is kept with its row and made only once per version of the file, never half made; a file over a gigabyte is no longer copied when its size reads as words; and with an ffmpeg older than 7.1, its frames are drawn from that copy once it is made.
 - **Drag all holds the hand by its middle.** The fan of ticked items you drag from the Bar's *Drag all* now sits centred under the pointer, not off to its right with the pointer on the left card.
 - **A contact card's letter in any script.** An address that starts with é, ñ or 中 shows that letter in its monogram, upper case, instead of the next plain letter; an emoji at the start is skipped.
 - **Grabbing a file of Proton Drive no longer restarts the shell.** A file that is only on the drive starts its download when you drag it, as before; that drag used to crash DMS. The row now comes down with its ring while you hold it, and leaves with the next drag.
