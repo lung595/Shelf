@@ -490,6 +490,9 @@ Item {
         id: cloud
 
         tools: tools
+        // Only with the real programs, as the places' own asks
+        rcd: places.runner === null ? root.rcd : null
+        proton: places.remote
         shareFirst: root.settings.cloudShare
         // The link goes to the clipboard through DMS; the toast never shows it
         onLinked: (id, url) => feed.put(url, () => ToastService.showInfo(I18n.trFor("shelf", "Link copied")))

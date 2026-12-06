@@ -238,6 +238,19 @@ Item {
         });
     }
 
+    // A transfer of the drive: an rcd job once rcd answers (Drive's ask), its progress polled,
+    // else, and whenever rcd stops answering, the plain argv with its stats on stderr. The
+    // handle's kill() stops either
+    function transfer(ask, argv, done, more) {
+        const plain = () => run(argv, done, more);
+        const job = ask && rcd ? rcd.job(ask, {
+            "progress": f => more?.progress?.(f),
+            "exit": (code, err) => done(code, "", err),
+            "down": plain
+        }) : null;
+        return job ?? plain();
+    }
+
     function tagged(dir, list) {
         return list.map(e => Object.assign(e, {
                 "path": dir.replace(/\/$/, "") + "/" + e.name
@@ -958,13 +971,18 @@ Item {
         return i >= 0;
     }
 
+    // The row's ring follows a transfer: plain rclone's stats lines, or an rcd job's polled stats
     function moved(id) {
-        return line => {
-            const pct = Jobs.step("rclone", line, {});
-            if (pct !== null)
-                set(id, {
-                    "progress": pct
-                });
+        const to = pct => set(id, {
+                "progress": pct
+            });
+        return {
+            "stderr": line => {
+                const pct = Jobs.step("rclone", line, {});
+                if (pct !== null)
+                    to(pct);
+            },
+            "progress": to
         };
     }
 
@@ -1017,8 +1035,13 @@ Item {
             return false;
         pulls[id] = true;
         moving(id, 0);
+        const step = n => {
+            moving(id, n);
+            pct(n);
+        };
         run(Drive.room(cache, Drive.drop(cache, remote, where)), made => {
-            const job = run(made === 0 && id in pulls ? (folder ? Drive.pull : Drive.download)(remote, where.concat([name]), file) : null, (code, out, err) => {
+            const go = made === 0 && id in pulls;
+            const job = transfer(go ? (folder ? Drive.pullAsk : Drive.downloadAsk)(remote, where.concat([name]), file) : null, go ? (folder ? Drive.pull : Drive.download)(remote, where.concat([name]), file) : null, (code, out, err) => {
                 // Stopped by stop(), which took it out of pulls first
                 const stopped = !(id in pulls);
                 delete pulls[id];
@@ -1047,11 +1070,10 @@ Item {
             }, {
                 "stderr": line => {
                     const n = Jobs.step("rclone", line, {});
-                    if (n === null)
-                        return;
-                    moving(id, n);
-                    pct(n);
-                }
+                    if (n !== null)
+                        step(n);
+                },
+                "progress": step
             });
             if (id in pulls && job)
                 pulls[id] = job;
@@ -1195,7 +1217,7 @@ Item {
             "lock": true,
             "done": ""
         });
-        run(Drive.sendBack(r.path, remote, path.concat([name])), (code, out, err) => {
+        transfer(Drive.sendBackAsk(r.path, remote, path.concat([name])), Drive.sendBack(r.path, remote, path.concat([name])), (code, out, err) => {
             if (code !== 0) {
                 const why = Drive.failure(code, err);
                 if (why === "offline" || why === "expired")
@@ -1220,10 +1242,9 @@ Item {
                 "ok": true
             });
             relist(want);
-        }, {
-            "stderr": moved(id),
+        }, Object.assign(moved(id), {
             "env": CloudRules.env
-        });
+        }));
     }
 
     // --- what is dropped ------------------------------------------------------------------------

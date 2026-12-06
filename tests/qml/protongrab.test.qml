@@ -82,6 +82,25 @@ Item {
     TestEvent {
         id: ev
     }
+    // run/Rclone.qml's job(), up: each transfer kept with its callbacks, played by hand
+    QtObject {
+        id: rcd
+        property var asks: []
+        function job(ask, on) {
+            const j = {
+                "ask": ask,
+                "on": on,
+                "killed": false
+            };
+            asks.push(j);
+            return {
+                "kill": () => j.killed = true
+            };
+        }
+        function argv(ask) {
+            return null;
+        }
+    }
     Component.onCompleted: fake.wire(daemon)
 
     property var row: null
@@ -167,6 +186,44 @@ Item {
         }, () => {
             tally.check("a right click on a place's row opens its own menu", [face.menu.renderActive, face.menu.row.place, face.menu.row.name], [true, true, "Documents"]);
             face.menu.hide();
+            // With rcd up, a download is its job: the ring follows the polled stats, Esc stops it
+            daemon.places.rcd = rcd;
+            daemon.places.fetch(h.get("film-vacances.mp4").at);
+        }, () => {
+            const j = rcd.asks[0];
+            tally.check("a download with rcd up is an rcd job into the cache", [rcd.asks.length, j?.ask[0], j?.ask[1].srcRemote, /\/dms-shelf\/drive\/[0-9a-f]{16}$/.test(j?.ask[1].dstFs ?? "")], [1, "operations/copyfile", "film-vacances.mp4", true]);
+            j.on.progress(0.4);
+            tally.check("its polled stats move the ring", h.get("film-vacances.mp4").progress, 0.4);
+            face.select(h.get("film-vacances.mp4").at);
+            face.key({
+                "key": Qt.Key_Escape,
+                "modifiers": Qt.NoModifier,
+                "accepted": false
+            });
+            tally.check("Esc stops the job", j.killed, true);
+            j.on.exit(1, "context canceled", null);
+            const b = h.get("film-vacances.mp4");
+            tally.check("stopped: the row as it was, said stopped", [b.op, b.lock, b.cloud, b.done], ["", false, "online", "Download stopped"]);
+            daemon.places.fetch(h.get("film-vacances.mp4").at);
+        }, () => {
+            rcd.asks[1].on.exit(1, "object not found", null);
+            const b = h.get("film-vacances.mp4");
+            tally.check("a job that failed says why as plain rclone did: the download failed, the file gone", [b.op, b.done, b.missing, daemon.places.proton], ["", "The download failed", true, "ok"]);
+            daemon.places.fetch(h.get("Projets").at);
+            daemon.places.rows.setProperty(h.get("film-vacances.mp4").at, "missing", false);
+            daemon.places.fetch(h.get("film-vacances.mp4").at);
+        }, () => {
+            const file = rcd.asks.find(j => j.ask[0] === "operations/copyfile" && j !== rcd.asks[0] && j !== rcd.asks[1]);
+            const pull = rcd.asks.find(j => j.ask[0] === "sync/sync");
+            file.on.exit(0, "", null);
+            const b = h.get("film-vacances.mp4");
+            tally.check("a job done: the file is here", [b.op, b.cloud, /\/film-vacances\.mp4$/.test(b.path)], ["", "local", true]);
+            tally.check("a folder comes down as sync/sync, its empty folders too", [pull.ask[1].srcFs, pull.ask[1].createEmptySrcDirs, /\/Projets$/.test(pull.ask[1].dstFs)], ["Proton:Projets", true, true]);
+            pull.on.exit(1, "couldn't initialize a new proton drive instance: 401 Unauthorized", null);
+            tally.check("a job the session refused: it expired", daemon.places.proton, "expired");
+            daemon.places.rcd = null;
+            daemon.places.proton = "ok";
+        }, () => {
             h.syncs = fake.calls.filter(a => a[1] === "sync").length;
             daemon.places.ticks = [];
             // Its rows made anew from the listing, as reading it again does when it changed
