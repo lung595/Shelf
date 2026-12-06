@@ -13,7 +13,7 @@ import "core/Edit.js" as Edit
 // right; the cursor in it shows its raw lines, of the same length; the cards, bars, rules, boxes
 // and chips come from Edit.decor; a callout's chevron, clicked, opens it in the view only; a
 // click on a task's box ticks it; bat colours the fenced block once, on stdin, and only that block;
-// a picture alone on its line, next to the note, takes its room under the line once loaded, its
+// a picture alone on its line, next to the note, takes its room under the line once loaded (the last line too), its
 // source hidden off the cursor and shown on it; a copied note's picture at an absolute path too; a
 // picture is read quietly first, a missing one never asked of Qt (whose warning would log its path). A stand-in face, no daemon. Run with tests/qml/run.sh.
 Item {
@@ -175,6 +175,11 @@ Item {
         }, () => {
             tally.check("a copied note's picture at an absolute path shows once read; a missing one is never loaded, nor tried again",
                         [ed.shapes[h.url] > 100, ed.shapes["file:///made/up/missing.png"], ed.decor.map(d => d.kind), find(area, o => o.objectName === "editorPicture" && o.visible) !== null], [true, -1, ["image", "image"], true]);
+            // Qt counts no margin under a note's last line
+            ed.open("c|8", "a\n\n![w](" + h.dir + "/wallpaper.png)", "", 8, "md");
+        }, () => {
+            h.pic = find(area, o => o.objectName === "editorPicture");
+            tally.check("a picture on the note's last line is inside the text's height, its padding under it", [h.pic.visible, area.implicitHeight >= h.pic.y + h.pic.height + area.padding - 1], [true, true]);
         }]
 
     Timer {

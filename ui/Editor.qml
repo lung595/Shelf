@@ -111,6 +111,11 @@ Item {
     // The pictures' heights in the text once loaded: { url: px }, Edit's room under their lines;
     // -1 for one that is not there or does not load
     property var shapes: ({})
+    // Qt counts no margin under the text's last line: a picture there takes its room from the padding
+    readonly property real tail: {
+        const d = decor.find(d => d.kind === "image" && d.to === src.length);
+        return d && shapes[d.url] > 0 ? shapes[d.url] + sizes.air : 0;
+    }
     // bat's colours of the fenced blocks: { lang + "\n" + code: spans per line }, [] when bat
     // cannot; those running, and the runs ({ kill() })
     property var paints: ({})
@@ -732,7 +737,7 @@ Item {
                 leftPadding: editor.numbered ? Theme.spacingM * 2 + gutter.implicitWidth : Theme.spacingM
                 rightPadding: Theme.spacingM
                 topPadding: Theme.spacingM
-                bottomPadding: Theme.spacingM
+                bottomPadding: Theme.spacingM + editor.tail
                 font.family: editor.doc?.look === "code" ? mono.font.family : prose.font.family
                 font.pixelSize: editor.doc?.look === "code" ? Theme.fontSizeSmall : Theme.fontSizeMedium
                 color: Theme.surfaceText
