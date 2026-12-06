@@ -102,7 +102,9 @@ QtObject {
             return "";
         }
         const id = newId();
-        copyIn(id, "text-" + Store.stamp(Date.now()) + ".txt", Detect.kind(t), (dest, file) => ["sh", cacheScript, cacheRoot, file], t);
+        const kind = Detect.kind(t);
+        // A note keeps its extension, so the editor and any app it is dragged to read it as Markdown
+        copyIn(id, "text-" + Store.stamp(Date.now()) + (kind === "markdown" ? ".md" : ".txt"), kind, (dest, file) => ["sh", cacheScript, cacheRoot, file], t);
         return id;
     }
 

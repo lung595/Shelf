@@ -39,7 +39,7 @@ Item {
     // The menu's Translate on this row: { id, text }; null when the row only wears a chip
     readonly property var asked: face.translating && face.translating.id === it?.id ? face.translating : null
     // A copied text in another language, which the user did not send away (Esc, the close button)
-    readonly property bool foreign: asked === null && it !== null && !face.onShelf && !face.browsing && it.kind === "text" && (it.id ?? -1) >= 0
+    readonly property bool foreign: asked === null && it !== null && !face.onShelf && !face.browsing && (it.kind === "text" || it.kind === "markdown") && (it.id ?? -1) >= 0
                                     && (it.lang ?? "") !== "" && translator.on && !translator.mine(it.lang) && face.untranslated[it.id] !== true
     // Translated unasked once the selection rests on it, when nothing has to be downloaded first
     readonly property bool unasked: foreign && translator.ready(it.lang)

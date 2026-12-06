@@ -56,9 +56,9 @@ function order(entries) {
 const TYPES = { image: "image", text: "text", texte: "text", long: "long_text" };
 // Shelf's own kinds, filtered on the loaded entries (row.kind, Code.detect for code)
 const KINDS = { link: "link", lien: "link", color: "color", colour: "color", couleur: "color", code: "code", json: "json",
-                path: "path", chemin: "path", email: "email", command: "command", commande: "command" };
+                path: "path", chemin: "path", email: "email", command: "command", commande: "command", md: "markdown", markdown: "markdown" };
 const LABELS = { image: "Image", text: "Text", long_text: "Long text", link: "Link", color: "Color", code: "Code", json: "JSON",
-                 path: "Path", email: "Email", command: "Command" };
+                 path: "Path", email: "Email", command: "Command", markdown: "Markdown" };
 
 // The search split into { type, kind, words, label }: a leading is:<name> Shelf knows becomes the
 // backend's type or a kind, the rest are the words searched. Anything else (no token, an unknown

@@ -83,6 +83,8 @@ Item {
 
     readonly property string kind: it?.kind ?? ""
     readonly property bool sensitive: kind === "secret" || kind === "otp"
+    // A copied text or note: its page shows its words
+    readonly property bool written: kind === "text" || kind === "markdown"
     // A vanished file is never read: the kind's shape stands in
     // A copied picture not read yet shows its row's small copy meanwhile (`small`)
     readonly property string src: it?.missing === true ? "" : (it?.src ?? "") !== "" ? it.src : small
@@ -191,7 +193,7 @@ Item {
                 // An edge so a near-white sheet still parts from a pale card
                 border.color: Theme.outlineHeavy
                 border.width: Theme.outlineWidth
-                visible: view.kind !== "text"
+                visible: !view.written
             }
 
             Rectangle {
@@ -199,7 +201,7 @@ Item {
                 width: parent.sheetWidth
                 height: parent.sheetHeight
                 radius: Theme.cornerRadiusS
-                rotation: view.kind === "text" ? 0 : -3
+                rotation: view.written ? 0 : -3
                 color: view.sheet
                 border.color: Theme.outlineHeavy
                 border.width: Theme.outlineWidth
@@ -208,7 +210,7 @@ Item {
                 StyledText {
                     anchors.fill: parent
                     anchors.margins: Theme.spacingM
-                    visible: view.kind === "text"
+                    visible: view.written
                     text: view.body
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
@@ -219,7 +221,7 @@ Item {
                 Column {
                     anchors.fill: parent
                     anchors.margins: Theme.spacingM
-                    visible: view.kind !== "text"
+                    visible: !view.written
                     spacing: Theme.spacingS
 
                     Rectangle {

@@ -253,7 +253,7 @@ function coded(t) {
 // (core/Detect.js kind); a secret is one whatever the Secrets switches say
 function skip(text, kind) {
     const t = String(text ?? "");
-    if ((kind ?? "text") !== "text")
+    if (!["text", "markdown"].includes(kind ?? "text"))
         return "kind";
     if (t.length > most.detect)
         return "huge";

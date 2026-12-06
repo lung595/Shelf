@@ -42,11 +42,11 @@ Item {
             return "";
         const kind = it.kind ?? "";
         if (face.remote)
-            return (it.id ?? -1) >= 0 && (kind === "text" || kind === "json") ? "c|" + it.id : "";
+            return (it.id ?? -1) >= 0 && (kind === "text" || kind === "json" || kind === "markdown") ? "c|" + it.id : "";
         if (!face.onShelf)
             return "";
         if (!face.browsing && daemon.dropped(face.items, it))
-            return (kind === "text" || kind === "json") && (it.path ?? "") !== "" ? "f|" + it.path : "";
+            return (kind === "text" || kind === "json" || kind === "markdown") && (it.path ?? "") !== "" ? "f|" + it.path : "";
         // A JSON file is the Space preview's (ui/peek/TextPeek.qml), which reads no size for
         // here: the row's own says whether it is small enough. A log is never edited: its writer
         // appends to the old inode a save would replace, so TextPeek shows it, from its end.
@@ -174,10 +174,12 @@ Item {
         if (key.startsWith("f|"))
             return file.path = key.slice(2);
         const id = Number(key.slice(2));
+        const note = it.kind === "markdown";
         daemon.feed.fullText(id, text => {
-            // Copied code stays in Source's coloured view (ui/Source.qml), read-only
-            if (want === key && Detect.secret(text) === null && Code.detect(text) === null)
-                open(key, text, "", id, "text");
+            // Copied code stays in Source's coloured view (ui/Source.qml), read-only; a copied
+            // note (Detect's Markdown, which Source never takes) opens in live preview as a .md file
+            if (want === key && Detect.secret(text) === null && (note || Code.detect(text) === null))
+                open(key, text, "", id, note ? "md" : "text");
         });
     }
 

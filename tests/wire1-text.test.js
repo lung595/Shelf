@@ -81,7 +81,8 @@ eq("the mockup's results and figures say sizes as real rows do", [Actions.quick.
 eq("timestamp: the local date", facts("timestamp", "1764424800").stats[0][1], "local time");
 eq("a held secret shows no figure, only its label as a warning", [facts("secret", "", { sub: "GitHub token" }), facts("otp", "", { sub: "2FA code" })],
    [{ stats: [], badge: ["GitHub token", "warning"] }, { stats: [], badge: ["2FA code", "warning"] }]);
-eq("each kind the feed can give has a name and an icon", ["text", "link", "color", "json", "command", "timestamp", "email", "phone", "path", "base64", "image"]
+eq("a copied note says Markdown on its chip, words and characters beside", facts("markdown", "# Title\n- one"), { stats: [["4", "words"], ["13", "characters"]], badge: ["Markdown", ""] });
+eq("each kind the feed can give has a name and an icon", ["text", "markdown", "link", "color", "json", "command", "timestamp", "email", "phone", "path", "base64", "image"]
    .filter(k => !Actions.named[k] || !Actions.glyph[k]), []);
 
 // --- actions of a real row ----------------------------------------------------------------

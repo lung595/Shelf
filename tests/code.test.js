@@ -59,6 +59,10 @@ const snippets = {
 };
 for (const want in snippets)
     snippets[want].forEach((text, i) => eq("detect " + want + " #" + (i + 1), lang(text), want));
+// Detect.kind's Markdown comes before Code.detect is asked: it must never take a snippet
+const Detect = load("Detect.js");
+for (const want in snippets)
+    eq("no " + want + " snippet reads as Markdown", snippets[want].filter(text => Detect.kind(text) === "markdown"), []);
 
 eq("detect gives bat's name and the badge's word", Code.detect("def f():\n    pass"), { "lang": "py", "label": "Python" });
 eq("every language has a badge", Object.keys(snippets).every(id => typeof Code.labels[id] === "string"), true);

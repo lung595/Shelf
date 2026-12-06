@@ -32,7 +32,46 @@ function kind(text) {
     if (t.length >= 16 && t.length % 4 === 0 && /^[A-Za-z0-9+\/]+={0,2}$/.test(t)
         && /[a-z]/.test(t) && /[A-Z]/.test(t) && /[\d+\/=]/.test(t))
         return "base64";
+    if (markdown(t))
+        return "markdown";
     return "text";
+}
+
+// A note as Obsidian, GitHub or a chat writes it, two lines or more: signs no code makes (a
+// fence, a table, a task, a callout, a link, a wiki link, a footnote), or two kinds of looser
+// ones (a heading, a list, a quote, a rule, emphasis, inline code) with prose around them.
+// Either way code-shaped lines may not outnumber the prose, so a script's "# comment" over a
+// `backtick` line, or a YAML file's comment over its list, stays what it is
+const strong = [/^\s*[-*+][ \t]+\[[ xX]\][ \t]+\S/, /^ {0,3}>[ \t]?\[![\w-]+\]/, /\[[^\]\n]+\]\((?:https?:\/\/|mailto:|\.{0,2}\/|#)[^)\s]*\)/,
+                /!?\[\[[^\s\[\]][^\[\]\n]*\]\]/, /\[\^[^\]\s]+\]/];
+const weak = [/^#{1,6}[ \t]+\S/, /^\s*(?:[-*+]|\d{1,9}[.)])[ \t]+\S/, /^ {0,3}>[ \t]?\S/, /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/,
+              /(\*\*|__)(?=\S).*?\S\1|~~(?=\S).*?\S~~|==(?=\S).*?\S==/, /`[^`]+`/];
+function markdown(t) {
+    const lines = t.split("\n");
+    let fences = 0, fenced = false, prose = 0, coded = 0, tables = 0;
+    const strongs = new Set(), weaks = new Set();
+    lines.forEach((line, i) => {
+        if (/^ {0,3}(?:`{3,}|~{3,})/.test(line)) {
+            fences++;
+            fenced = !fenced;
+            return;
+        }
+        if (fenced || line.trim() === "")
+            return;
+        if (/^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)+\|?[ \t]*$/.test(line) && (lines[i - 1] ?? "").includes("|"))
+            tables++;
+        strong.forEach((re, n) => re.test(line) && strongs.add(n));
+        weak.forEach((re, n) => re.test(line) && weaks.add(n));
+        // A statement's end, a key alone or an assignment of one value
+        if (/[;{}]\s*$|^\s*[\w.$-]+\s*[:=]\s*\S*\s*$/.test(line))
+            coded++;
+        const words = line.replace(/^\s*(?:#{1,6}|>|[-*+]|\d{1,9}[.)])?[ \t]+(?:\[[ xX]\][ \t]+)?/, "").trim().split(/\s+/);
+        if (!/^#/.test(line) && words.length >= 4 && words.filter(w => /^\W*[A-Za-zÀ-ɏ][\wÀ-ɏ'’-]*\W*$/.test(w)).length >= words.length * 0.7)
+            prose++;
+    });
+    if (lines.filter(line => line.trim() !== "").length < 2 || coded > prose)
+        return false;
+    return fences >= 2 || tables > 0 || strongs.size > 0 || weaks.size >= 2 && prose > 0;
 }
 
 function isJson(t) {

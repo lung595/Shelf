@@ -34,6 +34,26 @@ for (const [name, [yes, no]] of Object.entries(kinds)) {
 }
 eq("plain text and blank stay text", ["Bonjour à tous", "", "   ", "merci pour hier"].map(Detect.kind), ["text", "text", "text", "text"]);
 
+// Markdown: real notes; a script's comment, a YAML list, a plain list or a quoted mail stay as they were
+const notes = [
+    "# Database Migrations\n\n<CommitMap packageManager=\"npm\">\n  <Commit id=\"try-the-cli\">Start the lesson: the repo with the CLI check applied, before any schema change</Commit>\n  <Commit id=\"make-a-schema-change\">Follow along: the `notes` column added to `schema.ts`, plus its migration</Commit>\n</CommitMap>\n\nThis lesson exists because a lot of folks who have taken this course before have run into difficulties on this point.\n",
+    "## Install\n\nRun the script below from the plugin folder:\n\n```sh\nsh tests/run.sh\n```\n",
+    "- [ ] buy milk\n- [x] call the bank",
+    "| Name | Size |\n| --- | ---: |\n| shelf | 12 MB |",
+    "> [!warning] Careful\n> This deletes the cache.",
+    "See [the guide](https://example.org/guide) for the details.\nAnd [[Daily note]] too.",
+    "Shelf keeps every copy for a day[^1].\n\n[^1]: Unless it is pinned.",
+    "# Weekly notes\n\nWe moved the **release** to Friday so the docs can catch up.\n- review the guide\n- ship it"
+];
+eq("markdown: real notes", notes.map(Detect.kind), notes.map(() => "markdown"));
+const notMd = [
+    "# foo", "# install the tools\nsudo dnf install bat", "# config\nitems:\n  - one\n  - two",
+    "- milk\n- eggs\n- bread", "> are you coming tonight?\nYes, around eight.", "# Build it\nout=`date`\nmake all",
+    "**bold** alone", "Hello,\nthanks for the files, I will look at them tomorrow morning."
+];
+eq("markdown: not claimed", notMd.map(t => Detect.kind(t) === "markdown"), notMd.map(() => false));
+eq("markdown never takes a command, JSON or a path", ["git status\n\n# Notes\n- a `b`", "{\"a\": \"# x\\n- y\"}", "/home/me/notes.md"].map(Detect.kind), ["command", "json", "path"]);
+
 // --- secret -----------------------------------------------------------------------
 // Built from repeated filler so no sample can be a real key
 const fill = (n, s = "x1") => s.repeat(n).slice(0, n);
