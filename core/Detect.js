@@ -41,11 +41,13 @@ function kind(text) {
 // fence, a table, a task, a callout, a link, a wiki link, a footnote), or two kinds of looser
 // ones (a heading, a list, a quote, a rule, emphasis, inline code) with prose around them.
 // Either way code-shaped lines may not outnumber the prose, so a script's "# comment" over a
-// `backtick` line, or a YAML file's comment over its list, stays what it is
+// `backtick` line, or a YAML file's comment over its list, stays what it is. Code's own look-alikes
+// are left out: a POSIX class [[:alpha:]], a regex's [^a-z] (only a footnote's definition counts),
+// a dunder __init__ (bold is ** only), a line of ==== or ****
 const strong = [/^\s*[-*+][ \t]+\[[ xX]\][ \t]+\S/, /^ {0,3}>[ \t]?\[![\w-]+\]/, /\[[^\]\n]+\]\((?:https?:\/\/|mailto:|\.{0,2}\/|#)[^)\s]*\)/,
-                /!?\[\[[^\s\[\]][^\[\]\n]*\]\]/, /\[\^[^\]\s]+\]/];
+                /!?\[\[[^\s\[\]:][^\[\]\n]*\]\]/, /^\[\^[^\]\s]+\]:[ \t]+\S/];
 const weak = [/^#{1,6}[ \t]+\S/, /^\s*(?:[-*+]|\d{1,9}[.)])[ \t]+\S/, /^ {0,3}>[ \t]?\S/, /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/,
-              /(\*\*|__)(?=\S).*?\S\1|~~(?=\S).*?\S~~|==(?=\S).*?\S==/, /`[^`]+`/];
+              /\*\*(?=[^\s*]).*?[^\s*]\*\*|~~(?=[^\s~]).*?[^\s~]~~|==(?=[^\s=]).*?[^\s=]==/, /`[^`]+`/];
 // DMS's preview of a copied text is one line (its whitespace joined, 100 bytes): there only the
 // signs a line keeps tell a note, among words (a task, a callout, a fence, a table's rule, a
 // link, a wiki link, a heading over bold); store/ClipFeed.qml tells the rest from the whole text
@@ -60,6 +62,11 @@ function markdown(t) {
     if (!t.includes("\n"))
         return oneLine(t);
     const lines = t.split("\n");
+    // A script's first line
+    if (lines[0].startsWith("#!"))
+        return false;
+    // A comment's lines: one "#" run over or under another of the same
+    const hashes = line => /^(#+)(?:[ \t]|$)/.exec(line)?.[1] ?? null;
     let fences = 0, fenced = false, prose = 0, coded = 0, tables = 0;
     const strongs = new Set(), weaks = new Set();
     lines.forEach((line, i) => {
@@ -73,9 +80,11 @@ function markdown(t) {
         if (/^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)+\|?[ \t]*$/.test(line) && (lines[i - 1] ?? "").includes("|"))
             tables++;
         strong.forEach((re, n) => re.test(line) && strongs.add(n));
-        weak.forEach((re, n) => re.test(line) && weaks.add(n));
-        // A statement's end, a key alone or an assignment of one value
-        if (/[;{}]\s*$|^\s*[\w.$-]+\s*[:=]\s*\S*\s*$/.test(line))
+        const comment = hashes(line) !== null && [lines[i - 1], lines[i + 1]].some(next => next !== undefined && hashes(next) === hashes(line));
+        weak.forEach((re, n) => re.test(line) && !(n === 0 && comment) && weaks.add(n));
+        // A statement's end, a block opened or carried on, a key alone or an assignment of one
+        // value, a line only code starts so
+        if (/[;{}(\[,\\]\s*$|\)\s*:\s*$|^\s*[\w.$-]+\s*[:=]\s*\S*\s*$|^\s*(?:def|import|elif|fi|esac|local|export|echo)\s|^\s*(?:"""|''')|^\s*from\s+[\w.]+\s+import\s|^\s*class\s+\w+\s*[(:]/.test(line))
             coded++;
         const words = line.replace(/^\s*(?:#{1,6}|>|[-*+]|\d{1,9}[.)])?[ \t]+(?:\[[ xX]\][ \t]+)?/, "").trim().split(/\s+/);
         if (!/^#/.test(line) && words.length >= 4 && words.filter(w => /^\W*[A-Za-z\u00c0-\u024f][\w\u00c0-\u024f'’-]*\W*$/.test(w)).length >= words.length * 0.7)
