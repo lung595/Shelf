@@ -5,8 +5,9 @@ import qs.DCommon.Widgets
 import "../core/Ocr.js" as Ocr
 import "../core/Zoom.js" as Zoom
 
-// A picture, fitted, that zooms where it is shown: a copied or shelved picture (ui/Preview.qml)
-// and a PDF's page (ui/FilePreview.qml). A pinch (touchpad or touchscreen), Ctrl and the wheel,
+// A picture, fitted, that zooms where it is shown: a copied or shelved picture (ui/Preview.qml),
+// a PDF's page (ui/FilePreview.qml) and a video's poster, the video playing over it (over,
+// ui/peek/MediaPeek.qml). A pinch (touchpad or touchscreen), Ctrl and the wheel,
 // or +, - and 0 in the wide preview zoom in and out about the fingers or the pointer, up to 800 %
 // of the picture's own pixels, drawn crisp past 400 %; a double click or tap goes from the fit to
 // those pixels and back. Zoomed in, two fingers or a drag move the picture (the middle button
@@ -56,9 +57,12 @@ Item {
     // the zoom it goes to: a key pressed again steps on from there, not from midway
     property bool glide: false
     property real goal: 1
-    readonly property real most: Zoom.most(stage.photo.sourceSize.width, frame.width)
+    // Its own pixels: the picture's, or what its owner says they are (a video's poster is drawn
+    // smaller than the video, ui/peek/MediaPeek.qml): the fit, the zoom's % and its top count them
+    property size pixels: photo.sourceSize
+    readonly property real most: Zoom.most(pixels.width, frame.width)
     // Past 400 % its pixels are drawn square, as viewers do, not smoothed into a blur
-    readonly property bool crisp: Zoom.crisp(zoom, photo.sourceSize.width, frame.width)
+    readonly property bool crisp: Zoom.crisp(zoom, pixels.width, frame.width)
     readonly property bool zoomed: zoom > 1
     // The loupe: out, where the real pointer was when it came out, and its own pointer
     property bool peering: false
@@ -66,6 +70,8 @@ Item {
     property point eye: Qt.point(0, 0)
     // Two fingers turn the page when it is fitted (a PDF): the way, 1 the next one
     property bool paged: false
+    // What its owner lays over the picture, the picture's size: it zooms and moves with it
+    property alias over: overlay.data
     // Its own pill shows the zoom; the wide preview's bar (ui/WideBar.qml) says it instead
     property bool pill: true
     // The wide preview's fit (ui/WideBar.qml sets them): a page taller than the room between
@@ -80,8 +86,8 @@ Item {
     property real barTop: roomTop
     property real barBottom: roomBottom
     property real sy: -roomTop
-    readonly property real aspect: photo.sourceSize.height / Math.max(1, photo.sourceSize.width)
-    readonly property bool tall: fill && photo.sourceSize.width > 0 && width * aspect > height - roomTop - roomBottom + 1
+    readonly property real aspect: pixels.height / Math.max(1, pixels.width)
+    readonly property bool tall: fill && pixels.width > 0 && width * aspect > height - roomTop - roomBottom + 1
     // The page's height at the stage's width, and how far it scrolls
     readonly property real pageHeight: tall ? width * aspect : frame.height
     readonly property real syMax: pageHeight - height + roomBottom
@@ -106,6 +112,8 @@ Item {
             "free": !paged
         })
     signal turnPage(int way)
+    // A click or tap that did not move the picture (a video pauses on it, ui/peek/MediaPeek.qml)
+    signal clicked
     // A gesture under way: where a pinch began, the offsets the fingers ask for (before the
     // rubber), the last steps of the move for its glide, the glide's speed, the page swipe
     property var from: null
@@ -163,6 +171,7 @@ Item {
     // A tap or click beside the words at (px, py) of the frame: the second of a double one
     // toggles the zoom there. Counted here: Qt takes two taps of a finger a few px apart for two
     function tap(px, py) {
+        clicked();
         const now = {
             "t": Date.now(),
             "x": px,
@@ -176,7 +185,7 @@ Item {
     // A double click or tap beside the words: fit, or the picture's own pixels about that point
     function toggleAt(px, py) {
         stop();
-        zoomTo(Zoom.toggle(zoom, photo.sourceSize.width / Math.max(1, frame.width), most), px, py, true);
+        zoomTo(Zoom.toggle(zoom, pixels.width / Math.max(1, frame.width), most), px, py, true);
     }
     // The wheel, or two fingers on a touchpad (a phase): Ctrl zooms; zoomed, they move the
     // picture; fitted, they slide a PDF's page (the wheel turns it). Always taken: the list
@@ -534,7 +543,7 @@ Item {
 
         x: (parent.width - width) / 2
         y: stage.tall ? 0 : stage.roomTop + (room - height) / 2
-        width: stage.tall ? parent.width : Math.min(parent.width, room * stage.photo.sourceSize.width / Math.max(1, stage.photo.sourceSize.height), stage.upscale ? Infinity : stage.photo.sourceSize.width)
+        width: stage.tall ? parent.width : Math.min(parent.width, room * stage.pixels.width / Math.max(1, stage.pixels.height), stage.upscale ? Infinity : stage.pixels.width)
         height: stage.tall ? parent.height : width * stage.aspect
 
         // Under the picture's text: what that text leaves. A drag moves a zoomed picture,
@@ -636,6 +645,14 @@ Item {
                     asynchronous: true
                     cache: stage.cache
                     onStatusChanged: stage.landed(second)
+                }
+
+                // What its owner lays over the picture (a video playing over its poster): it zooms,
+                // moves and is clipped with it, under its words
+                Item {
+                    id: overlay
+
+                    anchors.fill: parent
                 }
 
                 // Its text, selectable where it is drawn: it zooms with the picture
@@ -745,7 +762,7 @@ Item {
                 id: percent
 
                 anchors.centerIn: parent
-                text: I18n.trFor("shelf", "%1 %").arg(Zoom.percent(stage.zoom, stage.photo.sourceSize.width, frame.width))
+                text: I18n.trFor("shelf", "%1 %").arg(Zoom.percent(stage.zoom, stage.pixels.width, frame.width))
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.Medium
                 color: Theme.surfaceText

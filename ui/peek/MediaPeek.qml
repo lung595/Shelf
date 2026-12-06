@@ -264,7 +264,8 @@ Item {
     }
 
     // The poster, or the frame scrubbed to; the last one stays until the next is drawn. Another
-    // frame starts fitted
+    // frame starts fitted. The video plays over it, in the same place, and zooms with it: the
+    // video's own pixels, not the smaller poster's, set its fit and its %
     Zoomable {
         id: stage
 
@@ -273,11 +274,32 @@ Item {
         anchors.right: parent.right
         anchors.bottom: view.wide ? parent.bottom : controls.top
         anchors.bottomMargin: view.wide ? 0 : Theme.spacingS
-        visible: view.video && view.shot !== ""
+        visible: view.video && (view.shot !== "" || view.film !== null)
         source: view.video ? view.shot : ""
+        pixels: view.pixels
         moving: view.host?.face.moving ?? false
         cache: false
         hold: true
+        // A click on the video pauses or plays on. The stage's, not a handler on the video: one
+        // there takes the press, and the stage could no longer be dragged or double clicked
+        onClicked: view.film !== null && view.toggle()
+
+        over: Loader {
+            id: reel
+
+            anchors.fill: parent
+            active: false
+            // Qt draws a video smoothed whatever smooth says: crisp, it is drawn at its own
+            // pixels into a layer that is magnified square, as the poster is
+            layer.enabled: stage.crisp && item !== null
+            layer.smooth: false
+            layer.textureSize: view.pixels
+            sourceComponent: Player {
+                path: view.copy !== "" ? view.copy : view.path
+                video: true
+                onErrorChanged: error !== "" && view.failed()
+            }
+        }
     }
 
     // No frame yet, or none that can be drawn: a quiet card in the video's shape keeps its place
@@ -291,23 +313,6 @@ Item {
         visible: view.video && view.shot === "" && !(view.film?.shows ?? false)
         radius: Theme.cornerRadiusL
         color: Theme.withAlpha(Theme.surface, 0.7)
-    }
-
-    // The video played, over its poster, in the same place; a click on it pauses or plays on
-    Loader {
-        id: reel
-
-        anchors.fill: stage
-        active: false
-        sourceComponent: Player {
-            path: view.copy !== "" ? view.copy : view.path
-            video: true
-            onErrorChanged: error !== "" && view.failed()
-
-            TapHandler {
-                onTapped: view.toggle()
-            }
-        }
     }
 
     // From the frame scrubbed to the first time, then from where it is
