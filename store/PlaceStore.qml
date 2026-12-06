@@ -31,6 +31,8 @@ Item {
     required property var daemon
     // { spawn(argv, on) }: null for the daemon's tools
     property var runner: null
+    // The rclone rcd the drive's asks go through (run/Rclone.qml), null for plain rclone only
+    property var rcd: null
     // With the made-up rows on, nothing of this computer is read or shown: no tile, unless a
     // preview plays the programs itself
     readonly property bool ready: !daemon.mock || runner !== null
@@ -216,6 +218,22 @@ Item {
         } : {}));
     }
 
+    // A command of the drive: through rcd once it answers (Drive's ask), else, and whenever rcd
+    // cannot be reached, the plain argv
+    function rclone(ask, argv, done) {
+        const via = ask && rcd ? rcd.argv(ask) : null;
+        if (!via)
+            return run(argv, done);
+        return run(via, (code, out, err) => {
+            if (code === 0 || !Drive.rcDown(err))
+                return done(code, out, err);
+            rcd.stop();
+            run(argv, done);
+        }, {
+            "env": rcd.login
+        });
+    }
+
     function tagged(dir, list) {
         return list.map(e => Object.assign(e, {
                 "path": dir.replace(/\/$/, "") + "/" + e.name
@@ -275,7 +293,7 @@ Item {
             return;
         asking = true;
         quotaAt = Date.now();
-        run(Drive.about(remote), (code, out, err) => {
+        rclone(Drive.aboutAsk(remote), Drive.about(remote), (code, out, err) => {
             asking = false;
             if (code === 0) {
                 quota = Drive.quota(out);
@@ -352,7 +370,7 @@ Item {
             Drive.entries(mine).forEach(e => here[e.name] = {
                     "time": e.time
                 });
-            run(remote === "" ? null : Drive.listing(remote, where), (code, out, err) => {
+            rclone(remote === "" ? null : Drive.listAsk(remote, where), remote === "" ? null : Drive.listing(remote, where), (code, out, err) => {
                 const list = code === 0 ? Drive.listed(out) : null;
                 if (list) {
                     readAt[want] = Date.now();
@@ -785,6 +803,7 @@ Item {
         const jobs = all.filter(r => changeable(r)).map(r => ({
                     "name": r.name,
                     "folder": r.folder,
+                    "ask": cloud ? Drive.removeAsk(remote, here(r.name), r.folder) : null,
                     "argv": cloud ? Drive.remove(remote, here(r.name), r.folder) : FileRules.discard(r.path, daemon.store.home, cache, forever === true)
                 })).filter(j => !!j.argv);
         if (jobs.length === 0)
@@ -810,7 +829,7 @@ Item {
     // One after the other, then one read of the folder; the names that failed are said together
     function drop(jobs, missed) {
         if (jobs.length > 0)
-            return run(jobs[0].argv, code => drop(jobs.slice(1), code === 0 ? missed : missed.concat([jobs[0].name])));
+            return rclone(jobs[0].ask, jobs[0].argv, code => drop(jobs.slice(1), code === 0 ? missed : missed.concat([jobs[0].name])));
         if (missed.length > 0)
             failed(I18n.trFor("shelf", "Could not delete %1").arg(missed.join(", ")));
         // A folder deleted may be on the way forward
@@ -838,7 +857,7 @@ Item {
                 load();
             });
         // shortcut: rclone moveto replaces a file of that name made since the folder was read; ask the drive first if that ever bites
-        run(Drive.move(remote, here(r.name), here(name)), after(I18n.trFor("shelf", "Could not rename %1").arg(r.name)));
+        rclone(Drive.moveAsk(remote, here(r.name), here(name), r.folder), Drive.move(remote, here(r.name), here(name)), after(I18n.trFor("shelf", "Could not rename %1").arg(r.name)));
     }
 
     // Ctrl+Shift+N: a new folder in the folder shown, which F2's field then names
@@ -850,7 +869,9 @@ Item {
         for (let n = 2; taken(name); n++)
             name = base + " " + n;
         fresh = name;
-        run(at === "proton" ? Drive.mkdir(remote, here(name)) : ["mkdir", "--", here(name)], after(I18n.trFor("shelf", "Could not make the folder")));
+        if (at === "proton")
+            return rclone(Drive.mkdirAsk(remote, here(name)), Drive.mkdir(remote, here(name)), after(I18n.trFor("shelf", "Could not make the folder")));
+        run(["mkdir", "--", here(name)], after(I18n.trFor("shelf", "Could not make the folder")));
     }
 
     // Ctrl+X marks a row; Ctrl+V in another folder of the same place moves it there
@@ -862,7 +883,8 @@ Item {
             "at": at,
             "from": at === "proton" ? path.slice() : r.path,
             "dir": dirOf(at, path),
-            "name": r.name
+            "name": r.name,
+            "folder": r.folder
         };
         said(I18n.trFor("shelf", "%1 cut: Ctrl+V in another folder moves it there").arg(r.name));
     }
@@ -875,7 +897,10 @@ Item {
             return failed(I18n.trFor("shelf", "“%1” is already here").arg(c.name)), true;
         cut = null;
         const why = I18n.trFor("shelf", "Could not move %1").arg(c.name);
-        run(at === "proton" ? Drive.move(remote, c.from.concat([c.name]), here(c.name)) : ["mv", "-n", "-T", "--", c.from, here(c.name)], after(why));
+        if (at === "proton")
+            rclone(Drive.moveAsk(remote, c.from.concat([c.name]), here(c.name), c.folder), Drive.move(remote, c.from.concat([c.name]), here(c.name)), after(why));
+        else
+            run(["mv", "-n", "-T", "--", c.from, here(c.name)], after(why));
         return true;
     }
 
@@ -1479,9 +1504,11 @@ Item {
         });
     }
 
-    // Reconnect: the drive is asked again first (rclone logs in again by itself when it can);
-    // only a session still refused is mended in a terminal. The next glance asks again after.
+    // Reconnect: the drive is asked again first (rclone logs in again by itself when it can),
+    // rcd letting go of the session it held; only a session still refused is mended in a
+    // terminal. The next glance asks again after.
     function reconnect() {
-        room(true, () => proton === "expired" && mend());
+        const ask = () => room(true, () => proton === "expired" && mend());
+        rcd ? rcd.clear(ask) : ask();
     }
 }

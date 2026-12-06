@@ -622,10 +622,21 @@ Item {
     // computer, the cloud drive, a USB drive, a phone
     readonly property alias places: places
 
+    // The rclone rcd the drive's lists and changes go through, started by the first of them
+    readonly property alias rcd: rcServer
+
+    Rclone {
+        id: rcServer
+
+        tools: tools
+    }
+
     PlaceStore {
         id: places
 
         daemon: root
+        // Only with the real programs: a test's runner plays plain rclone
+        rcd: places.runner === null ? root.rcd : null
         onFailed: reason => ToastService.showError(reason)
         onSaid: words => ToastService.showInfo(words)
         onPlugged: drive => root.plugged(drive)
@@ -4846,7 +4857,9 @@ Item {
                 "dropSize": drop ? [drop.width, drop.height] : null,
                 "entries": root.feed.total,
                 "private": root.privateOn,
-                "privateMinutes": root.privateMinutes
+                "privateMinutes": root.privateMinutes,
+                // run/Rclone.qml: "off", "starting" or "up"
+                "rcd": rcServer.state
             });
         }
 

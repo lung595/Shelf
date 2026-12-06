@@ -39,6 +39,7 @@ One line of JSON, never any clipboard content:
 | `entries` | How many entries DMS's clipboard history holds, as its backend last said (a count only) |
 | `private` | Whether private mode is on (nothing copied is kept) |
 | `privateMinutes` | Minutes of private mode left, for the header's button |
+| `rcd` | The `rclone rcd` Proton Drive asks go through: `off` (not started yet, or plain `rclone` only), `starting`, `up` |
 
 A healthy Shelf, closed: `islands` 1 or more, `incompatible` 0, `gaveUp` false. If the command prints nothing useful, Shelf is not loaded: see the next section.
 

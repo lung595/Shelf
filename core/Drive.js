@@ -58,11 +58,12 @@ function listing(remote, path) {
     return limited(60, ["rclone", "lsjson", at(remote, path), "--no-mimetype"].concat(patient));
 }
 
-// rclone lsjson's array as [{ name, folder, size, time }] (time in ms, 0 when unknown); null
-// when the text is not its JSON
+// rclone lsjson's array, or rcd's { list } (listAsk), as [{ name, folder, size, time }] (time
+// in ms, 0 when unknown); null when the text is not their JSON
 function listed(stdout) {
     try {
-        const list = JSON.parse(stdout);
+        const answer = JSON.parse(stdout);
+        const list = Array.isArray(answer) ? answer : answer?.list;
         if (!Array.isArray(list))
             return null;
         return list.filter(e => e && typeof e.Name === "string" && e.Name !== "").map(e => ({
@@ -148,6 +149,65 @@ function move(remote, from, to) {
 
 function mkdir(remote, path) {
     return limited(60, ["rclone", "mkdir", at(remote, path)].concat(patient));
+}
+
+// --- the same through rclone rcd (run/Rclone.qml) ------------------------------------------------
+// One rcd kept running answers in 0.1 s what a plain rclone takes 0.7 to 3.5 s for: its Proton
+// session stays unlocked between asks. Each ask is [method, params, secs], the twin of the plain
+// command above; the remote's name and the path travel in JSON, so none reads as an option.
+
+// The server on its unix socket. setpriv ends it with the shell's process, should that die
+// before the daemon's teardown; an Fs (the Proton login) is kept a day after its last use
+function rcd(sock) {
+    return ["setpriv", "--pdeathsig", "TERM", "--", "rclone", "rcd", "--rc-addr", "unix://" + sock, "--fs-cache-expire-duration", "24h"].concat(patient);
+}
+
+// rclone refuses every operations/* ask without a login, short of --rc-no-auth (which would also
+// open config/* and core/command): a password made in memory at each start, given to both ends
+// through their environment, never in argv (which any user may read) nor in a file
+function rcEnv(pass, server) {
+    return server ? { "RCLONE_RC_USER": "shelf", "RCLONE_RC_PASS": pass } : { "RCLONE_USER": "shelf", "RCLONE_PASS": pass };
+}
+
+function rc(sock, ask) {
+    return limited(ask[2], ["rclone", "rc", "--unix-socket", sock, ask[0], "--json", JSON.stringify(ask[1])]);
+}
+
+const noop = ["rc/noop", {}, 5];
+// The Fs rcd keeps are let go, so the next ask reads the session rclone config update just wrote
+const uncache = ["fscache/clear", {}, 10];
+
+function listAsk(remote, path) {
+    return ["operations/list", { "fs": remote + ":", "remote": path.join("/"), "opt": { "noMimeType": true } }, 60];
+}
+
+function aboutAsk(remote) {
+    return ["operations/about", { "fs": remote + ":" }, 30];
+}
+
+function removeAsk(remote, path, folder) {
+    if (path.length === 0)
+        return null;
+    return [folder ? "operations/purge" : "operations/deletefile", { "fs": remote + ":", "remote": path.join("/") }, 120];
+}
+
+// movefile moves a file only: a folder goes by plain moveto (null). IgnoreExisting, as
+// --ignore-existing, leaves both as they were when the name is taken
+function moveAsk(remote, from, to, folder) {
+    if (folder)
+        return null;
+    return ["operations/movefile", { "srcFs": remote + ":", "srcRemote": from.join("/"), "dstFs": remote + ":", "dstRemote": to.join("/"), "_config": { "IgnoreExisting": true } }, 120];
+}
+
+function mkdirAsk(remote, path) {
+    return ["operations/mkdir", { "fs": remote + ":", "remote": path.join("/") }, 60];
+}
+
+// Whether rclone rc failed to reach rcd at all (its socket went, the server died or wants
+// another password), not the drive: the same ask then runs as plain rclone. A refused ask of
+// the drive says 'Failed to rc: operation "…" failed', which failure() reads as plain rclone's
+function rcDown(log) {
+    return /Failed to rc: (connection failed|failed to (decode|read) response)/.test(String(log ?? ""));
 }
 
 // Two FNV-1a hashes of a string as 16 hex digits: a folder's name in the cache that says nothing
