@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Text languages is a field.** Empty at first: your system's language and English (`fra+eng` on a French system), then each picture's own. Type `tesseract`'s codes (`jpn vie`) to read them too, beside those: a code whose pack is missing is left out of the read and offered in Settings, Tools, and a language's name (`french`) is no code.
 - **The arrows open and close the preview.** <kbd>→</kbd> widens the preview as <kbd>Space</kbd> does, on both tabs, and <kbd>←</kbd> narrows it again. In a folder's columns <kbd>←</kbd> still goes back a column, and from the first one it closes the preview. In a place, with the preview narrow, <kbd>←</kbd> and <kbd>→</kbd> still go up a folder and open one. Words typed in the search, an editor, a rename field and a menu keep their arrows, and <kbd>Shift</kbd> with an arrow still stretches a picture's selected text.
 - **A video's frames are now under Shift+← and Shift+→.** In the wide preview, <kbd>Shift</kbd>+<kbd>←</kbd> and <kbd>Shift</kbd>+<kbd>→</kbd> step through its frames, or go 5 s back or on while it plays, so a plain <kbd>←</kbd> closes it as any other preview.
+- **Proton Drive opens faster.** Its root is read ahead while the places show, and again when the pointer rests on its tile, so a click finds its rows there. A folder read less than 30 s ago is shown as it is, with no new read: each read costs rclone about 2 s on Proton, 4 to 5 s cold. <kbd>F5</kbd> still reads it anew, and the names stay in memory only.
 
 ### Fixed
 

@@ -123,6 +123,9 @@ Item {
     // Every listing read since the shell started: "place:folder/folder" -> [entry], and for the
     // drive's folders the downloaded copies found there, key -> { name: { time } }
     property var seen: ({})
+    // When each folder of the drive was last read (ms), by key: one read seconds ago is not read
+    // again (Drive.fresh). Kept as `seen` is, in memory only
+    property var readAt: ({})
     property var copies: ({})
     // What the tiles say, from the last glance
     property var newest: null
@@ -249,9 +252,19 @@ Item {
             return run(Drive.remotes(), (code, out) => {
                 remote = code === 0 ? Drive.protonOf(out) : "";
                 proton = remote === "" ? "none" : "ok";
-                room(true);
+                room(true, () => warm(Drive.warmAge));
             });
-        room(proton !== "ok");
+        room(proton !== "ok", () => warm(Drive.warmAge));
+        warm(Drive.warmAge);
+    }
+
+    // The drive's root is read ahead, so that its tile opens on its rows at once: when the tiles
+    // show, when the pointer rests on the tile, when a drag starts over the panel; unless it was
+    // read in the last `age` ms. Its names stay in memory, as every listing.
+    function warm(age) {
+        const root = keyOf("proton", []);
+        if (ready && remote !== "" && proton === "ok" && Date.now() - (readAt[root] ?? 0) >= age)
+            readCloud([], list => list && remember(root, list));
     }
 
     // The drive's quota, asked at most every ten minutes; its answer also tells whether the
@@ -342,6 +355,7 @@ Item {
             run(remote === "" ? null : Drive.listing(remote, where), (code, out, err) => {
                 const list = code === 0 ? Drive.listed(out) : null;
                 if (list) {
+                    readAt[want] = Date.now();
                     copies = Object.assign({}, copies, {
                         [want]: here
                     });
@@ -363,20 +377,24 @@ Item {
     }
 
     // The current folder's rows: one read before shows at once and is read again behind; one
-    // never read has nothing to show until its listing comes
-    function load() {
+    // never read has nothing to show until its listing comes. A folder of the drive read seconds
+    // ago is not read again, unless forced (F5, a change made from here)
+    function load(force) {
         // Any read now stands for the one a path typed still waited to make (address)
         reading.stop();
         const want = key;
         const had = seen[want];
         const before = JSON.stringify([had, copies[want]]);
+        const recent = force !== true && !!had && at === "proton" && Date.now() - (readAt[want] ?? 0) < Drive.fresh;
         ask = null;
         fault = false;
         loading = !had;
-        refreshing = !!had;
+        refreshing = !!had && !recent;
         // (read again in place, the rows shown stay as they are until the answer differs)
         if (shownFor !== want || !had)
             show();
+        if (recent)
+            return;
         const done = list => {
             if (list)
                 remember(want, list);
@@ -658,7 +676,7 @@ Item {
     function refresh() {
         if (at === "" || at === "proton")
             room(true);
-        at === "" ? glance(true) : load();
+        at === "" ? glance(true) : load(true);
     }
 
     // What the cloud folder of that row holds, as the pane lists it ({ total, entries }); null
@@ -727,7 +745,7 @@ Item {
             }
             // A folder renamed or deleted may be on the way forward
             ahead = [];
-            load();
+            load(true);
         };
     }
 
@@ -790,7 +808,7 @@ Item {
             failed(I18n.trFor("shelf", "Could not delete %1").arg(missed.join(", ")));
         // A folder deleted may be on the way forward
         ahead = [];
-        load();
+        load(true);
     }
 
     // F2's field, once Enter gave the name: the row's file takes it, never over another one
@@ -1078,7 +1096,7 @@ Item {
                     failed(I18n.trFor("shelf", "Could not copy to %1").arg(names[place]));
                 else if (place !== at)
                     said(I18n.trFor("shelf", "Copied to %1").arg(names[place]));
-                place === at ? load() : glance(true);
+                place === at ? load(true) : glance(true);
             }));
     }
 
@@ -1236,12 +1254,13 @@ Item {
         interval: 1500
         onTriggered: {
             if (places.key === want && places.at !== "")
-                places.load();
+                places.load(true);
             else {
                 // Not shown any more: the next visit reads it first
                 const rest = Object.assign({}, places.seen);
                 delete rest[want];
                 places.seen = rest;
+                delete places.readAt[want];
             }
         }
     }
@@ -1269,8 +1288,8 @@ Item {
         target: places.daemon
 
         function onDraggingChanged() {
-            if (places.daemon.dragging && places.ready && places.proton === "ok" && !places.seen["proton:"])
-                places.readCloud([], list => list && places.remember("proton:", list));
+            if (places.daemon.dragging)
+                places.warm(Drive.warmAge);
             // A held drag that left the panel, or ended elsewhere: nothing waits for a folder
             if (!places.daemon.dragging && places.carry?.held)
                 places.letGo();

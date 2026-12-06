@@ -91,6 +91,7 @@ eq("a rename is a move on the drive, a new folder its mkdir", [Drive.move("Proto
 eq("eject unmounts, then powers the drive off", Drive.eject({ "dev": "/dev/sda1", "disk": "/dev/sda" }), [["udisksctl", "unmount", "-b", "/dev/sda1", "--no-user-interaction"], ["udisksctl", "power-off", "-b", "/dev/sda", "--no-user-interaction"]]);
 eq("the phones are listed with a deadline", Drive.phones(), ["timeout", "5", "kdeconnect-cli", "-a", "--id-name-only"]);
 eq("a preview comes down only under 5 MB", [Drive.previewMax, Drive.quotaAge], [5242880, 600000]);
+eq("a folder read in the last 30 s is not read again; the root is read ahead after 5 min", [Drive.fresh, Drive.warmAge], [30000, 300000]);
 
 const twoParts = { "blockdevices": [{ "name": "sdb", "path": "/dev/sdb", "size": 8e9, "tran": "usb", "rm": true, "type": "disk", "mountpoints": [], "children": [
     { "name": "sdb1", "path": "/dev/sdb1", "size": 1e8, "label": "EFI", "fstype": "hfsplus", "type": "part", "mountpoints": [] },

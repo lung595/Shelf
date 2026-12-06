@@ -105,9 +105,9 @@ Item {
 
     readonly property var steps: [() => {
             places.recent = [["Documents", "Factures"], ["Photos"]];
-            tally.check("at rest nothing of the drive is listed", [h.listings(), face.driveTile], [[], true]);
+            tally.check("the tiles show: the drive's root is read ahead, to be there when it is wanted", [h.listings(), Object.keys(places.seen).includes("proton:"), face.driveTile], [["Proton:"], true, true]);
             h.lift();
-            tally.check("a drag starts: the drive's root is read at once, to be there when it is wanted", [h.listings(), Object.keys(places.seen).includes("proton:")], [["Proton:"], true]);
+            tally.check("a drag starts: read minutes ago at most, it is not read again", h.listings(), ["Proton:"]);
             // The drop pane unfolds on the spatial curve: three steps for it to rest
         }, () => {}, () => {}, () => {
             const strip = named("place-proton").parent;
@@ -122,7 +122,7 @@ Item {
                     }], false, []]);
             tally.check("the shelf's row is not sent through the shelf", [daemon.shelfItems.get(1).op, daemon.passing], ["", []]);
             tally.check("the recent folders come first, then the root's own rows", [h.titles().slice(0, 4), places.rows.get(0).recent, places.rows.get(0).sub, places.rows.get(1).sub, places.rows.get(2).recent], [["Factures", "Photos", "Documents", "Photos"], true, "Proton › Documents", "Proton", false]);
-            tally.check("the root was there at once, and is read again behind", [places.loading, h.listings()], [false, ["Proton:", "Proton:"]]);
+            tally.check("the root was there at once, and read seconds ago it is not read again", [places.loading, h.listings()], [false, ["Proton:"]]);
         }, () => {
             tally.check("the bar is docked under the body: the file, where it would go, Put here", [h.stow.docked, h.stow.visible, h.stow.files.length, named("stowPut").enabled, named("body").y + named("body").height < h.stow.y], [true, true, 1, true, true]);
             h.press(Qt.Key_Down);

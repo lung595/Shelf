@@ -107,7 +107,9 @@ Item {
             tally.check("Screenshots shows the last capture", tile("screenshots").src, "file:///d/Pictures/Screenshots/Capture%20du%202026-12-01%2018-02-11.png");
             tally.check("Proton says its quota, from rclone about", [tile("proton").detail, h.ran("about")], [["%1 / %2 GB", "12", "200"], ["timeout 30 rclone about Proton: --json --contimeout 10s --timeout 30s --retries 1 --low-level-retries 2"]]);
             tally.check("the remote is found by its type", [places.remote, h.ran("listremotes")], ["Proton", ["rclone listremotes --long"]]);
-            tally.check("nothing of the drive is listed before it is opened", h.ran("lsjson"), []);
+            tally.check("the drive's root is read ahead as the tiles show, so that it opens at once", h.ran("lsjson"), ["timeout 60 rclone lsjson Proton: --no-mimetype --contimeout 10s --timeout 30s --retries 1 --low-level-retries 2"]);
+            places.glance(true);
+            tally.check("not again while it was read in the last minutes", h.ran("lsjson").length, 1);
             tally.check("every name fits at 650", strip.plan.shown, [true, true, true, true]);
             tally.check("the shelf is still the list", [face.browsing, face.items === daemon.shelfItems], [false, true]);
             daemon.tab = "clipboard";
@@ -125,7 +127,7 @@ Item {
             [0, 1, 2].forEach(() => h.press(Qt.Key_Right));
             h.press(Qt.Key_Return);
             tally.check("Enter on the Proton tile opens it in the face", [face.browsing, places.at, face.tileFocus, face.items === places.rows], [true, "proton", -1, true]);
-            tally.check("its root is listed, with a deadline", h.ran("lsjson"), ["timeout 60 rclone lsjson Proton: --no-mimetype --contimeout 10s --timeout 30s --retries 1 --low-level-retries 2"]);
+            tally.check("its root, read seconds ago, shows at once and is not read again", [h.ran("lsjson").length, places.loading, places.refreshing], [1, false, false]);
             tally.check("folders first, then files by name", h.titles(), ["Documents", "Photos", "Projets", "Sauvegardes", "budget-2026.xlsx", "film-vacances.mp4", "notes-voyage.md", "Passeport.pdf"]);
             tally.check("a file is on the drive only, downloaded, or changed here", [h.row("Passeport.pdf").cloud, h.row("notes-voyage.md").cloud, h.row("budget-2026.xlsx").cloud, h.row("Documents").cloud], ["online", "local", "changed", ""]);
             tally.check("only a downloaded file has a file to drag", [h.row("Passeport.pdf").url, h.row("Documents").url, h.row("notes-voyage.md").url.startsWith("file:///"), h.row("notes-voyage.md").url.includes("/dms-shelf/drive/"), h.row("notes-voyage.md").lock], ["", "", true, true, false]);
@@ -312,7 +314,11 @@ Item {
             h.press(Qt.Key_Return);
             fake.step();
             h.press(Qt.Key_Left, Qt.AltModifier);
-            tally.check("a folder listed before shows at once, read again behind", [places.loading, places.refreshing, places.rows.count, face.it.title], [false, true, 8, "Documents"]);
+            tally.check("a folder read seconds ago shows at once and is not read again", [places.loading, places.refreshing, places.rows.count, face.it.title], [false, false, 8, "Documents"]);
+            h.press(Qt.Key_Return);
+            places.readAt[places.keyOf("proton", [])] = 0;
+            h.press(Qt.Key_Left, Qt.AltModifier);
+            tally.check("one read longer ago shows at once, read again behind", [places.loading, places.refreshing, places.rows.count, face.it.title], [false, true, 8, "Documents"]);
             fake.step();
             tally.check("and the reading ends, the list as it was", [places.refreshing, places.rows.count], [false, 8]);
             // The drive read again holds one more file: the list follows, the current row stays
