@@ -95,7 +95,9 @@ Item {
         width: picture.width - 2 * edges.side / edges.pixelRatio
         height: 2 * edges.rows / edges.pixelRatio
         visible: false
-        layer.enabled: edges.needed
+        // On from the start: turned on later, with the view's rows arriving, its texture stayed
+        // empty and both edges blank. Unseen while the view fits, it draws nothing then
+        layer.enabled: true
         layer.smooth: true
         layer.textureSize: Qt.size(edges.texels.width - 2 * edges.side, 2 * edges.rows)
         fragmentShader: picture.fragmentShader
