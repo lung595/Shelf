@@ -13,7 +13,7 @@ Item {
     id: edges
 
     required property Flickable target
-    property real length: Theme.spacingXL * 1.5
+    property real length: Theme.spacingXL
     // A list of short rows turns this off: a row half blurred reads as a fault of the drawing,
     // not as a hint that more scrolls. Its edges then only fade
     property bool blurred: true
