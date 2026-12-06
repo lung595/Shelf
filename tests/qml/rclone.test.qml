@@ -21,6 +21,8 @@ Item {
     property int killed: 0
     // rcd's socket went: every rclone rc fails to dial it
     property bool gone: false
+    // ...and says so only a moment later, as a real rclone rc does
+    property bool late: false
     property var got: undefined
     // rcd's jobs, by number: { status, stats } as job/status and core/stats answer them
     property var jobs: ({})
@@ -59,8 +61,11 @@ Item {
             if (a[0] !== "rclone" || a[1] !== "rc")
                 return fake.spawn(argv, on);
             if (h.gone) {
-                on.stderr?.("NOTICE: Failed to rc: connection failed: Post \"http://localhost:5572/" + a[4] + "\": dial unix " + a[3] + ": connect: no such file or directory");
-                on.exit?.(1);
+                const fail = () => {
+                    on.stderr?.("NOTICE: Failed to rc: connection failed: Post \"http://localhost:5572/" + a[4] + "\": dial unix " + a[3] + ": connect: no such file or directory");
+                    on.exit?.(1);
+                };
+                h.late ? Qt.callLater(fail) : fail();
                 return handle;
             }
             const p = JSON.parse(a[6]);
@@ -281,6 +286,15 @@ Item {
             h.calls = [];
             h.places.transfer(Drive.downloadAsk("Proton", ["b.pdf"], "/c/drive/x/b.pdf"), Drive.download("Proton", ["b.pdf"], "/c/drive/x/b.pdf"), () => {});
             tally.check("rcd not up: plain rclone, and rcd starts", [h.take("copyto").length, h.rc("operations/copyfile").length, rcd.state], [1, 0, "starting"]);
+        }, () => {
+            tally.check("rcd answers again", rcd.state, "up");
+            h.calls = [];
+            h.got = undefined;
+            h.gone = h.late = true;
+            h.places.transfer(Drive.downloadAsk("Proton", ["c.pdf"], "/c/drive/x/c.pdf"), Drive.download("Proton", ["c.pdf"], "/c/drive/x/c.pdf"), (code, out, err) => h.got = [code, err]).kill();
+        }, () => {
+            tally.check("Esc before rcd took the job, rcd gone: it ends stopped, nothing runs plain in its place", [h.take("copyto").length, h.got?.[0], rcd.state], [0, 1, "off"]);
+            h.gone = h.late = false;
         }]
 
     Timer {

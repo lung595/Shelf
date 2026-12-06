@@ -115,8 +115,12 @@ QtObject {
         };
         ask1(Drive.async(ask), (code, out, err) => {
             const id = code === 0 ? Drive.jobOf(out) : null;
+            const down = id === null && Drive.rcDown(err);
+            if (down)
+                stop();
+            // (stopped while rcd was asked: nothing runs plain in its place)
             if (id === null)
-                return Drive.rcDown(err) ? (stop(), h.proc = on.down()) : on.exit(code || 1, err, null);
+                return down && !h.stopped ? h.proc = on.down() : on.exit(code || 1, err, null);
             h.id = id;
             jobs = Object.assign({}, jobs, {
                 [id]: h
