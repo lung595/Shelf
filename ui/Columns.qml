@@ -299,9 +299,9 @@ Item {
         }
         if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier))
             return false;
-        // Esc first stops the chosen entry's download
-        if (event.key === Qt.Key_Escape && view.cloud && entered && entry)
-            return view.places.stop("column:" + copyIn(here, entry));
+        // Esc first stops what a drag brought down: the entry dragged need not be the chosen one
+        if (event.key === Qt.Key_Escape)
+            return Object.keys(pulling).map(file => view.places.stop("column:" + file)).includes(true);
         const k = ({
                 [Qt.Key_Up]: "up",
                 [Qt.Key_Down]: "down",

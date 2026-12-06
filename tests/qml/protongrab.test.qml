@@ -219,7 +219,7 @@ Item {
         }, () => {
             ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
             fake.frozen = true;
-            h.pick("Contrats");
+            // Dragged without being chosen (the file above still is): Esc stops it all the same
             h.drag("Contrats");
             const calls = fake.calls.filter(a => a[1] === "sync").map(a => a.slice(0, 3).join(" "));
             tally.check("a folder of the drive in the columns comes down whole, ringed", [calls[calls.length - 1], h.ring("Contrats")], ["rclone sync Proton:Documents/Contrats", true]);
@@ -231,13 +231,13 @@ Item {
             });
         }, () => {
             const cols = face.columns;
-            tally.check("Esc stops it and keeps the preview: no ring, nothing kept", [h.ring("Contrats"), fake.moves.length, face.previewing, cols.fileOf(cols.entry)], [false, 0, true, ""]);
+            tally.check("Esc stops it and keeps the preview: no ring, nothing kept", [h.ring("Contrats"), fake.moves.length, face.previewing, cols.fileIn(cols.here, cols.rows.find(e => e.name === "Contrats"))], [false, 0, true, ""]);
             fake.frozen = false;
             h.drag("Contrats");
             for (let i = 0; i < 10; i++)
                 fake.step();
             ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
-            tally.check("dragged again it comes down, then is a folder of this computer", /\/drive\/[0-9a-f]{16}\/Contrats$/.test(cols.fileOf(cols.entry)), true);
+            tally.check("dragged again it comes down, then is a folder of this computer", /\/drive\/[0-9a-f]{16}\/Contrats$/.test(cols.fileIn(cols.here, cols.rows.find(e => e.name === "Contrats"))), true);
             face.previewing = false;
             daemon.places.goto(["Documents"]);
             daemon.places.said.connect(h.hear);
