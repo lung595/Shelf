@@ -422,7 +422,15 @@ Item {
         if (room <= 0 || shapes[url] === room)
             return;
         shapes[url] = room;
-        redraw();
+        roomy.restart();
+    }
+
+    // After the delegate that called (a redraw remakes them all), and once for pictures loaded together
+    Timer {
+        id: roomy
+
+        interval: 0
+        onTriggered: editor.redraw()
     }
 
     // A callout's chevron: folded the other way, in the view only (Obsidian's fold, the text untouched)
