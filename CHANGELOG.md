@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **No key is lost in a Markdown note's live preview.** A character typed just before bold text, a link or a code span, or on the line over a code block, could vanish as its marks came back: the preview redrew the note from before the key. It now waits for the key.
 - **Japanese and Vietnamese words were dropped from Live Text.** Kana and Han characters counted as no letters, and Vietnamese's stacked marks as junk, so whole lines were left out as noise. They are words now: Select all and Ctrl+A take every line, two Japanese words copy without a space between them, and the Japanese comma (、), which `tesseract` boxes as tall as its line, is kept.
 - **Space opens the wide preview smoothly.** The preview no longer stutters as it widens over the list or narrows back: it takes its new size at once, then grows or shrinks with the pane as one picture instead of being laid out again at every frame, and its glass bars are built in the background. A tab switch, a place opened or closed and the places' row folding away move the same way. The durations and curves are the same.
 
