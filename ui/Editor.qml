@@ -720,6 +720,8 @@ Item {
                 persistentSelection: true
                 // Code is not wrapped, as in the card: a number stays beside its line
                 wrapMode: editor.numbered ? TextEdit.NoWrap : TextEdit.Wrap
+                // A list level's step (Edit.html takes a list item's hidden tabs back by it); Qt's 80 px elsewhere
+                tabStopDistance: editor.live ? editor.sizes.step : 80
                 textFormat: TextEdit.PlainText
                 inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
                 background: null

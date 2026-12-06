@@ -70,8 +70,8 @@ eq("the cursor on its '[ ]' shows its marks, faint, hung in the step so the text
    [Edit.html("- [ ] a", { "from": 3, "to": 3 }, look), boxes("- [ ] a", { "from": 3, "to": 3 }), boxes("- [ ] a", { "from": 6, "to": 6 }).length],
    ["<p style=\"margin:0;white-space:pre-wrap;margin-left:22px;text-indent:-22px\"><span style=\"color:#888\">- [ ] </span>a</p>", [], 1]);
 eq("a nested bullet is a dot one step further in, its leading blanks without room even under the cursor",
-   [Edit.html("  - a", far, look).includes("margin-left:44px\"><span style=\"" + hid + "\">  - </span>a"), boxes("  - a", far), Edit.html("  - a", { "from": 2, "to": 2 }, look).includes("margin-left:44px;text-indent:-14px\"><span style=\"" + hid + "\">  </span><span style=\"color:#888\">- </span>a")],
-   [true, [{ "kind": "dot", "from": 4, "to": 4, "done": false }], true]);
+   [Edit.html("- p\n  - a", far, look).includes("margin-left:44px\"><span style=\"" + hid + "\">  - </span>a"), boxes("- p\n  - a", far)[1], Edit.html("- p\n  - a", { "from": 6, "to": 6 }, look).includes("margin-left:44px;text-indent:-14px\"><span style=\"" + hid + "\">  </span><span style=\"color:#888\">- </span>a")],
+   [true, { "kind": "dot", "from": 8, "to": 8, "done": false }, true]);
 eq("code blocks are monospace, nothing hidden", [Edit.html("```\n**x**\n```", far, look).includes(hid), Edit.html("```\nx\n```", far, look).includes("font-family:'monospace'")], [false, true]);
 eq("an empty line is a paragraph Qt keeps", Edit.html("a\n", far, look).endsWith("<p style=\"-qt-paragraph-type:empty;margin:0\"><br/></p>"), true);
 eq("text is escaped", Edit.html("a < b & \"c\"", far, look), "<p style=\"margin:0;white-space:pre-wrap\">a &lt; b &amp; &quot;c&quot;</p>");
@@ -87,7 +87,14 @@ eq("a setext heading is large, its underline hidden off it", [Edit.html("Hi\n=="
    [true, true, false]);
 const ol = Edit.lines("1. one\n   2) two")[1];
 eq("an ordered item keeps its number, faint, a level in", [ol.kind, ol.level, Edit.html("1. one", far, look)], ["ol", 1, "<p style=\"margin:0;white-space:pre-wrap;margin-left:22px;text-indent:-21px\"><span style=\"color:#888\">1. </span>one</p>"]);
-eq("nested bullets go a step in each", ["- a", "  - b", "    - c"].map(t => /margin-left:(\d+)px/.exec(Edit.html(t, far, look))[1]), ["22", "44", "66"]);
+const levels = text => Edit.lines(text).map(l => l.level);
+eq("nested bullets go a step in each", [...Edit.html("- a\n  - b\n    - c", far, look).matchAll(/margin-left:(\d+)px/g)].map(m => m[1]), ["22", "44", "66"]);
+eq("a level per item it sits under: Obsidian's tabs, 4 spaces, under a number; a lone indented item, a paragraph between",
+   [levels("- a\n\t- b\n\t\t- c"), levels("- a\n    - b"), levels("10. x\n    - y"), levels("    - c"), levels("- a\n  - b\n- c\n\t- d"), levels("- a\nText\n  - b"), levels("- a\n\n\t- b\n  more\n\t- c")],
+   [[0, 1, 2], [0, 1], [0, 1], [0], [0, 1, 0, 1], [0, 0, 0], [0, 0, 1, 0, 1]]);
+eq("a list item's hidden tabs, a step each at the editor's tab stops, are taken back by its indent, never past its margin",
+   ["\t- b", "- a\n\t- b", "- a\n\t- b", "\t\t- b"].map((t, i) => /margin-left:\d+px;text-indent:-\d+px/.exec(Edit.html(t, i === 2 ? at(5) : far, look).split("<p").pop())?.[0]),
+   ["margin-left:22px;text-indent:-22px", "margin-left:44px;text-indent:-22px", "margin-left:44px;text-indent:-36px", "margin-left:22px;text-indent:-22px"]);
 
 const table = "Intro\n| Name | Size |\n| :--- | ---: |\n| shelf | **12** MB |\nafter";
 const rows = Edit.lines(table);

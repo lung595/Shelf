@@ -118,7 +118,7 @@ function typed(before, after) {
 // last, cols, align, fits)
 function lines(text) {
     const out = [];
-    let at = 0, block = null, callout = null;
+    let at = 0, block = null, callout = null, nest = [];
     for (const line of String(text ?? "").split("\n")) {
         const l = { "index": out.length, "from": at, "to": at + line.length, "text": line, "kind": "p", "level": 0, "prefix": at, "mark": null, "done": false, "depth": 0, "lead": 0 };
         const prev = out[out.length - 1];
@@ -182,7 +182,6 @@ function lines(text) {
         } else if ((m = /^([ \t]*)[-*+][ \t]+\[([ xX])\][ \t]+/.exec(line))) {
             l.kind = "task";
             l.lead = m[1].length;
-            l.level = depth(m[1]);
             l.done = m[2] !== " ";
             l.prefix = at + m[0].length;
             // From the bullet to the "]" (SilverBullet's ListMark and task state, bounds included)
@@ -190,14 +189,12 @@ function lines(text) {
         } else if ((m = /^([ \t]*)[-*+][ \t]+(?=\S)/.exec(line))) {
             l.kind = "li";
             l.lead = m[1].length;
-            l.level = depth(m[1]);
             l.prefix = at + m[0].length;
             l.mark = [at + m[1].length, at + m[1].length + 1];
         } else if ((m = /^([ \t]*)\d{1,9}[.)][ \t]+(?=\S)/.exec(line))) {
             // Its number stays, as Obsidian keeps it: the prefix always shows, faint
             l.kind = "ol";
             l.lead = m[1].length;
-            l.level = depth(m[1]);
             l.prefix = at + m[0].length;
         } else if ((m = /^\[\^([^\]\s]+)\]:[ \t]?/.exec(line))) {
             l.kind = "foot";
@@ -205,6 +202,15 @@ function lines(text) {
             l.mark = [l.from, l.prefix];
             l.label = [2, 2 + m[1].length];
         }
+        if (["li", "task", "ol"].includes(l.kind)) {
+            // A level per list item it sits under, whatever its indent (Obsidian's tab, 2 or 4 spaces)
+            const col = column(line.slice(0, l.lead));
+            while (nest.length > 0 && nest[nest.length - 1] >= col)
+                nest.pop();
+            l.level = nest.length;
+            nest.push(col);
+        } else if (/^\S/.test(line))
+            nest = [];
         out.push(l);
         at += line.length + 1;
     }
@@ -212,9 +218,12 @@ function lines(text) {
     return out;
 }
 
-// Nesting depth of a list item: a tab or two spaces a level
-function depth(lead) {
-    return Math.floor(lead.replace(/\t/g, "  ").length / 2);
+// The column a list item's leading blanks reach, a tab to the next multiple of 4 as CommonMark's
+function column(lead) {
+    let c = 0;
+    for (const ch of lead)
+        c = ch === "\t" ? c + 4 - c % 4 : c + 1;
+    return c;
 }
 
 // A row's pipes, a backslash's left out: { lead, trail (the outer ones' index, -1 for none),
@@ -616,9 +625,11 @@ function paragraph(l, all, sel, hush, look) {
         // A step a level; the dot and the box are the editor's (decor()). Marks that show (a
         // number always, a bullet under the cursor) hang in that margin, the text where it was
         const x = look.step * (l.level + 1);
+        // Hidden tabs still reach the editor's tab stops, a step apart from the line's start: the indent takes them back
+        const tabs = look.step * (l.text.slice(0, l.lead).split("\t").length - 1);
         para.push("margin-left:" + x + "px");
-        if (shown)
-            para.push("text-indent:-" + Math.min(x, Math.round(look.width(l.text.slice(l.lead, l.prefix - l.from)))) + "px");
+        if (shown || tabs > 0)
+            para.push("text-indent:-" + Math.min(x, tabs + (shown ? Math.round(look.width(l.text.slice(l.lead, l.prefix - l.from))) : 0)) + "px");
     }
     // An empty paragraph Qt keeps (it drops a bare <p></p>), without the <br>'s character
     return n === 0 ? "<p style=\"-qt-paragraph-type:empty;" + para.filter(p => p.startsWith("margin")).join(";") + "\"><br/></p>" : "<p style=\"" + para.join(";") + "\">" + wrap + "</p>";

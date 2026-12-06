@@ -11,7 +11,8 @@ import "core/Edit.js" as Edit
 // grid and every position after it is still the source's; a key typed after it is read back
 // right; the cursor in it shows its raw lines, of the same length; the cards, bars, rules, boxes
 // and chips come from Edit.decor; a callout's chevron, clicked, opens it in the view only; a
-// click on a task's box ticks it; bat colours the fenced block once, on stdin, and only that block. A stand-in face, no daemon. Run with tests/qml/run.sh.
+// click on a task's box ticks it; bat colours the fenced block once, on stdin, and only that block; nested
+// items sit a step apart, tabs or spaces. A stand-in face, no daemon. Run with tests/qml/run.sh.
 Item {
     id: h
     width: 560
@@ -95,6 +96,10 @@ Item {
     property var area: null
     readonly property int after: note.indexOf("> a quote")
     readonly property string text: area ? area.getText(0, area.length) : ""
+    readonly property string nested: "- a\n\t- b\n\t\t- c\n    - d"
+    function xOf(s) {
+        return area.positionToRectangle(nested.indexOf("- " + s) + 2).x;
+    }
 
     readonly property var steps: [() => {
             h.area = find(ed, o => o.objectName === "editorArea");
@@ -146,6 +151,14 @@ Item {
             area.cursorPosition = 3;
             ev.keyClick(Qt.Key_Z, Qt.NoModifier, 0);
             tally.check("a note's \\r\\n line ends stay as they are around a key", ed.src, "# Tz" + crlf.slice(3));
+            ed.open("c|9", h.nested, "", 9, "md");
+            area.cursorPosition = h.nested.length;
+        }, () => {
+            tally.check("nested items a step apart, whether indented by tabs or 4 spaces", ["b", "c", "d"].map(s => h.xOf(s) - h.xOf("a")), [ed.sizes.step, ed.sizes.step * 2, ed.sizes.step]);
+            area.cursorPosition = h.nested.indexOf("- b");
+        }, () => {
+            // Rounded: the shown marks' width is rounded to a pixel (Edit.paragraph)
+            tally.check("a tabbed item's text stays in place while its bullet shows", Math.round(h.xOf("b") - h.xOf("a")), ed.sizes.step);
         }]
 
     Timer {
