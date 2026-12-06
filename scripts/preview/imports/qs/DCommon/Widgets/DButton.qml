@@ -11,6 +11,7 @@ Rectangle {
     property bool danger: false
     property bool busy: false
     property var tooltipText: null
+    property string tooltipSide: "bottom"
     property int buttonHeight: Theme.buttonHeightS
     // As DMS's: the ink of its icon and label, a width its label elides past, less padding
     // around a small button

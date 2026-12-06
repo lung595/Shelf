@@ -183,7 +183,7 @@ Hold <kbd>Shift</kbd>, <kbd>Ctrl</kbd> or <kbd>Ctrl</kbd>+<kbd>Alt</kbd> alone f
 | The sweep icon in the header | Clear the tab: press it, then *Clear all?* within 4 seconds. Pinned items stay, your files too; <kbd>Ctrl</kbd>+<kbd>Z</kbd> within 5 s brings the rows back |
 | The queue button (Clipboard tab) | Start or stop the paste queue |
 | The eye button (Clipboard tab) | Private mode: nothing copied is kept for 10 minutes; it counts the minutes left, a click ends it |
-| With rows ticked | A bar offers *Drag all* (drag it, a click only says so), *ZIP*, *Merge PDFs*, *Join texts*, *Compare*, *Rename…* or *Apply to all…*, as the ticked rows allow |
+| With rows ticked | A bar offers *Drag all* (shown as *Drag 7* with the first items fanned: drag it, a click only says so), *ZIP*, *Merge PDFs*, *Join texts*, *Compare*, *Rename…* or *Apply to all…*, as the ticked rows allow |
 | <kbd>F1</kbd> | Show or hide every key of the panel |
 | <kbd>Esc</kbd> | Close the key sheet, the preview, the search, untick the rows, then close the Island |
 

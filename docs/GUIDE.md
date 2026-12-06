@@ -276,7 +276,7 @@ Tick a row with the check on its icon (it shows on hover, and on every row once 
 
 | Action | When | What it does |
 | --- | --- | --- |
-| *Drag all* | Always | Drag the bar's button into another app: the files go as one list, the texts as one text, in tick order. A plain click only says *Drag me to an app* |
+| *Drag all* | Always | Drag the bar's button into another app: the files go as one list, the texts as one text, in tick order. The button shows the first ticked items as a small hand of cards and how many leave (*Drag 7*); the pointer carries the same hand with the count. A plain click only says *Drag me to an app* |
 | *ZIP* | Files and folders only | One ZIP on the shelf (`Shelf.zip` for several items) |
 | *Merge PDFs* | Two PDFs or more | One PDF on the shelf, pages in tick order |
 | *Join texts* | Clipboard tab, two texts or more | One new clipboard entry, one text per line; never a secret |

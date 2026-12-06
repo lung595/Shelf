@@ -6,6 +6,8 @@ import "ui"
 // The face loads with the daemon's made-up rows and no QML warning, takes its
 // place on the daemon, switches tabs, and answers a faked drag: no target at
 // rest, the drop pane's line or choice under the pointer, a family's first choice on a quick
+// drop, the made-up accounts on Share, nothing once the drag ends. Drag all shows the ticked rows as
+// a hand of cards (ui/Fan.qml) with their count, and the same hand is what the pointer carries.
 // drop, the made-up accounts on Share, nothing once the drag ends. A plain click on Drag all says to
 // drag it; "+" is on the shelf tab only; a 2FA code keeps one line in the narrowest pane.
 // Run with tests/qml/run.sh.
@@ -157,6 +159,19 @@ Item {
             face.key(h.ev(Qt.Key_Space, Qt.ControlModifier));
             tally.check("Ctrl+Space ticks the current row", daemon.ticks, [face.it.id]);
             tally.check("the stack's bar is offered what one row can do", daemon.stackActions.map(a => a.id), ["drag"]);
+            const part = name => walk(face, c => c.objectName === name, [])[0];
+            const cards = at => walk(part(at), c => c.objectName === "fanCard", []);
+            tally.check("Drag all shows what leaves: one card, the row's kind on it, and how many", [cards("dragFan").length, part("dragCount").text], [1, "Drag 1"]);
+            face.select(1);
+            face.key(h.ev(Qt.Key_Space, Qt.ControlModifier));
+            face.select(2);
+            face.key(h.ev(Qt.Key_Space, Qt.ControlModifier));
+            face.select(3);
+            face.key(h.ev(Qt.Key_Space, Qt.ControlModifier));
+            tally.check("four ticked: three cards at most, the first ticked in front, the count whole", [cards("dragFan").length, cards("dragFan").map(c => c.z), part("dragCount").text], [3, [3, 2, 1], "Drag 4"]);
+            const count = walk(part("dragStack"), c => c.objectName === "fanCount", [])[0];
+            tally.check("what the pointer carries: the same hand, open, never seen in the bar, the count on a badge", [cards("dragStack").length, part("dragStack").opacity, count.parent.implicitWidth > part("dragFan").implicitWidth * 1.5, walk(count, c => c.text !== undefined, [])[0].text], [3, 0, true, "4"]);
+            [3, 2, 1].forEach(i => daemon.tick(face.items.get(i).id));
             const toasts = ToastService.shown;
             walk(face, c => c.objectName === "carry", [])[0].released(null);
             tally.check("a plain click on Drag all says to drag it", [ToastService.shown - toasts, ToastService.said[ToastService.said.length - 1].trim()], [1, "Drag me to an app"]);
@@ -263,7 +278,7 @@ Item {
             daemon.tab = "clipboard";
             face.show(0);
         }, () => {
-            const code = walk(face, c => c.visible && c.wrapMode === Text.WrapAnywhere && /^\*+$/.test(c.text ?? ""), [])[0];
+            const code = walk(face, c => c.visible && c.wrapMode === Text.WrapAnywhere && /^•+$/.test(c.text ?? ""), [])[0];
             tally.check("a masked 2FA code stays on one line in the narrow pane", [face.it.kind, code?.lineCount], ["otp", 1]);
         }]
 

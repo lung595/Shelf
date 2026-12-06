@@ -3626,5 +3626,8 @@
   },
   "A video: play or pause it (or click its picture)": {
     "A video: play or pause it (or click its picture)": "Une vidéo : la lire ou la mettre en pause (ou cliquer sur son image)"
+  },
+  "Drag %1": {
+    "Drag %1": "Glisser %1"
   }
 }

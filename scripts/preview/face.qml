@@ -1430,6 +1430,16 @@ Window {
             // Also: stack (three clipboard rows ticked, the stack's bar at the foot), queue (the
             // paste queue on, its second of three entries next)
             "stack": [() => daemon.tab = "clipboard", () => [2, 3, 6].forEach(i => daemon.tick(daemon.clipItems.get(i).id))],
+            // stack-open: the same with the pointer on "Drag 3" (its hand open); stack-files: five
+            // shelf files ticked, pictures among them; stack-drag: what the pointer then carries,
+            // shown over the bar's left end
+            "stack-open": [() => daemon.tab = "clipboard", () => [2, 3, 6].forEach(i => daemon.tick(daemon.clipItems.get(i).id)), () => find(face, "dragFan").open = 1],
+            "stack-files": [() => daemon.tab = "shelf", () => [0, 1, 2, 3, 4].forEach(i => daemon.tick(daemon.shelfItems.get(i).id))],
+            "stack-drag": [() => daemon.tab = "shelf", () => [0, 1, 2, 3, 4].forEach(i => daemon.tick(daemon.shelfItems.get(i).id)), () => {
+                    const carried = find(face, "dragStack");
+                    carried.opacity = 1;
+                    carried.y = -carried.height;
+                }],
             "queue": [() => daemon.tab = "clipboard", () => daemon.queue = Queue.next(Queue.start([3, 5, 6].map(i => daemon.clipItems.get(i)))).queue],
             // The translation card (ui/TranslateCard.qml) on a made-up letter in English: translate
             // (done), translate-loading (the soft bars), translate-partial (two paragraphs there, the
