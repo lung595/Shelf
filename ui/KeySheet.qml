@@ -66,8 +66,6 @@ Rectangle {
         id: keys
         // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
         fadeEdges: false
-        layer.enabled: keysEdges.needed
-        layer.effect: keysEdges.effect
 
         // The keycaps' column; the widest pair (Menu, Shift+F10) fits at the narrowest panel
         readonly property real column: Math.round(sheet.width * 0.34)

@@ -136,11 +136,9 @@ Item {
     }
 
     DListView {
+        // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
         fadeEdges: false
         id: list
-        // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
-        layer.enabled: listEdges.needed
-        layer.effect: listEdges.effect
 
         anchors.top: parent.top
         anchors.topMargin: view.face.rowHeight

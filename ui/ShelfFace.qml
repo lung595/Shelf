@@ -2968,8 +2968,6 @@ FocusScope {
                         width: body.split
                         // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
                         fadeEdges: false
-                        layer.enabled: listEdges.needed
-                        layer.effect: listEdges.effect
                         // Gone at once on Space: the pane grows over it and its text would show through the
                         // pane's tint; it fades back in when the pane shrinks
                         visible: !root.previewing

@@ -85,13 +85,11 @@ Rectangle {
     }
 
     DFlickable {
+        // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
         fadeEdges: false
         id: scroller
 
         anchors.top: head.bottom
-        // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
-        layer.enabled: scrollerEdges.needed
-        layer.effect: scrollerEdges.effect
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right

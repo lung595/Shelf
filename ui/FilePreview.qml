@@ -313,11 +313,9 @@ Item {
         }
 
         DFlickable {
+            // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
             fadeEdges: false
             id: sheet
-            // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
-            layer.enabled: sheetEdges.needed
-            layer.effect: sheetEdges.effect
 
             anchors.fill: parent
             anchors.margins: Theme.spacingM

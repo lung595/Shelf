@@ -1046,8 +1046,6 @@ Item {
                 id: rows
                 // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
                 fadeEdges: false
-                layer.enabled: rowsEdges.needed
-                layer.effect: rowsEdges.effect
 
                 width: parent.width
                 height: view.wide ? parent.height - (more.visible ? listBox.rowH : 0) : listBox.shows * listBox.rowH

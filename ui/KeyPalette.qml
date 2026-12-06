@@ -317,8 +317,6 @@ Item {
             id: list
             // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
             fadeEdges: false
-            layer.enabled: listEdges.needed
-            layer.effect: listEdges.effect
 
             anchors.left: parent.left
             anchors.right: parent.right

@@ -269,8 +269,6 @@ Item {
 
         // Its edges melt into the card when it scrolls (ui/EdgeFade.qml)
         fadeEdges: false
-        layer.enabled: edges.needed
-        layer.effect: edges.effect
 
         // As tall as whole rows: with the snap, the first and the last row on view are whole
         anchors.top: parent.top

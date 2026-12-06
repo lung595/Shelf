@@ -264,12 +264,10 @@ Item {
         }
 
         DFlickable {
+            // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
             fadeEdges: false
             id: card
             objectName: "sourceCard"
-            // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
-            layer.enabled: cardEdges.needed
-            layer.effect: cardEdges.effect
 
             anchors.fill: parent
             anchors.margins: Theme.spacingM
