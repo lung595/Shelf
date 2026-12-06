@@ -201,26 +201,18 @@ Item {
     readonly property var shelfItems: mock ? mockShelf : store.items
     readonly property var clipItems: mock ? mockClips : feed.rows
     // The files on the shelf, path -> true: a place's row and a column's entry whose file is
-    // among them wear a check (ui/Row.qml, ui/ColumnList.qml). Set anew only when a path came or went
+    // among them wear a check (ui/Row.qml, ui/ColumnList.qml). A copy the shelf took (of the
+    // drive's, of one under /tmp) checks its source too. Set anew only when a path came or went
     property var shelfPaths: ({})
-    // A file kept from a place or a column -> the id of its shelf row. The shelf takes a copy of
-    // its own of some (one of the drive, one under /tmp): that row has the copy's path, and the
-    // file kept still wears its check.
-    // shortcut: in memory only, so a copied file's check is gone after a restart; keep the
-    // source in the store's row if it must last
-    property var keptAs: ({})
 
     function readShelfPaths() {
-        const now = {}, ids = {};
+        const now = {};
         for (let i = 0; i < shelfItems.count; i++) {
             const it = shelfItems.get(i);
-            ids[it.id] = true;
-            if ((it.path ?? "") !== "")
-                now[it.path] = true;
+            for (const path of [it.path ?? "", it.origin ?? ""])
+                if (path !== "")
+                    now[path] = true;
         }
-        for (const path in keptAs)
-            if (ids[keptAs[path]])
-                now[path] = true;
         if (Object.keys(now).sort().join("\n") !== Object.keys(shelfPaths).sort().join("\n"))
             shelfPaths = now;
     }
@@ -241,13 +233,10 @@ Item {
             }));
             return true;
         }
-        // The same id as the last time: its row is still on its way (the store looks at the file first)
-        const id = store.addFile(path, "", own);
-        if (id === "" || keptAs[path] === id)
+        // On the shelf, or still on its way (the store looks at the file, or copies it, first)
+        if (store.idOfPath(path) !== "" || store._probing[path])
             return false;
-        keptAs[path] = id;
-        readShelfPaths();
-        return true;
+        return store.addFile(path, "", own) !== "";
     }
 
     onShelfItemsChanged: readShelfPaths()
@@ -833,8 +822,9 @@ Item {
             if (!r.ok && to.ok)
                 arrivals.expect(to.path, false);
             if (r.ok) {
+                // A copy the shelf took of it keeps its own path
                 const at = store.indexOf(store.idOfPath(path));
-                if (at >= 0)
+                if (at >= 0 && store.items.get(at).path === path)
                     moved(store.items, at, r.path);
                 arrivals.renamed(path, r.path, newCard?.path === path ? newCard.size : 0, newCard?.shelved === true);
             }
@@ -2992,8 +2982,12 @@ Item {
         const path = fileOf(model, index);
         const name = path.slice(path.lastIndexOf("/") + 1);
         const dir = model.get(index).kind === "folder";
-        // A column's entry leaves the shelf only when it is on it
-        const what = forever ? (dir ? I18n.trFor("shelf", "The folder and everything in it are erased from the disk, not moved to the Trash. This cannot be undone.") : I18n.trFor("shelf", "The file is erased from the disk, not moved to the Trash. This cannot be undone.")) : model.files === true && shelfPaths[path] !== true ? I18n.trFor("shelf", "You can restore it from the Trash.") : dir ? I18n.trFor("shelf", "The folder leaves the shelf too. You can restore it from the Trash.") : I18n.trFor("shelf", "The file leaves the shelf too. You can restore it from the Trash.");
+        // A column's entry leaves the shelf only when a row has it as its file (trash() takes
+        // those): a copy the shelf took of it stays, though its source wears the check
+        const listed = Array.from({
+            "length": store.items.count
+        }, (_, i) => store.items.get(i).path).includes(path);
+        const what = forever ? (dir ? I18n.trFor("shelf", "The folder and everything in it are erased from the disk, not moved to the Trash. This cannot be undone.") : I18n.trFor("shelf", "The file is erased from the disk, not moved to the Trash. This cannot be undone.")) : model.files === true && !listed ? I18n.trFor("shelf", "You can restore it from the Trash.") : dir ? I18n.trFor("shelf", "The folder leaves the shelf too. You can restore it from the Trash.") : I18n.trFor("shelf", "The file leaves the shelf too. You can restore it from the Trash.");
         confirm.showWithOptions({
             "title": (forever ? I18n.trFor("shelf", "Delete “%1” permanently?") : I18n.trFor("shelf", "Move “%1” to the Trash?")).arg(name),
             "message": I18n.trFor("shelf", "In %1").arg(FileRules.folderOf(path, store.home)) + "\n\n" + what,

@@ -33,7 +33,8 @@ QtObject {
     property var isSecret: text => Detect.secret(text) !== null
 
     // Rows: id, kind, name, path (the original, or the cached copy), size, added, pinned, hue, cloud
-    // (the account a copy of it went up to, "" for none), missing,
+    // (the account a copy of it went up to, "" for none), origin (the file a copy was taken from,
+    // "" for none), missing,
     // plus the face's row shape (look()), so the face shows these rows as they are
     readonly property ListModel items: ListModel {}
     readonly property bool armed: reaper.running
@@ -50,7 +51,7 @@ QtObject {
     property int _seq: 0
     // Cache files being written: the orphan sweep must not take them
     property var _pending: []
-    // Paths addFile is still checking (stat): path -> the id their row will have
+    // Paths addFile is still checking (stat) or copying: path -> the id their row will have
     property var _probing: ({})
 
     property Timer reaper: Timer {
@@ -62,7 +63,8 @@ QtObject {
     onLifetimeChanged: aim()
 
     // A dropped file or folder (file:// URL or path). Returns the id the row will have, or "".
-    // A path already on the shelf, or still being checked, gives the id of that row: never a second one.
+    // A path already on the shelf (as a row's file or the source of its copy), or still being
+    // checked or copied, gives the id of that row: never a second one.
     // after: the id of the row it goes right under (Ctrl+D's copy), else it goes on top
     // own: the shelf takes a copy of its own whatever the file (a download of the places, which
     // the shelf must not delete with its row)
@@ -76,18 +78,19 @@ QtObject {
         const id = newId();
         _probing = Object.assign({}, _probing, { [src]: id });
         probe(src, (size, dir) => {
-            const rest = Object.assign({}, _probing);
-            delete rest[src];
-            _probing = rest;
             const name = src.slice(src.lastIndexOf("/") + 1) || src;
             const kind = dir ? "folder" : Actions.kindOf(name);
+            // shortcut: a folder is always referenced, even under /tmp; copy it once a real case asks
+            const copy = size >= 0 && !dir && (own || Store.needsCopy(src, home, cacheRoot));
+            // A copy keeps its source checked until it lands (copyIn), so a keep meanwhile adds nothing
+            if (!copy)
+                settled(src);
             if (size < 0)
                 failed(id);
-            // shortcut: a folder is always referenced, even under /tmp; copy it once a real case asks
-            else if (dir || !(own || Store.needsCopy(src, home, cacheRoot)))
+            else if (!copy)
                 append(id, kind, name, src, size, after);
             else
-                copyIn(id, name, kind, dest => ["install", "-m", "600", "-T", "--", src, dest], null);
+                copyIn(id, name, kind, dest => ["install", "-m", "600", "-T", "--", src, dest], null, src);
         });
         return id;
     }
@@ -275,7 +278,7 @@ QtObject {
         run(["mkdir", "-m", "700", "--", runtimeDir + "/dms-shelf"], null, code => {
             for (const it of Store.keep(saved, Date.now(), lifetime * 3600000, code === 0, keepAcrossReboots))
                 if (indexOf(it.id) < 0)
-                    items.append(row(it.id, String(it.kind ?? "file"), String(it.name ?? ""), it.path, Number(it.size) || 0, it.added, it.pinned === true, String(it.hue ?? ""), String(it.cloud ?? "")));
+                    items.append(row(it.id, String(it.kind ?? "file"), String(it.name ?? ""), it.path, Number(it.size) || 0, it.added, it.pinned === true, String(it.hue ?? ""), String(it.cloud ?? ""), String(it.origin ?? "")));
             _loading = false;
             _loaded = true;
             save();
@@ -308,7 +311,7 @@ QtObject {
         const list = [];
         for (let i = 0; i < items.count; i++) {
             const it = items.get(i);
-            list.push({ id: it.id, kind: it.kind, name: it.name, path: it.path, size: it.size, added: it.added, pinned: it.pinned, hue: it.hue, cloud: it.cloud });
+            list.push({ id: it.id, kind: it.kind, name: it.name, path: it.path, size: it.size, added: it.added, pinned: it.pinned, hue: it.hue, cloud: it.cloud, origin: it.origin });
         }
         pluginService.savePluginState(pluginId, "items", list);
     }
@@ -318,14 +321,17 @@ QtObject {
         Store.remove(path, cacheRoot, run, ok => done && done(ok));
     }
 
-    function copyIn(id, name, kind, argvFor, input) {
+    // origin: the file copied, which addFile keeps in _probing until the copy ends
+    function copyIn(id, name, kind, argvFor, input, origin) {
         const file = Store.fileName(id, name);
         const dest = cacheRoot + "/" + file;
         _pending = _pending.concat([dest]);
         const end = size => {
             _pending = _pending.filter(p => p !== dest);
+            if (origin)
+                settled(origin);
             if (size >= 0)
-                return append(id, kind, name, dest, size);
+                return append(id, kind, name, dest, size, "", origin);
             erase(dest);
             failed(id);
         };
@@ -337,15 +343,15 @@ QtObject {
     }
 
     // Newest first, as the face lists them; the state keeps that order
-    function append(id, kind, name, path, size, after) {
-        items.insert(after ? indexOf(after) + 1 : 0, row(id, kind, name, path, size, Date.now(), false, ""));
+    function append(id, kind, name, path, size, after, origin) {
+        items.insert(after ? indexOf(after) + 1 : 0, row(id, kind, name, path, size, Date.now(), false, "", "", origin));
         save();
         aim();
     }
 
     // A whole row: the item's fields, then every role the face reads, so no role changes type later
-    function row(id, kind, name, path, size, added, pinned, hue, cloud) {
-        return Object.assign({ id, kind, name, path, size, added, pinned, hue, "cloud": cloud ?? "", "missing": false, "plain": "", "tint": "", "ttl": 0, "left": 0, "op": "", "progress": 0, "next": "", "nextOk": true, "done": "", "ok": true, "revealed": false }, look(kind, name, path, size));
+    function row(id, kind, name, path, size, added, pinned, hue, cloud, origin) {
+        return Object.assign({ id, kind, name, path, size, added, pinned, hue, "cloud": cloud ?? "", "origin": origin ?? "", "missing": false, "plain": "", "tint": "", "ttl": 0, "left": 0, "op": "", "progress": 0, "next": "", "nextOk": true, "done": "", "ok": true, "revealed": false }, look(kind, name, path, size));
     }
 
     // What the face shows of an item: its name, its format and size, its file:// URL (as core/Drag.js builds the
@@ -360,16 +366,24 @@ QtObject {
         run(["stat", "-L", "-c", "%s %F", "--", path], null, (code, out) => code !== 0 ? done(-1, false) : done(parseInt(out) || 0, / directory\s*$/.test(out)));
     }
 
+    // addFile is done with that path: its row is there, or never will be
+    function settled(src) {
+        const rest = Object.assign({}, _probing);
+        delete rest[src];
+        _probing = rest;
+    }
+
     function newId() {
         return "i" + Date.now().toString(36) + (_seq++).toString(36);
     }
 
-    // The row of a file already on the shelf (the same path), or "": a file is never on it twice
-    // shortcut: a file Shelf copied in (one from /tmp) has its copy's path, so it lands again; match the source once one asks
+    // The row of a file already on the shelf, or "": a file is never on it twice. A copy Shelf
+    // took (of a file under /tmp, of the drive's) matches its source too, which the state keeps.
+    // shortcut: a new file put later at a copied source's path reads as on the shelf; compare sizes if one asks
     function idOfPath(url) {
         const src = Store.pathOf(url);
         for (let i = 0; src && i < items.count; i++)
-            if (items.get(i).path === src)
+            if (items.get(i).path === src || items.get(i).origin === src)
                 return items.get(i).id;
         return "";
     }
