@@ -1,9 +1,11 @@
 import QtQuick
+import QtTest
 import qs.Common
 import "ui"
 import "core/Actions.js" as Actions
 import "core/Peek.js" as Peek
 import "core/peek/Media.js" as Media
+import "core/Zoom.js" as Zoom
 
 // The Media family's preview (ui/peek/MediaPeek.qml) on real store rows, with a fake runner in
 // place of stat, exiftool, ffprobe, mkdir and ffmpeg: an image keeps the pane's own picture and
@@ -15,7 +17,9 @@ import "core/peek/Media.js" as Media
 // drawn again, Play opens it in its app, and moving on kills what still runs. A video hides the
 // plain preview from the start, with its round Play button on the stage. A stream whose level
 // the decoder refuses (H.264 6.0) is drawn again with the level relabelled (a frame asked before
-// that too), and played from a relabelled copy made first; Shift+Space plays through the face. A video ffmpeg cannot draw
+// that too), and played from a relabelled copy made first; Shift+Space plays through the face. The
+// video plays inside its poster's zooming stage: Ctrl and the wheel, + and - zoom it with the
+// poster, by the video's own pixels, not the poster's. A video ffmpeg cannot draw
 // says so in a chip on its stage, not in the pane's line under the preview. Every file is made
 // up and nothing is read. Run with tests/qml/run.sh.
 Item {
@@ -93,6 +97,13 @@ Item {
     Tally {
         id: tally
     }
+    // Only for its event helpers: it runs nothing of its own
+    TestCase {
+        id: qt
+
+        name: "events"
+        when: false
+    }
 
     function walk(node, test, out, seen) {
         seen = seen ?? new Set();
@@ -124,6 +135,14 @@ Item {
         };
         face.key(e);
         return [e.accepted, face.previewing, media().step];
+    }
+    function stage() {
+        return find(media(), o => o.objectName === "stage");
+    }
+    // An item's box on the stage, rounded to a hundredth of a pixel
+    function box(item) {
+        const r = item.mapToItem(h.stage(), 0, 0, item.width, item.height);
+        return [r.x, r.y, r.width, r.height].map(v => Math.round(v * 100) / 100);
     }
     function frame(name, step) {
         return Media.frameFile(daemon.store.cacheRoot, String(h.ids[name]), path(name), "1700000000", step);
@@ -218,6 +237,8 @@ Item {
             face.previewing = false;
             media().step = 4;
             tally.check("a frame drawn already: shown at once, nothing drawn", [media().shot, take().length], ["file://" + frame("clip.mkv", 4), 0]);
+            // A poster narrower than the video, as ffmpeg draws one past 1280 px: 640 × 360 here
+            media().made[4] = media().shot = Qt.resolvedUrl("scripts/preview/mock/wallpaper.png").toString();
         }, () => {
             tally.check("nothing drawn again, not even the step the bar only passed", [take().length, kills()], [0, []]);
             // The music's player, as if a song played: a link that only keeps what it is told
@@ -233,6 +254,35 @@ Item {
             const track = find(media(), o => o.objectName === "track" && o.visible);
             const played = Array.from(track.parent.children).find(o => o.isPlaying !== undefined);
             tally.check("the plain line runs from the playhead to the bar's end", [track.x, track.x + track.width], [played.x + played.width * played.value, played.x + played.width]);
+            // All at once: the made-up file cannot be opened, and Qt's player says so a moment later
+            const stage = h.stage(), film = media().film;
+            let up = film;
+            while (up !== null && up !== stage)
+                up = up.parent;
+            tally.check("the video plays inside the poster's stage, fitted to the video's own pixels", [up === stage, stage.visible, stage.pixels.width, stage.photo.sourceSize.width, Math.round(stage.fitFrame.width / stage.fitFrame.height * 100)], [true, true, 1920, 640, 178]);
+            qt.mouseWheel(film, film.width / 2, film.height / 2, 0, 120, Qt.NoButton, Qt.ControlModifier);
+            tally.check("Ctrl and the wheel over the playing video zoom it, the poster with it, the video still playing", [stage.zoom > 1, h.box(film), media().film === film], [true, h.box(stage.photo), true]);
+            const pill = find(stage, o => o.objectName === "zoomPill");
+            tally.check("its % counts the video's pixels, not the poster's", [pill.visible, find(pill, o => o.text !== undefined).text], [true, Zoom.percent(stage.zoom, 1920, stage.fitFrame.width) + " %"]);
+            stage.zoomTo(stage.most, 0, 0, false);
+            tally.check("past 400 % the playing video is drawn at its own pixels, magnified square", [stage.crisp, film.parent.layer.enabled, film.parent.layer.smooth, film.parent.layer.textureSize], [true, true, false, Qt.size(1920, 1080)]);
+            stage.zoomTo(1.5, 0, 0, false);
+            tally.check("below, smoothed, with no layer", [stage.crisp, film.parent.layer.enabled], [false, false]);
+            face.previewing = true;
+            const zoom = stage.zoom;
+            face.key({
+                "key": Qt.Key_Plus,
+                "modifiers": Qt.NoModifier,
+                "accepted": false
+            });
+            const plus = stage.goal;
+            face.key({
+                "key": Qt.Key_0,
+                "modifiers": Qt.NoModifier,
+                "accepted": false
+            });
+            tally.check("wide, + zooms the playing video further and 0 fits it again", [face.zoomer() === stage, plus > zoom, stage.goal], [true, true, 1]);
+            face.previewing = false;
             pick("photo.jpg");
         }, () => {
             tally.check("moving on kills the frames still drawn", kills().filter(k => k === "ffmpeg").length, 2);

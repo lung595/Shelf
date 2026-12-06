@@ -125,7 +125,7 @@ Glass {
                 id: percent
 
                 anchors.centerIn: parent
-                text: !bar.stage ? "" : I18n.trFor("shelf", "%1 %").arg(Zoom.percent(bar.stage.zoom, bar.stage.photo.sourceSize.width, bar.fitted))
+                text: !bar.stage ? "" : I18n.trFor("shelf", "%1 %").arg(Zoom.percent(bar.stage.zoom, bar.stage.pixels.width, bar.fitted))
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.Medium
                 color: bar.ink
