@@ -31,6 +31,8 @@ Item {
     // is: a picture would sit glued to its name, and the glyphs would step aside as a file opens
     property real tight: 0
     readonly property real squeeze: Math.max(0, Math.min(1, tight))
+    // Whether an entry's file is on the shelf (ui/Columns.qml reads the daemon's shelfPaths)
+    property var kept: e => false
     readonly property var rows: Rules.rows(listing, hidden)
     readonly property real rowHeight: Theme.buttonHeightS + Theme.spacingXS
     // What PgUp and PgDn move by
@@ -56,6 +58,16 @@ Item {
     }
 
     // The chosen entry is on view: when the choice moves, and when the rows come (a column
+    // Where an entry's glyph is drawn, in the face: a kept file's icon leaves from there
+    function markOf(index) {
+        return view.itemAtIndex(index)?.markRect() ?? Qt.rect(0, 0, 0, 0);
+    }
+
+    // Kept again while on the shelf already: its check says so with one more ring
+    function nod(index) {
+        view.itemAtIndex(index)?.nod();
+    }
+
     // built again on the way back up is already on the folder left). Its neighbours are too,
     // so it never sits on the dimmed row of an edge (EdgeFade below) while more lies past it
     function reveal() {
@@ -291,8 +303,25 @@ Item {
                     size: Theme.iconSize - 4
                     color: Theme.surfaceVariantText
                 }
+            readonly property bool kept: column.kept(modelData)
+            // Built with its check: only one that comes later lands
+            property bool built: false
+
+            function markRect() {
+                return mark.mapToItem(column.face, 0, 0, mark.width, mark.height);
+            }
+
+            function nod() {
+                if (kept)
+                    ring.restart();
+            }
 
                 StyledText {
+            onKeptChanged: {
+                if (kept && built && column.face.moving)
+                    ring.restart();
+            }
+            Component.onCompleted: built = true
                     id: weight
 
                     anchors.verticalCenter: parent.verticalCenter
@@ -336,6 +365,79 @@ Item {
                     if (!dragged && mouse.button === Qt.LeftButton)
                         column.letGo();
                 }
+            // On the shelf: the check of a place's row (ui/Row.qml), smaller, on the glyph's corner.
+            // It lands with a quarter turn and one ring going out
+            Item {
+                objectName: "columnKept"
+                x: mark.x + mark.width - width / 2 - 2
+                y: mark.y - height / 2 + 2
+                width: Math.round(Theme.iconSize * 0.6)
+                height: width
+                visible: tag.scale > 0
+
+                Rectangle {
+                    id: halo
+
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Theme.primary
+                    opacity: 0
+                }
+
+                ParallelAnimation {
+                    id: ring
+
+                    NumberAnimation {
+                        target: halo
+                        property: "scale"
+                        from: 1
+                        to: 2.6
+                        duration: Theme.expressiveDurations.expressiveSlowEffects * 1.5
+                        easing.type: Easing.OutCubic
+                    }
+                    NumberAnimation {
+                        target: halo
+                        property: "opacity"
+                        from: 0.9
+                        to: 0
+                        duration: Theme.expressiveDurations.expressiveSlowEffects * 1.5
+                    }
+                }
+
+                Rectangle {
+                    id: tag
+
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: Theme.secondaryContainer
+                    border.width: 1
+                    border.color: Theme.withAlpha(Theme.primary, 0.5)
+                    scale: entry.kept ? 1 : 0
+                    rotation: entry.kept ? 0 : -90
+
+                    Behavior on scale {
+                        enabled: column.face.moving
+
+                        Motion.Spatial {}
+                    }
+                    Behavior on rotation {
+                        enabled: column.face.moving
+
+                        Motion.Spatial {}
+                    }
+
+                    DIcon {
+                        anchors.centerIn: parent
+                        name: "check"
+                        weight: 700
+                        size: parent.width - 4
+                        color: Theme.primary
+                    }
+                }
+            }
+
                 onClicked: mouse => {
                     if (dragged)
                         return;

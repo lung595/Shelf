@@ -544,27 +544,54 @@ FocusScope {
         menu.show(where?.screen ?? null, (where?.x ?? 0) + x + Theme.spacingXS, top + y + Theme.spacingXS, keyboard === true, top, top + root.height);
     }
 
-    // Ctrl+S, the menu's Keep: those rows of the place go on the shelf, a folder too, one of the
-    // drive once it came down; the face shows them landing (shelved)
+    // Ctrl+S, the menu's Keep, the pane's button: those rows of the place go on the shelf, a
+    // folder too. The files of this computer land at once and leave their rows together (flew);
+    // one of the drive follows once it came down
     function keepRows(indexes) {
-        const kept = indexes.filter(i => {
-            const r = items.get(i);
-            return r && !r.partial && !r.missing && !r.denied && r.op === "" && (r.path !== "" || places.online(r));
-        });
-        if (kept.length === 0)
+        const now = [];
+        let together = true;
+        indexes.forEach(i => places.keep(i, true, (id, added) => {
+            // On the shelf already: nothing leaves, the row's check says so again
+            if (!added)
+                list.itemAtIndex(daemon.indexOf(places.rows, id))?.nod();
+            else if (together)
+                now.push(id);
+            else
+                flew([id]);
+        }));
+        together = false;
+        flew(now);
+    }
+
+    // Those rows of the place just went on the shelf: the icon of one of them, the current row's
+    // when it is among them, flies there for all
+    function flew(ids) {
+        const at = ids.map(id => daemon.indexOf(places.rows, id)).filter(i => i >= 0);
+        // A drive file may land once its folder, or the place, was left: nothing to show from
+        if (at.length === 0 || !browsing)
             return;
-        const lead = list.itemAtIndex(kept.includes(list.currentIndex) ? list.currentIndex : kept[0]);
-        const from = lead ? lead.mapToItem(root, 0, 0, lead.width, lead.height) : Qt.rect(0, 0, 0, 0);
-        const r = items.get(kept[0]);
-        kept.forEach(i => places.keep(i, true));
-        shelved(from, r.src || (Actions.glyph[r.kind] ?? "draft"), kept.length);
+        const lead = at.includes(list.currentIndex) ? list.currentIndex : at[0];
+        const r = items.get(lead);
+        shelved(list.itemAtIndex(lead)?.leadRect() ?? Qt.rect(0, 0, 0, 0), r.src || (Actions.glyph[r.kind] ?? "draft"), ids.length, accentOf(r));
     }
 
     // THE hook of the confirmation that files went on the shelf from a place or a folder's columns:
-    // from (a rect in the face: the row or entry they left), look (a picture's url, else a Material
-    // icon's name), count (how many). ui/Shelved.qml plays it
-    function shelved(from, look, count) {
-        shelvedFx.play(from, look, count);
+    // from (a rect in the face: the icon they leave from, empty when it is not on view), look (a
+    // picture's url, else a Material icon's name), count (how many), tint (the icon's colour).
+    // ui/Shelved.qml plays it
+    function shelved(from, look, count, tint) {
+        shelvedFx.play(from, look, count, tint ?? Theme.primary);
+    }
+
+    // Where the Shelf pill comes back for that moment, its tab being away (ui/Shelved.qml): the
+    // middle of a pill `width` wide. In the header, where it has room (ui/Head.qml shelfSpot);
+    // with the header folded for the wide preview, on the preview's own bar, in the room
+    // between its name and its buttons
+    function shelfSpot(width) {
+        const wide = browsing ? placePane : pane;
+        const spot = head.folded ? wide.barSpot : head.shelfSpot(width);
+        const at = (head.folded ? wide : head).mapToItem(root, spot.x, spot.y);
+        return Qt.point(at.x, at.y);
     }
 
     // "Apply to all…": the actions the ticked files share, under the bar it was pressed in
@@ -2103,7 +2130,13 @@ FocusScope {
         if (placing)
             list.currentIndex = 0;
     }
+    // The current row's id once every handler of its change ran: the list's own, which runs
+    // first, tells a row that only moved from another one by it
+    property var shownId: undefined
+
     onItChanged: {
+        const id = it?.id;
+        Qt.callLater(() => shownId = id);
         fetchFull();
         if (qr && qr.id !== it?.id)
             qr = null;
@@ -2130,13 +2163,7 @@ FocusScope {
     }
     onDragPosChanged: mapMoved()
     // Alt let go: the family it opened closes
-    // The current row's id once every handler of its change ran: the list's own, which runs
-    // first, tells a row that only moved from another one by it
-    property var shownId: undefined
-
     onMapByKeyChanged: mapByKey || dropHot || (mapOpen = -1)
-        const id = it?.id;
-        Qt.callLater(() => shownId = id);
     // Ready as soon as the controller is known: at creation when the Loader parents the
     // face first, else when it is parented. A second call is harmless (nothing pending).
     onControllerChanged: {

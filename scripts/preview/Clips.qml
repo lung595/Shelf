@@ -162,6 +162,15 @@ QtObject {
             // measured, then its rows; a file that is on the drive only is asked for (Enter, or
             // the start of a drag): the ring on its row, then it is a file like any other, kept
             "proton-cold": [[600, () => face.openPlace(3)], [5400, () => pick("Passeport.pdf")], [6200, () => press(Qt.Key_Return)], [9600, () => chord(Qt.Key_S, Qt.ControlModifier)], [11200]],
+            // Files kept from a place (Ctrl+S): the row's icon flies to the Shelf pill, which is back
+            // for the moment and counts it; the row keeps its check. A second one while the pill
+            // is there adds up; two ticked rows leave as one; one kept before only nods its check
+            "keep": [[0, () => win.browse("downloads")], [300, () => pick("facture-0412.pdf")], [1000, () => chord(Qt.Key_S, Qt.ControlModifier)], [1600, () => pick("fond-écran.jpg")], [2100, () => chord(Qt.Key_S, Qt.ControlModifier)], [4700, () => pick("sources.zip")], [5000, () => chord(Qt.Key_Space, Qt.ControlModifier)], [5300, () => press(Qt.Key_Down)], [5600, () => chord(Qt.Key_Space, Qt.ControlModifier)], [6300, () => chord(Qt.Key_S, Qt.ControlModifier)], [8800, () => press(Qt.Key_Escape)], [9000, () => pick("facture-0412.pdf")], [9600, () => chord(Qt.Key_S, Qt.ControlModifier)], [11000]],
+            // The same from a path typed in the search (Ctrl+Enter): the field has the header's
+            // room, so the pill comes back where its tab is
+            "keep-path": [[0, () => daemon.tab = "shelf"], [300, () => face.search.text = win.madeUp.root + "/Downloads/f"], [2600, () => chord(Qt.Key_Return, Qt.ControlModifier)], [5200]],
+            // The same from a folder's columns, the header folded: the pill comes on the preview's bar
+            "keep-columns": [[0, () => win.album()], [300, () => press(Qt.Key_Space)], [1300, () => press(Qt.Key_Right)], [1700, () => press(Qt.Key_Down)], [2100, () => press(Qt.Key_Right)], [2900, () => press(Qt.Key_Down)], [3200, () => press(Qt.Key_Down)], [3800, () => chord(Qt.Key_S, Qt.ControlModifier)], [3800, () => win.shelvedToo("03 - Néons.flac")], [6200, () => press(Qt.Key_End)], [6200, () => press(Qt.Key_Up)], [6200, () => press(Qt.Key_Up)], [6800, () => chord(Qt.Key_S, Qt.ControlModifier)], [6800, () => win.shelvedToo("cover.jpg")], [9200]],
             // A shelf row carried to the Downloads chip: the drop pane takes the pane's place, the
             // file is copied there and the place says so
             "places-drop": (() => {

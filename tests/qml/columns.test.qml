@@ -279,7 +279,7 @@ Item {
             tally.check("on an entry, the foot offers Ctrl+S", [at()[1], find(face, o => o.objectName === "restHint").children.some(c => c.modelData?.[0] === "Ctrl+S")], ["notes.md", true]);
             tally.check("Ctrl+S is the columns' on an entry, which stays chosen", [key(Qt.Key_S, Qt.ControlModifier), at()[1]], [true, "notes.md"]);
             const fx = find(face, o => o.play !== undefined && o.look !== undefined && o.count !== undefined);
-            tally.check("and the face shows it landing (shelved): one file, its kind's icon", [fx.visible, fx.count, fx.look], [true, 1, "description"]);
+            tally.check("and the face shows it landing (shelved): one file, its kind's icon", [fx.visible, fx.coming, fx.look], [true, 1, "description"]);
             // The drag itself is the daemon's, with the entry's file; ended before lift fires, so no real drag starts offscreen
             const list = find(cols, o => o.objectName === "columnList" && o.visible && o.dir === "/d/Musique");
             list.dragged(cols.nav.cursor, "");

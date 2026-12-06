@@ -137,10 +137,15 @@ Item {
     // The entry's file on this computer: its own, or a drive file's downloaded copy; "" for
     // what is on the drive only
     function fileOf(e) {
+        return fileIn(here, e);
+    }
+
+    // The same for an entry of any folder drawn (level): its column says whether it is on the shelf
+    function fileIn(level, e) {
         if (!view.cloud)
-            return Rules.child(here.path, e.name);
-        const state = e.folder ? "online" : Drive.copyState(e.time, view.places.copies[at]?.[e.name]);
-        return state === "online" ? "" : Drive.landing(view.places.cache, view.places.remote, here.where ?? [], e.name);
+            return Rules.child(level.path, e.name);
+        const state = e.folder ? "online" : Drive.copyState(e.time, view.places.copies[keyOf(level)]?.[e.name]);
+        return state === "online" ? "" : Drive.landing(view.places.cache, view.places.remote, level.where ?? [], e.name);
     }
 
     // ↵, or the panel's button: the chosen entry in its app. One that is on the drive only: the
@@ -196,13 +201,18 @@ Item {
     }
 
     // Ctrl+S, the menu's Keep: the entry's file on the shelf, and the face shows it landing
+    // (its icon flies to the Shelf pill); one that was there already says so with its check
     function keep(index) {
         const r = standFor(index).get(0);
         if (!r || r.path === "")
             return;
-        if (view.daemon.store.idOfPath(Outgoing.uri(r.path)) === "")
-            view.daemon.store.addFile(r.path, "", view.cloud);
-        view.face.shelved(shownList()?.rectOf(index) ?? Qt.rect(0, 0, 0, 0), r.kind === "image" ? Outgoing.uri(r.path) : Actions.glyph[r.kind] ?? "draft", 1);
+        if (!view.daemon.shelve(r.path, view.cloud, {
+            "kind": r.kind,
+            "title": r.title,
+            "size": rows[index].size ?? 0
+        }))
+            return shownList()?.nod(index);
+        view.face.shelved(shownList()?.markOf(index) ?? Qt.rect(0, 0, 0, 0), r.kind === "image" && !view.cloud && !view.daemon.mock ? Outgoing.uri(r.path) : Actions.glyph[r.kind] ?? "draft", 1, view.face.accent);
     }
 
     // A right click, Menu or Shift+F10 on an entry: a file manager's menu on its file (core/Menu.js
@@ -663,6 +673,7 @@ Item {
                         // The folder above keeps the one we went into chosen
                         chosen: slot.last ? view.nav.cursor : rows.findIndex(e => e.name === view.nav.trail[slot.index + 1]?.name)
                         tight: view.opening
+                        kept: e => !!slot.level && view.daemon.shelfPaths[view.fileIn(slot.level, e)] === true
                         onPicked: at => view.pick(at, false)
                         onOpened: at => view.pick(at, true)
                         onPressing: at => view.prepare(at)

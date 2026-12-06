@@ -21,6 +21,14 @@ Item {
     // What stands left of the search field
     readonly property real lead: browsing ? crumbs.implicitWidth : pill.width
 
+    // Where the Shelf pill comes back for a file kept from a place (ShelfFace.shelfSpot), the
+    // middle of a pill `width` wide: before the search icon, where the header has room. Once the
+    // field is open (a path typed) it has none: the pill is back where its tab is, over the
+    // arrows, which the keyboard does not need, and never over the words typed
+    function shelfSpot(width) {
+        return Qt.point(head.face.searching ? width / 2 : tools.x + lens.x - Theme.spacingS - width / 2, head.height / 2);
+    }
+
     height: Theme.buttonHeightS
 
     function openSearch() {
@@ -84,6 +92,8 @@ Item {
     }
 
     Row {
+        id: tools
+
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.spacingXS

@@ -1011,27 +1011,21 @@ Item {
     // "Keep": the file goes on the shelf, the row says so. A file of the drive is copied there:
     // the shelf deletes its own copies when a row leaves, never the one that may be sent back.
     // folders: a folder goes too, as itself (Ctrl+S, Ctrl+Enter on a path typed); one of the
-    // drive comes down whole first
-    function keep(index, folders) {
+    // drive comes down whole first. then(id, added): once it is there, at once for a file of this
+    // computer; added is false for one the shelf had already. The row's check says the rest
+    // (daemon.shelfPaths)
+    function keep(index, folders, then) {
         const r = rows.get(index);
         if (!r || r.folder && !folders || r.op !== "" || r.partial || r.missing || r.denied || !online(r) && r.path === "")
             return;
         const id = r.id, own = r.cloud !== "" || online(r);
-        const shelve = file => {
-            if (daemon.mock)
-                daemon.shelfItems.insert(0, daemon.item({
-                    "kind": r.kind,
-                    "title": r.title,
-                    "sub": Actions.fileLine(r.kind, r.title, r.size),
-                    "src": r.src
-                }));
-            else if (daemon.store.idOfPath(Outgoing.uri(file)) === "")
-                daemon.store.addFile(file, "", own);
-            set(id, {
-                "done": I18n.trFor("shelf", "Kept on the shelf"),
-                "ok": true
-            });
+        const row = {
+            "kind": r.kind,
+            "title": r.title,
+            "size": r.size,
+            "src": r.src
         };
+        const shelve = file => then?.(id, daemon.shelve(file, own, row));
         online(r) ? fetch(index, shelve) : shelve(r.path);
     }
 

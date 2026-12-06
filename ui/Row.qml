@@ -107,6 +107,17 @@ Item {
     // The clipboard image whose thumbnail this row asked for, to cancel it when the row leaves
     property var thumb: null
 
+    // Where the leading visual is drawn, in the face: a kept file's icon leaves from there (ShelfFace.flew)
+    function leadRect() {
+        return lead.mapToItem(line.face, 0, 0, lead.width, lead.height);
+    }
+
+    // Kept again while on the shelf already: its check says so with one more ring
+    function nod() {
+        if (sky.kept)
+            ring.restart();
+    }
+
     // "Link · 5 min ago", or "Image · PNG · 2,1 Mo · 2560×1440" from the feed; read on each
     // build, no timer keeps it fresh
     function status() {
@@ -685,10 +696,13 @@ Item {
     // Already on a cloud account: a small cloud on the corner the stack's check leaves free. It
     // lands as a send ends (a quarter turn, a little overshoot, one ring going out) and is simply
     // there on a row built with it. A row passing through says it with its whole leading visual.
+    // A place's row whose file is on the shelf (daemon.shelfPaths) wears a tonal check there, which
+    // lands the same way when the file is kept (Ctrl+S, the menu)
     Item {
         id: sky
 
-        readonly property bool on: line.onCloud !== "" && !line.busy && !line.gone && !line.transit
+        readonly property bool kept: line.placed && (model.path ?? "") !== "" && line.face.daemon.shelfPaths[model.path] === true
+        readonly property bool on: kept || line.onCloud !== "" && !line.busy && !line.gone && !line.transit
         property bool built: false
 
         objectName: "sky"
@@ -739,9 +753,9 @@ Item {
 
             anchors.fill: parent
             radius: width / 2
-            color: Theme.surfaceContainerHighest
+            color: sky.kept ? Theme.secondaryContainer : Theme.surfaceContainerHighest
             border.width: 1
-            border.color: Theme.withAlpha(Theme.outline, 0.5)
+            border.color: Theme.withAlpha(sky.kept ? Theme.primary : Theme.outline, 0.5)
             scale: sky.on ? 1 : 0
             rotation: sky.on ? 0 : -90
 
@@ -754,8 +768,9 @@ Item {
 
             DIcon {
                 anchors.centerIn: parent
-                name: "cloud_done"
+                name: sky.kept ? "check" : "cloud_done"
                 filled: true
+                weight: sky.kept ? 700 : 400
                 size: parent.width - 5
                 color: Theme.primary
             }

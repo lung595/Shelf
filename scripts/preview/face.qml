@@ -490,6 +490,12 @@ Window {
         daemon.store.items.insert(0, daemon.store.row("m1", "folder", "Musique", music, 0, Date.now() - 7200000, false, ""));
         face.select(0);
     }
+    // A file of the album on the real shelf, as Ctrl+S on its entry puts it there (the store's own
+    // stat of a made-up file never answers here)
+    function shelvedToo(name) {
+        const path = fake.root + "/Musique/Nuit Blanche (2024)/" + name;
+        daemon.store.append("k" + daemon.store.items.count, Actions.kindOf(name), name, path, 0, "");
+    }
     // The keys one after the other, as the keyboard sends them
     function keys(list) {
         list.forEach(key => face.key({
@@ -1063,12 +1069,6 @@ Window {
             "proton-confirm": [() => browse("proton"), () => face.select(placed("budget-2026.xlsx")), () => daemon.places.sendBack(placed("budget-2026.xlsx"))],
             // Downloads: a download still on its way; an empty folder; one that may not be read
             "downloads": [() => browse("downloads"), () => face.select(0)],
-            "folder-empty": [() => browse("downloads", ["Nouveau dossier"])],
-            "denied": [() => browse("downloads"), () => face.select(placed("partage-root"))],
-            "recents": [() => browse("recents")],
-            "screenshots": [() => browse("screenshots"), () => face.select(1)],
-            "usb": [() => plugged(), () => browse("usb"), () => face.select(placed("présentation.pptx"))],
-            "passing": [() => daemon.tab = "shelf", () => {
             "menu-place": [() => browse("downloads"), () => face.select(placed("facture-0412.pdf")), () => face.key({
                         "key": Qt.Key_Menu,
                         "modifiers": Qt.NoModifier
@@ -1077,6 +1077,12 @@ Window {
                             "name": "Pixel 8"
                         }]],
             "kept": [() => browse("downloads"), () => ["facture-0412.pdf", "fond-écran.jpg", "Nouveau dossier"].forEach(name => face.keepRows([placed(name)])), () => face.select(placed("billets-train.pdf")), () => {}],
+            "folder-empty": [() => browse("downloads", ["Nouveau dossier"])],
+            "denied": [() => browse("downloads"), () => face.select(placed("partage-root"))],
+            "recents": [() => browse("recents")],
+            "screenshots": [() => browse("screenshots"), () => face.select(1)],
+            "usb": [() => plugged(), () => browse("usb"), () => face.select(placed("présentation.pptx"))],
+            "passing": [() => daemon.tab = "shelf", () => {
                     passing({
                         "progress": 0.42
                     });
@@ -1488,6 +1494,7 @@ Window {
             // on the drive only open beside the list; an empty folder of Downloads
             "columns-cloud": [() => browse("proton"), () => face.select(placed("Documents")), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Right]), () => keys([Qt.Key_Down, Qt.Key_Space])],
             "columns-place": [() => browse("downloads"), () => face.select(placed("Nouveau dossier")), () => face.previewing = true],
+            "columns-kept": [() => album(), () => ["03 - Néons.flac", "cover.jpg"].forEach(shelvedToo), () => face.select(1), () => face.previewing = true, () => keys([Qt.Key_Right, Qt.Key_Down, Qt.Key_Right]), () => keys([Qt.Key_Down])],
             "listing": [() => folder()],
             "listing-wide": [() => folder(), () => face.previewing = true],
             "menu": [() => daemon.tab = "shelf", () => face.key({

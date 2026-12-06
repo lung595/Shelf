@@ -171,7 +171,7 @@ Item {
             tally.check("then it is a file like any other", [file.op, file.cloud, file.lock, file.url.endsWith("/attestation-domicile.pdf")], ["", "local", false, true]);
             h.shelf = daemon.shelfItems.count;
             h.press(Qt.Key_S, Qt.ControlModifier);
-            tally.check("Ctrl+S keeps it on the shelf", [daemon.shelfItems.count - h.shelf, daemon.shelfItems.get(0).title, face.it.done], [1, "attestation-domicile.pdf", "Kept on the shelf"]);
+            tally.check("Ctrl+S keeps it on the shelf", [daemon.shelfItems.count - h.shelf, daemon.shelfItems.get(0).title, face.it.done, daemon.shelfPaths[face.it.path]], [1, "attestation-domicile.pdf", "", true]);
             face.select(h.at("Contrats"));
             h.press(Qt.Key_S, Qt.ControlModifier);
             for (let i = 0; i < 10; i++)

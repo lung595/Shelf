@@ -198,6 +198,69 @@ Item {
     // What the face shows: with mock on, only made-up rows, so a grab never pictures real data
     readonly property var shelfItems: mock ? mockShelf : store.items
     readonly property var clipItems: mock ? mockClips : feed.rows
+    // The files on the shelf, path -> true: a place's row and a column's entry whose file is
+    // among them wear a check (ui/Row.qml, ui/ColumnList.qml). Set anew only when a path came or went
+    property var shelfPaths: ({})
+    // A file kept from a place or a column -> the id of its shelf row. The shelf takes a copy of
+    // its own of some (one of the drive, one under /tmp): that row has the copy's path, and the
+    // file kept still wears its check.
+    // shortcut: in memory only, so a copied file's check is gone after a restart; keep the
+    // source in the store's row if it must last
+    property var keptAs: ({})
+
+    function readShelfPaths() {
+        const now = {}, ids = {};
+        for (let i = 0; i < shelfItems.count; i++) {
+            const it = shelfItems.get(i);
+            ids[it.id] = true;
+            if ((it.path ?? "") !== "")
+                now[it.path] = true;
+        }
+        for (const path in keptAs)
+            if (ids[keptAs[path]])
+                now[path] = true;
+        if (Object.keys(now).sort().join("\n") !== Object.keys(shelfPaths).sort().join("\n"))
+            shelfPaths = now;
+    }
+
+    // A file of a place or of a folder's columns goes on the shelf (Ctrl+S, the menu's Keep):
+    // false when it was there already. own: a copy the cache holds, the shelf's to delete with
+    // its row. row: { kind, title, size, src }, for the mockup's made-up row
+    function shelve(path, own, row) {
+        if (shelfPaths[path] === true)
+            return false;
+        if (mock) {
+            shelfItems.insert(0, item({
+                "kind": row.kind,
+                "title": row.title,
+                "sub": Actions.fileLine(row.kind, row.title, row.size),
+                "src": row.src ?? "",
+                "path": path
+            }));
+            return true;
+        }
+        // The same id as the last time: its row is still on its way (the store looks at the file first)
+        const id = store.addFile(path, "", own);
+        if (id === "" || keptAs[path] === id)
+            return false;
+        keptAs[path] = id;
+        readShelfPaths();
+        return true;
+    }
+
+    onShelfItemsChanged: readShelfPaths()
+
+    Connections {
+        target: root.shelfItems
+
+        function onCountChanged() {
+            root.readShelfPaths();
+        }
+        // A rename gives a row another path
+        function onDataChanged() {
+            Qt.callLater(root.readShelfPaths);
+        }
+    }
     // Shelf row id -> { job }: the job running on it
     property var jobOf: ({})
     // Shelf row id -> the record of the last action on it (run/Jobs.qml, core/Details.js), under
