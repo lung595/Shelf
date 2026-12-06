@@ -325,14 +325,6 @@ Item {
                 if (kept && built && column.face.moving)
                     ring.restart();
             }
-            // A file's name, its extension left out of the selection, as a shelf row's (ui/Row.qml)
-            onEditingChanged: {
-                if (!editing)
-                    return;
-                namer.text = modelData.name;
-                namer.forceActiveFocus();
-                namer.select(0, Files.stem(modelData.name, modelData.folder === true));
-            }
             Component.onCompleted: built = true
             width: ListView.view.width
             height: column.rowHeight
@@ -562,32 +554,42 @@ Item {
             }
 
             // Over the press area, so a click inside it places the caret. Enter renames, Esc keeps
-            // the name; both stay here, or the face would take them (Esc closes the preview)
-            DTextField {
-                id: namer
-
-                objectName: "columnNamer"
+            // the name; both stay here, or the face would take them (Esc closes the preview).
+            // Built only while it shows: a field in every entry would weigh on a long folder's scroll
+            Loader {
                 anchors.left: mark.right
                 anchors.leftMargin: Theme.spacingS
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.spacingXS
                 anchors.verticalCenter: parent.verticalCenter
-                visible: entry.editing
-                fieldHeight: Theme.buttonHeightS
-                // The keyboard went elsewhere, a click on another entry: nothing is renamed
-                onInputFocusedChanged: {
-                    if (!inputFocused && entry.editing)
-                        column.face.finishRename(null);
+                active: entry.editing
+                // A file's name, its extension left out of the selection, as a shelf row's (ui/Row.qml)
+                onLoaded: {
+                    item.text = entry.modelData.name;
+                    item.forceActiveFocus();
+                    item.select(0, Files.stem(entry.modelData.name, entry.modelData.folder === true));
                 }
-                Keys.onPressed: event => {
-                    const k = event.key;
-                    if (k === Qt.Key_Escape)
-                        column.face.finishRename(null);
-                    else if (k === Qt.Key_Return || k === Qt.Key_Enter)
-                        column.face.finishRename(namer.text);
-                    else if (![Qt.Key_Up, Qt.Key_Down, Qt.Key_Tab, Qt.Key_Backtab].includes(k))
-                        return;
-                    event.accepted = true;
+
+                sourceComponent: DTextField {
+                    id: namer
+
+                    objectName: "columnNamer"
+                    fieldHeight: Theme.buttonHeightS
+                    // The keyboard went elsewhere, a click on another entry: nothing is renamed
+                    onInputFocusedChanged: {
+                        if (!inputFocused && entry.editing)
+                            column.face.finishRename(null);
+                    }
+                    Keys.onPressed: event => {
+                        const k = event.key;
+                        if (k === Qt.Key_Escape)
+                            column.face.finishRename(null);
+                        else if (k === Qt.Key_Return || k === Qt.Key_Enter)
+                            column.face.finishRename(namer.text);
+                        else if (![Qt.Key_Up, Qt.Key_Down, Qt.Key_Tab, Qt.Key_Backtab].includes(k))
+                            return;
+                        event.accepted = true;
+                    }
                 }
             }
         }
