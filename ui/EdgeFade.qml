@@ -23,10 +23,13 @@ Item {
     readonly property bool needed: target.contentHeight > target.height + 1
 
     readonly property real pixelRatio: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
+    // Where the view sat in the window at the last frame (the Connections below)
+    property point seen
     // Where the view starts within a device pixel: the texture is filled on the window's grid.
-    // An ancestor moving the view signals nothing, so this is read again on scroll, move and resize
+    // An ancestor moving the view signals nothing, so this is read again on scroll, move, resize
+    // and when a frame finds the view elsewhere
     readonly property point phase: {
-        void [target.contentY, target.x, target.y, target.width, target.height];
+        void [target.contentY, target.x, target.y, target.width, target.height, seen];
         const at = target.mapToItem(null, 0, 0);
         return Qt.point(within(at.x), within(at.y));
     }
@@ -50,6 +53,20 @@ Item {
     parent: target
     anchors.fill: parent
     visible: needed
+
+    // An ancestor gliding (the face's body as the places fold, a column sliding) left `phase` stale:
+    // the list drawn off the pixel grid lost its thin lines at 150 %. Frames the window draws anyway
+    // look where the view is, and write it only when it moved, so a still window stays still
+    Connections {
+        target: edges.Window.window
+        enabled: edges.needed
+
+        function onAfterAnimating() {
+            const now = edges.target.mapToItem(null, 0, 0);
+            if (now.x !== edges.seen.x || now.y !== edges.seen.y)
+                edges.seen = now;
+        }
+    }
 
     ShaderEffectSource {
         id: content

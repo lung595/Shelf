@@ -21,15 +21,30 @@ Item {
         length: 40
     }
 
-    ListView {
-        id: view
+    // Moved as the face's body glides: the view itself signals nothing
+    Item {
+        id: mover
 
-        width: 200
-        height: 200
-        model: 3
-        delegate: Item {
+        ListView {
+            id: view
+
             width: 200
-            height: 50
+            height: 200
+            model: 3
+            delegate: Item {
+                width: 200
+                height: 50
+            }
+        }
+    }
+
+    Timer {
+        id: later
+
+        interval: 300
+        onTriggered: {
+            tally.check("an ancestor moved: the next frame finds the view where it is", edges.seen.y, 7);
+            tally.finish();
         }
     }
 
@@ -50,9 +65,11 @@ Item {
             tally.check("at its end the bottom edge is crisp", [edges.above, edges.below], [1, 0]);
             edges.blurred = false;
             tally.check("blurred off: the edges only fade", edges.sigma, 0);
+            mover.y = 7;
+            later.start();
         } catch (e) {
             tally.check("no exception", String(e), "");
+            tally.finish();
         }
-        tally.finish();
     }
 }
