@@ -5,7 +5,8 @@ import "ui"
 // Space's motion lays nothing out frame by frame: the body, the list and the pane take their
 // new size once, as the wide preview opens or closes, and only the surface and the pane's
 // drawing (its window, its scale) follow the header, the places and the edge on their way.
-// The same with a tab switch, which moves the split and folds the places. Made-up rows,
+// The same with a tab switch, which moves the split and folds the places, and with the foot as
+// the stack's bar comes and goes. Made-up rows,
 // motion on. Run with tests/qml/run.sh.
 Item {
     id: h
@@ -140,6 +141,20 @@ Item {
             tally.check("…the list and the pane reach the surface's foot all the way", [h.listGap, h.paneGap < 0.5], [0, true]);
             tally.check("…the pane reaches the surface's top all the way", h.paneTop < 0.5, true);
             tally.check("…the surface's tab stays on its row", h.tabOff < 0.5, true);
+            h.watch(() => {
+                daemon.tick(face.items.get(0).id);
+                daemon.tick(face.items.get(1).id);
+            });
+        }, () => {
+            h.counting = false;
+            // The stack's bar grows the foot: the body is laid out over it at once, the surface's foot follows
+            tally.check("two ticks: the foot grows, the body keeps one size all the way", [daemon.picked.length, new Set(h.bodySizes).size, h.body.sink, h.body.still], [2, 1, 0, true]);
+            tally.check("…nothing in the pane or the list changes size after the first frame", h.later(), 0);
+            h.watch(() => daemon.removeAll(face.items, daemon.picked.map(r => r.id)));
+        }, () => {
+            h.counting = false;
+            tally.check("removed: the undo's hint shrinks the foot, the body keeps one size all the way", [face.undoing, new Set(h.bodySizes).size, h.body.sink, h.body.still], [true, 1, 0, true]);
+            tally.check("…nothing in the pane or the list changes size after the first frame", h.later(), 0);
             h.watch(() => daemon.tab = "clipboard");
         }, () => {
             h.counting = false;

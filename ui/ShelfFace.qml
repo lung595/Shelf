@@ -2648,14 +2648,21 @@ FocusScope {
         // laid out at its new top at once; only the surface and the window on what it holds follow
         // them. 0 at rest, below 0 while they unfold
         readonly property real lift: head.height - head.room + root.gapOver(strip.height) - root.gapOver(strip.room) + strip.height - strip.room + root.gapOver(news.height) - root.gapOver(news.room) + news.height - news.room
+        // The room the docked bar of a waiting file takes under the body, at once; `docking` on its way
+        readonly property real dock: stow.docked ? stow.dock : 0
+        property real docking: dock
+        // How far the surface's foot still is below the body's: the foot and the docked bar grow or
+        // shrink under it (on their way to their room), the body laid out over their room at once.
+        // 0 at rest, below 0 while they shrink
+        readonly property real sink: foot.room - foot.height + dock - docking
         // The surface's height as drawn
-        readonly property real tall: height - lift
+        readonly property real tall: height - lift + sink
         // How far below the surface's top what the body holds is drawn: while they unfold it stays
         // where it rests, its foot on the surface's, and only the surface's top comes down to it.
         // As they fold it glides up with the surface's top (0)
         readonly property real rest: Math.max(0, -lift)
         // Nothing moves: the window on the body is the body again
-        readonly property bool still: lift === 0 && edge === side && cut === split
+        readonly property bool still: lift === 0 && sink === 0 && edge === side && cut === split
         // Space opened or closed the wide preview: the pane, laid out at its new size at once, is
         // drawn scaled to the surface on its way (zoom), as it grows or shrinks; until all is still
         property bool zooming: false
@@ -2778,18 +2785,18 @@ FocusScope {
 
         // The tests find it by this name
         objectName: "body"
-        // Where it rests under the header, the places and the new files (their `room`), at once:
-        // `lift` draws it from where they are on their way
+        // Where it rests under the header, the places and the new files, and over the foot and the
+        // docked bar (their `room`), at once: `lift` and `sink` draw it from where they are on their way
         anchors.top: parent.top
-        anchors.bottom: foot.top
+        anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
         anchors.topMargin: Theme.spacingM + head.room + root.gapOver(strip.room) + strip.room + root.gapOver(news.room) + news.room + Theme.spacingS
         // The bar of a file that waits for its folder docks under the body
-        anchors.bottomMargin: Theme.spacingS + (stow.docked ? stow.dock : 0)
+        anchors.bottomMargin: foot.anchors.bottomMargin + foot.room + Theme.spacingS + dock
 
-        Behavior on anchors.bottomMargin {
+        Behavior on docking {
             Motion.Spatial {}
         }
 
@@ -3162,6 +3169,7 @@ FocusScope {
             // On the surface as drawn: a drag over the places folds their row a little (rail)
             anchors.fill: parent
             anchors.topMargin: body.lift
+            anchors.bottomMargin: -body.sink
             opacity: root.dropHot ? 1 : 0
             visible: opacity > 0
 
@@ -3234,16 +3242,20 @@ FocusScope {
     }
 
     // The foot of the face: the keys that matter, the stack's bar once a row is ticked, or the
-    // batch rename's field. Its height follows the one shown, so the list gives it room smoothly.
+    // batch rename's field. Its height follows the one shown; the body is laid out over its room
+    // at once and only the surface follows it (body.sink).
     Item {
         id: foot
+
+        // Its height once grown or shrunk
+        readonly property real room: batch.shown ? batch.implicitHeight : bar.shown && !root.undoing ? bar.implicitHeight : hint.implicitHeight
 
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: Theme.spacingM
         anchors.bottomMargin: Theme.spacingS
-        height: batch.shown ? batch.implicitHeight : bar.shown && !root.undoing ? bar.implicitHeight : hint.implicitHeight
+        height: room
 
         Behavior on height {
             Motion.Spatial {}
@@ -3549,7 +3561,8 @@ FocusScope {
         anchors.left: body.left
         anchors.right: body.right
         anchors.top: body.bottom
-        anchors.topMargin: Theme.spacingS
+        // Under the surface's foot as drawn
+        anchors.topMargin: Theme.spacingS + body.sink
         face: root
     }
 
