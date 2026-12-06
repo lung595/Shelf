@@ -3497,10 +3497,14 @@ Item {
         return t === "~" || t.startsWith("~/") ? (Quickshell.env("HOME") ?? "") + t.slice(1) : t;
     }
 
-    // shortcut: needs a file manager that speaks FileManager1 (Nautilus, Dolphin, Thunar...); add an xdg-open of the folder if one is missed
+    // The file selected in a file manager that speaks FileManager1 (Nautilus, Dolphin, Thunar...);
+    // with none, its folder opens in the default app. files outlives the face close() frees
     function reveal(path) {
         close();
-        Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path", "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems", "['" + Outgoing.uri(path).replace(/'/g, "%27") + "']", ""]);
+        files.run(["gdbus", "call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path", "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems", "['" + Outgoing.uri(path).replace(/'/g, "%27") + "']", ""], code => {
+            if (code !== 0)
+                files.open(Outgoing.uri(path.slice(0, path.lastIndexOf("/")) || "/"));
+        });
     }
 
     // In the user's terminal, as DMS starts its own commands; a risky one asks there first

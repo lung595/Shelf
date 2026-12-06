@@ -231,6 +231,23 @@ Item {
             tally.check("Save a copy asks for a folder", [d.saver.opens, d.saver.folderMode, d.saving], [1, true, "/d/a.pdf"]);
             d.saver.accepted(["file:///home/u/Docs"]);
             tally.check("the copy goes into it under its own name", [h.ran[1], ToastService.said[ToastService.said.length - 1].trim(), d.saving], [["cp", "-n", "-T", "--", "/d/a.pdf", "/home/u/Docs/a.pdf"], "Copy saved", ""]);
+            // Show in folder: the file manager that speaks FileManager1 selects it; with none, the folder opens
+            let manager = 0;
+            d.files.runner = (argv, done) => {
+                h.ran.push(argv);
+                done(argv[0] === "gdbus" ? manager : 0, "");
+            };
+            h.ran = [];
+            d.reveal("/d/my files/a.pdf");
+            tally.check("Show in folder asks the file manager to select the file, nothing else", [h.ran.length, h.ran[0][0], h.ran[0].slice(-2)[0]], [1, "gdbus", "['file:///d/my%20files/a.pdf']"]);
+            manager = 1;
+            h.ran = [];
+            d.reveal("/d/my files/a.pdf");
+            tally.check("no file manager answers: the folder opens in the default app", h.ran.slice(1), [["gio", "open", "file:///d/my%20files"]]);
+            d.files.runner = (argv, done) => {
+                h.ran.push(argv);
+                done(argv[0] === "test" ? 1 : 0, "");
+            };
             let held = -1;
             d.textOf(d.feed.rows, {
                 "id": -1,
@@ -282,7 +299,9 @@ Item {
             const saved = d.saving.slice(0, d.saving.lastIndexOf("/"));
             wrote.length = 0;
             d.saver.accepted(["file:///home/u/Docs"]);
-            tally.check("saved: its folder leaves the cache after the copy", [h.ran[h.ran.length - 1][0], wrote.map(w => w[0][0]), wrote[1]?.[0].slice(-1)[0]], ["cp", ["realpath", "rm"], saved]);
+            // Only the erase: the closed panel's state may be written meanwhile
+            const erased = wrote.map(w => w[0]).filter(a => a[0] === "realpath" || a[0] === "rm");
+            tally.check("saved: its folder leaves the cache after the copy", [h.ran[h.ran.length - 1][0], erased.map(a => a[0]), erased[1]?.slice(-1)[0]], ["cp", ["realpath", "rm"], saved]);
             d.destroy();
             // A daemon of its own: the made-up rows above have ids of another type than the store's
             const q = served.createObject(h);
