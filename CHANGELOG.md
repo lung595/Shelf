@@ -41,6 +41,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A copy that keeps the panel open says *Copied* on its row.** On the Clipboard tab, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Shift</kbd>+click and the preview's Copy button now light the row with a sheen and write *Copied* on it, as on the Shelf tab, in place of a notification. A copy that closes the panel (<kbd>Shift</kbd>+<kbd>Enter</kbd>) keeps its notification.
 - **A video's round button plays it.** The round button on its picture is a real Play button (click, hover, keyboard), a click on the picture or <kbd>Shift</kbd>+<kbd>Space</kbd> plays or pauses, and it steps aside while the video plays. What ffmpeg could not draw is said in a quiet chip on the stage, no longer over the scrub bar; tooltips open above the controls.
 - **The *Drag all* button shows what leaves.** In the bar of the ticked rows, it shows the first three ticked items as a small hand of cards (a picture's thumbnail, a colour's tint, the kind's icon for the others) with their count (*Drag 7*). The hand opens a little under the pointer, and the drag carries the same hand with the count on a badge instead of a picture of the button. The bar's tooltips open above it.
+- **A note's chevron turns and its task's box fills.** In a Markdown note's live preview, a click on a callout's chevron turns it to its new side, and a click on a task's box brings its colour in and lands its check with a little overshoot (it empties the same way). Nothing moves with DMS's animations off.
 
 ### Fixed
 

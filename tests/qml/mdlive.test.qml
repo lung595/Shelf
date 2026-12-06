@@ -93,6 +93,10 @@ Item {
         return null;
     }
     property var area: null
+    // The task's box among the marks
+    function box() {
+        return find(area, o => o.ticking !== undefined && o.modelData.kind === "box");
+    }
     readonly property int after: note.indexOf("> a quote")
     readonly property string text: area ? area.getText(0, area.length) : ""
 
@@ -117,13 +121,27 @@ Item {
             tally.check("the cursor where it was put", area.cursorPosition, h.note.indexOf("shelf"));
             const chevron = find(area, o => o.name === "chevron_right" && o.visible);
             ev.mouseClick(chevron, chevron.width / 2, chevron.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            tally.check("the chevron the click made turns from where the old one pointed", find(area, o => o.turning !== undefined).turning, true);
         }, () => {
+            tally.check("and comes to rest pointing down, played once", [find(area, o => o.turning !== undefined).turning, find(area, o => o.name === "chevron_right" && o.visible).rotation, ed.turned], [false, 90, null]);
             tally.check("a click on the chevron opens the callout, in the view only", [ed.decor.find(d => d.kind === "callout").fold, ed.src.includes("[!faq]- Why?"), ed.flipped["> [!faq]- Why?"]], ["+", true, true]);
             tally.check("its body shows, its '> ' hidden", ed.drawn.includes("&gt; </span>Hidden body."), true);
             const text = area.positionToRectangle(h.note.indexOf("do `it`"));
             ev.mouseClick(area, text.x - ed.sizes.step / 2, text.y + text.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            tally.check("the box the click ticked plays its fill and its check", h.box().ticking, true);
         }, () => {
             tally.check("a click on the task's box, in the step before its text, ticks it", [ed.src.endsWith("- [x] do `it` #now"), ed.decor.find(d => d.kind === "box").done], [true, true]);
+            tally.check("the box came to rest full, its check whole", [h.box().ticking, find(h.box(), o => o.fill !== undefined).fill, find(h.box(), o => o.name === "check").scale, ed.turned], [false, 1, 1, null]);
+            // Drawn again for another reason (the cursor moved): nothing plays a second time
+            ed.put(ed.src, ed.anchor(), area.cursorPosition);
+            tally.check("drawn again, it does not play again", h.box().ticking, false);
+            // DMS's animations off: a click's mark is at its end state at once
+            const speed = Theme.currentAnimationBaseDuration;
+            Theme.currentAnimationBaseDuration = 0;
+            ed.flip("> [!faq]- Why?");
+            tally.check("with the animations off the chevron is turned at once", [find(area, o => o.turning !== undefined).turning, find(area, o => o.name === "chevron_right" && o.visible).rotation], [false, 0]);
+            ed.flip("> [!faq]- Why?");
+            Theme.currentAnimationBaseDuration = speed;
             h.was = ed.drawn;
             Theme.isLightMode = !Theme.isLightMode;
         }, () => {

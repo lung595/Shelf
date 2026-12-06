@@ -104,6 +104,10 @@ Item {
         const from = area.positionAt(0, (band - 1) * flick.height), to = area.positionAt(area.width, (band + 2) * flick.height);
         return decor.filter(d => d.to >= from && d.from <= to);
     }
+    // What the last click turned, for the mark drawn anew to move from where it was: { key } a
+    // callout's chevron, { at } a task's box. put() makes every decoration again, so a Behavior
+    // would never see the old state; null once played, and after any other change
+    property var turned: null
     // The callouts turned from their fold by a click: { first line: true }, until the text is opened again
     property var flipped: ({})
     // bat's colours of the fenced blocks: { lang + "\n" + code: spans per line }, [] when bat
@@ -323,7 +327,7 @@ Item {
 
     // --- the text -------------------------------------------------------------------------
     // Shows text with the selection from..to (the cursor at `to`)
-    function put(text, from, to) {
+    function put(text, from, to, motion) {
         const y = flick.contentY;
         applying = true;
         src = text;
@@ -333,6 +337,7 @@ Item {
         area.text = live ? drawn : text;
         // A grid shows other characters than the source's; read back always, so redraw() knows a key in flight
         seen = live ? Edit.plain(area.getText(0, area.length)) : text;
+        turned = motion ?? null;
         decor = live ? Edit.decor(text, showing, look()) : [];
         tint.restart();
         area.cursorPosition = Math.min(from, area.length);
@@ -364,13 +369,13 @@ Item {
     }
 
     // A change made by the user (typed) or by the editor (a tick, a tab): kept for undo, saved soon
-    function change(text, from, to, typing) {
+    function change(text, from, to, typing, motion) {
         Edit.record(undos, {
             "text": src,
             "from": sel.from,
             "to": sel.to
         }, Date.now(), typing);
-        put(text, from, to);
+        put(text, from, to, motion);
         autosave.restart();
         if (finding)
             search();
@@ -413,7 +418,9 @@ Item {
     // A callout's chevron: folded the other way, in the view only (Obsidian's fold, the text untouched)
     function flip(key) {
         flipped[key] = !flipped[key];
-        put(src, anchor(), area.cursorPosition);
+        put(src, anchor(), area.cursorPosition, {
+            "key": key
+        });
     }
 
     // --- fenced blocks in colour ------------------------------------------------------------
@@ -550,7 +557,9 @@ Item {
         const r = area.positionToRectangle(l.prefix);
         if (p.x >= r.x || p.x < r.x - sizes.step || p.y < r.y || p.y > r.y + r.height)
             return false;
-        change(Edit.toggle(src, n), sel.from, sel.to, false);
+        change(Edit.toggle(src, n), sel.from, sel.to, false, {
+            "at": l.prefix
+        });
         return true;
     }
 
@@ -916,11 +925,39 @@ Item {
                         required property var modelData
                         readonly property rect at: (editor.drawn, area.width, area.contentHeight, editor.spot(modelData.from))
                         readonly property real em: area.font.pixelSize
+                        readonly property bool ticking: tick.running
 
                         z: -1
                         x: at.x
                         y: at.y
                         height: at.height
+                        // The box a click just ticked or emptied plays it, once
+                        Component.onCompleted: {
+                            if (modelData.kind === "box" && editor.turned?.at === modelData.from)
+                                tick.start();
+                        }
+
+                        // Ticked: the accent fills the box and the check lands with a little
+                        // overshoot; emptied: the accent leaves it
+                        ParallelAnimation {
+                            id: tick
+
+                            onFinished: editor.turned = null
+
+                            Motion.Effect {
+                                target: box
+                                property: "fill"
+                                from: mark.modelData.done ? 0 : 1
+                                to: 1 - from
+                            }
+                            Motion.Spatial {
+                                target: check
+                                property: "scale"
+                                from: 0.6
+                                to: 1
+                                duration: Theme.expressiveDurations.expressiveFastSpatial
+                            }
+                        }
 
                         Rectangle {
                             visible: mark.modelData.kind === "dot"
@@ -934,17 +971,25 @@ Item {
 
                         // Obsidian's box: an outline, filled with the accent and ticked once done
                         Rectangle {
+                            id: box
+
+                            // How much of the accent fills it; the outline is the accent's at once,
+                            // so the box never shows without an edge on the way
+                            property real fill: mark.modelData.done ? 1 : 0
+
                             visible: mark.modelData.kind === "box"
                             x: -Math.round(mark.em * 1.42)
                             anchors.verticalCenter: parent.verticalCenter
                             width: Math.round(mark.em * 1.08)
                             height: width
                             radius: Theme.cornerRadiusXS
-                            color: mark.modelData.done ? face.accent : "transparent"
-                            border.width: mark.modelData.done ? 0 : Math.max(1, Math.round(mark.em * 0.1))
-                            border.color: Theme.withAlpha(Theme.surfaceVariantText, 0.7)
+                            color: Theme.withAlpha(face.accent, fill)
+                            border.width: Math.max(1, Math.round(mark.em * 0.1))
+                            border.color: mark.modelData.done ? face.accent : Theme.withAlpha(Theme.surfaceVariantText, 0.7)
 
                             DIcon {
+                                id: check
+
                                 anchors.centerIn: parent
                                 visible: mark.modelData.done
                                 name: "check"
@@ -969,12 +1014,17 @@ Item {
                         // The end of its own title, which may wrap: the chevron follows it, as Obsidian's does
                         readonly property rect tail: (editor.drawn, area.width, area.contentHeight, editor.spot(modelData.tail))
                         readonly property color hue: editor.hueOf(modelData.hue)
+                        readonly property bool turning: turn.running
 
                         z: 1
                         x: area.leftPadding
                         y: upper.y
                         width: area.width - area.leftPadding - area.rightPadding
                         height: upper.height
+                        Component.onCompleted: {
+                            if (editor.turned?.key === modelData.key)
+                                turn.start();
+                        }
 
                         DIcon {
                             x: editor.sizes.pad + (editor.sizes.icon - width) / 2 - Theme.spacingXXS
@@ -996,8 +1046,22 @@ Item {
                             color: head.hue
                         }
 
-                        // Folded it points on, open it points down; a click turns it in the view only
+                        // Folded it points on, open it points down; a click turns it in the view only,
+                        // and the chevron that click made turns from where the old one pointed
+                        Motion.Spatial {
+                            id: turn
+
+                            target: chevron
+                            property: "rotation"
+                            from: head.modelData.fold === "+" ? 0 : 90
+                            to: 90 - from
+                            duration: Theme.expressiveDurations.expressiveFastSpatial
+                            onFinished: editor.turned = null
+                        }
+
                         DIcon {
+                            id: chevron
+
                             x: (name.visible ? name.x + name.width : head.tail.x - area.leftPadding) + Theme.spacingXS
                             y: head.tail.y - head.upper.y + (head.tail.height - height) / 2
                             visible: head.modelData.fold !== ""
