@@ -7,12 +7,20 @@
 
 // One notch of the wheel
 const notch = 1.25;
+// The deepest zoom, in the pill's terms: eight times the picture's own pixels (800 %); past
+// four times (400 %) its pixels are drawn square, not smoothed into a blur
+const deepest = 8, sharp = 4;
 // How much the loupe enlarges what the frame shows, and how much it slows the pointer
 const lens = 2, slowed = 0.5;
 
-// The most a picture zooms: one of its pixels on one of the screen's, twice the fit at least
+// The most a picture zooms: eight of the screen's pixels to one of its own, twice the fit at least
 function most(sourceWidth, shownWidth) {
-    return Math.max(2, shownWidth > 0 ? sourceWidth / shownWidth : 2);
+    return Math.max(2, shownWidth > 0 ? deepest * sourceWidth / shownWidth : 2);
+}
+
+// Whether its pixels are drawn crisp at this zoom: past four times their own size
+function crisp(zoom, sourceWidth, shownWidth) {
+    return sourceWidth > 0 && zoom * shownWidth / sourceWidth > sharp;
 }
 
 // The zoom after so many notches of the wheel (negative: out), between the fit and `top`.
@@ -22,7 +30,7 @@ function step(zoom, notches, top) {
     return z < 1.05 ? 1 : z > top / 1.05 ? top : z;
 }
 
-// An offset kept inside the frame: the picture never shows a band beside it
+// An offset kept inside its bounds (bounds())
 function hold(offset, zoom, size) {
     const b = bounds(zoom, size);
     return Math.min(b.hi, Math.max(b.lo, offset));
@@ -103,12 +111,14 @@ function side(s) {
     return typeof s === "number" ? { "size": s, "view": s, "at": 0 } : s;
 }
 
-// Where the picture's corner may be on one side at this zoom: wider than the view, it covers
-// it; narrower, it stays centred on the frame, slid only as far as keeps it in the view
+// Where the picture's corner may be on one side at this zoom. Zoomed in, any point of it, its
+// edges too, may be brought to the frame's middle (the middle of what is seen between the
+// bars); at the fit or under, it stays centred on the frame, slid only as far as keeps it in
+// the view
 function bounds(zoom, size) {
     const a = side(size), shown = a.size * zoom;
-    if (shown > a.view)
-        return { "lo": a.view - a.at - shown, "hi": -a.at };
+    if (zoom > 1)
+        return { "lo": a.size / 2 - shown, "hi": a.size / 2 };
     const c = Math.min(a.view - a.at - shown, Math.max(-a.at, (a.size - shown) / 2));
     return { "lo": c, "hi": c };
 }

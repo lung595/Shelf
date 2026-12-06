@@ -7,11 +7,12 @@ import "../core/Zoom.js" as Zoom
 
 // A picture, fitted, that zooms where it is shown: a copied or shelved picture (ui/Preview.qml)
 // and a PDF's page (ui/FilePreview.qml). A pinch (touchpad or touchscreen), Ctrl and the wheel,
-// or +, - and 0 in the wide preview zoom in and out about the fingers or the pointer, up to the
-// picture's own pixels; a double click or tap goes from the fit to those pixels and back. Zoomed
-// in, two fingers or a drag move the picture (the middle button always, the left one beside its
-// text), it glides on after the fingers and springs back past its edges, and a pill says how
-// large it is shown: a click on it fits the picture again. Fitted, two fingers slide a PDF's
+// or +, - and 0 in the wide preview zoom in and out about the fingers or the pointer, up to 800 %
+// of the picture's own pixels, drawn crisp past 400 %; a double click or tap goes from the fit to
+// those pixels and back. Zoomed in, two fingers or a drag move the picture (the middle button
+// always, the left one beside its text) until any point of it, its edges too, is in the middle;
+// it glides on after the fingers and springs back past that, and a pill says how large it is
+// shown: a click on it fits the picture again. Fitted, two fingers slide a PDF's
 // page, which turns once they let go far enough (pulled on past a zoomed page's edge too), and
 // leave a picture still. Over the picture, at their own size whatever the zoom: the Text
 // button of its Live Text, the bubble of a selection and the chips of its QR codes
@@ -55,6 +56,8 @@ Item {
     property bool glide: false
     property real goal: 1
     readonly property real most: Zoom.most(stage.photo.sourceSize.width, frame.width)
+    // Past 400 % its pixels are drawn square, as viewers do, not smoothed into a blur
+    readonly property bool crisp: Zoom.crisp(zoom, photo.sourceSize.width, frame.width)
     readonly property bool zoomed: zoom > 1
     // The loupe: out, where the real pointer was when it came out, and its own pointer
     property bool peering: false
@@ -605,6 +608,7 @@ Item {
                     height: stage.pageHeight
                     visible: stage.photo === first
                     fillMode: Image.PreserveAspectCrop
+                    smooth: !stage.crisp
                     asynchronous: true
                     cache: stage.cache
                     onStatusChanged: stage.landed(first)
@@ -618,6 +622,7 @@ Item {
                     height: stage.pageHeight
                     visible: stage.photo === second
                     fillMode: Image.PreserveAspectCrop
+                    smooth: !stage.crisp
                     asynchronous: true
                     cache: stage.cache
                     onStatusChanged: stage.landed(second)
@@ -770,6 +775,7 @@ Item {
                 height: stage.pageHeight * loupe.times
                 source: loupe.visible ? stage.source : ""
                 fillMode: Image.PreserveAspectCrop
+                smooth: !Zoom.crisp(loupe.times, stage.photo.sourceSize.width, frame.width)
                 cache: stage.cache
             }
             // Its rim, drawn inside the clip so it shows on a light picture and a dark one

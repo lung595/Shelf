@@ -86,11 +86,11 @@ Item {
             stage.pinchMove(1.1211, c.x, c.y);
             stage.pinchMove(1.8141, c.x, c.y);
             tally.check("a pad's pinch zooms at once (no dead zone), what is under the pointer stays", [Math.round(stage.zoom * 100), under()], [181, was]);
-            stage.pinchMove(9, c.x, c.y);
+            stage.pinchMove(stage.most * 3, c.x, c.y);
             tally.check("past the top it gives, never far", [stage.zoom > stage.most, stage.zoom < stage.most * Math.exp(0.4)], [true, true]);
             stage.release(c.x, c.y);
         }, () => {
-            tally.check("let go: it springs back to the top, inside the frame", [Math.round(stage.zoom * 1000) === Math.round(stage.most * 1000), stage.ox <= 0, stage.oy <= 0, stage.ox >= h.frame.width - h.frame.width * stage.zoom], [true, true, true, true]);
+            tally.check("let go: it springs back to the top, inside its bounds (an edge no further than the middle)", [Math.round(stage.zoom * 1000) === Math.round(stage.most * 1000), stage.ox <= h.frame.width / 2, stage.oy <= h.frame.height / 2, stage.ox >= h.frame.width / 2 - h.frame.width * stage.zoom], [true, true, true, true]);
 
             // --- two fingers on the pad move it, the way they go, and it glides on
             const oy = stage.oy;
@@ -109,20 +109,22 @@ Item {
             h.way = stage.oy;
             tally.check("let go while moving: it glides on", find(stage, o => o.frameTime !== undefined).running, true);
         }, () => {
-            tally.check("…and comes to rest further on, inside the frame", [stage.oy < h.way, find(stage, o => o.frameTime !== undefined).running, stage.oy >= h.frame.height - h.frame.height * stage.zoom], [true, false, true]);
+            // Free to go as far as an edge in the middle, it glides on a little longer
+        }, () => {
+            tally.check("…and comes to rest further on, inside its bounds", [stage.oy < h.way, find(stage, o => o.frameTime !== undefined).running, stage.oy >= h.frame.height / 2 - h.frame.height * stage.zoom], [true, false, true]);
             h.way = 0;
 
             // --- past the edge it gives, then springs back
             stage.zoomTo(2, 0, 0, false);
             const y1 = stage.oy;
-            for (let i = 0; i < 90; i++)
+            for (let i = 0; i < 200; i++)
                 stage.scroll(h.pad(43), 100, 100);
-            tally.check("pulled past the top edge: it gives, less than the fingers went", [stage.oy > 0, stage.oy < y1 + 90 * 43 / 12], [true, true]);
+            tally.check("pulled past the top edge (its top in the middle): it gives, less than the fingers went", [stage.oy > h.frame.height / 2, stage.oy < y1 + 200 * 43 / 12], [true, true]);
             stage.trail = [];
             stage.scroll(h.pad(0, Qt.ScrollEnd), 100, 100);
         }, () => {
-            // Zoomed in, the picture fills the whole stage: its edge is the stage's, above the frame
-            tally.check("…and springs back to the edge", Math.round(stage.oy + h.frame.y), 0);
+            // Zoomed in, the picture's top may come down to the middle of the frame, no further
+            tally.check("…and springs back to that edge", Math.round(stage.oy - h.frame.height / 2), 0);
 
             // --- a touchscreen: a wobble is no zoom, the centroid moves the picture
             const o = Qt.point(stage.ox, stage.oy);
@@ -240,7 +242,7 @@ Item {
             stage.zoomTo(2, 0, 0, false);
             stage.drag(0, -500);
             stage.scroll(h.pad(8), 100, 100);
-            tally.check("a drag between two moves: the next one starts where the picture is", Math.round(stage.oy - (stage.height - h.frame.y - 2 * h.frame.height)), 1);
+            tally.check("a drag between two moves: the next one starts where the picture is", Math.round(stage.oy - (h.frame.height / 2 - 2 * h.frame.height)), 1);
         }, () => {
             tally.check("no end at all: the move is over once the fingers are quiet", stage.from, null);
 
