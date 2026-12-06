@@ -255,10 +255,16 @@ Item {
             }, code);
             const png = h.asked[0]?.[1].filePath ?? "";
             tally.check("Copy image: a folder of its own in the cache, the PNG written there by cache.sh from base64, copied as image/png", [wrote[0][0].slice(0, 4), wrote[0][0][6].startsWith(d.store.cacheRoot + "/"), wrote[1][0][0], wrote[1][0].slice(-3, -2)[0] + "/" + wrote[1][0].slice(-2, -1)[0] === png, /\/qr-\d{8}-\d{6}\.png$/.test(png), wrote[1][0].slice(-1)[0], wrote[1][1].startsWith("iVBORw0KGgo"), h.asked[0][0], h.asked[0][1].mimeType], [["install", "-d", "-m", "700"], true, "sh", true, true, "base64", true, "clipboard.copyFileContents", "image/png"]);
+            // A Move to "another folder…" whose picker was cancelled: the picture's folder is not for it
+            d.bound = {
+                "model": d.shelfItems,
+                "ids": [],
+                "move": true
+            };
             d.qrDo({
                 "id": "qrsave"
             }, code);
-            tally.check("Save as PNG… asks for a folder for that picture", [d.saver.opens, d.saving.endsWith(".png"), d.saving.startsWith(d.store.cacheRoot + "/")], [2, true, true]);
+            tally.check("Save as PNG… asks for a folder for that picture, and for nothing else", [d.saver.opens, d.saving.endsWith(".png"), d.saving.startsWith(d.store.cacheRoot + "/"), d.bound], [2, true, true, null]);
             d.saving = "";
             d.destroy();
             // A daemon of its own: the made-up rows above have ids of another type than the store's

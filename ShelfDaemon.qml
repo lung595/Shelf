@@ -2964,6 +2964,13 @@ Item {
         const path = model === store.items && Actions.files.includes(model.get(index).kind) ? Outgoing.pathOf(model.get(index).url) : "";
         if (path === "")
             return ToastService.showInfo(I18n.trFor("shelf", "This item has no file to save"));
+        saveCopy(path);
+    }
+
+    // The saver on one file. A Move or Copy to "another folder…" whose picker was cancelled must
+    // not take this folder instead (saveIn() reads `bound` first)
+    function saveCopy(path) {
+        bound = null;
         saving = path;
         saver.open();
     }
@@ -3276,10 +3283,9 @@ Item {
         qrFile(code.rows, path => {
             if (entry.id === "qrimage")
                 copyPicture(path, said);
-            else if (entry.id === "qrsave") {
-                saving = path;
-                saver.open();
-            } else if (entry.id === "qrshelf" && store.addFile(path, "", true) !== "")
+            else if (entry.id === "qrsave")
+                saveCopy(path);
+            else if (entry.id === "qrshelf" && store.addFile(path, "", true) !== "")
                 ToastService.showInfo(I18n.trFor("shelf", "QR code put on the shelf"));
         });
     }
