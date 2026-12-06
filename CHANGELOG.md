@@ -44,6 +44,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **A contact card's letter in any script.** An address that starts with é, ñ or 中 shows that letter in its monogram, upper case, instead of the next plain letter; an emoji at the start is skipped.
 - **Grabbing a file of Proton Drive no longer restarts the shell.** A file that is only on the drive starts its download when you drag it, as before; that drag used to crash DMS. The row now comes down with its ring while you hold it, and leaves with the next drag.
 - **Windows line ends survive the live preview.** In a Markdown file or note written with `\r\n` line ends, the first key typed doubled every line break of the text. Only what you type changes now.
 - **No key is lost in a Markdown note's live preview.** A character typed just before bold text, a link or a code span, or on the line over a code block, could vanish as its marks came back: the preview redrew the note from before the key. It now waits for the key.
