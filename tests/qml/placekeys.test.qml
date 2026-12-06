@@ -7,7 +7,8 @@ import "scripts/preview"
 // a file's preview (a file on the drive only comes down for it, as Space does), ← and ⌫ go up
 // onto the folder just left and out of the place from its root; with the preview wide ← narrows
 // it, a held ⌫ or one in the open search goes nowhere, Del alone only says how. A folder
-// seen wide has its columns (ui/Columns.qml): the drive lists them, nothing comes down from one,
+// seen wide has its columns (ui/Columns.qml): the drive lists them, nothing comes down for a look
+// (only a drag brings an entry down, tests/qml/protongrab.test.qml),
 // and ← from the first column narrows the preview.
 // Run with tests/qml/run.sh.
 Item {

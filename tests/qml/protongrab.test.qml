@@ -44,6 +44,22 @@ Item {
         for (let i = 1; i <= 8; i++)
             ev.mouseMove(h.row, 40 + i * 8, h.row.height / 2, 0, Qt.LeftButton, Qt.NoModifier);
     }
+    // An entry of the folder's columns shown, and a drag on it with a real mouse
+    function entryOf(name) {
+        return walk(face.columns.shownList(), c => c.objectName === "columnRow" && c.modelData?.name === name, [])[0] ?? null;
+    }
+    function pick(name) {
+        face.columns.pick(face.columns.rows.findIndex(e => e.name === name), false);
+    }
+    function drag(name) {
+        h.row = h.entryOf(name);
+        ev.mousePress(h.row, 40, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+        for (let i = 1; i <= 8; i++)
+            ev.mouseMove(h.row, 40 + i * 8, h.row.height / 2, 0, Qt.LeftButton, Qt.NoModifier);
+    }
+    function ring(name) {
+        return walk(h.entryOf(name), c => c.objectName === "columnRing" && c.visible, []).length > 0;
+    }
     function carrier() {
         return daemon.data.find(c => c.Drag && c.Drag.dragType === Drag.Automatic);
     }
@@ -71,6 +87,7 @@ Item {
     property var row: null
     property int shelf: 0
     property int syncs: 0
+    property int copies: 0
     readonly property var steps: [() => {
             daemon.tab = "shelf";
             daemon.places.glance(true);
@@ -167,6 +184,54 @@ Item {
             for (let i = 0; i < 10; i++)
                 fake.step();
             ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            // --- a folder's columns (ui/Columns.qml): a drive-only entry dragged comes down first ---
+            face.select(h.get("Documents").at);
+            face.key({
+                "key": Qt.Key_Space,
+                "modifiers": Qt.NoModifier,
+                "accepted": false
+            });
+        }, () => {
+            const cols = face.columns;
+            tally.check("Space on the drive's folder: its columns", [cols !== null && cols.cloud, cols.fileOf(cols.rows.find(e => e.name === "attestation-domicile.pdf"))], [true, ""]);
+            h.copies = fake.calls.filter(a => a[1] === "copyto").length;
+            h.pick("attestation-domicile.pdf");
+            h.drag("attestation-domicile.pdf");
+            const argv = fake.calls.filter(a => a[1] === "copyto").slice(h.copies).map(a => a.slice(0, 3).join(" "));
+            tally.check("its drag brings it down, its glyph ringed, nothing grabbed yet", [argv, h.ring("attestation-domicile.pdf"), cols.fileOf(cols.entry)], [["rclone copyto Proton:Documents/attestation-domicile.pdf"], true, ""]);
+        }, () => {
+            for (let i = 0; i < 10; i++)
+                fake.step();
+            ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            const cols = face.columns;
+            const file = cols.fileOf(cols.entry);
+            tally.check("once down it is a file of this computer, unringed", [/\/drive\/[0-9a-f]{16}\/attestation-domicile\.pdf$/.test(file), h.ring("attestation-domicile.pdf")], [true, false]);
+            h.drag("attestation-domicile.pdf");
+            const mime = Object.assign({}, h.carrier().Drag.mimeData);
+            daemon.release(Qt.IgnoreAction);
+            tally.check("and the next drag carries it", [mime["text/uri-list"].trim().startsWith("file:///"), mime["text/uri-list"].trim().endsWith("/attestation-domicile.pdf")], [true, true]);
+        }, () => {
+            ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            fake.frozen = true;
+            h.pick("Contrats");
+            h.drag("Contrats");
+            const calls = fake.calls.filter(a => a[1] === "sync").map(a => a.slice(0, 3).join(" "));
+            tally.check("a folder of the drive in the columns comes down whole, ringed", [calls[calls.length - 1], h.ring("Contrats")], ["rclone sync Proton:Documents/Contrats", true]);
+            ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            face.key({
+                "key": Qt.Key_Escape,
+                "modifiers": Qt.NoModifier,
+                "accepted": false
+            });
+        }, () => {
+            const cols = face.columns;
+            tally.check("Esc stops it and keeps the preview: no ring, nothing kept", [h.ring("Contrats"), fake.moves.length, face.previewing, cols.fileOf(cols.entry)], [false, 0, true, ""]);
+            fake.frozen = false;
+            h.drag("Contrats");
+            for (let i = 0; i < 10; i++)
+                fake.step();
+            ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            tally.check("dragged again it comes down, then is a folder of this computer", /\/drive\/[0-9a-f]{16}\/Contrats$/.test(cols.fileOf(cols.entry)), true);
         }]
 
     Timer {

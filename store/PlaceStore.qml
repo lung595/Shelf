@@ -928,19 +928,71 @@ Item {
         return !!r && (r.cloud === "online" || at === "proton" && r.folder === true && r.path === "" && r.dest === "");
     }
 
-    // The downloads running, by row id: their rclone, which Esc on the row and leaving the place
-    // stop. A row becomes draggable only once its copy is whole, so a stop leaves nothing half
-    // there to drag (the part already down stays in the cache, and the next try goes on from it)
+    // The downloads running, by id (a row's, or a column entry's: "column:" and its copy): their
+    // rclone, which Esc and leaving the place stop. A row becomes draggable only once its copy is
+    // whole, so a stop leaves nothing half there to drag (the part already down stays in the
+    // cache, and the next try goes on from it)
     property var pulls: ({})
 
     function cancel(index) {
-        const r = rows.get(index);
-        const job = r ? pulls[r.id] : undefined;
+        return stop(rows.get(index)?.id);
+    }
+
+    function stop(id) {
+        const job = pulls[id];
         if (!job)
             return false;
-        delete pulls[r.id];
+        delete pulls[id];
         // (true while its folder is still being made: the download then never starts)
         job.kill?.();
+        return true;
+    }
+
+    // An entry of the drive's folder `where` comes down to the cache as the download `id`: a file
+    // (its copy is then known, copies), or a folder whole (Drive.pull, then pulled). pct(n) as it
+    // moves; done(file) at the end, done("", why) when it did not come, why "stopped" after
+    // stop() or Drive.failure's. False when it cannot start
+    function bring(where, name, folder, stamp, id, pct, done) {
+        const file = Drive.landing(cache, remote, where, name), want = keyOf("proton", where);
+        if (file === "" || offline || id in pulls)
+            return false;
+        pulls[id] = true;
+        run(Drive.room(cache, Drive.drop(cache, remote, where)), made => {
+            const job = run(made === 0 && id in pulls ? (folder ? Drive.pull : Drive.download)(remote, where.concat([name]), file) : null, (code, out, err) => {
+                // Stopped by stop(), which took it out of pulls first
+                const stopped = !(id in pulls);
+                delete pulls[id];
+                if (stopped && code !== 0)
+                    return done("", "stopped");
+                if (code !== 0) {
+                    const why = made === 0 ? Drive.failure(code, err) : "";
+                    if (why === "offline" || why === "expired")
+                        proton = why;
+                    return done("", why);
+                }
+                if (folder)
+                    pulled = Object.assign({}, pulled, {
+                        [file]: true
+                    });
+                else
+                    copies = Object.assign({}, copies, {
+                        [want]: Object.assign({}, copies[want], {
+                            [name]: {
+                                "time": stamp
+                            }
+                        })
+                    });
+                done(file, "");
+            }, {
+                "stderr": line => {
+                    const n = Jobs.step("rclone", line, {});
+                    if (n !== null)
+                        pct(n);
+                }
+            });
+            if (id in pulls && job)
+                pulls[id] = job;
+        });
         return true;
     }
 
@@ -949,81 +1001,47 @@ Item {
     // drag as a folder of this computer
     function fetch(index, then) {
         const r = rows.get(index);
-        if (!online(r) || r.op !== "" || offline)
+        if (!online(r) || r.op !== "" || offline || Drive.landing(cache, remote, path, r.title) === "")
             return;
-        const id = r.id, name = r.title, stamp = r.stamp, kind = r.kind, folder = r.folder, want = key, where = path.slice();
-        const file = Drive.landing(cache, remote, where, name);
-        if (file === "")
-            return;
+        const id = r.id, kind = r.kind, folder = r.folder;
         rows.set(index, {
             "op": I18n.trFor("shelf", "Downloading"),
             "progress": 0,
             "lock": true,
             "done": ""
         });
-        pulls[id] = true;
-        run(Drive.room(cache, Drive.drop(cache, remote, where)), made => {
-            const job = run(made === 0 && id in pulls ? (folder ? Drive.pull : Drive.download)(remote, where.concat([name]), file) : null, (code, out, err) => {
-                // Stopped by cancel(), which took it out of pulls first
-                const stopped = !(id in pulls);
-                delete pulls[id];
-                if (stopped && code !== 0)
-                    return set(id, {
-                        "op": "",
-                        "progress": 0,
-                        "lock": false,
-                        "done": I18n.trFor("shelf", "Download stopped"),
-                        "ok": false
-                    });
-                if (code !== 0) {
-                    const why = made === 0 ? Drive.failure(code, err) : "";
-                    if (why === "offline" || why === "expired")
-                        proton = why;
-                    return set(id, {
-                        "op": "",
-                        "progress": 0,
-                        "lock": false,
-                        "missing": why === "missing",
-                        "dim": why === "missing",
-                        "done": I18n.trFor("shelf", "The download failed"),
-                        "ok": false
-                    });
-                }
-                if (folder) {
-                    pulled = Object.assign({}, pulled, {
-                        [file]: true
-                    });
-                    set(id, {
-                        "op": "",
-                        "progress": 0,
-                        "lock": false,
-                        "path": file,
-                        "url": Outgoing.uri(file)
-                    });
-                    return then?.(file);
-                }
-                copies = Object.assign({}, copies, {
-                    [want]: Object.assign({}, copies[want], {
-                        [name]: {
-                            "time": stamp
-                        }
-                    })
-                });
-                set(id, {
+        bring(path.slice(), r.title, folder, r.stamp, id, n => set(id, {
+                "progress": n
+            }), (file, why) => {
+            if (why === "stopped")
+                return set(id, {
                     "op": "",
                     "progress": 0,
-                    "cloud": "local",
                     "lock": false,
-                    "path": file,
-                    "url": Outgoing.uri(file),
-                    "src": kind === "image" ? Outgoing.uri(file) : ""
+                    "done": I18n.trFor("shelf", "Download stopped"),
+                    "ok": false
                 });
-                then?.(file);
-            }, {
-                "stderr": moved(id)
-            });
-            if (id in pulls && job)
-                pulls[id] = job;
+            if (file === "")
+                return set(id, {
+                    "op": "",
+                    "progress": 0,
+                    "lock": false,
+                    "missing": why === "missing",
+                    "dim": why === "missing",
+                    "done": I18n.trFor("shelf", "The download failed"),
+                    "ok": false
+                });
+            set(id, Object.assign({
+                "op": "",
+                "progress": 0,
+                "lock": false,
+                "path": file,
+                "url": Outgoing.uri(file)
+            }, folder ? {} : {
+                "cloud": "local",
+                "src": kind === "image" ? Outgoing.uri(file) : ""
+            }));
+            then?.(file);
         });
     }
 

@@ -33,6 +33,8 @@ Item {
     property real tight: 0
     // Whether an entry's file is on the shelf (ui/Columns.qml reads the daemon's shelfPaths)
     property var kept: e => false
+    // How far a drive entry coming down is, 0 to 1; undefined for none (ui/Columns.qml pulling)
+    property var pull: e => undefined
     readonly property real squeeze: Math.max(0, Math.min(1, tight))
     readonly property var rows: Rules.rows(listing, hidden)
     readonly property real rowHeight: Theme.buttonHeightS + Theme.spacingXS
@@ -304,6 +306,7 @@ Item {
             // A picture of this computer is its own thumbnail
             readonly property bool pictured: kind === "image" && column.dir !== ""
             readonly property bool kept: column.kept(modelData)
+            readonly property var pulled: column.pull(modelData)
             // Built with its check: only one that comes later lands
             property bool built: false
 
@@ -363,6 +366,16 @@ Item {
                     sourceSize: Qt.size(width * 2, height * 2)
                     fillMode: Image.PreserveAspectCrop
                 }
+            }
+
+            // Coming down from the drive: a place's row's ring (ui/Row.qml), around the glyph
+            WavyRing {
+                objectName: "columnRing"
+                anchors.fill: mark
+                anchors.margins: -2
+                visible: entry.pulled !== undefined
+                progress: entry.pulled ?? 0
+                color: column.face.accent
             }
 
             // On the shelf: the check of a place's row (ui/Row.qml), smaller, on the glyph's corner.
