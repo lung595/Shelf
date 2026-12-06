@@ -665,23 +665,44 @@ Item {
         }
     }
 
+    // A held secret: its mask (dots, then its last three characters; a 2FA code wholly dots),
+    // the app it was copied in under it, and the whole text only while the eye is held
     Component {
         id: hidden
 
         Item {
-            StyledText {
+            Column {
                 anchors.centerIn: parent
                 width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                isMonospace: true
-                wrapMode: Text.WrapAnywhere
-                text: !view.it ? "" : view.it.revealed ? view.it.plain : Actions.mask(view.it.plain, view.kind)
-                font.pixelSize: Theme.fontSizeXLarge * (view.kind === "otp" ? 2 : 1.2)
-                font.letterSpacing: view.kind === "otp" ? Theme.spacingS : 0
-                // A code stays on one line: the clipboard tab's narrow pane shrinks it instead
-                fontSizeMode: view.kind === "otp" ? Text.HorizontalFit : Text.FixedSize
-                minimumPixelSize: Theme.fontSizeLarge
-                color: view.it?.revealed ? view.accent : Theme.surfaceText
+                spacing: Theme.spacingS
+
+                StyledText {
+                    objectName: "hiddenText"
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    isMonospace: true
+                    wrapMode: Text.WrapAnywhere
+                    textFormat: Text.PlainText
+                    text: !view.it ? "" : view.it.revealed ? view.it.plain : Actions.mask(view.it.plain, view.kind)
+                    font.pixelSize: Theme.fontSizeXLarge * (view.kind === "otp" ? 2 : 1.2)
+                    font.letterSpacing: view.kind === "otp" ? Theme.spacingS : 0
+                    // A code stays on one line: the clipboard tab's narrow pane shrinks it instead
+                    fontSizeMode: view.kind === "otp" ? Text.HorizontalFit : Text.FixedSize
+                    minimumPixelSize: Theme.fontSizeLarge
+                    color: view.it?.revealed ? view.accent : Theme.surfaceText
+                }
+
+                StyledText {
+                    objectName: "hiddenFrom"
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    visible: (view.it?.from ?? "") !== ""
+                    text: visible ? I18n.trFor("shelf", "from %1").arg(view.it.from) : ""
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                }
             }
         }
     }

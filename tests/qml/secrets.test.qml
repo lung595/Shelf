@@ -123,14 +123,14 @@ Item {
             tally.check("it is deleted from DMS's history by id only", fake.calls, [{ method: "clipboard.deleteEntry", params: { id: 5 } }]);
             const row = secrets.items.get(0);
             h.tokenId = row.id;
-            tally.check("the row holds the mask and the label", [row.type, row.label, row.masked, row.revealed, row.source], ["github", "GitHub token", "gh********b1", false, "5"]);
+            tally.check("the row holds the mask and the label, and no app when none is known", [row.type, row.label, row.masked, row.revealed, row.source, row.from], ["github", "GitHub token", "••••••••" + token.slice(-3), false, "5", ""]);
             tally.check("the deadline is five minutes away", Math.abs(row.deadline - Date.now() - 300000) < 2000, true);
             tally.check("the same entry caught twice is held once", [secrets.add(token, "github", 5), secrets.items.count], [h.tokenId, 1]);
             tally.check("plainOf hands the text out for a paste", secrets.plainOf(h.tokenId), token);
             secrets.add(code, "otp", "");
             tally.check("two secrets without a source are both held", secrets.add(code + "1", "otp") !== secrets.items.get(1).id && secrets.items.count === 3, true);
             secrets.forget(secrets.items.get(2).id);
-            tally.check("a 2FA code is masked whole", secrets.items.get(1).masked, "******");
+            tally.check("a 2FA code is masked whole", secrets.items.get(1).masked, "••••••");
             tally.check("the timer runs while secrets are held", secrets.armed, true);
             tally.check("neither secret leaked", [leaks(token, fake.calls), leaks(code, fake.calls)], [false, false]);
         }, () => {
@@ -269,8 +269,18 @@ Item {
             followed.notSensitive(followed.hold(h.token));
             live.copied(25, h.token, { preview: h.token });
             tally.check("a text put back by Not sensitive stays, even with an ignored app focused", gone(), [21, 22]);
-            ToplevelManager.activeToplevel = null;
+            // The app a secret was copied in, by its name: a password manager's copy (hold), a caught one
             followed.ignoreApps = [];
+            followed.clear();
+            ToplevelManager.activeToplevel = { appId: "proton-pass" };
+            const pass = followed.hold("hT7pVxa3QmK9dE4r", followed.focused());
+            const dropped = followed.hold("zT7pVxa3QmK9dE4x");
+            const at = id => followed.items.get(followed.indexOf(id));
+            tally.check("a password manager's copy says its app and its last three characters; a dropped secret names no app", [at(pass).from, at(pass).masked, at(dropped).from], ["Proton Pass", "••••••••E4r", ""]);
+            ToplevelManager.activeToplevel = { appId: "firefox" };
+            live.copied(26, h.token.slice(0, -3) + "x7Q", { preview: "made up" });
+            tally.check("a secret caught from the history says the app focused when it was copied", [followed.items.get(followed.items.count - 1).from, followed.items.get(followed.items.count - 1).masked], ["Firefox", "••••••••x7Q"]);
+            ToplevelManager.activeToplevel = null;
             followed.clear();
         }]
 

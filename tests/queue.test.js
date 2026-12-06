@@ -54,13 +54,13 @@ const token = "ghp_" + "a1B2c3D4e5F6g7H8i9J0".repeat(2);
 const otp = String(400000 + 82916);
 q = Queue.start([clip(1, token), clip(2, otp, "otp"), clip(3, "plain note"), clip(4, "ghp_x", "secret"),
                  { "id": "s0", "type": "github", "label": "GitHub token", "masked": "gh********3f" }]);
-eq("a token copied as text is masked", q.items[0], { "id": 1, "kind": "text", "secret": true, "text": "gh********" + token.slice(-2) });
-eq("a 2FA code is hidden whole", [q.items[1].secret, q.items[1].text], [true, "******"]);
+eq("a token copied as text is masked", q.items[0], { "id": 1, "kind": "text", "secret": true, "text": "••••••••" + token.slice(-3) });
+eq("a 2FA code is hidden whole", [q.items[1].secret, q.items[1].text], [true, "••••••"]);
 eq("a plain text shows as it is", [q.items[2].secret, q.items[2].text], [false, "plain note"]);
-eq("a secret row is masked", [q.items[3].secret, q.items[3].text], [true, "********"]);
+eq("a secret row is masked", [q.items[3].secret, q.items[3].text], [true, "••••••••"]);
 eq("a Secrets row keeps its own mask", q.items[4], { "id": "s0", "kind": "secret", "secret": true, "text": "gh********3f" });
 eq("no item holds a secret's text", JSON.stringify(q).includes(token) || JSON.stringify(q).includes(otp) || JSON.stringify(q).includes("ghp_x"), false);
-eq("a 6-digit 2FA code copied as text is hidden", Queue.item(clip(9, "193746")).text, "******");
+eq("a 6-digit 2FA code copied as text is hidden", Queue.item(clip(9, "193746")).text, "••••••");
 eq("a shelf item shows its name", Queue.item({ "id": "i1", "kind": "pdf", "name": "devis.pdf", "path": "/x/devis.pdf" }).text, "devis.pdf");
 
 // --- the queue's own paste coming back as a new entry

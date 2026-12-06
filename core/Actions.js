@@ -200,11 +200,10 @@ function shell(text, accent) {
     }).join("<br>") + "</span>";
 }
 
-// "gh********3f": two characters at each end, never for a one-time code
+// A secret as the list and the pane show it (Detect.mask: dots, then its last three characters).
+// A held row carries only its mask, which stays as it is
 function mask(text, kind) {
-    if (kind === "otp" || text.length <= 6)
-        return "*".repeat(text.length);
-    return text.slice(0, 2) + "*".repeat(Math.min(8, text.length - 4)) + text.slice(-2);
+    return text.startsWith("•") ? text : Detect.mask(text, kind === "otp" ? "otp" : "secret");
 }
 
 function kindOf(name) {

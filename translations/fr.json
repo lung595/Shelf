@@ -3608,5 +3608,8 @@
   },
   "No folder “%1”": {
     "No folder “%1”": "Aucun dossier « %1 »"
+  },
+  "from %1": {
+    "from %1": "depuis %1"
   }
 }

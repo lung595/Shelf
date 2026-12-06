@@ -38,7 +38,7 @@ function fields(entry) {
 function row(entry) {
     return Object.assign({
         "src": "", "hue": "", "url": "", "label": "", "ttl": 0, "left": 0, "op": "", "progress": 0, "next": "",
-        "nextOk": true, "done": "", "ok": true, "revealed": false, "missing": false
+        "nextOk": true, "done": "", "ok": true, "revealed": false, "missing": false, "from": ""
     }, fields(entry));
 }
 

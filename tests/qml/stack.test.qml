@@ -95,7 +95,7 @@ Item {
         tally.check("queue counter", Queue.counter(q), ["%1 of %2", 1, 3]);
         const r = Queue.next(q);
         tally.check("a paste gives the first", [r.item.id, Queue.counter(r.queue)], [3, ["%1 of %2", 2, 3]]);
-        tally.check("secrets masked", r.queue.items.map(it => it.text), ["x", "******", "******"]);
+        tally.check("secrets masked", r.queue.items.map(it => it.text), ["x", "******", "••••••"]);
         tally.check("cancel", Queue.cancel(r.queue).on, false);
     }
 }

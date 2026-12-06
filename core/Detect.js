@@ -192,15 +192,13 @@ function iban(t) {
     return rest === 1;
 }
 
-// "gh********3f": a fixed number of stars hides the length; a 2FA code is hidden whole
+// "••••••••x7Q": eight dots whatever the length, then the last three characters, so a secret is
+// told from another; one too short to spare three (under 12) and a 2FA code are hidden whole
 function mask(text, type) {
     const t = text.trim();
     if (type === "otp")
-        return "*".repeat(t.length);
-    // A guessed password shows none of itself: four of its characters are a real share of it
-    if (t.length < 12 || type === "password")
-        return "********";
-    return t.slice(0, 2) + "********" + t.slice(-2);
+        return "•".repeat(t.length);
+    return "••••••••" + (t.length >= 12 ? t.slice(-3) : "");
 }
 
 // Removes tracking parameters, keeping every other parameter in its order and the fragment

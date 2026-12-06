@@ -148,11 +148,11 @@ eq("everyday tokens are not passwords", [
 eq("random-looking ids are held too", ["dQw4w9WgXcQ", "i7-13700K", "DSC-0042_Edit", "SGVsbG8gd29ybGQh"].map(s => (Detect.secret(s) || {}).type), new Array(4).fill("password"));
 
 // --- mask -------------------------------------------------------------------------
-eq("two characters at each end, always eight stars", Detect.mask("ghp_a1b2c3d4e5f6g7h83f", "github"), "gh********3f");
-eq("the stars hide the length", Detect.mask("sk-" + fill(48), "openai").length, 12);
-eq("a short secret is hidden whole", Detect.mask("abcdefghijk", "card"), "********");
-eq("a guessed password is hidden whole, whatever its length", Detect.mask("hT7pVxa3QmK9dE4r", "password"), "********");
-eq("a 2FA code is hidden whole", [Detect.mask("482916", "otp"), Detect.mask("12345678", "otp")], ["******", "********"]);
+eq("eight dots, then the last three characters", Detect.mask("ghp_a1b2c3d4e5f6g7h83f", "github"), "••••••••83f");
+eq("the dots hide the length", Detect.mask("sk-" + fill(48), "openai").length, 11);
+eq("a short secret is hidden whole", [Detect.mask("abcdefghijk", "card"), Detect.mask("abc", "password"), Detect.mask("", "password")], ["••••••••", "••••••••", "••••••••"]);
+eq("a password long enough shows its last three, so it is told from another", [Detect.mask("hT7pVxa3QmK9dE4r", "password"), Detect.mask(" hT7pVxa3Qx7Q\n", "password")], ["••••••••E4r", "••••••••x7Q"]);
+eq("a 2FA code is hidden whole, 6 digits or 8", [Detect.mask("482916", "otp"), Detect.mask("12345678", "otp")], ["••••••", "••••••••"]);
 
 // --- cleanLink --------------------------------------------------------------------
 eq("trackers go, other parameters and the fragment stay in order",

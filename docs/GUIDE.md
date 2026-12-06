@@ -495,7 +495,7 @@ Shelf spots these, in the clipboard and on the shelf:
 
 The password guess misses about 4 generated passwords in 100 made only of letters and digits (fewer with symbols), and a human password made of words such as `correct-horse-battery`. It can hold a random-looking id, such as a video id or `i7-13700K`: **Not sensitive** puts it back, and the *Passwords* switch (Settings, Secrets) turns the guess off.
 
-- **Masked**: a row shows `gh********3f`; a 2FA code and a guessed password are fully masked. Hold the eye to reveal it; it hides again when you let go.
+- **Masked**: a row shows `••••••••x7Q`, eight dots then the secret's last three characters, and under it the app it was copied in when Shelf knows it (*from Proton Pass*, *from Firefox*: the window that had the focus). A 2FA code and a secret shorter than 12 characters are fully masked. Hold the eye to reveal it; it hides again when you let go.
 - **Deleted by itself**: a countdown ring runs down, 60 s for a 2FA code and 5 minutes for the rest (both settings), then the secret is gone.
 - **Memory only**: never in the state file, the settings, a toast, the search or a log; gone when the session ends.
 - **Never on disk** (on by default): DMS saves its clipboard history to its database. When a new entry turns out to be a secret, Shelf deletes it from DMS's history and keeps it in memory instead. It sat in DMS's database for that moment, but the Clipboard tab never lists it unmasked: it shows once held. Only entries that arrive while Shelf runs are deleted, never one that was already there and never a pinned one.
