@@ -212,18 +212,20 @@ const found = names => tool => names.includes(tool);
 eq("manager: dnf first, then zypper, pacman, apt-get; none is \"\"", [Cat.manager(found(["apt-get", "dnf"])), Cat.manager(found(["apt-get"])), Cat.manager(found(["pacman"])), Cat.manager(found(["zypper", "apt-get"])), Cat.manager(found(["apk"]))], ["dnf", "apt-get", "pacman", "zypper", ""]);
 eq("nameFor: Fedora's own on dnf, renamed elsewhere, null where there is none or for an unknown manager or package",
    [Cat.nameFor("dnf", "ffmpeg-free"), Cat.nameFor("apt-get", "ffmpeg-free"), Cat.nameFor("pacman", "python3"), Cat.nameFor("zypper", "poppler-utils"), Cat.nameFor("apt-get", "qpdf"), Cat.nameFor("apt-get", "bat"), Cat.nameFor("zypper", "tesseract"), Cat.nameFor("", "qpdf"), Cat.nameFor("apk", "qpdf"), Cat.nameFor("dnf", "rm -rf")],
-   ["ffmpeg-free", "ffmpeg", "python", "poppler-tools", "qpdf", null, null, null, null, null]);
+   ["ffmpeg-free", "ffmpeg", "python", "poppler-tools", "qpdf", null, "tesseract-ocr", null, null, null]);
 eq("every manager names every package, or says null", Object.keys(Cat.renames).map(m => [...new Set(Object.values(Cat.pkgs))].every(p => Cat.nameFor(m, p) === null || typeof Cat.nameFor(m, p) === "string")), [true, true, true, true]);
 eq("a rename only renames a package Shelf has", Object.values(Cat.renames).flatMap(r => Object.keys(r)).filter(p => !Object.values(Cat.pkgs).includes(p)), []);
 eq("installArgv: pkexec, each manager's non-interactive install, its names and tesseract's languages with its script detection",
-   [Cat.installArgv("dnf", ["ghostscript", "tesseract"], "deu"), Cat.installArgv("apt-get", ["ffmpeg-free", "tesseract"], "fra+eng"), Cat.installArgv("pacman", ["poppler-utils", "tesseract"], "eng"), Cat.installArgv("zypper", ["perl-Image-ExifTool"])],
+   [Cat.installArgv("dnf", ["ghostscript", "tesseract"], "deu"), Cat.installArgv("apt-get", ["ffmpeg-free", "tesseract"], "fra+eng"), Cat.installArgv("pacman", ["poppler-utils", "tesseract"], "eng"), Cat.installArgv("zypper", ["perl-Image-ExifTool"]), Cat.installArgv("zypper", ["tesseract"], "fra+eng")],
    [["pkexec", "dnf", "install", "-y", "ghostscript", "tesseract", "tesseract-langpack-deu", "tesseract-osd"],
     ["pkexec", "apt-get", "install", "-y", "ffmpeg", "tesseract-ocr", "tesseract-ocr-fra", "tesseract-ocr-eng", "tesseract-ocr-osd"],
     ["pkexec", "pacman", "-S", "--needed", "--noconfirm", "poppler", "tesseract", "tesseract-data-eng", "tesseract-data-osd"],
-    ["pkexec", "zypper", "--non-interactive", "install", "exiftool"]]);
-eq("a language pack by its code: Fedora's name, Debian's with a dash for the underscore, Arch's; the script detection; none on openSUSE, which names them by language",
-   [["dnf", "jpn_vert"], ["apt-get", "jpn_vert"], ["pacman", "chi_sim"], ["dnf", "osd"], ["apt-get", "osd"], ["pacman", "osd"], ["zypper", "jpn"], ["", "jpn"], ["dnf", "chi_sim_vert"], ["apt-get", "chi_tra_vert"]].map(([m, code]) => Cat.nameFor(m, Cat.langpack(code))),
-   ["tesseract-langpack-jpn_vert", "tesseract-ocr-jpn-vert", "tesseract-data-chi_sim", "tesseract-osd", "tesseract-ocr-osd", "tesseract-data-osd", null, null, "tesseract-langpack-chi_sim_vert", "tesseract-ocr-chi-tra-vert"]);
+    ["pkexec", "zypper", "--non-interactive", "install", "exiftool"],
+    ["pkexec", "zypper", "--non-interactive", "install", "tesseract-ocr", "tesseract-ocr-traineddata-fra", "tesseract-ocr-traineddata-eng", "tesseract-ocr-traineddata-osd"]]);
+eq("a language pack by its code: Fedora's name, Debian's with a dash for the underscore, Arch's, openSUSE's; the script detection; none for an unknown manager",
+   [["dnf", "jpn_vert"], ["apt-get", "jpn_vert"], ["pacman", "chi_sim"], ["dnf", "osd"], ["apt-get", "osd"], ["pacman", "osd"], ["zypper", "jpn"], ["", "jpn"], ["dnf", "chi_sim_vert"], ["apt-get", "chi_tra_vert"], ["zypper", "jpn_vert"], ["zypper", "vie"], ["zypper", "osd"], ["zypper", "chi_sim"], ["zypper", "eng"]].map(([m, code]) => Cat.nameFor(m, Cat.langpack(code))),
+   ["tesseract-langpack-jpn_vert", "tesseract-ocr-jpn-vert", "tesseract-data-chi_sim", "tesseract-osd", "tesseract-ocr-osd", "tesseract-data-osd", "tesseract-ocr-traineddata-jpn", null, "tesseract-langpack-chi_sim_vert", "tesseract-ocr-chi-tra-vert",
+    "tesseract-ocr-traineddata-jpn_vert", "tesseract-ocr-traineddata-vie", "tesseract-ocr-traineddata-osd", "tesseract-ocr-traineddata-chi_sim", "tesseract-ocr-traineddata-eng"]);
 eq("language packs install alone, in one run; a made-up pack name is no package", [Cat.installArgv("dnf", ["jpn", "jpn_vert"].map(Cat.langpack)), Cat.installArgv("apt-get", [Cat.langpack("vie")]), Cat.installArgv("dnf", ["tesseract-langpack-x; rm"]), Cat.installArgv("dnf", ["tesseract-langpack-"])],
    [["pkexec", "dnf", "install", "-y", "tesseract-langpack-jpn", "tesseract-langpack-jpn_vert"], ["pkexec", "apt-get", "install", "-y", "tesseract-ocr-vie"], null, null]);
 eq("the user's languages: those set by hand; else the system's language and English, English alone where tesseract has none, Chinese as Taiwan writes it",
@@ -238,6 +240,6 @@ eq("mpv comes with its bridge in the same prompt, under the same names everywher
    [["pkexec", "dnf", "install", "-y", "mpv", "mpv-mpris"], ["mpv", "mpv-mpris"], ["mpv", "mpv-mpris"], ["mpv", "mpv-mpris"], ["pkexec", "dnf", "install", "-y", "mpv-mpris"], ["curl"]]);
 eq("Install all names the bridge once", Cat.installArgv("dnf", ["mpv", "mpv-mpris", "qpdf"]).slice(4), ["mpv", "mpv-mpris", "qpdf"]);
 eq("installArgv: null for no manager, one package without a name, an unknown one, or none at all",
-   [Cat.installArgv("", ["qpdf"]), Cat.installArgv("apt-get", ["qpdf", "bat"]), Cat.installArgv("zypper", ["tesseract"]), Cat.installArgv("dnf", ["qpdf; rm"]), Cat.installArgv("dnf", [])], [null, null, null, null, null]);
+   [Cat.installArgv("", ["qpdf"]), Cat.installArgv("apt-get", ["qpdf", "bat"]), Cat.installArgv("dnf", ["qpdf; rm"]), Cat.installArgv("dnf", [])], [null, null, null, null]);
 
 done();

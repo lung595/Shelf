@@ -96,16 +96,15 @@ const renames = {
         "libreoffice-writer": "libreoffice-fresh", "kde-connect": "kdeconnect", "ntfsprogs": "ntfs-3g"
     },
     "zypper": {
-        // openSUSE names its language packs by language ("french"), not by tesseract's code
-        "ffmpeg-free": "ffmpeg", "tesseract": null, "poppler-utils": "poppler-tools", "perl-Image-ExifTool": "exiftool",
+        "ffmpeg-free": "ffmpeg", "tesseract": "tesseract-ocr", "poppler-utils": "poppler-tools", "perl-Image-ExifTool": "exiftool",
         "pandoc-cli": "pandoc", "glib2": "glib2-tools", "kde-connect": "kdeconnect-kde", "btrfs-progs": "btrfsprogs"
     }
 };
 
 // The prefix of a tesseract language pack, before the code ("fra"), per manager; Debian's
 // names have a dash where the code has an underscore (tesseract-ocr-jpn-vert), and Fedora names
-// the script detection tesseract-osd
-const langpacks = { "dnf": "tesseract-langpack-", "apt-get": "tesseract-ocr-", "pacman": "tesseract-data-" };
+// the script detection tesseract-osd. openSUSE's, as Tumbleweed and Leap 15.6 and 16.0 list them
+const langpacks = { "dnf": "tesseract-langpack-", "apt-get": "tesseract-ocr-", "pacman": "tesseract-data-", "zypper": "tesseract-ocr-traineddata-" };
 
 // The manager found: the first of managers has(name) says is there, "" for none
 function manager(has) {
