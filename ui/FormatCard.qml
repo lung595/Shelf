@@ -17,7 +17,8 @@ Rectangle {
     objectName: "placeFormatCard"
     visible: card.face.formatting
     height: column.implicitHeight + Theme.spacingL * 2
-    radius: Theme.cornerRadiusL
+    // The panel surface's own corner, as the action card's (ui/ActionCard.qml)
+    radius: card.face.bend ?? Theme.cornerRadiusL
     color: Theme.surfaceContainerHigh
 
     Column {
