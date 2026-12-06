@@ -83,6 +83,8 @@ console.log(items.map(x => x * 2));
 no language, no label
 ```
 
+![A wallpaper next to the note](wallpaper.png)
+
 Setext heading
 --------------
 
