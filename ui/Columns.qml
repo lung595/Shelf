@@ -52,9 +52,6 @@ Item {
     readonly property real natural: 0
     // A drive folder that did not answer, by its key
     property var failed: ({})
-    // Entries of the drive coming down after a drag, by their copy's file: how far each is, 0 to
-    // 1. Their column rings them; once down, the next drag carries the copy
-    property var pulling: ({})
 
     // The card's inner margin, and what the list and the panel share inside it
     readonly property real pad: Theme.spacingS
@@ -211,30 +208,14 @@ Item {
             pull(rows[index]);
     }
 
-    // A drive entry of the column shown comes down to the cache (PlaceStore.bring), ringed while
-    // it does. The preview may be closed by the time it is there: a failure is still said
+    // A drive entry of the column shown comes down to the cache (PlaceStore.bring) as the download
+    // "column:" and its copy, ringed while it does (places.coming: a preview opened again rings it
+    // too). Once down, the next drag carries the copy. A failure is said even once the preview closed
     function pull(e) {
-        const file = copyIn(here, e), self = view, source = view.places;
-        if (file === "" || file in pulling)
-            return;
-        const move = n => {
-            if (self)
-                self.pulling = Object.assign({}, self.pulling, {
-                    [file]: n
-                });
-        };
-        const end = (got, why) => {
-            if (got === "" && why !== "stopped")
-                source.failed(I18n.trFor("shelf", "The download failed"));
-            if (!self)
-                return;
-            const next = Object.assign({}, self.pulling);
-            delete next[file];
-            self.pulling = next;
-        };
-        move(0);
-        if (!source.bring(here.where ?? [], e.name, e.folder === true, e.time, "column:" + file, move, end))
-            end(file, "");
+        const file = copyIn(here, e), source = view.places;
+        const end = (got, why) => got === "" && why !== "stopped" && source.failed(I18n.trFor("shelf", "The download failed"));
+        if (file !== "")
+            source.bring(here.where ?? [], e.name, e.folder === true, e.time, "column:" + file, n => {}, end);
     }
 
     // Ctrl+S, the menu's Keep: the entry's file on the shelf, and the face shows it landing
@@ -299,9 +280,12 @@ Item {
         }
         if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier))
             return false;
-        // Esc first stops what a drag brought down: the entry dragged need not be the chosen one
-        if (event.key === Qt.Key_Escape)
-            return Object.keys(pulling).map(file => view.places.stop("column:" + file)).includes(true);
+        // Esc first stops what a drag brings down in the column shown: the entry dragged need not
+        // be the chosen one
+        if (event.key === Qt.Key_Escape && view.cloud) {
+            const mine = "column:" + Drive.drop(view.places.cache, view.places.remote, here.where ?? []) + "/";
+            return Object.keys(view.places.coming).filter(id => id.startsWith(mine)).map(id => view.places.stop(id)).includes(true);
+        }
         const k = ({
                 [Qt.Key_Up]: "up",
                 [Qt.Key_Down]: "down",
@@ -714,7 +698,7 @@ Item {
                         chosen: slot.last ? view.nav.cursor : rows.findIndex(e => e.name === view.nav.trail[slot.index + 1]?.name)
                         tight: view.opening
                         kept: e => !!slot.level && view.daemon.shelfPaths[view.fileIn(slot.level, e)] === true
-                        pull: e => !!slot.level && view.cloud ? view.pulling[view.copyIn(slot.level, e)] : undefined
+                        pull: e => !!slot.level && view.cloud ? view.places.coming["column:" + view.copyIn(slot.level, e)] : undefined
                         onPicked: at => view.pick(at, false)
                         onOpened: at => view.pick(at, true)
                         onPressing: at => view.prepare(at)

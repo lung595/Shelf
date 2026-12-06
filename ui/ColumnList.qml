@@ -33,7 +33,7 @@ Item {
     property real tight: 0
     // Whether an entry's file is on the shelf (ui/Columns.qml reads the daemon's shelfPaths)
     property var kept: e => false
-    // How far a drive entry coming down is, 0 to 1; undefined for none (ui/Columns.qml pulling)
+    // How far a drive entry coming down is, 0 to 1; undefined for none (PlaceStore coming)
     property var pull: e => undefined
     readonly property real squeeze: Math.max(0, Math.min(1, tight))
     readonly property var rows: Rules.rows(listing, hidden)

@@ -947,6 +947,19 @@ Item {
     // whole, so a stop leaves nothing half there to drag (the part already down stays in the
     // cache, and the next try goes on from it)
     property var pulls: ({})
+    // How far each of them is, 0 to 1, by the same id: a folder's columns ring their entries from
+    // it, so a preview opened again rings what is still coming down
+    property var coming: ({})
+
+    // coming[id] = n; none once n is undefined
+    function moving(id, n) {
+        const next = Object.assign({}, coming);
+        if (n === undefined)
+            delete next[id];
+        else
+            next[id] = n;
+        coming = next;
+    }
 
     function cancel(index) {
         return stop(rows.get(index)?.id);
@@ -971,11 +984,13 @@ Item {
         if (file === "" || offline || id in pulls)
             return false;
         pulls[id] = true;
+        moving(id, 0);
         run(Drive.room(cache, Drive.drop(cache, remote, where)), made => {
             const job = run(made === 0 && id in pulls ? (folder ? Drive.pull : Drive.download)(remote, where.concat([name]), file) : null, (code, out, err) => {
                 // Stopped by stop(), which took it out of pulls first
                 const stopped = !(id in pulls);
                 delete pulls[id];
+                moving(id);
                 if (stopped && code !== 0)
                     return done("", "stopped");
                 if (code !== 0) {
@@ -1000,8 +1015,10 @@ Item {
             }, {
                 "stderr": line => {
                     const n = Jobs.step("rclone", line, {});
-                    if (n !== null)
-                        pct(n);
+                    if (n === null)
+                        return;
+                    moving(id, n);
+                    pct(n);
                 }
             });
             if (id in pulls && job)

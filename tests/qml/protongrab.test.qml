@@ -224,6 +224,16 @@ Item {
             const calls = fake.calls.filter(a => a[1] === "sync").map(a => a.slice(0, 3).join(" "));
             tally.check("a folder of the drive in the columns comes down whole, ringed", [calls[calls.length - 1], h.ring("Contrats")], ["rclone sync Proton:Documents/Contrats", true]);
             ev.mouseRelease(h.row, 104, h.row.height / 2, Qt.LeftButton, Qt.NoModifier, 0);
+            // Closed and opened again while it comes down: the new columns ring it too
+            face.previewing = false;
+            face.select(h.get("Documents").at);
+            face.key({
+                "key": Qt.Key_Space,
+                "modifiers": Qt.NoModifier,
+                "accepted": false
+            });
+        }, () => {
+            tally.check("the preview opened again still rings it", [face.columns !== null, h.ring("Contrats")], [true, true]);
             face.key({
                 "key": Qt.Key_Escape,
                 "modifiers": Qt.NoModifier,
