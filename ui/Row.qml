@@ -375,6 +375,9 @@ Item {
         property bool dragged: false
         // Held still 400 ms: this press sweeps ticks over the rows (ShelfFace.sweepTo), never drags
         property bool sweeping: false
+        // The row's lock as the press found it: Qt reads the target again right after
+        // drag.onActiveChanged, where a drive file's fetch locks its row; null there crashed the shell
+        property bool locked: false
 
         function unsweep() {
             if (!sweeping)
@@ -385,7 +388,7 @@ Item {
 
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        drag.target: line.gone || sweeping || model.lock === true ? null : ghost
+        drag.target: line.gone || sweeping || locked ? null : ghost
         // The list must not take the press for a scroll while it sweeps
         preventStealing: sweeping
         pressAndHoldInterval: 400
@@ -405,6 +408,7 @@ Item {
         Component.onDestruction: unsweep()
         onPressed: {
             dragged = false;
+            locked = model.lock === true;
             line.grabToImage(result => line.shot = result);
             // The portal key must exist before the drag leaves the shell; the dwell that made
             // this row current usually started it already
