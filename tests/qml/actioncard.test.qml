@@ -54,6 +54,8 @@ Item {
             })
         property var daemon: daemon
         property color accent: Theme.primary
+        // The panel surface's corner, as ShelfFace gives it
+        property real bend: 21
     }
 
     ActionCard {
@@ -160,6 +162,7 @@ Item {
         show(run, 0.5);
         card.now = run.started + 10000;
         tally.check("running: the action and its choice", [card.visible, text("cardTitle")], [true, "Convert · WebP"]);
+        tally.check("the card's corner is the panel surface's", find(card, "cardSurface").radius, face.bend);
         tally.check("running: percent and time left", [shows("cardProgress"), text("cardProgress"), shows("cardSpin")], [true, "50 % · 10 s left", false]);
         tally.check("running: no outcome yet, no time taken", [shows("cardDone"), shows("cardError"), facts()], [false, false, []]);
 

@@ -186,7 +186,8 @@ Item {
 
         objectName: "cardSurface"
         anchors.fill: parent
-        radius: Theme.cornerRadiusL
+        // The panel surface's own corner (ShelfFace.bend), so the card nests in it
+        radius: card.face.bend ?? Theme.cornerRadiusL
         color: Theme.surfaceContainerHighest
     }
 

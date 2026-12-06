@@ -442,7 +442,7 @@ Item {
         // text pasted twice (pasteHere()). The setting only stops the read of a secret.
         enabled: !root.mock
         secrets: root.settings.detectPasswordManagers
-        onSensitive: text => secrets.hold(text)
+        onSensitive: text => secrets.hold(text, secrets.focused())
     }
 
     Tools {
@@ -918,7 +918,8 @@ Item {
             "ok": true,
             "revealed": false,
             "missing": false,
-            "lang": ""
+            "lang": "",
+            "from": ""
         }, fields);
     }
 
@@ -952,6 +953,7 @@ Item {
             "kind": "secret",
             "plain": "ghp_a1b2c3d4e5f6g7h83f",
             "sub": I18n.trFor("shelf", "GitHub token"),
+            "from": "Proton Pass",
             "ttl": 300,
             "left": 252
         }, {
@@ -1058,6 +1060,7 @@ Item {
                 "title": s.masked,
                 "plain": s.masked,
                 "sub": s.label,
+                "from": s.from,
                 // A masked secret has no language: never a chip, never a translation
                 "lang": "",
                 ttl,

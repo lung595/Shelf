@@ -177,6 +177,8 @@ FocusScope {
     // document as tall as its text; 0 keeps the size the host gave. ui/ShelfWindow.qml grows to it, within the screen;
     // the Island keeps its sheet, which only DMS's clipboardSize sets.
     readonly property Item wideShown: !previewing ? null : placePane.visible ? placePane.shown : pane.visible ? pane.shown : null
+    // What the pane shows, wide or not: Shift+Space asks it to play or pause (a video's preview does)
+    readonly property Item playable: placePane.visible ? placePane.shown : pane.visible ? pane.shown : null
     // The columns of a folder seen wide (ui/Columns.qml), null when the wide preview has none
     readonly property Item columns: !previewing ? null : placePane.visible ? placePane.columns : pane.visible ? pane.columns : null
     readonly property real wideAspect: {
@@ -217,7 +219,8 @@ FocusScope {
         "queue": onShelf ? null : Queue.counter(daemon.queue),
         "copyFirst": daemon.copyFirst,
         "pinned": it?.pinned === true,
-        "ticked": it !== null && daemon.ticks.includes(it.id)
+        "ticked": it !== null && daemon.ticks.includes(it.id),
+        "video": onShelf && kind === "video" && typeof playable?.toggle === "function"
     }, s => I18n.trFor("shelf", s))
     // The foot says a key takes the current file away: its row is tinted meanwhile (ui/Row.qml)
     readonly property bool heldWarn: hint.free && heldHints.some(h => h[2] === "warn")
@@ -812,6 +815,7 @@ FocusScope {
             "file": s.file && onShelf && !browsing,
             "many": s.count > 1,
             "kind": s.kind,
+            "video": one && onShelf && s.kind === "video" && typeof playable?.toggle === "function",
             "places": s.file && onShelf && !browsing ? destinations() : [],
             "browse": browsing,
             // In a place, its row's own menu (placeDo does what is the place's)
@@ -901,6 +905,7 @@ FocusScope {
                 "↵": [Qt.Key_Return, Qt.NoModifier],
                 "Ctrl+↵": [Qt.Key_Return, Qt.ControlModifier],
                 [I18n.trFor("shelf", "Space")]: [Qt.Key_Space, Qt.NoModifier],
+                [I18n.trFor("shelf", "Shift+Space")]: [Qt.Key_Space, Qt.ShiftModifier],
                 "F2": [Qt.Key_F2, Qt.NoModifier],
                 "Ctrl+S": [Qt.Key_S, Qt.ControlModifier],
                 [I18n.trFor("shelf", "Del")]: [Qt.Key_Delete, Qt.NoModifier],
@@ -2044,6 +2049,9 @@ FocusScope {
         // AZERTY keyboard gives à for 0 without Shift)
         else if (root.previewing && !ctrl && [Qt.Key_Plus, Qt.Key_Equal, Qt.Key_Minus, Qt.Key_0, Qt.Key_Agrave].includes(k) && root.zoomer() !== null)
             root.zoomer().key(k);
+        // Shift+Space plays or pauses the video shown, in the pane or wide (ui/peek/MediaPeek.qml);
+        // on anything else it is Space
+        else if (k === Qt.Key_Space && shift && !ctrl && (root.previewing || search.text === "") && (root.playable?.toggle?.() ?? false)) {}
         else if (k === Qt.Key_Space && root.previewing)
             root.narrow();
         else if (k === Qt.Key_Space && search.text === "") {

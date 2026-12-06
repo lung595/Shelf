@@ -154,6 +154,14 @@ QtObject {
         return Qt.rgba(c.r, c.g, c.b, a);
     }
 
+    // A button's corner as DMS's (DCommon/Common/Shape.js) with its default shape settings:
+    // round at rest, a smaller corner under a press
+    function buttonRadius(width, height, sizeHeight, pressed, round) {
+        if (pressed)
+            return sizeHeight <= 40 ? cornerRadiusS : sizeHeight <= 56 ? cornerRadiusM : cornerRadiusL;
+        return round ? Math.min(width, height) / 2 : sizeHeight <= 40 ? cornerRadiusM : sizeHeight <= 56 ? cornerRadiusL : cornerRadiusL * 1.5;
+    }
+
     // The bar's height for its inner padding, at DMS's default bar size
     function barThickness(innerPadding, dpr) {
         return 32 + innerPadding;

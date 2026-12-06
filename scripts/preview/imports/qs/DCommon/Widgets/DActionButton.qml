@@ -9,6 +9,9 @@ Item {
     property color iconColor: "white"
     property int buttonSize: 32
     property var tooltipText: null
+    property string tooltipSide: "bottom"
+    property bool iconFilled: false
+    property color backgroundColor: "transparent"
     readonly property alias pressed: area.pressed
     signal clicked
 
@@ -24,8 +27,14 @@ Item {
         button.clicked();
     }
 
+    Rectangle {
+        anchors.fill: parent
+        radius: width / 2
+        color: button.backgroundColor
+    }
     DIcon {
         anchors.centerIn: parent
+        filled: button.iconFilled
         name: button.iconName
         size: button.iconSize
         color: button.enabled ? button.iconColor : Theme.onSurface_38

@@ -116,7 +116,8 @@ function chord(h) {
 
 // What the chord's next key does for the face's state s: { shelf, row (a current row), file (a
 // file that is still there), own (a file of the user's), path (a copied path on the clipboard),
-// typed (words in the search), searching (the search field is open), undo, queue, copyFirst, pinned, ticked }. Only what ShelfFace.key() would do now, the row's own
+// typed (words in the search), searching (the search field is open), undo, queue, copyFirst, pinned, ticked,
+// video (a video the pane can play) }. Only what ShelfFace.key() would do now, the row's own
 // keys first; a hint is [key, word, tone], tone "warn" for the key that takes the file away. At
 // most four, as hints(); none leaves the foot as it is.
 function held(chord, s, tr) {
@@ -125,6 +126,8 @@ function held(chord, s, tr) {
         out.push([tr("Del"), tr("to the Trash"), "warn"]);
     if (chord === "shift" && !s.shelf && s.row && !s.queue)
         out.push(["↵", s.copyFirst ? tr("paste") : tr("copy only")]);
+    if (chord === "shift" && s.video && !s.typed)
+        out.push([tr("Space"), tr("play")]);
     if (chord === "alt+ctrl" && s.shelf && s.file)
         out.push(["C", tr("copy path")]);
     if (chord !== "ctrl")
@@ -168,6 +171,7 @@ function sheet(tr) {
         [[tr("Space"), "→", "←"], tr("Widen or narrow the preview: → widens it as Space does, ← narrows it, as the mouse's back button does; its forward button widens it again on the same row")],
         [["→", "←"], tr("In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview")],
         [[tr("Shift+←"), tr("Shift+→")], tr("A video seen wide: the frame before or after, or 5 s back or on while it plays")],
+        [[tr("Shift+Space")], tr("A video: play or pause it (or click its picture)")],
         [["↵"], tr("In a folder's wide preview: ↵ opens the chosen entry in its app")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
         [["Ctrl+K"], tr("Open the palette: every action of the row, or of the ticked rows, and the panel's own")],

@@ -12,7 +12,11 @@ import "core/peek/Media.js" as Media
 // tenth in to the row's cache folder, the bar scrubs it a step at a time, debounced, with at most
 // two frames drawn at once (the oldest killed), Left and Right step it (through the face, wide,
 // Shift+Left and Shift+Right; a plain Left narrows the preview), a frame drawn once is not
-// drawn again, Play opens it in its app, and moving on kills what still runs. Every file is made
+// drawn again, Play opens it in its app, and moving on kills what still runs. A video hides the
+// plain preview from the start, with its round Play button on the stage. A stream whose level
+// the decoder refuses (H.264 6.0) is drawn again with the level relabelled (a frame asked before
+// that too), and played from a relabelled copy made first; Shift+Space plays through the face. A video ffmpeg cannot draw
+// says so in a chip on its stage, not in the pane's line under the preview. Every file is made
 // up and nothing is read. Run with tests/qml/run.sh.
 Item {
     id: h
@@ -235,6 +239,70 @@ Item {
             take().forEach(r => answer(r, "[]"));
         }, () => {
             tally.check("at rest nothing runs", take().length, 0);
+            // A screen recording at 2880 × 1920 and 120 fps says level 6.0, which OpenH264 refuses
+            h.add("screen.mp4");
+            pick("screen.mp4");
+        }, () => {
+            answer(take()[0], "1700000000 1000");
+            answer(take()[0], JSON.stringify({ "streams": [{ "codec_type": "video", "codec_name": "h264", "width": 2880, "height": 1920, "level": 60, "avg_frame_rate": "120/1" }], "format": { "duration": "40" } }));
+            tally.check("a video hides the plain preview before any frame, its Play on the stage", [media().covers, peek.shows, find(media(), o => o.objectName === "blank").visible, find(media(), o => o.objectName === "bigPlay").shown], [true, true, true, true]);
+            answer(take()[0], "");
+            const plain = take();
+            tally.check("its poster asked as any other first", plain.map(r => r.argv), [Media.frameArgv(path("screen.mp4"), 4, frame("screen.mp4", 4))]);
+            answer(plain[0], "", 69);
+            const again = take();
+            tally.check("refused: asked once more with its level relabelled, nothing said", [again.map(r => r.argv), media().fault], [[Media.frameArgv(path("screen.mp4"), 4, frame("screen.mp4", 4), true)], ""]);
+            answer(again[0], "");
+            tally.check("drawn so", [media().shot, media().relabelled], ["file://" + frame("screen.mp4", 4), true]);
+            media().step = 12;
+        }, () => {
+            tally.check("the next frames are asked relabelled at once", take().map(r => r.argv), [Media.frameArgv(path("screen.mp4"), 12, frame("screen.mp4", 12), true)]);
+            const e = {
+                "key": Qt.Key_Space,
+                "modifiers": Qt.ShiftModifier,
+                "accepted": false
+            };
+            face.key(e);
+            const copy = take();
+            const file = Media.playFile(daemon.store.cacheRoot, String(h.ids["screen.mp4"]), path("screen.mp4"), "1700000000");
+            tally.check("Shift+Space plays it, the preview stays narrow: a relabelled copy is made first, in the row's folder", [e.accepted, face.previewing, copy.map(r => r.argv), media().film], [true, false, [Media.playArgv(path("screen.mp4"), file)], null]);
+            tally.check("Play waits meanwhile", [find(media(), o => o.objectName === "bigPlay").enabled, media().copying], [false, true]);
+            answer(copy[0], "");
+            tally.check("then the copy is what plays", [media().film?.path, media().copying], [file, false]);
+            h.add("race.mp4");
+            pick("race.mp4");
+        }, () => {
+            kills();
+            answer(take()[0], "1700000000 1000");
+            answer(take()[0], JSON.stringify({ "streams": [{ "codec_type": "video", "codec_name": "h264", "width": 2880, "height": 1920, "level": 60 }], "format": { "duration": "40" } }));
+            answer(take()[0], "");
+            const poster = take()[0];
+            // The bar moved on before the poster's refusal came back: two frames asked as they are
+            media().step = 30;
+            media().frame(30);
+            const later = take()[0];
+            answer(poster, "", 69);
+            take().forEach(r => answer(r, ""));
+            answer(later, "", 69);
+            const retried = take();
+            tally.check("a frame asked before the level was relabelled is asked again so, not said undrawable", [retried.map(r => r.argv), media().fault], [[Media.frameArgv(path("race.mp4"), 30, frame("race.mp4", 30), true)], ""]);
+            retried.forEach(r => answer(r, ""));
+            h.add("odd.mkv");
+            pick("odd.mkv");
+        }, () => {
+            kills();
+            answer(take()[0], "1700000000 1000");
+            answer(take()[0], h.probe);
+            answer(take()[0], "");
+            answer(take()[0], "", 1);
+            const chip = find(media(), o => o.objectName === "faultChip");
+            tally.check("a video ffmpeg cannot draw is not asked twice", [take().length, media().relabelled], [0, false]);
+            tally.check("it says so in a chip on its stage, above the bar; the pane's line under the preview stays silent", [chip.visible, find(chip, o => o.text !== undefined).text, chip.y + chip.height <= find(media(), o => o.objectName === "track").parent.y, peek.said],
+                        [true, "ffmpeg cannot draw this video", true, ""]);
+            tally.check("its Play is still offered", find(media(), o => o.objectName === "bigPlay").shown, true);
+            pick("photo.jpg");
+        }, () => {
+            take().forEach(r => answer(r, "[]"));
         }]
 
     Timer {

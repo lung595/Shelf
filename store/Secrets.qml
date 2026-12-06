@@ -20,7 +20,8 @@ Item {
     // App ids whose copies leave DMS's history unheld (the Secrets settings); none by default
     property var ignoreApps: []
     property var loadRevision: null     // clipboard revision when the daemon loaded; null deletes nothing
-    // Rows: id, type, label, masked, deadline and added (ms since the epoch), revealed, source
+    // Rows: id, type, label, masked, deadline and added (ms since the epoch), revealed, source,
+    // from (the name of the app it was copied in, "" when not known)
     readonly property ListModel items: ListModel {}
     readonly property alias armed: reaper.running
 
@@ -70,8 +71,9 @@ Item {
         }
     }
 
-    // type is Detect.secret()'s type, or anything else (a password manager's copy) for the long lifetime
-    function add(text, type, sourceId) {
+    // type is Detect.secret()'s type, or anything else (a password manager's copy) for the long lifetime.
+    // app: the id of the app it was copied in (focused()), none when that is not known
+    function add(text, type, sourceId, app) {
         const source = sourceId === undefined || sourceId === null ? "" : String(sourceId);
         // Held once: by its history entry, or by its text (a held secret pasted back comes back as a new entry)
         for (let i = 0; i < items.count; i++)
@@ -88,16 +90,18 @@ Item {
             deadline: Date.now() + (type === "otp" ? otpSeconds : otherSeconds) * 1000,
             added: Date.now(),
             revealed: false,
-            source
+            source,
+            from: Vault.appName(app)
         });
         aim();
         return id;
     }
 
-    // A text with no history entry behind it: a password manager's copy, a secret dropped on the shelf
-    function hold(text) {
+    // A text with no history entry behind it: a password manager's copy (app: where it was
+    // copied), a secret dropped on the shelf
+    function hold(text, app) {
         const hit = Detect.secret(text);
-        return add(text, hit ? hit.type : "password");
+        return add(text, hit ? hit.type : "password", undefined, app);
     }
 
     // Detect.secret()'s hit on text, or null when its detector is switched off
@@ -137,7 +141,7 @@ Item {
     // clipboardStateUpdate revision it arrived with. Moves a detected secret out of DMS's history.
     // A held secret's echo (its own paste or copy) leaves even with Never on disk off: a password
     // manager's copy was never in the history, and must not end up there through Shelf.
-    function catchEntry(entry, text, revision) {
+    function catchEntry(entry, text, revision, app) {
         const held = vault.trusted[text] ? null : heldAs(text);
         const hit = vault.trusted[text] ? null : detected(text) ?? held;
         if (!service || !hit || !Vault.shouldDelete(entry, loadRevision, revision, neverOnDisk || held !== null))
@@ -145,7 +149,7 @@ Item {
         // Kept only once DMS dropped it, so a failed delete leaves no second copy here
         service.sendRequest("clipboard.deleteEntry", { id: entry.id }, response => {
             if (!response?.error)
-                root.add(text, hit.type, entry.id);
+                root.add(text, hit.type, entry.id, app);
             root.settle(entry, !response?.error);
         });
         return true;
@@ -180,10 +184,15 @@ Item {
         return null;
     }
 
-    // Whether the focused window's app is in Ignore copies from. shortcut: the focused window stands in
-    // for the copying app, so a copy made in the background is judged by whatever has the focus
+    // The focused window's app id, "" for none. shortcut: the focused window stands in for the
+    // copying app, so a copy made in the background is judged by whatever has the focus
+    function focused() {
+        return String(ToplevelManager.activeToplevel?.appId ?? "");
+    }
+
+    // Whether that app is in Ignore copies from
     function ignoring() {
-        const app = String(ToplevelManager.activeToplevel?.appId ?? "").toLowerCase();
+        const app = focused().toLowerCase();
         return app !== "" && ignoreApps.some(a => String(a).toLowerCase() === app);
     }
 
@@ -218,6 +227,7 @@ Item {
             return;
         // Judged when DMS announced the copy, before focus can move on
         const ignored = ignoring();
+        const app = focused();
         service.sendRequest("clipboard.search", { "query": "", "limit": 5, "offset": 0 }, found => {
             const fresh = (found?.result?.entries ?? []).filter(e => e.id > root._floor).reverse();
             for (const e of fresh) {
@@ -232,7 +242,7 @@ Item {
                     continue;
                 root._pending[e.id] = true;
                 root.service.sendRequest("clipboard.getEntry", { "id": e.id }, full => {
-                    if (typeof full?.result?.data !== "string" || !root.catchEntry(e, Feed.decodeText(full.result.data), revision))
+                    if (typeof full?.result?.data !== "string" || !root.catchEntry(e, Feed.decodeText(full.result.data), revision, app))
                         root.settle(e, false);
                 });
             }

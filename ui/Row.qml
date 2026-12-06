@@ -44,6 +44,9 @@ Item {
     // row they give shows, as ShelfFace.kept counts them)
     readonly property bool shown: line.face.placing || line.face.address !== null || Stack.shows(model.title ?? "", line.face.search.text, line.face.remote)
     readonly property bool secret: model.kind === "secret" || model.kind === "otp"
+    // " · from Proton Pass" after a held secret's countdown, so it is told from another; "" when
+    // the app it was copied in is not known
+    readonly property string from: (model.from ?? "") !== "" ? " · " + I18n.trFor("shelf", "from %1").arg(model.from) : ""
     // A copied text the pane shows as code (Code.detect, never on a secret: Source.qml's guard):
     // the code glyph, a monospace title and Code in the status line.
     // shortcut: a binding, so worked out once per row built, again when a scroll builds it anew;
@@ -819,7 +822,7 @@ Item {
             // Empty (a folder has no subtitle): it takes no room, so the title sits in the middle
             visible: text !== ""
             objectName: "status"
-            text: line.copiedNow ? I18n.trFor("shelf", "Copied") : line.cut ? I18n.trFor("shelf", "Cut · waits for a paste") : line.carried && !line.busy && model.done === "" ? I18n.trFor("shelf", "Moving to %1").arg(line.carried.name) : line.here && !line.busy ? I18n.trFor("shelf", "Already on the shelf") : line.busy ? line.face.progressText(model.op, model.progress) : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) : line.gone ? I18n.trFor("shelf", "File not found") : line.expiring > 0 ? I18n.trFor("shelf", "expires in %1 h").arg(line.expiring) : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : line.onCloud !== "" ? [model.sub, line.onCloud].filter(s => s !== "").join(" · ") : model.sub
+            text: line.copiedNow ? I18n.trFor("shelf", "Copied") : line.cut ? I18n.trFor("shelf", "Cut · waits for a paste") : line.carried && !line.busy && model.done === "" ? I18n.trFor("shelf", "Moving to %1").arg(line.carried.name) : line.here && !line.busy ? I18n.trFor("shelf", "Already on the shelf") : line.busy ? line.face.progressText(model.op, model.progress) : model.done !== "" ? model.done : model.ttl > 0 ? I18n.trFor("shelf", "Erased in %1").arg(Actions.countdown(model.left)) + line.from : line.gone ? I18n.trFor("shelf", "File not found") : line.expiring > 0 ? I18n.trFor("shelf", "expires in %1 h").arg(line.expiring) : line.label !== "" && model.title !== "" ? model.title.trim().split("\n")[0] : line.face.remote ? line.status() : line.onCloud !== "" ? [model.sub, line.onCloud].filter(s => s !== "").join(" · ") : model.sub
             color: line.copiedNow ? Theme.primary : line.busy || line.dim || line.here || line.carried ? line.accent : model.done !== "" ? (model.ok ? Theme.success : line.stopped ? Theme.surfaceVariantText : Theme.error) : model.tone === "warn" ? Theme.warning : line.soon ? Theme.primary : Theme.surfaceVariantText
 
             // "Already on the shelf" comes in, it does not blink in

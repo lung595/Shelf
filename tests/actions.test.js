@@ -7,11 +7,10 @@ const { load, eq, done } = imports.lib;
 const Actions = load("Actions.js");
 
 // --- mask -------------------------------------------------------------------------
-eq("a token keeps two characters at each end, eight stars at most", Actions.mask("ghp_a1b2c3d4e5f6g7h83f", "secret"), "gh********3f");
-eq("a mid-length secret hides what lies between its ends", Actions.mask("abcdefg", "secret"), "ab***fg");
-eq("a one-time code is hidden whole", Actions.mask("482916", "otp"), "******");
-eq("six characters or fewer are hidden whole", [Actions.mask("abc", "secret"), Actions.mask("abcdef", "secret")], ["***", "******"]);
-eq("nothing masks to nothing", Actions.mask("", "secret"), "");
+eq("a secret shows eight dots, then its last three characters", Actions.mask("ghp_a1b2c3d4e5f6g7h83f", "secret"), "••••••••83f");
+eq("one too short to spare three is hidden whole", [Actions.mask("abcdefg", "secret"), Actions.mask("abcdefghijk", "secret")], ["••••••••", "••••••••"]);
+eq("a one-time code is hidden whole", [Actions.mask("482916", "otp"), Actions.mask("12345678", "otp")], ["••••••", "••••••••"]);
+eq("a held row's mask stays as it is, a code's too", [Actions.mask("••••••••x7Q", "secret"), Actions.mask("••••••••", "secret"), Actions.mask("••••••", "otp")], ["••••••••x7Q", "••••••••", "••••••"]);
 
 // --- shell ------------------------------------------------------------------------
 const span = s => `<span style="white-space:pre-wrap">${s}</span>`;

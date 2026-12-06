@@ -3635,5 +3635,26 @@
   },
   "Keep on the shelf": {
     "Keep on the shelf": "Garder sur le shelf"
+  },
+  "from %1": {
+    "from %1": "depuis %1"
+  },
+  "%1 alias": {
+    "%1 alias": "Alias %1"
+  },
+  "Shift+Space": {
+    "Shift+Space": "Maj+Espace"
+  },
+  "play": {
+    "play": "lire"
+  },
+  "Play or pause": {
+    "Play or pause": "Lire ou mettre en pause"
+  },
+  "A video: play or pause it (or click its picture)": {
+    "A video: play or pause it (or click its picture)": "Une vidéo : la lire ou la mettre en pause (ou cliquer sur son image)"
+  },
+  "Drag %1": {
+    "Drag %1": "Glisser %1"
   }
 }

@@ -20,18 +20,45 @@ Item {
     readonly property bool shows: video && media.hasVideo && media.playbackState !== MediaPlayer.StoppedState
     // What the player could not do, "" when it could
     property string error: ""
+    // A picture was drawn since the file was opened. Qt plays on without one when its decoder
+    // refuses the video (the clock runs, the sound too): that is said as an error, not left blank
+    property bool drawn: false
+    // Where Play was asked from, in ms, until the file is read: Qt takes no position before
+    property real from: -1
+    // Where it last started or was sought to, in ms: no picture two seconds on is a blank one
+    property real base: 0
 
     signal ended
 
     // From at seconds when given, else from where it is
     function play(at) {
         const url = Outgoing.uri(path);
-        if (String(media.source) !== url)
+        if (String(media.source) !== url) {
+            drawn = false;
             media.source = url;
+        }
         if (at !== undefined)
-            media.position = Math.round(at * 1000);
+            from = Math.round(at * 1000);
+        base = from >= 0 ? from : media.position;
         error = "";
         media.play();
+        start();
+    }
+
+    // Once the file is read (loaded, buffering or buffered): set while it loads, the position is dropped
+    function start() {
+        if (from < 0 || ![MediaPlayer.LoadedMedia, MediaPlayer.BufferingMedia, MediaPlayer.BufferedMedia].includes(media.mediaStatus))
+            return;
+        media.position = from;
+        from = -1;
+    }
+
+    // Two seconds played, or the end reached, and still no picture
+    function blank() {
+        if (!video || drawn || !media.hasVideo || error !== "")
+            return;
+        media.pause();
+        error = "no picture";
     }
 
     function pause() {
@@ -39,7 +66,8 @@ Item {
     }
 
     function seek(t) {
-        media.position = Math.round(Math.max(0, t) * 1000);
+        base = Math.round(Math.max(0, t) * 1000);
+        media.position = base;
     }
 
     // Another file: nothing stays open
@@ -54,7 +82,24 @@ Item {
         audioOutput: AudioOutput {}
         videoOutput: player.video ? out : null
         onErrorOccurred: (code, text) => player.error = text
-        onMediaStatusChanged: mediaStatus === MediaPlayer.EndOfMedia && player.ended()
+        onPositionChanged: playbackState === MediaPlayer.PlayingState && player.from < 0 && media.position > player.base + 2000 && player.blank()
+        onMediaStatusChanged: {
+            player.start();
+            if (mediaStatus !== MediaPlayer.EndOfMedia)
+                return;
+            player.blank();
+            player.ended();
+        }
+    }
+
+    // Only until the first picture: a video has a hundred a second
+    Connections {
+        target: out.videoSink
+        enabled: !player.drawn
+
+        function onVideoFrameChanged() {
+            player.drawn = true;
+        }
     }
 
     VideoOutput {

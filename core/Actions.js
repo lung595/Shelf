@@ -166,7 +166,7 @@ const hue = {
 const form = {
     pdf: "page", doc: "page", text: "page", markdown: "page", command: "terminal", link: "link",
     json: "code", color: "swatch", secret: "hidden", otp: "hidden", video: "poster",
-    timestamp: "code", email: "code", phone: "code", path: "code", base64: "code"
+    timestamp: "code", email: "contact", phone: "code", path: "code", base64: "code"
 };
 
 // The shape behind the icon of a file that has no picture to show
@@ -203,11 +203,10 @@ function shell(text, accent) {
     }).join("<br>") + "</span>";
 }
 
-// "gh********3f": two characters at each end, never for a one-time code
+// A secret as the list and the pane show it (Detect.mask: dots, then its last three characters).
+// A held row carries only its mask, which stays as it is
 function mask(text, kind) {
-    if (kind === "otp" || text.length <= 6)
-        return "*".repeat(text.length);
-    return text.slice(0, 2) + "*".repeat(Math.min(8, text.length - 4)) + text.slice(-2);
+    return text.startsWith("•") ? text : Detect.mask(text, kind === "otp" ? "otp" : "secret");
 }
 
 function kindOf(name) {

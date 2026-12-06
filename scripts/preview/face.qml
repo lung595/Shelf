@@ -34,6 +34,12 @@ import "../../core/Queue.js" as Queue
 // terminal-lines and terminal-lines-edit (the same with a command of two indented lines),
 // batch (five made-up shelf files, four ticked, F2 and "trip 08" typed in the field at the foot),
 // named (two made-up clipboard rows given a name, as F2 gives a pinned entry).
+// converted (a made-up picture just converted: the pane's result card),
+// video, video-wide and video-fault (a made-up screen recording on the real shelf: its poster
+// under the play button, the same after Space, and one ffmpeg cannot draw; video-playing with
+// video=FILE among the arguments plays that file: the button gone, the wave bar),
+// contact and contact-plain (a copied e-mail address's card: an alias service's, any other's),
+// secret (a held token: its mask, its last three characters, the app it came from).
 // ocr-rest (a made-up screenshot on the real shelf, its words read by a stand-in for tesseract:
 // the clean picture and its Text button), ocr-reading (the sheen midway, the button's ring),
 // ocr-glint (the paragraphs lit as the words arrive, held at their peak), ocr-hover (the
@@ -523,6 +529,58 @@ Window {
     function grow() {
         win.width = Math.max(win.width, Math.min(face.wantWidth, 860));
         win.height = Math.max(win.height, Math.min(face.wantHeight, Math.round(1080 * 0.92)));
+    }
+
+    // A made-up screen recording on the real shelf (ui/peek/MediaPeek.qml): stat, ffprobe and
+    // mkdir answer, ffmpeg draws nothing: its poster is a picture of the made-up home, or none
+    // (drawn false: ffmpeg fails, the stage says so)
+    function filmed(drawn) {
+        daemon.mock = false;
+        daemon.tab = "shelf";
+        camera.drawn = drawn;
+        daemon.tools.runner = camera;
+        daemon.tools.present = {
+            "ffprobe": true,
+            "ffmpeg": true
+        };
+        // "video=FILE": a real video in the made-up one's place, so video-playing has a picture
+        const real = args.find(a => a.startsWith("video="))?.slice(6) ?? "/made/up/browserGlass-format-bug.mp4";
+        daemon.store.items.insert(0, daemon.store.row("v1", "video", "browserGlass-format-bug.mp4", real, 20971520, Date.now(), false, ""));
+        face.select(0);
+    }
+    function poster() {
+        const view = finder(face, o => o.scrubbing !== undefined && o.made !== undefined);
+        if (!camera.drawn)
+            return;
+        view.fault = "";
+        view.made[view.step] = view.shot = "file://" + fake.root + "/ocr/desk.png";
+    }
+    QtObject {
+        id: camera
+
+        property bool drawn: true
+
+        function spawn(argv, on) {
+            if (argv[0] === "stat")
+                on.stdout?.("1764700000 20971520");
+            else if (argv[0] === "ffprobe")
+                on.stdout?.(JSON.stringify({
+                    "streams": [{
+                            "codec_type": "video",
+                            "codec_name": "h264",
+                            "width": 2880,
+                            "height": 1920,
+                            "avg_frame_rate": "11949/100"
+                        }],
+                    "format": {
+                        "duration": "33"
+                    }
+                }));
+            on.exit?.(argv[0] === "ffmpeg" ? 1 : 0);
+            return {
+                "kill": () => {}
+            };
+        }
     }
 
     // stat, pdfinfo and head for the wide preview's files (widened): the stub Process runs nothing
@@ -1317,6 +1375,64 @@ Window {
                     finder(face, o => o.editable !== undefined && o.objectName !== "ghost").editable = true;
                     finder(face, o => o.was !== undefined && o.begin !== undefined).begin();
                 }],
+            // A made-up picture just converted: the pane's result card (ui/ActionCard.qml), whose
+            // corners are the row's and the pane's own
+            "converted": [() => pictures(["capture-island.jpg", "notes.png"]), () => {
+                    daemon.store.items.set(0, {
+                        "done": "Converted to JPG",
+                        "ok": true
+                    });
+                    daemon.details = {
+                        "p0": {
+                            "id": "j1",
+                            "label": "Convert",
+                            "action": "convert",
+                            "choiceId": "jpg",
+                            "choice": "JPG",
+                            "kind": "image",
+                            "tool": "ffmpeg",
+                            "commands": [["ffmpeg", "-i", "/made/up/capture-island.png", "/made/up/capture-island.jpg"]],
+                            "started": 0,
+                            "ended": 4200,
+                            "log": [],
+                            "ok": true,
+                            "error": "",
+                            "hash": "",
+                            "algo": "",
+                            "verdict": "",
+                            "count": -1,
+                            "before": {
+                                "name": "capture-island.png",
+                                "size": 2202009
+                            },
+                            "after": {
+                                "name": "capture-island.jpg",
+                                "size": 419430
+                            },
+                            "iso": null
+                        }
+                    };
+                }, () => {}],
+            // A video on the shelf: its poster with the play button and the bar, the same wide,
+            // and one ffmpeg cannot draw (the chip on its stage)
+            "video": [() => filmed(true), () => poster(), () => {}],
+            "video-wide": [() => filmed(true), () => poster(), () => face.previewing = true, () => {}],
+            "video-fault": [() => filmed(false), () => {}],
+            // Played by Qt's own player: pass video=FILE, the made-up file cannot play
+            "video-playing": [() => filmed(true), () => poster(), () => finder(face, o => o.scrubbing !== undefined && o.made !== undefined).play(), () => {}, () => {}, () => {}],
+            // A copied e-mail address's contact card: an alias service's, then any other's
+            "contact": [() => daemon.tab = "clipboard", () => daemon.clipItems.set(6, {
+                        "kind": "email",
+                        "title": "immich.atlantic843@passmail.com",
+                        "sub": daemon.mockLine("email", 4)
+                    }), () => face.show(6)],
+            "contact-plain": [() => daemon.tab = "clipboard", () => daemon.clipItems.set(6, {
+                        "kind": "email",
+                        "title": "marie.dupont@example.org",
+                        "sub": daemon.mockLine("email", 4)
+                    }), () => face.show(6)],
+            // A held secret: dots, its last three characters, the app it was copied in
+            "secret": [() => daemon.tab = "clipboard", () => face.show(1)],
             "clip-clear": [() => daemon.tab = "clipboard", () => find(face, "sweep").armed = true],
             "shelf-clear": [() => daemon.tab = "shelf", () => find(face, "sweep").armed = true],
             "drag": [() => picture(), () => onto(find(face, "body"))],
@@ -1379,6 +1495,16 @@ Window {
             // Also: stack (three clipboard rows ticked, the stack's bar at the foot), queue (the
             // paste queue on, its second of three entries next)
             "stack": [() => daemon.tab = "clipboard", () => [2, 3, 6].forEach(i => daemon.tick(daemon.clipItems.get(i).id))],
+            // stack-open: the same with the pointer on "Drag 3" (its hand open); stack-files: five
+            // shelf files ticked, pictures among them; stack-drag: what the pointer then carries,
+            // shown over the bar's left end
+            "stack-open": [() => daemon.tab = "clipboard", () => [2, 3, 6].forEach(i => daemon.tick(daemon.clipItems.get(i).id)), () => find(face, "dragFan").open = 1],
+            "stack-files": [() => daemon.tab = "shelf", () => [0, 1, 2, 3, 4].forEach(i => daemon.tick(daemon.shelfItems.get(i).id))],
+            "stack-drag": [() => daemon.tab = "shelf", () => [0, 1, 2, 3, 4].forEach(i => daemon.tick(daemon.shelfItems.get(i).id)), () => {
+                    const carried = find(face, "dragStack");
+                    carried.opacity = 1;
+                    carried.y = -carried.height;
+                }],
             "queue": [() => daemon.tab = "clipboard", () => daemon.queue = Queue.next(Queue.start([3, 5, 6].map(i => daemon.clipItems.get(i)))).queue],
             // The translation card (ui/TranslateCard.qml) on a made-up letter in English: translate
             // (done), translate-loading (the soft bars), translate-partial (two paragraphs there, the

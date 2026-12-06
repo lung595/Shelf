@@ -4,10 +4,11 @@ import qs.Common
 import qs.DCommon.Widgets
 import qs.Widgets as Shell
 import "../core/Actions.js" as Actions
+import "../core/Detect.js" as Detect
 import "../core/Parse.js" as Parse
 
 // The item itself, not its symbol: a picture, a page, a terminal line, a link
-// card, a swatch, what a folder or an archive holds. A file with nothing to show keeps a Material shape that
+// card, an e-mail address's contact card, a swatch, what a folder or an archive holds. A file with nothing to show keeps a Material shape that
 // morphs into the next one. A soft glow in the item's colour sits behind it all.
 // Pages and posters are drawn, not read from the files.
 Item {
@@ -152,6 +153,7 @@ Item {
                 "page": page,
                 "terminal": terminal,
                 "link": link,
+                "contact": contact,
                 "code": code,
                 "swatch": swatch,
                 "hidden": hidden,
@@ -603,6 +605,156 @@ Item {
         }
     }
 
+    // A copied e-mail address as a contact card: its monogram on a Material shape picked by the
+    // address (two contacts differ, and one turns into the next), the local part large, the
+    // domain as a pill, and the service of a known alias domain (core/Detect.js address: read
+    // from the text alone, nothing is looked up)
+    Component {
+        id: contact
+
+        Item {
+            id: who
+
+            readonly property var parts: Detect.address(view.body) ?? ({
+                    "local": view.body.trim(),
+                    "domain": "",
+                    "initial": "",
+                    "alias": ""
+                })
+            // A short pane keeps the words: the monogram stands down
+            readonly property bool tight: height < Theme.iconSize * 8
+            readonly property real side: Math.round(Math.min(Theme.iconSize * 4.5, width * 0.5, height * 0.34))
+            readonly property var shapes: ["cookie9", "clover4", "cookie6", "sunny", "flower", "cookie12", "pentagon", "clover8"]
+            readonly property string wanted: shapes[Array.from(parts.local + parts.domain).reduce((sum, c) => sum + c.charCodeAt(0), 0) % shapes.length]
+            property string from: wanted
+            property string to: wanted
+
+            onWantedChanged: {
+                from = to;
+                to = wanted;
+                turn.restart();
+            }
+
+            Column {
+                anchors.centerIn: parent
+                width: parent.width
+                spacing: Theme.spacingM
+
+                Shell.MorphShape {
+                    id: monogram
+
+                    objectName: "contactShape"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: who.side
+                    height: width
+                    visible: !who.tight
+                    fromShape: who.from
+                    toShape: who.to
+                    progress: 1
+                    color: Theme.withAlpha(view.accent, 0.22)
+
+                    StyledText {
+                        objectName: "contactInitial"
+                        anchors.centerIn: parent
+                        text: who.parts.initial
+                        textFormat: Text.PlainText
+                        font.pixelSize: Math.round(who.side * 0.42)
+                        font.weight: Font.Medium
+                        color: view.accent
+                    }
+
+                    Loader {
+                        id: turn
+
+                        function restart() {
+                            if (item)
+                                item.restart();
+                        }
+
+                        sourceComponent: view.spatial
+                        onLoaded: {
+                            item.target = monogram;
+                            item.property = "progress";
+                            item.from = 0;
+                            item.to = 1;
+                        }
+                    }
+                }
+
+                // An address may be long: two lines, cut anywhere, then cut short
+                StyledText {
+                    objectName: "contactLocal"
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: who.parts.local
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WrapAnywhere
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    font.pixelSize: Theme.fontSizeXLarge
+                    font.weight: Font.Medium
+                    color: Theme.surfaceText
+                }
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: who.parts.domain !== ""
+                    width: Math.min(parent.width, domain.implicitWidth + Theme.spacingM * 2)
+                    height: Theme.buttonHeightXS
+                    radius: height / 2
+                    color: Theme.withAlpha(Theme.surfaceText, 0.08)
+
+                    StyledText {
+                        id: domain
+
+                        objectName: "contactDomain"
+                        anchors.centerIn: parent
+                        width: Math.min(implicitWidth, parent.width - Theme.spacingM * 2)
+                        text: "@" + who.parts.domain
+                        textFormat: Text.PlainText
+                        elide: Text.ElideMiddle
+                        font.pixelSize: Theme.fontSizeMedium
+                        color: Theme.surfaceVariantText
+                    }
+                }
+
+                // "Proton Pass alias": the address forwards to another, which this one hides
+                Rectangle {
+                    objectName: "contactAlias"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: who.parts.alias !== ""
+                    width: chip.width + Theme.spacingM * 2
+                    height: Theme.buttonHeightXS - Theme.spacingXS
+                    radius: height / 2
+                    color: Theme.withAlpha(view.accent, 0.14)
+
+                    Row {
+                        id: chip
+
+                        anchors.centerIn: parent
+                        spacing: Theme.spacingXS
+
+                        DIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: "shield"
+                            size: Theme.fontSizeMedium
+                            color: view.accent
+                        }
+
+                        StyledText {
+                            objectName: "contactAliasText"
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: I18n.trFor("shelf", "%1 alias").arg(who.parts.alias)
+                            font.pixelSize: Theme.fontSizeSmall
+                            font.weight: Font.Medium
+                            color: view.accent
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // Structured text, laid out, its keys in the accent colour
     Component {
         id: code
@@ -667,23 +819,44 @@ Item {
         }
     }
 
+    // A held secret: its mask (dots, then its last three characters; a 2FA code wholly dots),
+    // the app it was copied in under it, and the whole text only while the eye is held
     Component {
         id: hidden
 
         Item {
-            StyledText {
+            Column {
                 anchors.centerIn: parent
                 width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                isMonospace: true
-                wrapMode: Text.WrapAnywhere
-                text: !view.it ? "" : view.it.revealed ? view.it.plain : Actions.mask(view.it.plain, view.kind)
-                font.pixelSize: Theme.fontSizeXLarge * (view.kind === "otp" ? 2 : 1.2)
-                font.letterSpacing: view.kind === "otp" ? Theme.spacingS : 0
-                // A code stays on one line: the clipboard tab's narrow pane shrinks it instead
-                fontSizeMode: view.kind === "otp" ? Text.HorizontalFit : Text.FixedSize
-                minimumPixelSize: Theme.fontSizeLarge
-                color: view.it?.revealed ? view.accent : Theme.surfaceText
+                spacing: Theme.spacingS
+
+                StyledText {
+                    objectName: "hiddenText"
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    isMonospace: true
+                    wrapMode: Text.WrapAnywhere
+                    textFormat: Text.PlainText
+                    text: !view.it ? "" : view.it.revealed ? view.it.plain : Actions.mask(view.it.plain, view.kind)
+                    font.pixelSize: Theme.fontSizeXLarge * (view.kind === "otp" ? 2 : 1.2)
+                    font.letterSpacing: view.kind === "otp" ? Theme.spacingS : 0
+                    // A code stays on one line: the clipboard tab's narrow pane shrinks it instead
+                    fontSizeMode: view.kind === "otp" ? Text.HorizontalFit : Text.FixedSize
+                    minimumPixelSize: Theme.fontSizeLarge
+                    color: view.it?.revealed ? view.accent : Theme.surfaceText
+                }
+
+                StyledText {
+                    objectName: "hiddenFrom"
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    visible: (view.it?.from ?? "") !== ""
+                    text: visible ? I18n.trFor("shelf", "from %1").arg(view.it.from) : ""
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                }
             }
         }
     }

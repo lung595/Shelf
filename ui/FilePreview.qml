@@ -60,7 +60,7 @@ Item {
     // What a program said it cannot do, for the selected file, said as the pane says it
     property string fault: ""
     // What the pane says under the preview: this item's fault, or the loaded family's
-    readonly property string said: fault !== "" ? fault : kin.item?.fault ?? ""
+    readonly property string said: fault !== "" ? fault : kin.item?.says === true ? "" : kin.item?.fault ?? ""
     // When the file shown was last changed, in ms, as stat said; 0 before it answered
     property real modified: 0
     // Another page of the same PDF: the last one stays until the next is drawn
@@ -96,6 +96,11 @@ Item {
     // family's view takes it (true) or lets it go (false)
     function key(k) {
         return family !== "" && (kin.item?.key?.(k) ?? false);
+    }
+
+    // Shift+Space: the loaded family's view plays or pauses what it shows (a video), true when it did
+    function toggle() {
+        return family !== "" && (kin.item?.toggle?.() ?? false);
     }
 
     function stop() {
@@ -447,7 +452,8 @@ Item {
     // Every other family (core/Peek.js loaded): ui/peek/<family>Peek.qml, made again for each
     // form. Its contract: it gets host (this item: path, form, it, face, tools, store, daemon,
     // and face.previewing for wide); it gives covers (true once it hides the plain preview),
-    // natural (the height it wants wide, 0 for any) and fault (what it cannot do, said here).
+    // natural (the height it wants wide, 0 for any) and fault (what it cannot do, said here
+    // unless it says it itself: says).
     // It runs its programs through ui/peek/Runs.qml, which kills them when it goes
     Loader {
         id: kin

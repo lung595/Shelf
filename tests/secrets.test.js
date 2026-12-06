@@ -17,6 +17,12 @@ eq("an unknown load revision deletes nothing", [null, undefined, NaN].map(r => V
 eq("an unknown entry revision deletes nothing", Vault.shouldDelete(fresh, 10, undefined, true), false);
 eq("no entry, nothing deleted", Vault.shouldDelete(null, 10, 11, true), false);
 
+// --- the app a secret came from, as its row says it
+eq("a password manager and a browser by their names", ["proton-pass", "Proton-Pass", "org.keepassxc.KeePassXC", "firefox", "org.mozilla.firefox", "com.bitwarden.desktop"].map(Vault.appName),
+   ["Proton Pass", "Proton Pass", "KeePassXC", "Firefox", "Firefox", "Bitwarden"]);
+eq("another app: its id's last word, capitalised", ["kitty", "org.gnome.Console", "my-notes_app", "a.b"].map(Vault.appName), ["Kitty", "Console", "My Notes App", "A.b"]);
+eq("no app, no name", [Vault.appName(""), Vault.appName(null), Vault.appName(undefined), Vault.appName("  ")], ["", "", "", ""]);
+
 const src = new TextDecoder().decode(GLib.file_get_contents(root + "/store/Secrets.qml")[1]);
 eq("Secrets.qml logs, toasts and saves nothing", src.match(/\b(?:console|log|ToastService|PluginService|savePlugin\w*|print)\b\s*[.(]/g), null);
 
