@@ -33,6 +33,8 @@ import "../../core/Queue.js" as Queue
 // terminal-lines and terminal-lines-edit (the same with a command of two indented lines),
 // batch (five made-up shelf files, four ticked, F2 and "trip 08" typed in the field at the foot),
 // named (two made-up clipboard rows given a name, as F2 gives a pinned entry).
+// contact and contact-plain (a copied e-mail address's card: an alias service's, any other's),
+// secret (a held token: its mask, its last three characters, the app it came from).
 // ocr-rest (a made-up screenshot on the real shelf, its words read by a stand-in for tesseract:
 // the clean picture and its Text button), ocr-reading (the sheen midway, the button's ring),
 // ocr-glint (the paragraphs lit as the words arrive, held at their peak), ocr-hover (the
@@ -1291,6 +1293,19 @@ Window {
                     finder(face, o => o.editable !== undefined && o.objectName !== "ghost").editable = true;
                     finder(face, o => o.was !== undefined && o.begin !== undefined).begin();
                 }],
+            // A copied e-mail address's contact card: an alias service's, then any other's
+            "contact": [() => daemon.tab = "clipboard", () => daemon.clipItems.set(6, {
+                        "kind": "email",
+                        "title": "immich.atlantic843@passmail.com",
+                        "sub": daemon.mockLine("email", 4)
+                    }), () => face.show(6)],
+            "contact-plain": [() => daemon.tab = "clipboard", () => daemon.clipItems.set(6, {
+                        "kind": "email",
+                        "title": "marie.dupont@example.org",
+                        "sub": daemon.mockLine("email", 4)
+                    }), () => face.show(6)],
+            // A held secret: dots, its last three characters, the app it was copied in
+            "secret": [() => daemon.tab = "clipboard", () => face.show(1)],
             "clip-clear": [() => daemon.tab = "clipboard", () => find(face, "sweep").armed = true],
             "shelf-clear": [() => daemon.tab = "shelf", () => find(face, "sweep").armed = true],
             "drag": [() => picture(), () => onto(find(face, "body"))],

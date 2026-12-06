@@ -163,7 +163,7 @@ const hue = {
 const form = {
     pdf: "page", doc: "page", text: "page", command: "terminal", link: "link",
     json: "code", color: "swatch", secret: "hidden", otp: "hidden", video: "poster",
-    timestamp: "code", email: "code", phone: "code", path: "code", base64: "code"
+    timestamp: "code", email: "contact", phone: "code", path: "code", base64: "code"
 };
 
 // The shape behind the icon of a file that has no picture to show

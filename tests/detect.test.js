@@ -148,6 +148,17 @@ eq("everyday tokens are not passwords", [
 eq("random-looking ids are held too", ["dQw4w9WgXcQ", "i7-13700K", "DSC-0042_Edit", "SGVsbG8gd29ybGQh"].map(s => (Detect.secret(s) || {}).type), new Array(4).fill("password"));
 
 // --- mask -------------------------------------------------------------------------
+// --- an e-mail address in its parts, and the alias services known by their domains
+eq("the local part, the domain, the monogram's letter", Detect.address(" immich.atlantic843@passmail.com\n"), { "local": "immich.atlantic843", "domain": "passmail.com", "initial": "I", "alias": "Proton Pass" });
+eq("mailto: goes, the domain reads in lower case, the local part stays as typed", Detect.address("mailto:A_B@EXAMPLE.COM"), { "local": "A_B", "domain": "example.com", "initial": "A", "alias": "" });
+eq("the monogram skips a sign for the first letter or digit", [Detect.address("_.x@y.io").initial, Detect.address("9lives@y.io").initial, Detect.address("+@y.io").initial], ["X", "9", "+"]);
+eq("each alias service by its domains", ["a@passmail.com", "a@passmail.net", "a@passinbox.com", "a@passfwd.com", "a@simplelogin.com", "a@aleeas.com", "a@slmails.com", "a@silomails.com",
+                                          "a@slmail.me", "a@8alias.com", "a@8shield.net", "a@mozmail.com", "a@privaterelay.appleid.com", "a@duck.com"].map(a => Detect.address(a).alias),
+   ["Proton Pass", "Proton Pass", "Proton Pass", "Proton Pass", "SimpleLogin", "SimpleLogin", "SimpleLogin", "SimpleLogin", "SimpleLogin", "SimpleLogin", "SimpleLogin", "Firefox Relay", "Apple", "DuckDuckGo"]);
+eq("a subdomain of one is its service's, a look-alike is not", [Detect.address("a@me.aleeas.com").alias, Detect.address("a@sub.MOZMAIL.com").alias, Detect.address("a@notpassmail.com").alias, Detect.address("a@passmail.com.evil.io").alias, Detect.address("a@gmail.com").alias],
+   ["SimpleLogin", "Firefox Relay", "", "", ""]);
+eq("not an address: nothing", [Detect.address(""), Detect.address("no at sign"), Detect.address("@host.io"), Detect.address("user@"), Detect.address("a b@c.io"), Detect.address(null)], [null, null, null, null, null, null]);
+
 eq("eight dots, then the last three characters", Detect.mask("ghp_a1b2c3d4e5f6g7h83f", "github"), "••••••••83f");
 eq("the dots hide the length", Detect.mask("sk-" + fill(48), "openai").length, 11);
 eq("a short secret is hidden whole", [Detect.mask("abcdefghijk", "card"), Detect.mask("abc", "password"), Detect.mask("", "password")], ["••••••••", "••••••••", "••••••••"]);

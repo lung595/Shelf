@@ -3611,5 +3611,8 @@
   },
   "from %1": {
     "from %1": "depuis %1"
+  },
+  "%1 alias": {
+    "%1 alias": "Alias %1"
   }
 }

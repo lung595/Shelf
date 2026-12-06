@@ -192,6 +192,33 @@ function iban(t) {
     return rest === 1;
 }
 
+// The domains of the e-mail alias services, by the service's name: an address there forwards to
+// a real one. Known here, never looked up
+const aliases = {
+    "Proton Pass": ["passmail.com", "passmail.net", "passinbox.com", "passfwd.com"],
+    "SimpleLogin": ["simplelogin.com", "aleeas.com", "slmails.com", "silomails.com", "slmail.me", "8alias.com", "8shield.net"],
+    "Firefox Relay": ["mozmail.com"],
+    "Apple": ["privaterelay.appleid.com"],
+    "DuckDuckGo": ["duck.com"]
+};
+
+// A copied e-mail address in its parts, for its contact card (ui/Preview.qml): { local, domain
+// (lower case), initial (the local part's first letter or digit, upper case), alias (the
+// service whose domain it is, a subdomain too; "" for none) }; null when it is not an address
+function address(text) {
+    const t = String(text ?? "").trim().replace(/^mailto:/i, "");
+    const at = t.lastIndexOf("@");
+    if (at <= 0 || at === t.length - 1 || /\s/.test(t))
+        return null;
+    const local = t.slice(0, at), domain = t.slice(at + 1).toLowerCase();
+    return {
+        "local": local,
+        "domain": domain,
+        "initial": (/[A-Za-z0-9]/.exec(local) ?? [local.charAt(0)])[0].toUpperCase(),
+        "alias": Object.keys(aliases).find(s => aliases[s].some(d => domain === d || domain.endsWith("." + d))) ?? ""
+    };
+}
+
 // "••••••••x7Q": eight dots whatever the length, then the last three characters, so a secret is
 // told from another; one too short to spare three (under 12) and a 2FA code are hidden whole
 function mask(text, type) {
