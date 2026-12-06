@@ -499,6 +499,7 @@ FocusScope {
             "name": r.title,
             "folder": r.folder === true,
             "online": places.online(r),
+            "keep": places.keepable(r),
             "rename": places.changeable(r),
             "trash": places.changeable(r),
             "drive": places.at === "proton"
@@ -572,7 +573,11 @@ FocusScope {
             return;
         const lead = at.includes(list.currentIndex) ? list.currentIndex : at[0];
         const r = items.get(lead);
-        shelved(list.itemAtIndex(lead)?.leadRect() ?? Qt.rect(0, 0, 0, 0), r.src || (Actions.glyph[r.kind] ?? "draft"), ids.length, accentOf(r));
+        // Only a row on view lets its icon fly: the wide preview hides the list, and a row built
+        // past the list's edge is out of sight; the pill then only counts
+        const row = previewing ? null : list.itemAtIndex(lead);
+        const seen = !!row && row.y + row.height > list.contentY && row.y < list.contentY + list.height;
+        shelved(seen ? row.leadRect() : Qt.rect(0, 0, 0, 0), r.src || (Actions.glyph[r.kind] ?? "draft"), ids.length, accentOf(r));
     }
 
     // THE hook of the confirmation that files went on the shelf from a place or a folder's columns:

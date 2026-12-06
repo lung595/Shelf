@@ -127,6 +127,16 @@ Item {
         }, () => {
             fake.step();
             tally.check("the folder read again: what is on the shelf wears its check", [check("facture-0412.pdf"), check("demo.mp4"), check("billets-train.pdf")], [true, true, false]);
+            const rows = daemon.places.rows;
+            tally.check("the menu greys Keep for a row that cannot go: a download still running, a folder closed to us", [face.placeRow(rows.get(at("Fedora-Workstation-45.iso.part"))).keep, face.placeRow(rows.get(at("partage-root"))).keep, face.placeRow(rows.get(at("billets-train.pdf"))).keep], [false, false, true]);
+            face.select(at("billets-train.pdf"));
+            press(Qt.Key_Space);
+        }, () => {
+            press(Qt.Key_S, Qt.ControlModifier);
+            tally.check("kept from the wide preview, which hides the list: nothing flies from it", [face.previewing, named("shelvedFlyer").visible], [true, false]);
+        }, () => {
+            tally.check("the pill counts it all the same", [fx.visible, fx.count, check("billets-train.pdf")], [true, 1, true]);
+            press(Qt.Key_Escape);
         }]
 
     Timer {
