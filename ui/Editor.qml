@@ -331,8 +331,8 @@ Item {
         const showing = editor.revealing(from, to);
         drawn = live ? Edit.html(text, showing, look()) : "";
         area.text = live ? drawn : text;
-        // Only a grid shows other characters than the source's
-        seen = live && drawn.includes("<table") ? Edit.plain(area.getText(0, area.length)) : text;
+        // A grid shows other characters than the source's; read back always, so redraw() knows a key in flight
+        seen = live ? Edit.plain(area.getText(0, area.length)) : text;
         decor = live ? Edit.decor(text, showing, look()) : [];
         tint.restart();
         area.cursorPosition = Math.min(from, area.length);
@@ -354,6 +354,10 @@ Item {
     // The live preview again for where the cursor is now
     function redraw() {
         if (!live || applying || held)
+            return;
+        // Qt moves the cursor past a key's character before it says the text changed: drawing
+        // the source now would wipe the character out. edited() comes next, and draws
+        if (Edit.plain(area.getText(0, area.length)) !== seen)
             return;
         if (Edit.html(src, revealing(anchor(), area.cursorPosition), look()) !== drawn)
             put(src, anchor(), area.cursorPosition);

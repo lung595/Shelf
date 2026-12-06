@@ -129,6 +129,16 @@ Item {
         }, () => {
             tally.check("the other theme redraws the text in its inks at once", [ed.drawn !== h.was, ed.drawn === Edit.html(ed.src, ed.revealing(ed.anchor(), area.cursorPosition), ed.look())], [true, true]);
             Theme.isLightMode = !Theme.isLightMode;
+            // A key whose step onto the next element reveals its marks: Qt moves the cursor before it says the text changed
+            area.forceActiveFocus();
+            area.cursorPosition = ed.src.indexOf(" **bold**");
+            ev.keyClick(Qt.Key_Q, Qt.NoModifier, 0);
+            tally.check("a key just before an element is kept, the element's marks shown at the cursor", [ed.src.includes("Someq **bold** words."), area.cursorPosition, ed.drawn === Edit.html(ed.src, ed.revealing(ed.anchor(), area.cursorPosition), ed.look())],
+                        [true, ed.src.indexOf(" **bold**"), true]);
+            area.cursorPosition = ed.src.indexOf("\n```js") + 1;
+            ev.keyClick(Qt.Key_Return, Qt.NoModifier, 0);
+        }, () => {
+            tally.check("Enter on the line before a fenced block is kept", ed.src.includes("---\n\n\n```js"), true);
         }]
 
     Timer {
