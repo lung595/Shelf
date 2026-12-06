@@ -53,6 +53,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Save a copy… after a cancelled Move to.** *Move to* or *Copy to* › *another folder…* closed without a folder no longer waits: the next *Save a copy…* puts its copy in the folder you pick, instead of moving or copying the earlier files there.
 - **A result card takes the panel's corners.** The card of a finished action (*Converted to JPG*) and the card of a drive being formatted were rounder than the panel they sit in; both now use its radius.
 - **Videos that played without a picture.** A video whose H.264 level the system's decoder refuses (a 2880 × 1920 screen recording at 120 fps says level 6.0, and Fedora's stock ffmpeg decodes H.264 with OpenH264, which stops at 5.2) is drawn and played again: its frames are asked once more with the level relabelled, and it plays from a relabelled copy made in the row's preview folder (streams copied, nothing encoded, files up to 1 GiB). A video that plays on without any picture now stops and says so, instead of running its clock over an empty stage.
+- **A dragged row reads over any window.** The picture under the pointer while you drag a row, a place's row or an entry of a folder's columns now stands on a soft tonal plate with a fine edge: its words used to be bare, light on a light window. The row in the list does not change.
 
 ## 2.0.0 - 2026-12-04
 

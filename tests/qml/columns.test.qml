@@ -286,6 +286,7 @@ Item {
             const line = rowOf("notes.md"), carried = find(list, o => o.objectName === "columnCarried");
             qt.mousePress(line, line.width / 2, line.height / 2);
             tally.check("pressed, the entry is drawn as a row of the shelf for the drag to carry: its name, its format and size", [carried.of.name, carried.height, find(carried, o => String(o.text ?? "").startsWith("MD · ")) !== null], ["notes.md", face.rowHeight, true]);
+            tally.check("on an opaque plate, so it reads over any window; never seen in the column", [carried.opacity, carried.children[0].color.a], [0, 1]);
             qt.mouseRelease(line, line.width / 2, line.height / 2);
             list.dragged(cols.nav.cursor, "");
             const mime = Object.assign({}, daemon.data.find(c => c.Drag && c.Drag.dragType === Drag.Automatic).Drag.mimeData);

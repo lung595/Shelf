@@ -143,6 +143,17 @@ Item {
         width: Math.min(column.width, Theme.buttonHeightS * 8)
         height: column.face.rowHeight
 
+        // The plate a carried row stands on (ui/Row.qml's lift), so its words read over any window
+        Rectangle {
+            anchors.fill: parent
+            anchors.topMargin: 2
+            anchors.bottomMargin: 2
+            radius: column.face.bend
+            color: Theme.surfaceContainerHigh
+            border.width: Theme.outlineWidth
+            border.color: Theme.outlineHeavy
+        }
+
         ClippingRectangle {
             id: tile
 

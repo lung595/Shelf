@@ -99,6 +99,9 @@ Item {
             h.release(0);
             tally.check("a click still selects, and ticks nothing", [face.pinned, h.list().currentIndex, daemon.ticks, face.sweep], [true, 0, [], null]);
         }, () => {
+            // The press took the row's picture for a drag: on an opaque plate, put together unseen
+            const r = h.row(0), lift = h.walk(r, c => c.objectName === "lift", [])[0];
+            tally.check("pressed, the row's picture for a drag stands on an opaque plate; the row in the list wears none", [lift.opacity, lift.children[0].color.a, lift.children[0].radius > 0, String(lift.children[1].source) !== "", r.shot !== null && String(r.shot.url) !== String(lift.children[1].source)], [0, 1, true, true, true]);
             // A quick press and move, before the hold: the row leaves as a drag, as before
             const p = h.spot(1);
             mouse.mousePress(face, p.x, p.y, Qt.LeftButton, Qt.NoModifier, 0);
