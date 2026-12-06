@@ -76,6 +76,21 @@ Item {
         tally.check("the copy lands: its row has the copy's path, the source and the copy wear the check", [count(), row.path.startsWith(h.cache + "/"), row.origin, daemon.shelfPaths["/tmp/drag/x.pdf"], daemon.shelfPaths[row.path]], [2, true, "/tmp/drag/x.pdf", true, true]);
         tally.check("kept again once there: refused", [daemon.shelve("/tmp/drag/x.pdf", false, {}), count()], [false, 2]);
         tally.check("the state keeps the source", plugins.state.items[0].origin, "/tmp/drag/x.pdf");
+        // Its source to the Trash from a column (ui/Columns.qml standFor): the copy stays on the shelf, as trash() leaves it
+        const entry = {
+            "id": "column",
+            "kind": "pdf",
+            "title": "x.pdf",
+            "path": "/tmp/drag/x.pdf",
+            "missing": false
+        };
+        daemon.discard({
+            "count": 1,
+            "files": true,
+            "get": i => i === 0 ? entry : undefined
+        }, 0, false);
+        tally.check("the source's Trash dialog does not say the copy leaves the shelf", daemon.confirm.confirmMessage, "In /tmp/drag\n\nYou can restore it from the Trash.");
+        daemon.confirm._activate(0);
         daemon.store.remove(row.id);
         tally.check("its row gone, the source no longer wears the check", daemon.shelfPaths["/tmp/drag/x.pdf"], undefined);
         tally.finish();
