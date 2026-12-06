@@ -19,3 +19,17 @@ A playing video now draws its own 30 frames/s, no more.
 ## The foot's motion (2.1.0)
 
 Ticking two rows (the stack's bar grows the foot) and removing them (the undo's hint shrinks it), counted by `tests/qml/wide-motion.test.qml`: before, the body took 33 sizes and the list and the pane 2652 size changes after the first frame (2388 for the removal); now the body takes one size and nothing in the list or the pane changes size after the first frame.
+
+## The surface (2.1.0)
+
+The surface the current row and the pane share was one `Shape` whose SVG outline (`Actions.outline`) was built and traced again on the GUI thread at each change of the pane's edge, the tab or the height. It is now rectangles and two small inner corners (`ui/Fillet.qml`) that the motion only moves, sizes and scales. Outline traces counted by `tests/qml/wide-motion.test.qml` over 56 frames (0.9 s):
+
+| Motion | Before | After |
+| --- | --- | --- |
+| Space opens the wide preview | 42 | 0 |
+| Space closes it | 123 | 0 |
+| A tab switch | 32 | 0 |
+
+The tab following the pointer (its spring) moved the same outline at each step, and moves the same pieces now.
+
+At rest, offscreen renders at 500 × 480 and 860 × 860, both themes, match the old outline within 6 levels of 255 on a few edge pixels (±1 elsewhere, the fill's rounding).
