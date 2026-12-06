@@ -56,7 +56,7 @@ FocusScope {
     // started so included; never by itself, and no more once another file takes it
     property bool chosen: false
     // The pointer moved over the card and is on it still: it has the keys meanwhile, as if
-    // clicked, and gives them back as the pointer leaves. Never for a card that only opened
+    // clicked, and gives them back a moment after it leaves. Never for a card that only opened
     // under a pointer at rest: what is being typed in the app under it goes on.
     property bool pointed: false
     // A card's own reason to keep the keys once the pointer left (a new file's open menu)
@@ -132,6 +132,8 @@ FocusScope {
     function giveKeys() {
         if (keyed)
             return;
+        // (a pointer back now has to take them again)
+        grace.stop();
         try {
             if (controller)
                 controller.keyboardDismissRequested = false;
@@ -149,9 +151,13 @@ FocusScope {
         if (pointed || keyed || !editable || !on || carryArea.pressed || SessionData.doNotDisturb === true)
             return;
         pointed = true;
+        grace.stop();
         if (chosen || renaming)
             return;
-        takeKeys();
+        // Back before the grace ran out, or its menu just closed: the Island has the keys still,
+        // and asking again would flip the keyboard
+        if (controller?.keyboardDismissRequested !== true)
+            takeKeys();
         card.forceActiveFocus();
     }
 
@@ -231,8 +237,10 @@ FocusScope {
     // the name being typed was the other's, and is let go
     onLiveChanged: {
         // Folding: the Island let the keys go, and only a new move of the pointer takes them again
-        if (!live)
+        if (!live) {
+            grace.stop();
             return pointed = false;
+        }
         if (drive && live.path !== drive.path && !applying) {
             // (the click that chose the card, or the pointer's move, was for the other file)
             const had = chosen || pointed;
@@ -252,9 +260,9 @@ FocusScope {
     // The file went to the Trash, or the card is another file's: no name is being typed
     onEditableChanged: if (!editable)
         endRename()
-    // (its menu closed with the pointer elsewhere)
+    // (its menu closed: the pointer on the card comes back to it once the menu's layer is gone)
     onKeptChanged: if (!kept)
-        release()
+        grace.restart()
     Component.onCompleted: {
         drive = live;
         report();
@@ -284,6 +292,16 @@ FocusScope {
         interval: 400
     }
 
+    // The pointer just left, or the menu just closed: the keys stay a moment, so a pointer back
+    // at once (an edge crossed back, the menu's layer gone from over the card) keeps them
+    // shortcut: what is typed in that moment is the card's, not the app's; add a dwell before taking them if a passing pointer still steals keys
+    Timer {
+        id: grace
+
+        interval: 150
+        onTriggered: card.release()
+    }
+
     // The choices change (mounted: Open and Eject): the old buttons fade out, the new come in
     SequentialAnimation {
         id: swap
@@ -301,8 +319,8 @@ FocusScope {
         }
     }
 
-    // The pointer on a file's card takes the keys once it moved there, and gives them back as it
-    // leaves (pointedAt, release). A move counts only while the card stayed where it was in its
+    // The pointer on a file's card takes the keys once it moved there, and gives them back a
+    // moment after it leaves (pointedAt, grace). A move counts only while the card stayed where it was in its
     // window: a sheet that opens, grows or is lifted to the whole screen under a pointer at rest
     // moves the card, never the pointer over it.
     HoverHandler {
@@ -312,10 +330,13 @@ FocusScope {
         enabled: !card.keyed
         onHoveredChanged: {
             last = null;
+            // Back while the grace runs: no move is needed, the pointer was on the card a moment ago
+            if (hovered && grace.running)
+                card.pointedAt();
             // (only the keys the pointer took: a click's or the field's stay)
-            if (!hovered && card.pointed) {
+            else if (!hovered && card.pointed) {
                 card.pointed = false;
-                card.release();
+                grace.restart();
             }
         }
         onPointChanged: {

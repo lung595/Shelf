@@ -212,7 +212,7 @@ dms ipc call shelf usb                # show the plugged USB drive's card in the
 dms ipc call shelf renameNew          # rename the new file the Island's card shows (SHELF_NO_CARD without one)
 ```
 
-The new file's card never takes the keyboard by itself, even when it opens under the pointer: what you type goes on to your app. Move the pointer onto the card and it has the keys while the pointer stays there: <kbd>F2</kbd> renames, <kbd>Delete</kbd> moves the file to the Trash, <kbd>Esc</kbd> folds the card, and the arrows walk its menu. They go back to your app as soon as the pointer leaves, unless a name is being typed or the menu is open; a click on the card keeps them until it folds. To rename the file just made from any app, bind `renameNew` to a key of your own, for instance in **niri**:
+The new file's card never takes the keyboard by itself, even when it opens under the pointer: what you type goes on to your app. Move the pointer onto the card and it has the keys while the pointer stays there: <kbd>F2</kbd> renames, <kbd>Delete</kbd> moves the file to the Trash, <kbd>Esc</kbd> folds the card, and the arrows walk its menu. They go back to your app a moment after the pointer leaves, unless a name is being typed or the menu is open; a click on the card keeps them until it folds. To rename the file just made from any app, bind `renameNew` to a key of your own, for instance in **niri**:
 
 ```kdl
 binds {

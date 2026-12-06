@@ -15,7 +15,9 @@ import "core/Arrivals.js" as Rules
 // and given back; the three dots' entries (a missing tool greyed), an action keeping the file first; the badge's press
 // and drag; the IPC verb; motion off. The keys, with real mouse and key events: none for a card
 // that opens under a pointer at rest; the pointer moved over it takes them (F2 renames) and its
-// leaving gives them back, unless a name is typed or the menu is open; none in Do Not Disturb.
+// leaving gives them back a moment later, unless a name is typed or the menu is open (back at
+// once, or its menu closed over the card, it keeps them, the keyboard never let go); none in
+// Do Not Disturb.
 // None before a click on the card, then F2 renames, Delete moves to the Trash once, Escape
 // folds, and its open menu has them. The Island hands its own scope the focus each time the
 // keys are asked for, then asks the card to take it, as DMS does. A file Ctrl+Z on the shelf
@@ -43,6 +45,9 @@ Item {
     property var calls: []
     // The new name was known to the watch when mv ran
     property bool told: false
+    // How often the Island's keyboard was asked for or let go, and the folds at a step's start
+    property int flips: 0
+    property int folds: 0
 
     // run/Files.qml's programs on that disk
     function fake(argv, done) {
@@ -210,6 +215,7 @@ Item {
         // As IslandBarHost.qml requestKeyboardFocus, then IslandContentHost.qml
         // requestActivityFocus: its own scope takes the focus, then the face is asked to
         onKeyboardDismissRequestedChanged: {
+            h.flips++;
             if (!keyboardDismissRequested)
                 return;
             islandFocus.forceActiveFocus();
@@ -434,9 +440,16 @@ Item {
             h.key(Qt.Key_F2);
             h.key(Qt.Key_Escape);
             tally.check("F2 and Escape in the field: the card keeps the keys while the pointer is on it", [h.card.renaming, h.card.activeFocus, ctl.keyboardDismissRequested], [false, true, true]);
-            const folds = ctl.folded;
+            h.folds = ctl.folded;
+            const again = ctl.asked.length;
+            h.flips = 0;
             h.move(696, 396);
-            tally.check("the pointer leaves: the keys go back at once, the card stays", [h.card.pointed, ctl.keyboardDismissRequested, ctl.folded - folds], [false, false, 0]);
+            tally.check("the pointer leaves: the keys stay a moment, the card stays", [h.card.pointed, ctl.keyboardDismissRequested, ctl.folded - h.folds], [false, true, 0]);
+            h.move(170, 30);
+            tally.check("back at once in one move (an edge crossed back): the keys again, the keyboard never let go nor asked again", [h.card.pointed, h.card.activeFocus, ctl.keyboardDismissRequested, h.flips, ctl.asked.length - again], [true, true, true, 0, 0]);
+            h.move(696, 396);
+        }, () => {
+            tally.check("gone for good: the keys go back once the moment is over, the card stays", [h.card.pointed, ctl.keyboardDismissRequested, ctl.folded - h.folds], [false, false, 0]);
             h.key(Qt.Key_F2);
             h.key(Qt.Key_Delete);
             tally.check("then F2 and Delete do nothing", [h.card.renaming, h.gios()], [false, []]);
@@ -446,11 +459,24 @@ Item {
             h.move(696, 396);
             tally.check("its menu open, the pointer gone to it: the card keeps the keys for the menu", [h.card.pointed, h.card.menu.renderActive, ctl.keyboardDismissRequested], [false, true, true]);
             h.key(Qt.Key_Escape);
-            tally.check("the menu closed with the pointer away: the keys go back, the card stays", [h.card.menu.renderActive, ctl.keyboardDismissRequested, ctl.folded - folds], [false, false, 0]);
+            tally.check("the menu closed with the pointer away: the keys stay a moment", [h.card.menu.renderActive, ctl.keyboardDismissRequested], [false, true]);
+        }, () => {
+            tally.check("then go back, the card stays", [ctl.keyboardDismissRequested, ctl.folded - h.folds], [false, 0]);
             h.move(160, 30);
             h.move(170, 30);
+            h.part("usb-more").clicked();
+            // The menu's layer covers the whole screen: the pointer leaves the card for it
+            h.move(696, 396);
+            const again = ctl.asked.length;
+            h.flips = 0;
             h.key(Qt.Key_Escape);
-            tally.check("Escape with the pointer on it folds the card, and the keys go with it", [daemon.newCard, h.card.pointed, ctl.keyboardDismissRequested, ctl.folded - folds], [null, false, false, 1]);
+            // The layer gone, the compositor puts the pointer back on the card: one event, no move
+            h.move(170, 30);
+            tally.check("the menu closed over the card: it keeps the keys and the focus, never let go nor asked again", [h.card.menu.renderActive, h.card.pointed, h.card.activeFocus, ctl.keyboardDismissRequested, h.flips, ctl.asked.length - again], [false, true, true, true, 0, 0]);
+        }, () => {
+            tally.check("and still once the moment is over", [h.card.pointed, ctl.keyboardDismissRequested], [true, true]);
+            h.key(Qt.Key_Escape);
+            tally.check("Escape with the pointer on it folds the card, and the keys go with it", [daemon.newCard, h.card.pointed, ctl.keyboardDismissRequested, ctl.folded - h.folds], [null, false, false, 1]);
             daemon.newAct("dismiss", "/d/Downloads/p.zip");
         }, () => {
             // --- The keys: once the card was clicked ---
