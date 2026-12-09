@@ -447,7 +447,7 @@ Item {
             h.press(Qt.Key_Delete, Qt.ShiftModifier);
             tally.check("Shift+Del on a file of this computer asks to move it to the Trash", [daemon.confirm.confirmTitle, daemon.confirm.danger], ["Move “billets-train.pdf” to the Trash?", false]);
             daemon.confirm._activate(1);
-            tally.check("confirmed: gio trash", h.ran("gio", "trash", "/d/Downloads/billets-train.pdf").length, 1);
+            tally.check("confirmed: dms trash put", h.ran("dms", "trash", "put", "/d/Downloads/billets-train.pdf").length, 1);
             face.closePlace();
             daemon.mock = true;
             places.runner = null;

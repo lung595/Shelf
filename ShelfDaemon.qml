@@ -2336,7 +2336,7 @@ Item {
         // (the card's Undo, Ctrl+Z on the shelf) and even if the card folded meanwhile
         const card = newCard?.trashed ? newCard : null;
         if (u.trashed.length > 0)
-            files.untrash(u.trashed, store.home, back => {
+            files.untrash(u.trashed, back => {
                 if (back.length < u.trashed.length)
                     ToastService.showError(I18n.trFor("shelf", "The file could not be restored from the Trash"));
                 store.refresh();

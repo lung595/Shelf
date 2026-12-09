@@ -7,7 +7,7 @@ import "core/Arrivals.js" as Rules
 // What a new file's card on the Island does beyond its three words (ui/NewCard.qml; the card
 // itself, its watch and its timing are tests/qml/arrivalscard.test.qml's): its buttons are one
 // group as wide as the card, the bin a red tint; its header balanced over them (the same room
-// above and below, the cross on the name's line); the bin moves the file to the Trash with gio and
+// above and below, the cross on the name's line); the bin moves the file to the Trash with dms trash and
 // nothing else, the card says so with Undo, Undo restores it and offers it again, and the card
 // folds once the wait is over; the name renamed in place (the offer follows, a name taken or
 // with a slash is said on the card, Escape changes nothing; a click on the name and a verb
@@ -24,7 +24,7 @@ import "core/Arrivals.js" as Rules
 // takes back from the Trash is offered again. A screenshot on the
 // shelf already: its row leaves with the file, comes back on Undo and follows a new name, with
 // no offer made. A Trash that gives nothing back. A file that lands while the name is typed,
-// the menu open or the notice shown never takes the card. A made-up disk plays stat, mv and gio.
+// the menu open or the notice shown never takes the card. A made-up disk plays stat, mv and dms trash.
 // Made-up paths only. Run with tests/qml/run.sh.
 Item {
     id: h
@@ -39,7 +39,7 @@ Item {
     readonly property string two: "/d/Downloads/two.zip"
     readonly property var card: sheet.item
     readonly property var w: daemon.arrivals
-    // The made-up disk: path -> the file's identity; the Trash: its URI -> where the file was
+    // The made-up disk: path -> the file's identity; the Trash: its name -> where the file was
     property var disk: ({})
     property var bin: ({})
     property var calls: []
@@ -67,21 +67,25 @@ Item {
             }
             return done(0, "");
         }
-        if (argv[0] === "gio" && argv[2] === "--") {
+        if (argv[0] === "dms" && argv[2] === "put") {
             if (!h.disk[last])
                 return done(1, "");
-            h.bin["trash:///" + last.slice(last.lastIndexOf("/") + 1)] = [last, h.disk[last]];
+            h.bin[last.slice(last.lastIndexOf("/") + 1)] = [last, h.disk[last]];
             delete h.disk[last];
             return done(0, "");
         }
-        if (argv[0] === "gio" && argv[2] === "--list")
-            return done(0, Object.keys(h.bin).map(uri => uri + "\t" + h.bin[uri][0] + "\n").join(""));
-        if (argv[0] === "gio" && argv[2] === "--restore") {
+        if (argv[0] === "dms" && argv[2] === "list")
+            return done(0, JSON.stringify(Object.keys(h.bin).map(name => ({
+                    "name": name,
+                    "originalPath": h.bin[name][0],
+                    "deletionDate": "2026-12-01T10:00:00"
+                }))));
+        if (argv[0] === "dms" && argv[2] === "restore") {
             h.disk[h.bin[last][0]] = h.bin[last][1];
             delete h.bin[last];
             return done(0, "");
         }
-        // The home Trash's own files (grep), and whether a file is in the way (test): neither
+        // Whether a file is in the way (test): never
         done(1, "");
     }
     function land(path, size) {
@@ -142,8 +146,8 @@ Item {
         const at = part("usbName").mapToItem(h.card, 4, 4);
         ev.mouseClick(h.card, at.x, at.y, Qt.LeftButton, Qt.NoModifier, 0);
     }
-    function gios() {
-        return h.calls.filter(a => a[0] === "gio").map(a => a.slice(0, 3).join(" "));
+    function bins() {
+        return h.calls.filter(a => a[0] === "dms" && a[1] === "trash").map(a => a.slice(0, 3).join(" "));
     }
     function type(text) {
         const field = part("usbNamer");
@@ -302,7 +306,7 @@ Item {
 
             // --- The bin: to the Trash, with Undo ---
             h.part("usb-trash").clicked();
-            tally.check("the bin runs gio trash on that file, at once, and nothing else", h.calls, [["gio", "trash", "--", h.rec]]);
+            tally.check("the bin runs dms trash put on that file, at once, and nothing else", h.calls, [["dms", "trash", "put", "--", h.rec]]);
             tally.check("the card stays and says so; the file is no offer any more", [daemon.newCard.trashed, daemon.newState, h.part("usbNoticeWords").text, w.list.length, ctl.folded], ["done", "trashed", "Moved to Trash", 0, 0]);
             tally.check("held for undo as a removal on the shelf is; the card's own rest waits for it", [daemon.undo.trashed, h.rester.running, h.card.editable, h.card.carry], [[h.rec], false, false, false]);
             ctl.pointerInside = true;
@@ -312,14 +316,14 @@ Item {
             tally.check("the buttons gave way to the notice and its Undo", [h.part("usbNotice").opacity, h.names()], [1, ["open", "copy", "keep", "trash", "more", "undo"]]);
             h.calls = [];
             h.part("usb-undo").clicked();
-            tally.check("Undo restores it from the Trash, never over a file", [h.calls.map(a => a.slice(0, 3).join(" ")).filter(a => a.startsWith("gio")), h.calls.some(a => a[0] === "rm" && a[1] === "-rf"), Object.keys(h.disk)], [["gio trash --list", "gio trash --restore"], false, [h.rec]]);
+            tally.check("Undo restores it from the Trash, never over a file", [h.calls.map(a => a.slice(0, 3).join(" ")).filter(a => a.startsWith("dms trash")), h.calls.some(a => a[0] === "rm" && a[1] === "-rf"), Object.keys(h.disk)], [["dms trash list", "dms trash restore"], false, [h.rec]]);
             tally.check("the file is offered again, never said again; the card is as it was", [daemon.newCard.trashed, daemon.newState, w.list.map(e => [e.name, e.size]), w._told[h.rec], daemon.undo, ctl.folded], ["", "normal", [["rec.mp4", 1500000]], true, null, 0]);
         }, () => {
             tally.check("its buttons are back", [h.part("usbNotice").visible, h.part("usbActions").parent.enabled], [false, true]);
             h.part("usb-trash").clicked();
             daemon.commit();
         }, () => {
-            tally.check("the wait over: the file stays in the Trash, the card folds", [daemon.newCard, ctl.folded, Object.keys(h.bin)], [null, 1, ["trash:///rec.mp4"]]);
+            tally.check("the wait over: the file stays in the Trash, the card folds", [daemon.newCard, ctl.folded, Object.keys(h.bin)], [null, 1, ["rec.mp4"]]);
         }, () => {
             tally.check("a file the Trash refuses: said, the card as before", (() => {
                     h.land("/d/Downloads/gone.zip", 10);
@@ -452,7 +456,7 @@ Item {
             tally.check("gone for good: the keys go back once the moment is over, the card stays", [h.card.pointed, ctl.keyboardDismissRequested, ctl.folded - h.folds], [false, false, 0]);
             h.key(Qt.Key_F2);
             h.key(Qt.Key_Delete);
-            tally.check("then F2 and Delete do nothing", [h.card.renaming, h.gios()], [false, []]);
+            tally.check("then F2 and Delete do nothing", [h.card.renaming, h.bins()], [false, []]);
             h.move(160, 30);
             h.move(170, 30);
             h.part("usb-more").clicked();
@@ -500,7 +504,7 @@ Item {
             h.key(Qt.Key_F2);
             tally.check("F2 then opens the name's field", [h.card.renaming, h.part("usbNamer").text], [true, "k.zip"]);
             h.key(Qt.Key_Delete);
-            tally.check("Delete while the name is typed is the field's: nothing goes to the Trash", [h.gios(), h.card.renaming, daemon.newCard.trashed], [[], true, undefined]);
+            tally.check("Delete while the name is typed is the field's: nothing goes to the Trash", [h.bins(), h.card.renaming, daemon.newCard.trashed], [[], true, undefined]);
             h.key(Qt.Key_Escape);
             tally.check("Escape closes the field only; the card is still chosen and keeps the keys", [h.card.renaming, daemon.newCard.name, h.card.chosen, h.card.activeFocus, ctl.keyboardDismissRequested, ctl.folded - folds], [false, "k.zip", true, true, true, 0]);
             h.key(Qt.Key_F2);
@@ -510,7 +514,7 @@ Item {
             h.part("usb-more").clicked();
             h.key(Qt.Key_F2);
             h.key(Qt.Key_Delete);
-            tally.check("under its open menu F2 and Delete do nothing", [h.card.renaming, h.gios(), h.card.menu.renderActive], [false, [], true]);
+            tally.check("under its open menu F2 and Delete do nothing", [h.card.renaming, h.bins(), h.card.menu.renderActive], [false, [], true]);
             h.key(Qt.Key_Escape);
             tally.check("Escape closes the menu only", [h.card.menu.renderActive, daemon.newCard.name, ctl.folded - folds], [false, "k.zip", 0]);
             h.part("usb-more").clicked();
@@ -520,12 +524,12 @@ Item {
             h.key(Qt.Key_Escape);
             h.calls = [];
             h.key(Qt.Key_Delete);
-            tally.check("Delete, still with no second click, runs gio trash on that file, once", [h.calls, daemon.newCard.trashed], [[["gio", "trash", "--", "/d/Downloads/k.zip"]], "done"]);
+            tally.check("Delete, still with no second click, runs dms trash put on that file, once", [h.calls, daemon.newCard.trashed], [[["dms", "trash", "put", "--", "/d/Downloads/k.zip"]], "done"]);
             h.key(Qt.Key_Delete);
             h.key(Qt.Key_F2);
-            tally.check("under the notice Delete and F2 do nothing more", [h.calls.length, h.card.renaming, daemon.newCard.trashed, Object.keys(h.bin).sort()], [1, false, "done", ["trash:///k.zip", "trash:///rec.mp4"]]);
+            tally.check("under the notice Delete and F2 do nothing more", [h.calls.length, h.card.renaming, daemon.newCard.trashed, Object.keys(h.bin).sort()], [1, false, "done", ["k.zip", "rec.mp4"]]);
             h.key(Qt.Key_Escape);
-            tally.check("Escape folds the card; the file stays in the Trash", [daemon.newCard, ctl.folded - folds, Object.keys(h.bin).includes("trash:///k.zip")], [null, 1, true]);
+            tally.check("Escape folds the card; the file stays in the Trash", [daemon.newCard, ctl.folded - folds, Object.keys(h.bin).includes("k.zip")], [null, 1, true]);
             daemon.commit();
         }, () => {
             // --- A screenshot on the shelf already ---
@@ -542,7 +546,7 @@ Item {
             tally.check("its card says it is on the shelf, with Remove from shelf", [h.part("usbState").text, h.names()], ["On the shelf", ["copy", "open", "remove", "trash", "more"]]);
             h.calls = [];
             h.part("usb-trash").clicked();
-            tally.check("the bin: its row leaves the shelf with the file, the card says so", [h.gios(), daemon.store.idOfPath(h.auto), daemon.newCard.trashed, h.part("usbNoticeWords").text, daemon.undo.rows.map(r => r.row.id)], [["gio trash --"], "", "done", "Moved to Trash", ["shot1"]]);
+            tally.check("the bin: its row leaves the shelf with the file, the card says so", [h.bins(), daemon.store.idOfPath(h.auto), daemon.newCard.trashed, h.part("usbNoticeWords").text, daemon.undo.rows.map(r => r.row.id)], [["dms trash put"], "", "done", "Moved to Trash", ["shot1"]]);
         }, () => {
             h.part("usb-undo").clicked();
             tally.check("Undo: the file and its row are back, and no offer is made of a file on the shelf", [Object.keys(h.disk).includes(h.auto), daemon.store.idOfPath(h.auto), daemon.newCard.trashed, daemon.newCard.shelved, w.list.length, w._told[h.auto]], [true, "shot1", "", true, 0, undefined]);

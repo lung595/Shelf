@@ -41,79 +41,36 @@ function folderOf(path, home) {
     return h !== "" && (dir === h || dir.startsWith(h + "/")) ? "~" + dir.slice(h.length) : dir;
 }
 
-// The command that does it: gio trash, or rm (a folder with all it holds, never past its file
+// The command that does it: dms trash put, or rm (a folder with all it holds, never past its file
 // system) for a delete for good; null for a path deletable() refuses
 function discard(path, home, cache, forever) {
     if (!deletable(path, home, cache))
         return null;
-    return forever ? ["rm", "-rf", "--one-file-system", "--", path] : ["gio", "trash", "--", path];
+    return forever ? ["rm", "-rf", "--one-file-system", "--", path] : ["dms", "trash", "put", "--", path];
 }
 
-// Ctrl+Z after a move to the Trash: gio's list of the Trash ("trash:///name\tits old path" a line)
-const trashList = ["gio", "trash", "--list"];
+// Ctrl+Z after a move to the Trash: DMS's list of every Trash it knows, as JSON
+const trashList = ["dms", "trash", "list", "--json"];
 
-// The Trash's URI of the file once at path, "" when it is not there. A path trashed twice is
-// there twice: the last line wins.
-// shortcut: gio lists in no set order, so with two of the same path the older one may come back;
-// read the .trashinfo DeletionDate if that ever shows
+// The Trash entry ({ name, trashDir }) of the file once at path, the latest deleted when it is
+// there twice; null when it is not there or the listing cannot be read
 function trashed(listing, path) {
-    let uri = "";
-    for (const line of String(listing ?? "").split("\n")) {
-        const tab = line.indexOf("\t");
-        if (tab > 0 && line.slice(tab + 1) === path && line.startsWith("trash:///"))
-            uri = line.slice(0, tab);
-    }
-    return uri;
+    let items = [];
+    try {
+        items = JSON.parse(listing || "[]");
+    } catch (e) {}
+    let best = null;
+    for (const it of Array.isArray(items) ? items : [])
+        if (it?.originalPath === path && it.name && (!best || String(it.deletionDate) > String(best.deletionDate)))
+            best = it;
+    return best ? { "name": String(best.name), "trashDir": String(best.trashDir ?? "") } : null;
 }
 
-// The file back where it was; gio never writes over a file there (no --force). null for any
-// URI that is not the Trash's
-function untrash(uri) {
-    return /^trash:\/\/\/[^\/]/.test(uri) ? ["gio", "trash", "--restore", uri] : null;
-}
-
-// The home Trash read straight from its .trashinfo files (the freedesktop Trash spec): gvfs's
-// listing can go stale and miss a file trashed seconds ago, so Ctrl+Z looks here first.
-// shortcut: $XDG_DATA_HOME is taken as ~/.local/share; read it from the environment if a user moves it
-function homeTrash(home) {
-    return String(home ?? "").replace(/\/+$/, "") + "/.local/share/Trash";
-}
-
-// Every Path= and DeletionDate= line there, each "<info dir>/<name>.trashinfo:<line>"
-function trashInfos(home) {
-    return ["grep", "-rH", "-e", "^Path=", "-e", "^DeletionDate=", "--", homeTrash(home) + "/info"];
-}
-
-// The name in the home Trash of the file once at path, the latest deleted when it is there
-// twice; "" when it is not there
-function infoName(listing, path) {
-    const seen = {};
-    for (const line of String(listing ?? "").split("\n")) {
-        const at = line.indexOf(".trashinfo:");
-        if (at < 0)
-            continue;
-        const name = line.slice(line.lastIndexOf("/", at) + 1, at);
-        const kv = line.slice(at + 11);
-        const entry = seen[name] ?? (seen[name] = { "path": "", "date": "" });
-        if (kv.startsWith("Path="))
-            try {
-                entry.path = decodeURIComponent(kv.slice(5));
-            } catch (e) {}
-        else if (kv.startsWith("DeletionDate="))
-            entry.date = kv.slice(13);
-    }
-    let best = "", date = "";
-    for (const name in seen)
-        if (name !== "" && seen[name].path === path && (best === "" || seen[name].date > date))
-            [best, date] = [name, seen[name].date];
-    return best;
-}
-
-// Taking it back: the file to its old path (never over one: the caller checks with there()
-// first, -n guards the race), then its .trashinfo, as gio does
-function unhome(home, name, path) {
-    const dir = homeTrash(home);
-    return [["mv", "-n", "-T", "--", dir + "/files/" + name, path], ["rm", "-f", "--", dir + "/info/" + name + ".trashinfo"]];
+// The file back where it was; dms never writes over a file there (it exits 1). null for no entry
+function untrash(entry) {
+    if (!entry?.name)
+        return null;
+    return ["dms", "trash", "restore"].concat(entry.trashDir ? ["--trash-dir", entry.trashDir] : [], ["--", entry.name]);
 }
 
 // Several files on the clipboard where scripts/clip.py cannot own it (no python3, no data-control

@@ -84,7 +84,7 @@ Item {
             tally.check("Shift+Backspace with two ticked asks once to move them to the Trash", [asks.shouldBeVisible, asks.confirmTitle, asks.danger, fake.calls.length - from], [true, "Move 2 items to the Trash?", false, 0]);
             asks._activate(1);
             const after = fake.calls.slice(from).map(a => a.join(" "));
-            tally.check("confirmed: both go to the Trash, then the folder is read once", [after.filter(a => a.startsWith("gio trash")), after.filter(a => a.startsWith("find -H /d/Downloads")).length, places.ticks.length], [["gio trash -- /d/Downloads/facture-0412.pdf", "gio trash -- /d/Downloads/billets-train.pdf"], 1, 0]);
+            tally.check("confirmed: both go to the Trash, then the folder is read once", [after.filter(a => a.startsWith("dms trash")), after.filter(a => a.startsWith("find -H /d/Downloads")).length, places.ticks.length], [["dms trash put -- /d/Downloads/facture-0412.pdf", "dms trash put -- /d/Downloads/billets-train.pdf"], 1, 0]);
             h.press(Qt.Key_A, Qt.ControlModifier);
             places.ticks = places.ticks.concat(["stray"]);
             h.press(Qt.Key_Escape);
