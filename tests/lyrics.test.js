@@ -42,13 +42,19 @@ eq("read up to 256 KiB, the path after --", Lyrics.fileArgv("/m/-x.mp3"), ["head
 
 // --- LRCLIB ---------------------------------------------------------------------------------
 const track = { "title": "-Made @Up", "artist": "No & Body", "album": "Record", "duration": 201.6, "path": "/secret/place/01.flac" };
-const ask = Lyrics.askArgv(track);
-eq("curl: https only, bounded, each tag after its own --data-urlencode", ask,
-   ["curl", "-fsS", "--max-time", "8", "--proto", "=https", "--max-filesize", "524288", "-H", "User-Agent: Shelf (DMS plugin)", "-G", "https://lrclib.net/api/get",
-    "--data-urlencode", "track_name=-Made @Up", "--data-urlencode", "artist_name=No & Body", "--data-urlencode", "album_name=Record", "--data-urlencode", "duration=202"]);
-eq("the file and its name are never part of it", ask.some(w => w.includes("secret") || w.includes("01.flac")), false);
-eq("no album, no length: no word for them", Lyrics.askArgv({ "title": "T", "artist": "A", "album": "", "duration": 0 }).slice(-4), ["--data-urlencode", "track_name=T", "--data-urlencode", "artist_name=A"]);
-eq("no title or no artist: nothing is asked", [Lyrics.askArgv({ "title": "", "artist": "A" }), Lyrics.askArgv({ "title": "T", "artist": "" }), Lyrics.askArgv(null)], [null, null, null]);
+const url = Lyrics.askUrl(track);
+eq("https to LRCLIB only, each tag encoded so none adds a field or changes the host", url,
+   "https://lrclib.net/api/get?track_name=-Made%20%40Up&artist_name=No%20%26%20Body&album_name=Record&duration=202");
+eq("a tag that looks like a URL or a field stays a value", Lyrics.askUrl({ "title": "a&artist_name=x#y", "artist": "https://e.org/?q=1" }),
+   "https://lrclib.net/api/get?track_name=a%26artist_name%3Dx%23y&artist_name=https%3A%2F%2Fe.org%2F%3Fq%3D1");
+eq("the file and its name are never part of it", url.includes("secret") || url.includes("01.flac"), false);
+eq("no album, no length: no field for them", Lyrics.askUrl({ "title": "T", "artist": "A", "album": "", "duration": 0 }), "https://lrclib.net/api/get?track_name=T&artist_name=A");
+eq("no title or no artist: nothing is asked", [Lyrics.askUrl({ "title": "", "artist": "A" }), Lyrics.askUrl({ "title": "T", "artist": "" }), Lyrics.askUrl(null)], [null, null, null]);
+eq("dms dl: 8 s at most, Shelf's User-Agent, into the private file", Lyrics.askArgv(url, "/c/lyrics/.ask.x"),
+   ["dms", "dl", "--timeout", "8", "--user-agent", "Shelf (DMS plugin)", "-o", "/c/lyrics/.ask.x", url]);
+eq("the private file: made under the cache's lyrics folder, by umask 077", Lyrics.partArgv("/c/lyrics"), ["sh", "-c", "umask 077; mkdir -p \"$1\" && mktemp \"$1/.ask.XXXXXX\"", "sh", "/c/lyrics"]);
+const takeArgv = Lyrics.takeArgv("/c/lyrics/.ask.x");
+eq("read back only up to 512 KiB, then removed", [takeArgv.slice(3), takeArgv[2].includes("-le 524288 ]"), takeArgv[2].includes("rm -f")], [["sh", "/c/lyrics/.ask.x"], true, true]);
 eq("the timed words first, then the plain ones, then instrumental; else none",
    [Lyrics.answer("{\"syncedLyrics\":\"[00:01]a\",\"plainLyrics\":\"a\"}"), Lyrics.answer("{\"syncedLyrics\":null,\"plainLyrics\":\"a\"}"), Lyrics.answer("{\"instrumental\":true,\"syncedLyrics\":\"\"}"),
     Lyrics.answer("{\"code\":404,\"name\":\"TrackNotFound\"}"), Lyrics.answer("{}"), Lyrics.answer("<html>"), Lyrics.answer("null")],

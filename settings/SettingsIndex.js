@@ -113,7 +113,6 @@ var TOOL_USES = {
     "file": "What an unknown file holds, in previews",
     "mpv": "Music in previews",
     "mpv-mpris": "Music in DMS's media widget, media keys",
-    "curl": "Online lyrics",
     "pandoc-cli": "Document formats and previews",
     "udisks2": "Mounting a disk image",
     "glib2": "Showing a file in its folder",
