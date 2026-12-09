@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Io
 import qs.Common
 import "ui"
 import "core/Actions.js" as Actions
@@ -124,9 +125,9 @@ Item {
             tally.check("nothing covers before it answered", view().covers, false);
             answer("ffprobe", json);
             tally.check("the tags cover the plain preview", [view().covers, view().info.title, view().info.picture], [true, "Made Up", true]);
+            // What LRCLIB said before, kept in the cache (FileView's pretend disk): "not found"
+            Disk.files[daemon.store.cacheRoot + "/lyrics/" + Lyrics.cacheName(view().info)] = "{}";
             tally.check("the lyrics are looked for beside the file", answer("head", "", 1), Lyrics.fileArgv(song));
-            tally.check("then what LRCLIB said before, kept in the cache", answer("head", "{}", 0).slice(-1)[0].startsWith(daemon.store.cacheRoot + "/lyrics/"), true);
-            tally.check("a kept \"not found\": nothing is asked online, none are said", [view().words.state, h.runs.some(r => r.argv[0] === "dms")], ["none", false]);
             const dir = Peek.pagesDir(daemon.store.cacheRoot, h.ids["song.flac"]);
             h.file = dir + "/" + Peek.hash(song);
             tally.check("the row's folder, private, under the cache", answer("mkdir"), ["mkdir", "-p", "-m", "700", "--", daemon.store.cacheRoot + "/preview", dir]);
@@ -142,6 +143,7 @@ Item {
             daemon.tools.present = { "dnf": true, "ffprobe": true, "ffmpeg": true };
             face.previewing = true;
         }, () => {
+            tally.check("a kept \"not found\" in the cache: nothing is asked online, none are said", [view().words.state, h.runs.some(r => r.argv[0] === "dms")], ["none", false]);
             tally.check("wide: a natural height, and nothing drawn before the sheet opens", [view().natural > 0, view().wide, take().length], [true, true, 0]);
             find(view(), o => o.objectName === "sheetChip").clicked(null);
         }, () => {

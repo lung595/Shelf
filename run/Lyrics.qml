@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Io
 import "../core/Lyrics.js" as Rules
 
 // Finds a song's lyrics for the music card (ui/peek/AudioLyrics.qml), from the nearest source
@@ -8,7 +9,7 @@ import "../core/Lyrics.js" as Rules
 // artist. An answer is kept under the cache's lyrics/ so a song is asked once; "not found" is
 // kept too, a failed request is not. The last ten songs stay in memory. Lives in the daemon,
 // so the card of the playing song and the one being looked at share it. Every process starts
-// through tools.spawn, which tests fake.
+// through tools.spawn, which tests fake; the cache is read and written with FileView.
 QtObject {
     id: lyrics
 
@@ -21,6 +22,14 @@ QtObject {
     // (Rules.found); replaced whole at each answer so bindings follow it
     property var found: ({})
     readonly property string dir: store.cacheRoot + "/lyrics"
+    // One FileView a read or a write of the cache, let go when it ends
+    property Component viewer: Component {
+        FileView {
+            atomicWrites: true
+            printErrors: false
+            watchChanges: false
+        }
+    }
 
     // The setting changed: what was not found may be found now, and the other way round
     onOnlineChanged: found = ({})
@@ -76,30 +85,52 @@ QtObject {
                 const got = Rules.answer(body);
                 return got ? Rules.found(got.text, track.duration, "lrclib", got.instrumental) : none;
             };
-            run(["head", "-c", String(Rules.most.bytes), "--", cached], (code, body) => {
-                if (code === 0)
+            slurp(cached, body => {
+                if (body !== null)
                     return settle(read(body));
-                // dms dl writes to a file only: a private one, read back and removed at once
-                run(Rules.partArgv(dir), (code, path) => {
-                    const part = path.trim();
-                    if (code !== 0 || part === "")
-                        return settle(none);
-                    let said = "";
-                    tools.spawn(Rules.askArgv(url, part), {
-                        "stderr": text => said += text,
-                        "exit": code => run(Rules.takeArgv(part), (taken, body2) => {
-                            // dms dl fails with "HTTP <code>" on any refusal of the server: only
-                            // "not found" is an answer worth keeping; offline, a slow server or
-                            // an answer too big is asked again next time
-                            const ok = code === 0 && taken === 0;
-                            const missing = code !== 0 && /\bHTTP 404\b/.test(said);
-                            if (ok || missing)
-                                run(["sh", "-c", "umask 077; mkdir -p \"$1\" && cat >\"$2.part\" && mv \"$2.part\" \"$2\"", "sh", dir, cached], () => {}, missing ? "{}" : body2);
-                            settle(ok ? read(body2) : none);
-                        })
-                    });
+                let said = "", out = "";
+                tools.spawn(Rules.askArgv(url), {
+                    "chunks": true,
+                    "stdout": chunk => out += chunk,
+                    "stderr": text => said += text,
+                    "exit": code => {
+                        // dms dl fails with "HTTP <code>" on any refusal of the server: only
+                        // "not found" is an answer worth keeping; offline, a slow server or an
+                        // answer too big is asked again next time
+                        const ok = code === 0 && out.length <= Rules.answerBytes;
+                        const missing = code !== 0 && /\bHTTP 404\b/.test(said);
+                        if (ok || missing)
+                            keepFile(cached, missing ? "{}" : out);
+                        settle(ok ? read(out) : none);
+                    }
                 });
             });
+        });
+    }
+
+    // A file's whole text, then done(text), null when it cannot be read
+    function slurp(path, done) {
+        const view = viewer.createObject(lyrics);
+        const end = text => {
+            view.destroy();
+            done(text);
+        };
+        view.loaded.connect(() => end(view.text()));
+        view.loadFailed.connect(() => end(null));
+        view.path = path;
+    }
+
+    // An answer into the cache, written whole then renamed (atomicWrites). FileView would make a
+    // missing folder readable by all: the cache's own folders are made first, private
+    function keepFile(path, body) {
+        run(["install", "-d", "-m", "700", "--", store.cacheRoot, dir], code => {
+            if (code !== 0)
+                return;
+            const view = viewer.createObject(lyrics);
+            view.saved.connect(() => view.destroy());
+            view.saveFailed.connect(() => view.destroy());
+            view.path = path;
+            view.setText(body);
         });
     }
 }

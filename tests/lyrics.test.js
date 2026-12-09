@@ -50,11 +50,8 @@ eq("a tag that looks like a URL or a field stays a value", Lyrics.askUrl({ "titl
 eq("the file and its name are never part of it", url.includes("secret") || url.includes("01.flac"), false);
 eq("no album, no length: no field for them", Lyrics.askUrl({ "title": "T", "artist": "A", "album": "", "duration": 0 }), "https://lrclib.net/api/get?track_name=T&artist_name=A");
 eq("no title or no artist: nothing is asked", [Lyrics.askUrl({ "title": "", "artist": "A" }), Lyrics.askUrl({ "title": "T", "artist": "" }), Lyrics.askUrl(null)], [null, null, null]);
-eq("dms dl: 8 s at most, Shelf's User-Agent, into the private file", Lyrics.askArgv(url, "/c/lyrics/.ask.x"),
-   ["dms", "dl", "--timeout", "8", "--user-agent", "Shelf (DMS plugin)", "-o", "/c/lyrics/.ask.x", url]);
-eq("the private file: made under the cache's lyrics folder, by umask 077", Lyrics.partArgv("/c/lyrics"), ["sh", "-c", "umask 077; mkdir -p \"$1\" && mktemp \"$1/.ask.XXXXXX\"", "sh", "/c/lyrics"]);
-const takeArgv = Lyrics.takeArgv("/c/lyrics/.ask.x");
-eq("read back only up to 512 KiB, then removed", [takeArgv.slice(3), takeArgv[2].includes("-le 524288 ]"), takeArgv[2].includes("rm -f")], [["sh", "/c/lyrics/.ask.x"], true, true]);
+eq("dms dl: 8 s at most, Shelf's User-Agent, the answer on stdout", Lyrics.askArgv(url), ["dms", "dl", "--timeout", "8", "--user-agent", "Shelf (DMS plugin)", url]);
+eq("an answer is kept up to 512 KiB", Lyrics.answerBytes, 524288);
 eq("the timed words first, then the plain ones, then instrumental; else none",
    [Lyrics.answer("{\"syncedLyrics\":\"[00:01]a\",\"plainLyrics\":\"a\"}"), Lyrics.answer("{\"syncedLyrics\":null,\"plainLyrics\":\"a\"}"), Lyrics.answer("{\"instrumental\":true,\"syncedLyrics\":\"\"}"),
     Lyrics.answer("{\"code\":404,\"name\":\"TrackNotFound\"}"), Lyrics.answer("{}"), Lyrics.answer("<html>"), Lyrics.answer("null")],

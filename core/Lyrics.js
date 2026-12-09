@@ -118,7 +118,8 @@ function fileArgv(path) {
     return ["head", "-c", String(most.bytes), "--", lrcPath(path)];
 }
 
-// The most of LRCLIB's answer read: dms dl has no cap of its own, so takeArgv checks the file
+// The most of LRCLIB's answer kept (characters, near enough its bytes): dms dl has no cap of
+// its own, so a longer answer is dropped
 const answerBytes = 524288;
 
 // The question for LRCLIB: its https URL, built here so it never goes anywhere else, each tag
@@ -132,20 +133,9 @@ function askUrl(track) {
         track.duration > 0 ? field("duration", String(Math.round(track.duration))) : []).join("&");
 }
 
-// A private file for the answer under the cache's lyrics folder (dir): its path on stdout
-function partArgv(dir) {
-    return ["sh", "-c", "umask 077; mkdir -p \"$1\" && mktemp \"$1/.ask.XXXXXX\"", "sh", dir];
-}
-
-// DMS's own download of that URL into the file part, in 8 s at most
-function askArgv(url, part) {
-    return ["dms", "dl", "--timeout", "8", "--user-agent", "Shelf (DMS plugin)", "-o", part, url];
-}
-
-// The answer in part, read only when it is no bigger than answerBytes (exit 1 otherwise), then
-// removed whatever it held
-function takeArgv(part) {
-    return ["sh", "-c", "[ \"$(stat -c %s -- \"$1\")\" -le " + answerBytes + " ] && cat -- \"$1\"; s=$?; rm -f -- \"$1\"; exit $s", "sh", part];
+// DMS's own download of that URL, its answer on stdout, in 8 s at most
+function askArgv(url) {
+    return ["dms", "dl", "--timeout", "8", "--user-agent", "Shelf (DMS plugin)", url];
 }
 
 // LRCLIB's answer: { text, instrumental }, the timed words before the plain ones; null for
