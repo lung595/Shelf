@@ -110,6 +110,7 @@ Item {
                 for (let y = 0; y < h; y++) {
                     for (let x = 0; x < w; x++) {
                         const k = (y * w + x) * 4;
+                        // White only feeds the mask: source-in paints it in the logo's colour
                         px[k] = px[k + 1] = px[k + 2] = 255;
                         px[k + 3] = alpha[(y + y0) * width + x + x0];
                     }

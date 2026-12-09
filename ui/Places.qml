@@ -302,7 +302,7 @@ Item {
                 // A download or a drop on its way
                 WavyRing {
                     anchors.fill: parent
-                    anchors.margins: -2
+                    anchors.margins: -Theme.spacingXXS
                     visible: !tile.chip && tile.modelData.busy
                     progress: Math.max(0, tile.modelData.fill)
                     indeterminate: tile.modelData.fill < 0

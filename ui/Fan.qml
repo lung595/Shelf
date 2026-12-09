@@ -100,6 +100,7 @@ Item {
 
             anchors.centerIn: parent
             text: fan.count
+            // Not a token: the badge scales with the card, and the count must fill it at any size
             font.pixelSize: Math.round(parent.height * 0.62)
             font.weight: Theme.fontWeightMedium
             color: Theme.primaryText
