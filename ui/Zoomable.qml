@@ -807,6 +807,8 @@ Item {
             }
             // Its rim, drawn inside the clip so it shows on a light picture and a dark one
             Rectangle {
+                id: rim
+
                 anchors.fill: parent
                 radius: width / 2
                 color: "transparent"
@@ -815,7 +817,8 @@ Item {
             }
             Rectangle {
                 anchors.fill: parent
-                anchors.margins: 3
+                // Just inside the rim, a pixel apart from it
+                anchors.margins: rim.border.width + 1
                 radius: width / 2
                 color: "transparent"
                 border.width: 1
@@ -826,7 +829,7 @@ Item {
                 anchors.centerIn: parent
                 width: 6
                 height: 6
-                radius: 3
+                radius: width / 2
                 color: "transparent"
                 border.width: 1
                 border.color: Theme.primary

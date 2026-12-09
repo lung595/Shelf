@@ -167,13 +167,13 @@ Item {
                 x: Theme.spacingXS
                 width: 72 - Theme.spacingS
                 height: 4
-                radius: 2
+                radius: height / 2
                 color: Theme.withAlpha(Theme.surfaceText, 0.2)
 
                 Rectangle {
                     width: parent.width * bar.volume / 100
                     height: parent.height
-                    radius: 2
+                    radius: height / 2
                     color: bar.accent
                 }
             }

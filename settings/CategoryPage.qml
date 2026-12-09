@@ -104,8 +104,8 @@ Item {
         anchors.margins: -Theme.spacingXS
         opacity: 0
         visible: opacity > 0
-        radius: Theme.cornerRadius / 2
-        color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16)
+        radius: Theme.cornerRadiusS
+        color: Theme.withAlpha(Theme.primary, 0.16)
         border.width: 1
         border.color: Theme.primary
     }
@@ -134,7 +134,7 @@ Item {
             DIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 name: page.info.icon
-                size: 20
+                size: Theme.iconSizeMedium
                 color: Theme.primary
             }
             StyledText {

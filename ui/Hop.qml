@@ -28,7 +28,7 @@ Rectangle {
     readonly property real solid: Math.min(1, pill * 3)
 
     function mix(a, b, by) {
-        return Qt.rgba(a.r + (b.r - a.r) * by, a.g + (b.g - a.g) * by, a.b + (b.b - a.b) * by, 1);
+        return Theme.blend(Theme.withAlpha(a, 1), Theme.withAlpha(b, 1), by);
     }
 
     function go(from, to, up, icon, label, tile, lit) {
@@ -73,7 +73,7 @@ Rectangle {
 
             anchors.verticalCenter: parent.verticalCenter
             name: hop.icon
-            size: Theme.fontSizeLarge + 2
+            size: Theme.fontSizeXLarge
             color: hop.lit ? Theme.primaryText : hop.mix(Theme.primary, Theme.primaryText, hop.pill)
         }
 

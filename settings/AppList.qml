@@ -71,7 +71,7 @@ Rectangle {
                 id: glyph
                 anchors.verticalCenter: parent.verticalCenter
                 name: "block"
-                size: 20
+                size: Theme.iconSizeMedium
                 color: Theme.primary
             }
             Column {
@@ -80,7 +80,7 @@ Rectangle {
                 anchors.leftMargin: Theme.spacingM
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
+                spacing: Theme.spacingXXS
                 StyledText {
                     width: parent.width
                     text: list.label
@@ -105,7 +105,7 @@ Rectangle {
             DTextField {
                 id: field
                 anchors.left: parent.left
-                anchors.leftMargin: 20 + Theme.spacingM
+                anchors.leftMargin: glyph.size + Theme.spacingM
                 anchors.right: adder.left
                 anchors.rightMargin: Theme.spacingM
                 anchors.verticalCenter: parent.verticalCenter
@@ -134,7 +134,7 @@ Rectangle {
                 StyledText {
                     id: name
                     anchors.left: parent.left
-                    anchors.leftMargin: 20 + Theme.spacingM
+                    anchors.leftMargin: glyph.size + Theme.spacingM
                     anchors.right: drop.left
                     anchors.rightMargin: Theme.spacingM
                     anchors.verticalCenter: parent.verticalCenter
