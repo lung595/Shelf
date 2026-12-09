@@ -9,8 +9,8 @@ import "../../core/peek/Audio.js" as Audio
 // The picture of a song in the music card (ui/peek/AudioPeek.qml): its cover in a rounded
 // shape that grows and rounds more while the song plays and steps back when it pauses. It
 // reads the cover's own colour, which the card's glow (ui/peek/AudioGlow.qml), bar and Play
-// button wear. A song with no cover gets a wash of two hues made from its title, always the
-// same for one title.
+// button wear. A song with no cover gets a wash of two of the theme's accent hues picked from
+// its title, always the same for one title.
 Item {
     id: art
 
@@ -22,12 +22,15 @@ Item {
     property bool moving: true
     // cover file -> its glow colour, kept by the daemon so a cover is sampled once
     property var tones: null
-    // The colour worth a glow: the cover's, the wash's first hue, else the theme's
+    // The colour worth a glow: the cover's, the wash's first slot, else the theme's
     readonly property color accent: {
         const t = cover !== "" ? tone : null;
         if (t)
             return Qt.hsla(t.h / 360, t.s, t.l, 1);
-        return cover === "" ? Qt.hsla(wash[0] / 360, 0.6, Theme.isLightMode ? 0.5 : 0.62, 1) : Theme.primary;
+        // The slot worn as the theme wears primary: its light fill on dark glass, its deep ink on
+        // light glass, where a pale tint washes out
+        const slot = cover === "" ? Theme.accents?.[wash[0]] : null;
+        return slot ? (Theme.isLightMode ? slot.onContainer : slot.container) : Theme.primary;
     }
     property var tone: null
     // The glow's own colour glides from one song's to the next's
@@ -113,11 +116,11 @@ Item {
 
                 GradientStop {
                     position: 0
-                    color: Qt.hsla(art.wash[0] / 360, 0.55, Theme.isLightMode ? 0.62 : 0.5, 1)
+                    color: Theme.accents?.[art.wash[0]]?.container ?? Theme.primary
                 }
                 GradientStop {
                     position: 1
-                    color: Qt.hsla(art.wash[1] / 360, 0.6, Theme.isLightMode ? 0.48 : 0.3, 1)
+                    color: Theme.accents?.[art.wash[1]]?.container ?? Theme.secondary
                 }
             }
 
@@ -125,7 +128,8 @@ Item {
                 anchors.centerIn: parent
                 name: "music_note"
                 size: Math.round(art.width * 0.42)
-                color: Qt.rgba(1, 1, 1, 0.9)
+                // The slot's own ink, made to read on its fill (both fills share one lightness)
+                color: Theme.accents?.[art.wash[0]]?.onContainer ?? Theme.surfaceText
             }
         }
 

@@ -39,7 +39,7 @@ Item {
     implicitHeight: Theme.buttonHeightM
 
     // Black or white, whichever reads on the song's colour
-    readonly property color ink: accent.r * 0.299 + accent.g * 0.587 + accent.b * 0.114 > 0.6 ? "#1b1b1f" : "#ffffff"
+    readonly property color ink: Theme.isLightColor(accent, 0.6) ? Theme.contrastDark : Theme.contrastLight
 
     component Side: DActionButton {
         property bool on: false

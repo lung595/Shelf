@@ -77,6 +77,6 @@ eq("a grey cover, or none, has no colour of its own", [Audio.tone([rgb(40, 40, 4
 eq("the most vivid wins; its lightness is brought into each theme's bounds",
    [round(Audio.tone([rgb(120, 110, 100), rgb(20, 40, 200)], true)), round(Audio.tone([rgb(8, 16, 90)], true))[2], round(Audio.tone([rgb(200, 220, 255)], true))[2], round(Audio.tone([rgb(200, 220, 255)], false))[2]],
    [[233, 82, 45], 45, 70, 60]);
-eq("no cover: two hues from the title, always the same", [Audio.wash("Made Up"), Audio.wash("Made Up"), Audio.wash("")[1] - Audio.wash("")[0], Audio.wash("Other")[0] !== Audio.wash("Made Up")[0]], [Audio.wash("Made Up"), Audio.wash("Made Up"), 48, true]);
+eq("no cover: two neighbouring accent slots from the title, always the same; pink wraps to red", [Audio.wash("Made Up"), Audio.wash(""), Audio.wash("g"), Audio.wash("Other")[0] !== Audio.wash("Made Up")[0]], [Audio.wash("Made Up"), ["red", "orange"], ["pink", "red"], true]);
 
 done();
