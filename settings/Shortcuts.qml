@@ -185,7 +185,7 @@ Column {
                         anchors.right: bindButton.visible ? bindButton.left : parent.right
                         anchors.rightMargin: bindButton.visible ? Theme.spacingS : 0
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 4
+                        spacing: Theme.spacingXS
                         opacity: line.bound ? 1 : 0.5
                         Repeater {
                             model: card.capsOf(line.bound ? line.keys[0] : card.keyOf(line.modelData))

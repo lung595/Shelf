@@ -204,7 +204,7 @@ Item {
 
                 // A font's sample, larger and larger, then its digits and a few accents
                 Repeater {
-                    model: view.form === "font" ? [Theme.fontSizeMedium, Theme.fontSizeXLarge, Theme.fontSizeXLarge * 1.6, Theme.fontSizeXLarge * 2.4] : []
+                    model: view.form === "font" ? [Theme.fontSizeMedium, Theme.fontSizeXLarge, Theme.fontSizeXXLarge, Theme.fontSizeDisplay] : []
 
                     StyledText {
                         required property real modelData
