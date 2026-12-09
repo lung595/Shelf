@@ -79,6 +79,7 @@ QtObject {
     property real fontSizeXLarge: 20
     property real iconSize: 24
     property real iconSizeSmall: 16
+    readonly property real iconSizeMedium: 20
     property real spacingXXS: 2
     property real spacingXS: 4
     property real spacingS: 8
@@ -102,6 +103,7 @@ QtObject {
         })
     property string fontFamily: Qt.application.font.family
     readonly property int fontWeightMedium: Font.Medium
+    readonly property real buttonHeightXXS: 28
     property real buttonHeightXS: 32
     property real buttonHeightS: 40
     property real buttonHeightM: 56

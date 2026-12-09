@@ -59,7 +59,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             enabled: !picker.flash.scanning
             buttonSize: picker.button
-            iconSize: Theme.iconSize - 4
+            iconSize: Theme.iconSizeMedium
             iconName: "refresh"
             iconColor: Theme.surfaceVariantText
             tooltipText: I18n.trFor("shelf", "Look again")
@@ -70,7 +70,7 @@ Rectangle {
             objectName: "flashClose"
             anchors.verticalCenter: parent.verticalCenter
             buttonSize: picker.button
-            iconSize: Theme.iconSize - 4
+            iconSize: Theme.iconSizeMedium
             iconName: "close"
             iconColor: Theme.surfaceVariantText
             tooltipText: I18n.trFor("shelf", "Close")
@@ -119,7 +119,7 @@ Rectangle {
 
                 WavyRing {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Theme.iconSize - 4
+                    width: Theme.iconSizeMedium
                     height: width
                     indeterminate: true
                     color: picker.face.accent
