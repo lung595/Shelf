@@ -47,6 +47,9 @@ function copyArgv(script) {
 
 // --- in: paste ----------------------------------------------------------------------------------
 
+// wl-paste, not DMS's clipboard history, which keeps one type an entry: a file manager's files,
+// a picture's own type and a password manager's hint would be lost
+
 // The types the clipboard offers, one per line; exit 1 when nothing is copied, 124 when the
 // compositor never answered (timeout: the key must come back), 127 without wl-paste
 function listArgv(primary) {
