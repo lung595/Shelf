@@ -31,8 +31,6 @@ QtObject {
     property color onSecondaryContainer
     property color warning: light ? "#8A5100" : "#FFB95C"
     property color success: "#4CAF50"
-    readonly property color contrastDark: "#000000"
-    readonly property color contrastLight: "#ffffff"
     property color surface: light ? "#FEF7FF" : "#141218"
     property color surfaceContainer: light ? "#F3EDF7" : "#211F26"
     property color surfaceContainerHigh: light ? "#ECE6F0" : "#2B2930"
