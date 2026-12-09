@@ -315,7 +315,7 @@ Item {
                 visible: bubble.answer?.state === "done"
                 rightPadding: Theme.spacingXS
                 text: String(bubble.answer?.from ?? "").toUpperCase() + " → " + String(bubble.answer?.to ?? "").toUpperCase()
-                font.pixelSize: Theme.fontSizeSmall - 1
+                font.pixelSize: Theme.fontSizeXSmall
                 font.weight: Font.Medium
                 font.letterSpacing: 0.6
                 color: Theme.primary
