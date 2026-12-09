@@ -51,7 +51,7 @@ eq("a wiki link with an alias shows the alias only", nodes("[[Page|alias]]"), [[
 eq("snake_case is no italic", nodes("a_b_c and _it_"), [["i", 10, 14, [[10, 11], [13, 14]]]]);
 
 // --- live preview ---------------------------------------------------------------------
-const look = Object.assign(Edit.sizes(14), { "size": 14, "mono": "monospace", "faint": "#888", "muted": "#aaa", "accent": "#0af", "mark": "#550", "rule": "#444", "width": s => s.length * 7,
+const look = Object.assign(Edit.sizes(14, 12), { "size": 14, "tiny": 10, "heads": [28, 20, 16, 16, 14, 14], "mono": "monospace", "faint": "#888", "muted": "#aaa", "accent": "#0af", "mark": "#550", "rule": "#444", "width": s => s.length * 7,
                                             "hues": { "blue": "#00f", "teal": "#0aa", "green": "#0a0", "orange": "#f80", "red": "#f00", "purple": "#a0f" } });
 const hid = "font-size:0.1pt;color:transparent";
 const far = { "from": 999, "to": 999 };
@@ -60,7 +60,7 @@ eq("three stars are bold and italic at once", [nodes("***x***"), /font-weight:\d
 eq("touching the element shows its marks, faint, bounds included", [2, 7].map(at => /color:#888[^"]*">\*\*/.test(Edit.html("a **b** c", { "from": at, "to": at }, look))), [true, true]);
 eq("one step outside it hides them again", Edit.html("a **b** c", { "from": 8, "to": 8 }, look).includes(hid), true);
 eq("a selection over the element shows them too", Edit.html("a **b** c", { "from": 0, "to": 3 }, look).includes(hid), false);
-eq("a heading is large on Obsidian's scale, only the first bold, its '# ' hidden off its line", [["# Hi", "## Hi", "###### Hi"].map(t => /font-size:(\d+)px;font-weight:(\d+)/.exec(Edit.html(t, far, look)).slice(1).join()).join(" ") === "23,700 20,600 14,600", Edit.html("## Hi", far, look).includes("<span style=\"" + hid + "\">## </span>")], [true, true]);
+eq("a heading is large on Theme's sizes, only the first bold, its '# ' hidden off its line", [["# Hi", "## Hi", "###### Hi"].map(t => /font-size:(\d+)px;font-weight:(\d+)/.exec(Edit.html(t, far, look)).slice(1).join()).join(" ") === "28,700 20,600 14,600", Edit.html("## Hi", far, look).includes("<span style=\"" + hid + "\">## </span>")], [true, true]);
 eq("the cursor on the heading's line shows the '# '", Edit.html("## Hi", { "from": 5, "to": 5 }, look).includes(hid), false);
 const boxes = (text, sel) => Edit.decor(text, sel, look).filter(d => d.kind === "box" || d.kind === "dot");
 eq("a task off the cursor is a step in, its marks hidden, its box the editor's at its text; a ticked one struck and muted",
@@ -83,7 +83,7 @@ eq("rules: ---, *** and - - -; under a paragraph --- and === make a setext headi
    [["p", "p", "hr", "hr", "hr"], "h,under,h,under", 1]);
 eq("a rule away from the cursor is hidden with room around it, on it raw and faint", [Edit.html("---", far, look), Edit.html("---", at(1), look)],
    ["<p style=\"margin:0;white-space:pre-wrap;margin-top:8px;margin-bottom:8px\"><span style=\"" + hid + "\">---</span></p>", "<p style=\"margin:0;white-space:pre-wrap\"><span style=\"color:#888\">---</span></p>"]);
-eq("a setext heading is large, its underline hidden off it", [Edit.html("Hi\n==", far, look).includes("font-size:23px;font-weight:700"), Edit.html("Hi\n==", far, look).includes("<span style=\"" + hid + "\">==</span>"), Edit.html("Hi\n==", at(0), look).includes(hid)],
+eq("a setext heading is large, its underline hidden off it", [Edit.html("Hi\n==", far, look).includes("font-size:28px;font-weight:700"), Edit.html("Hi\n==", far, look).includes("<span style=\"" + hid + "\">==</span>"), Edit.html("Hi\n==", at(0), look).includes(hid)],
    [true, true, false]);
 const ol = Edit.lines("1. one\n   2) two")[1];
 eq("an ordered item keeps its number, faint, a level in", [ol.kind, ol.level, Edit.html("1. one", far, look)], ["ol", 1, "<p style=\"margin:0;white-space:pre-wrap;margin-left:22px;text-indent:-21px\"><span style=\"color:#888\">1. </span>one</p>"]);

@@ -519,12 +519,12 @@ function escape(s) {
 // level's (step), a callout's inner margin (pad), its icon's room (icon) and the room under its
 // title (air), a table cell's padding (cellX, cellY), the room above and below a table (table,
 // an empty line's) and a rule (gap), a
-// hidden fence line's height (fence), the small text of code, tags and footnotes (small), the
-// inner margins of a code span's chip (chip) and of a tag's pill (pill)
-function sizes(size) {
+// hidden fence line's height (fence), the inner margins of a code span's chip (chip) and of a
+// tag's pill (pill); the small text of code, tags and footnotes (small) is the Theme token given
+function sizes(size, small) {
     return { "indent": Math.round(size * 1.1), "step": Math.round(size * 1.6), "pad": Math.round(size * 0.85), "icon": Math.round(size * 1.6), "air": Math.round(size * 0.3),
              "cellX": Math.round(size * 0.7), "cellY": Math.round(size * 0.35), "table": Math.round(size * 1.2), "gap": Math.round(size * 0.6), "fence": Math.round(size * 0.6),
-             "small": Math.round(size * 0.875), "chip": Math.round(size * 0.3), "pill": Math.round(size * 0.5) };
+             "small": small, "chip": Math.round(size * 0.3), "pill": Math.round(size * 0.5) };
 }
 
 // Each character of a line as the preview draws it: { hide (0.1 pt, transparent), ghost
@@ -651,9 +651,9 @@ function spans(l, ch, a, b, look) {
             if (s.code || s.kbd || s.html)
                 css.push(mono);
             if (s.code || s.kbd || s.html || s.pill)
-                css.push("font-size:" + Math.round(look.size * 0.875) + "px");
+                css.push("font-size:" + look.small + "px");
             if (s.sup || s.sub)
-                css.push("vertical-align:" + (s.sub ? "sub" : "super"), "font-size:" + Math.round(look.size * 0.75) + "px");
+                css.push("vertical-align:" + (s.sub ? "sub" : "super"), "font-size:" + look.tiny + "px");
         }
         const chunk = escape(l.text.slice(i, j));
         body += css.length ? "<span style=\"" + css.join(";") + "\">" + chunk + "</span>" : chunk;
@@ -664,8 +664,6 @@ function spans(l, ch, a, b, look) {
 
 // A line's characters, in the look its whole line has (a heading's size, a code line's font)
 function inner(l, all, sel, hush, look) {
-    // Obsidian's scale; only the first title is bold, the others semi-bold
-    const heads = [1.618, 1.462, 1.318, 1.188, 1.076, 1];
     const base = [];
     let size = look.size;
     if (l.block)
@@ -673,7 +671,8 @@ function inner(l, all, sel, hush, look) {
     if (l.kind === "fence")
         base.push(touches(sel, l.block.from, l.block.to) ? "color:" + look.faint : "font-size:" + look.fence + "px");
     if (l.kind === "h") {
-        size = Math.round(look.size * heads[l.level - 1]);
+        // Theme's sizes for the six levels (look.heads); only the first title is bold, the others semi-bold
+        size = look.heads[l.level - 1];
         base.push("font-size:" + size + "px", "font-weight:" + (l.level === 1 ? 700 : 600));
     }
     if (l.kind === "foot") {

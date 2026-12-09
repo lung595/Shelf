@@ -98,7 +98,7 @@ Item {
     property string seen: ""
     // Edit.decor's cards, bars, rules, dots, boxes and chips for the text shown
     property var decor: []
-    readonly property var sizes: Edit.sizes(area.font.pixelSize)
+    readonly property var sizes: Edit.sizes(area.font.pixelSize, Theme.fontSizeSmall)
     // Those within a screen of what shows, picked again each screen scrolled: every one is made
     // again on every key, and a long note has thousands
     readonly property int band: Math.floor(flick.contentY / Math.max(1, flick.height))
@@ -154,6 +154,9 @@ Item {
         }
         return Object.assign({}, sizes, {
             "size": area.font.pixelSize,
+            // A footnote mark's size, and the six heading levels', largest first
+            "tiny": Theme.fontSizeXSmall,
+            "heads": [Theme.fontSizeXXLarge, Theme.fontSizeXLarge, Theme.fontSizeLarge, Theme.fontSizeLarge, Theme.fontSizeMedium, Theme.fontSizeMedium],
             "mono": mono.font.family,
             "faint": String(Theme.withAlpha(Theme.surfaceVariantText, 0.65)),
             "muted": String(Theme.surfaceVariantText),
