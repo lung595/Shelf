@@ -68,7 +68,7 @@ Rectangle {
 
         Column {
             width: parent.width
-            spacing: 2
+            spacing: Theme.spacingXXS
             StyledText {
                 width: parent.width
                 text: order.label
