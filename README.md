@@ -87,7 +87,6 @@ The packages below are Fedora's names; Shelf uses the name your package manager 
 | `bat` | `bat` | Colours in copied code, in text files on the shelf and in a Markdown note's code blocks |
 | `lp` | `cups-client` | Print a picture, a PDF or a document |
 | `mpv` | `mpv`, and `mpv-mpris` with it | Music in a song's preview; with `mpv-mpris`, the song in DMS's media widget and the media keys |
-| `curl` | `curl` | Lyrics from LRCLIB |
 
 ### 1. Install
 
@@ -224,7 +223,7 @@ The `shelf` target has more commands, for working on Shelf only: see [Developer 
 
 ## Privacy
 
-- **No telemetry, and the network only when you ask.** The network is used by `curl`, when a song you preview has no lyrics in its tags or beside it and *Online lyrics* is on (LRCLIB gets its title, artist, album and length, never the file or its name); by rclone, when you send to the cloud or ask for its remotes, and, once rclone has a Proton Drive remote, when the Shelf tab opens (its quota, at most every ten minutes), when you browse the drive and when a drag of a file starts over the panel (its root is read ahead); and by KDE Connect, when you send to a device or when the Shelf tab opens (which devices are reachable). Links open in your browser only when you click them. The QR code is made by Shelf itself.
+- **No telemetry, and the network only when you ask.** The network is used by DMS's `dms dl`, when a song you preview has no lyrics in its tags or beside it and *Online lyrics* is on (LRCLIB gets its title, artist, album and length, never the file or its name); by rclone, when you send to the cloud or ask for its remotes, and, once rclone has a Proton Drive remote, when the Shelf tab opens (its quota, at most every ten minutes), when you browse the drive and when a drag of a file starts over the panel (its root is read ahead); and by KDE Connect, when you send to a device or when the Shelf tab opens (which devices are reachable). Links open in your browser only when you click them. The QR code is made by Shelf itself.
 - **Programs Shelf starts**, each with a fixed list of arguments (never a shell string):
   - when you press a file row, in case you drag it: `python3 -I` with `scripts/portal.py`, which hands the file to the document portal, so a Flatpak app can open it; it ends after 60 s;
   - from a row's menu, when `kdeconnect-cli` is installed: `kdeconnect-cli -a --id-name-only` each time the menu opens, to list the reachable devices; `kdeconnect-cli --device=… --share=FILE` or `--share-text=TEXT` when you pick *Send to*. The text sent is in that program's arguments while it runs, where every account on this machine can read it, so a secret is never offered a device (its QR code stands in). *Save a copy…* runs `test -e`, then `cp -n -T`, never over a file. The QR code's *Copy image*, *Save as PNG…* and *Put on the shelf* first write its picture, drawn by Shelf, into a new folder of `~/.cache/dms-shelf/` (`install -d`, then `sh` with `scripts/cache.sh`, its bytes on standard input), which the next start sweeps;

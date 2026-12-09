@@ -125,7 +125,8 @@ Item {
             answer("ffprobe", json);
             tally.check("the tags cover the plain preview", [view().covers, view().info.title, view().info.picture], [true, "Made Up", true]);
             tally.check("the lyrics are looked for beside the file", answer("head", "", 1), Lyrics.fileArgv(song));
-            tally.check("no curl: nothing is asked online, none are said", [view().words.state, h.runs.some(r => r.argv[0] === "curl")], ["none", false]);
+            tally.check("then what LRCLIB said before, kept in the cache", answer("head", "{}", 0).slice(-1)[0].startsWith(daemon.store.cacheRoot + "/lyrics/"), true);
+            tally.check("a kept \"not found\": nothing is asked online, none are said", [view().words.state, h.runs.some(r => r.argv[0] === "dms")], ["none", false]);
             const dir = Peek.pagesDir(daemon.store.cacheRoot, h.ids["song.flac"]);
             h.file = dir + "/" + Peek.hash(song);
             tally.check("the row's folder, private, under the cache", answer("mkdir"), ["mkdir", "-p", "-m", "700", "--", daemon.store.cacheRoot + "/preview", dir]);

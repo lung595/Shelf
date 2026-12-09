@@ -25,9 +25,9 @@ const pkgs = {
     // The QR codes in a picture, for Live Text (core/Ocr.js codes)
     "zbarimg": "zbar",
     // The music card (ui/peek/AudioPeek.qml): mpv plays, its mpv-mpris bridge shows it in DMS's
-    // media widget and gives it the media keys (probed by its file, run/Tools.qml), curl asks
-    // LRCLIB for lyrics. dnf, apt, pacman and zypper all name the three the same
-    "mpv": "mpv", "mpv-mpris": "mpv-mpris", "curl": "curl",
+    // media widget and gives it the media keys (probed by its file, run/Tools.qml). dnf, apt,
+    // pacman and zypper all name the two the same. LRCLIB's lyrics need nothing: DMS's dms dl asks
+    "mpv": "mpv", "mpv-mpris": "mpv-mpris",
     // The file systems "Format…" offers on a USB drive (core/Format.js): UDisks runs these
     "mkfs.exfat": "exfatprogs", "mkfs.vfat": "dosfstools", "mkfs.ntfs": "ntfsprogs", "mkfs.ext4": "e2fsprogs", "mkfs.btrfs": "btrfs-progs"
 };

@@ -3,10 +3,11 @@ import qs.Common
 import "run"
 import "core/Lyrics.js" as Rules
 
-// The lyrics finder (run/Lyrics.qml) with a fake runner in place of head, curl and sh: the
+// The lyrics finder (run/Lyrics.qml) with a fake runner in place of head, dms dl and sh: the
 // song's own tag wins; then the .lrc beside it; then what an earlier answer left in the cache;
-// then LRCLIB, whose answer is written to the cache; the setting off, no curl, a song without
-// a title or the made-up daemon ask nothing; "not found" is kept, a failed request is not.
+// then LRCLIB, through a private file that is read back and removed, its answer written to the
+// cache; the setting off, a song without a title or the made-up daemon ask nothing; "not found"
+// is kept, a failed request or an answer too big is not.
 // Every song is made up and nothing is read or sent. Run with tests/qml/run.sh.
 Item {
     id: h
@@ -65,9 +66,9 @@ Item {
     }
 
     readonly property string cached: "/c/dms-shelf/lyrics/" + Rules.cacheName(song("x"))
+    readonly property string part: "/c/dms-shelf/lyrics/.ask.AbC123"
     readonly property var steps: [() => {
             take();
-            tools.present = { "curl": true };
             lyrics.want(song("tag.flac", { "lyrics": "[00:01.00]From the tag" }));
             tally.check("the tag wins, and nothing runs", [got("tag.flac"), take().length], [["ready", "tag", true, ["From the tag"]], 0]);
             lyrics.want(song("file.flac"));
@@ -84,8 +85,12 @@ Item {
             lyrics.want(song("ask.flac"));
             answer("head", "", 1);
             answer("head", "", 1);
-            tally.check("nothing kept: LRCLIB is asked, with the tags only", h.runs.map(r => r.argv), [Rules.askArgv(song("ask.flac"))]);
-            answer("curl", "{\"plainLyrics\":\"Found\\nonline\"}");
+            tally.check("nothing kept: a private file is made under the cache", h.runs.map(r => r.argv), [Rules.partArgv("/c/dms-shelf/lyrics")]);
+            answer("sh", h.part + "\n");
+            tally.check("LRCLIB is asked into it, with the tags only", h.runs.map(r => r.argv), [Rules.askArgv(Rules.askUrl(song("ask.flac")), h.part)]);
+            answer("dms");
+            tally.check("then read back and removed", h.runs.map(r => r.argv), [Rules.takeArgv(h.part)]);
+            answer("sh", "{\"plainLyrics\":\"Found\\nonline\"}");
             tally.check("its answer shows", got("ask.flac"), ["ready", "lrclib", false, ["Found", "online"]]);
             tally.check("and is kept, private, written whole then renamed, the body on stdin", [h.runs[0].argv.slice(0, 2).concat(h.runs[0].argv.slice(3)), h.runs[0].argv[2].includes("umask 077"), h.runs[0].on.input],
                         [["sh", "-c", "sh", "/c/dms-shelf/lyrics", h.cached], true, "{\"plainLyrics\":\"Found\\nonline\"}"]);
@@ -93,7 +98,10 @@ Item {
             lyrics.want(song("none.flac"));
             answer("head", "", 1);
             answer("head", "", 1);
-            answer("curl", "", 22, "curl: (22) The requested URL returned error: 404");
+            answer("sh", h.part);
+            answer("dms", "", 1, "HTTP 404");
+            tally.check("the file is removed whatever came", h.runs.map(r => r.argv), [Rules.takeArgv(h.part)]);
+            answer("sh", "", 1);
             tally.check("not found: said, and kept so it is not asked twice", [got("none.flac")[0], h.runs[0]?.on.input], ["none", "{}"]);
             take();
             lyrics.want(song("empty.flac"));
@@ -103,8 +111,22 @@ Item {
             lyrics.want(song("slow.flac"));
             answer("head", "", 1);
             answer("head", "", 1);
-            answer("curl", "", 28, "curl: (28) Operation timed out");
+            answer("sh", h.part);
+            answer("dms", "", 1, "download failed: Get \"https://lrclib.net/api/get\": context deadline exceeded");
+            answer("sh", "", 1);
             tally.check("a timeout, or a refusal that is no 404: none, nothing kept", [got("slow.flac")[0], take().length], ["none", 0]);
+            lyrics.want(song("big.flac"));
+            answer("head", "", 1);
+            answer("head", "", 1);
+            answer("sh", h.part);
+            answer("dms");
+            answer("sh", "", 1);
+            tally.check("an answer past 512 KiB is not read: none, nothing kept", [got("big.flac")[0], take().length], ["none", 0]);
+            lyrics.want(song("nofile.flac"));
+            answer("head", "", 1);
+            answer("head", "", 1);
+            answer("sh", "", 1);
+            tally.check("no private file: nothing asked", [got("nofile.flac")[0], take().length], ["none", 0]);
             lyrics.want(song("untitled.flac", { "title": "" }));
             answer("head", "", 1);
             tally.check("a song without a title asks nothing", [got("untitled.flac")[0], take().length], ["none", 0]);
@@ -114,11 +136,6 @@ Item {
             answer("head", "", 1);
             tally.check("the setting off: the tag and the file only", [got("off.flac")[0], take().length], ["none", 0]);
             lyrics.online = true;
-            tools.present = {};
-            lyrics.want(song("nocurl.flac"));
-            answer("head", "", 1);
-            tally.check("no curl: nothing asked", [got("nocurl.flac")[0], take().length], ["none", 0]);
-            tools.present = { "curl": true };
             lyrics.mock = true;
             lyrics.want(song("mock.flac"));
             answer("head", "", 1);

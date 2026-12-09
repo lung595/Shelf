@@ -118,16 +118,34 @@ function fileArgv(path) {
     return ["head", "-c", String(most.bytes), "--", lrcPath(path)];
 }
 
-// The question for LRCLIB: curl's argv, each tag after its own --data-urlencode so none reads
-// as an option or a URL; null for a song with no title or no artist, about which nothing is asked
-function askArgv(track) {
+// The most of LRCLIB's answer read: dms dl has no cap of its own, so takeArgv checks the file
+const answerBytes = 524288;
+
+// The question for LRCLIB: its https URL, built here so it never goes anywhere else, each tag
+// encoded so none can change the question; null for a song with no title or no artist, about
+// which nothing is asked
+function askUrl(track) {
     if (!track?.title || !track?.artist)
         return null;
-    const field = (name, value) => value ? ["--data-urlencode", name + "=" + value] : [];
-    return ["curl", "-fsS", "--max-time", "8", "--proto", "=https", "--max-filesize", "524288",
-            "-H", "User-Agent: Shelf (DMS plugin)", "-G", "https://lrclib.net/api/get"]
-        .concat(field("track_name", track.title), field("artist_name", track.artist), field("album_name", track.album),
-                track.duration > 0 ? field("duration", String(Math.round(track.duration))) : []);
+    const field = (name, value) => value ? [name + "=" + encodeURIComponent(value)] : [];
+    return "https://lrclib.net/api/get?" + field("track_name", track.title).concat(field("artist_name", track.artist), field("album_name", track.album),
+        track.duration > 0 ? field("duration", String(Math.round(track.duration))) : []).join("&");
+}
+
+// A private file for the answer under the cache's lyrics folder (dir): its path on stdout
+function partArgv(dir) {
+    return ["sh", "-c", "umask 077; mkdir -p \"$1\" && mktemp \"$1/.ask.XXXXXX\"", "sh", dir];
+}
+
+// DMS's own download of that URL into the file part, in 8 s at most
+function askArgv(url, part) {
+    return ["dms", "dl", "--timeout", "8", "--user-agent", "Shelf (DMS plugin)", "-o", part, url];
+}
+
+// The answer in part, read only when it is no bigger than answerBytes (exit 1 otherwise), then
+// removed whatever it held
+function takeArgv(part) {
+    return ["sh", "-c", "[ \"$(stat -c %s -- \"$1\")\" -le " + answerBytes + " ] && cat -- \"$1\"; s=$?; rm -f -- \"$1\"; exit $s", "sh", part];
 }
 
 // LRCLIB's answer: { text, instrumental }, the timed words before the plain ones; null for

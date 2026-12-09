@@ -235,9 +235,9 @@ eq("the languages Live Text reads every picture in: the system's and English, th
    [Cat.own("jpn+vie", "fr_FR.UTF-8"), Cat.own("", "fr_FR.UTF-8"), Cat.own("eng+chi_sim_vert", "en_US"), Cat.own("french+japanese+osd+x; rm", "de_DE"), Cat.own(undefined, "")],
    ["fra+eng+jpn+vie", "fra+eng", "eng+chi_sim_vert", "deu+eng", "eng"]);
 eq("tesseract's codes: three letters, then one or two parts; never a language's name", ["eng", "jpn_vert", "chi_sim_vert", "srp_latn", "french", "japanese", "Latin", "jpn+", "e"].map(c => Cat.code.test(c)), [true, true, true, true, false, false, false, false, false]);
-eq("mpv comes with its bridge in the same prompt, under the same names everywhere; the bridge alone, and curl, as they are",
-   [Cat.installArgv("dnf", ["mpv"]), Cat.installArgv("apt-get", ["mpv"]).slice(-2), Cat.installArgv("pacman", ["mpv"]).slice(-2), Cat.installArgv("zypper", ["mpv"]).slice(-2), Cat.installArgv("dnf", ["mpv-mpris"]), Cat.installArgv("dnf", ["curl"]).slice(-1)],
-   [["pkexec", "dnf", "install", "-y", "mpv", "mpv-mpris"], ["mpv", "mpv-mpris"], ["mpv", "mpv-mpris"], ["mpv", "mpv-mpris"], ["pkexec", "dnf", "install", "-y", "mpv-mpris"], ["curl"]]);
+eq("mpv comes with its bridge in the same prompt, under the same names everywhere; the bridge alone as it is; lyrics need no package",
+   [Cat.installArgv("dnf", ["mpv"]), Cat.installArgv("apt-get", ["mpv"]).slice(-2), Cat.installArgv("pacman", ["mpv"]).slice(-2), Cat.installArgv("zypper", ["mpv"]).slice(-2), Cat.installArgv("dnf", ["mpv-mpris"]), "curl" in Cat.pkgs],
+   [["pkexec", "dnf", "install", "-y", "mpv", "mpv-mpris"], ["mpv", "mpv-mpris"], ["mpv", "mpv-mpris"], ["mpv", "mpv-mpris"], ["pkexec", "dnf", "install", "-y", "mpv-mpris"], false]);
 eq("Install all names the bridge once", Cat.installArgv("dnf", ["mpv", "mpv-mpris", "qpdf"]).slice(4), ["mpv", "mpv-mpris", "qpdf"]);
 eq("installArgv: null for no manager, one package without a name, an unknown one, or none at all",
    [Cat.installArgv("", ["qpdf"]), Cat.installArgv("apt-get", ["qpdf", "bat"]), Cat.installArgv("dnf", ["qpdf; rm"]), Cat.installArgv("dnf", [])], [null, null, null, null]);

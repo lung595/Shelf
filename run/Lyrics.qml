@@ -68,8 +68,8 @@ QtObject {
             const file = code === 0 ? Rules.found(text, track.duration, "file") : none;
             if (file.state === "ready")
                 return settle(file);
-            const ask = online && !mock && tools.has("curl") ? Rules.askArgv(track) : null;
-            if (ask === null)
+            const url = online && !mock ? Rules.askUrl(track) : null;
+            if (url === null)
                 return settle(none);
             const cached = dir + "/" + Rules.cacheName(track);
             const read = body => {
@@ -79,20 +79,25 @@ QtObject {
             run(["head", "-c", String(Rules.most.bytes), "--", cached], (code, body) => {
                 if (code === 0)
                     return settle(read(body));
-                let said = "";
-                let body2 = "";
-                tools.spawn(ask, {
-                    "chunks": true,
-                    "stdout": chunk => body2 += chunk,
-                    "stderr": text => said += text,
-                    "exit": code => {
-                        // curl's 22 is any refusal of the server: only "not found" is an answer
-                        // worth keeping; offline or a slow server is asked again next time
-                        const missing = code === 22 && / 404\b/.test(said);
-                        if (code === 0 || missing)
-                            run(["sh", "-c", "umask 077; mkdir -p \"$1\" && cat >\"$2.part\" && mv \"$2.part\" \"$2\"", "sh", dir, cached], () => {}, missing ? "{}" : body2);
-                        settle(code === 0 ? read(body2) : none);
-                    }
+                // dms dl writes to a file only: a private one, read back and removed at once
+                run(Rules.partArgv(dir), (code, path) => {
+                    const part = path.trim();
+                    if (code !== 0 || part === "")
+                        return settle(none);
+                    let said = "";
+                    tools.spawn(Rules.askArgv(url, part), {
+                        "stderr": text => said += text,
+                        "exit": code => run(Rules.takeArgv(part), (taken, body2) => {
+                            // dms dl fails with "HTTP <code>" on any refusal of the server: only
+                            // "not found" is an answer worth keeping; offline, a slow server or
+                            // an answer too big is asked again next time
+                            const ok = code === 0 && taken === 0;
+                            const missing = code !== 0 && /\bHTTP 404\b/.test(said);
+                            if (ok || missing)
+                                run(["sh", "-c", "umask 077; mkdir -p \"$1\" && cat >\"$2.part\" && mv \"$2.part\" \"$2\"", "sh", dir, cached], () => {}, missing ? "{}" : body2);
+                            settle(ok ? read(body2) : none);
+                        })
+                    });
                 });
             });
         });

@@ -689,7 +689,7 @@ Window {
                 return {
                     "kill": () => {}
                 };
-            else if (argv[0] === "ffmpeg" || argv[0] === "curl")
+            else if (argv[0] === "ffmpeg" || argv[0] === "dms")
                 code = 1;
             if (argv[0] === "head" && out === "")
                 code = 1;
@@ -716,7 +716,6 @@ Window {
             "ffprobe": true,
             "ffmpeg": true,
             "mpv": true,
-            "curl": true,
             "dnf": true,
             "mpv-mpris": true,
             "mpris:/usr/lib64/mpv/mpris.so": true
