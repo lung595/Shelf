@@ -231,13 +231,13 @@ Item {
                 }
 
                 // A file's first bytes: offsets, hex, text; wider than the pane, it scrolls sideways
-                Flickable {
+                // (a vertical wheel goes on to the sheet)
+                DFlickable {
                     width: parent.width
                     height: dump.implicitHeight
                     visible: view.form === "binary" && view.hex !== ""
                     contentWidth: dump.implicitWidth
-                    flickableDirection: Flickable.HorizontalFlick
-                    boundsBehavior: Flickable.StopAtBounds
+                    horizontal: true
                     clip: true
 
                     StyledText {

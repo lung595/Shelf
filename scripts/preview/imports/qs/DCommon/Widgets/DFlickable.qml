@@ -8,13 +8,17 @@ Flickable {
 
     property bool fadeEdges: true
     property bool showScrollBar: true
+    property bool wheelEnabled: true
+    // Scrolls along x, as DMS's does
+    property bool horizontal: false
 
     boundsBehavior: Flickable.StopAtBounds
+    flickableDirection: horizontal ? Flickable.HorizontalFlick : Flickable.VerticalFlick
 
     Rectangle {
         parent: flick
         z: 1
-        visible: flick.showScrollBar && flick.contentHeight > flick.height
+        visible: flick.showScrollBar && !flick.horizontal && flick.contentHeight > flick.height
         x: flick.width - width
         y: flick.visibleArea.yPosition * flick.height
         width: Theme.spacingXS

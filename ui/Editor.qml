@@ -747,6 +747,7 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             clip: true
 
+            // A Controls TextArea: DMS's one multi-line widget, DTextEdit, is a boxed field that hides its TextEdit (no rich text, padding or cursor calls)
             TextArea.flickable: TextArea {
                 id: area
 

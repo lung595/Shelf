@@ -144,8 +144,13 @@ Item {
         }
     }
 
-    ListView {
+    DListView {
         id: list
+
+        // The mask above fades its ends; the wheel is ours (below), so a turn lets the song go
+        fadeEdges: false
+        showScrollBar: false
+        wheelEnabled: false
 
         anchors.fill: parent
         visible: words.items.length > 0 && !words.brief
@@ -178,6 +183,8 @@ Item {
             height: words.timed ? list.height * 0.5 : Theme.spacingS
         }
         onMovementStarted: words.browse()
+        // DListView keeps the last place dragged to over a new model; a new song starts at its top
+        onModelChanged: resetScroll()
 
         delegate: Loader {
             id: slot

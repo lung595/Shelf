@@ -477,7 +477,7 @@ Item {
 
                 // The text, under the dots; a long one is cut after the last whole line the card
                 // holds, and scrolls with the caret while edited
-                Flickable {
+                DFlickable {
                     id: flick
 
                     anchors.left: parent.left
@@ -488,8 +488,12 @@ Item {
                     contentWidth: width
                     contentHeight: shell.implicitHeight
                     clip: true
-                    // shortcut: no wheel or drag scrolling while edited, the caret scrolls it; add a WheelHandler if long edits get common
+                    // shortcut: no wheel or drag scrolling while edited, the caret scrolls it; turn wheelEnabled on if long edits get common
                     interactive: false
+                    wheelEnabled: false
+                    // A cut text, not a scrolled one: no bar, no faded edge
+                    showScrollBar: false
+                    fadeEdges: false
 
                     StyledText {
                         id: prompt
