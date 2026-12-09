@@ -1601,14 +1601,15 @@ Item {
         if (!drive)
             return;
         const steps = Drive.eject(drive);
-        run(steps[0], code => {
-            if (code !== 0)
-                return failed(I18n.trFor("shelf", "%1 is in use and could not be ejected").arg(drive.name));
+        const off = () => {
             if (at === "usb")
                 close();
             usb = null;
-            run(steps[1], () => said(I18n.trFor("shelf", "%1 can be unplugged").arg(drive.name)));
-        });
+            run(steps[steps.length - 1], () => said(I18n.trFor("shelf", "%1 can be unplugged").arg(drive.name)));
+        };
+        if (steps.length === 1)
+            return off();
+        run(steps[0], code => code !== 0 ? failed(I18n.trFor("shelf", "%1 is in use and could not be ejected").arg(drive.name)) : off());
     }
 
     // Reconnect: the drive is asked again first (rclone logs in again by itself when it can),

@@ -9,6 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - **Softer scroll edges.** Where a list or a text scrolls, what nears the edge now blurs a little more with each line, then melts away, as on macOS, instead of showing sharp letters over their own smear. Lists keep their exact place and their thin lines at 125 % and 150 % scaling, and a computer without a graphics card's shaders shows the list as it is rather than nothing.
 
+### Fixed
+
+- **Eject works on a drive that is not mounted.** A stick nothing of which was mounted (one flashed with a live ISO, say) said *is in use and could not be ejected*: Eject now powers it off at once.
+
 ## 2.1.0 - 2026-12-06
 
 ### Added

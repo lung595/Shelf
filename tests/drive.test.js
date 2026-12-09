@@ -115,7 +115,8 @@ eq("udev: a drive plugged or pulled, not a change", ["UDEV  [12.3] add      /dev
 eq("a file of the drive is deleted, a folder purged with all it holds", [Drive.remove("Proton", ["Documents", "a.pdf"], false).slice(0, 5), Drive.remove("Proton", ["Vieux"], true).slice(2, 5)], [["timeout", "120", "rclone", "deletefile", "Proton:Documents/a.pdf"], ["rclone", "purge", "Proton:Vieux"]]);
 eq("never the drive's root, and a name like an option stays a path", [Drive.remove("Proton", [], true), Drive.remove("Proton", ["--x"], false)[4]], [null, "Proton:--x"]);
 eq("a rename is a move on the drive, a new folder its mkdir", [Drive.move("Proton", ["a.pdf"], ["Documents", "b.pdf"]).slice(2, 6), Drive.mkdir("Proton", ["Documents", "Neuf"]).slice(2, 5)], [["rclone", "moveto", "Proton:a.pdf", "Proton:Documents/b.pdf"], ["rclone", "mkdir", "Proton:Documents/Neuf"]]);
-eq("eject unmounts, then powers the drive off", Drive.eject({ "dev": "/dev/sda1", "disk": "/dev/sda" }), [["udisksctl", "unmount", "-b", "/dev/sda1", "--no-user-interaction"], ["udisksctl", "power-off", "-b", "/dev/sda", "--no-user-interaction"]]);
+eq("eject unmounts, then powers the drive off", Drive.eject({ "dev": "/dev/sda1", "disk": "/dev/sda", "mount": "/run/media/demo/SANDISK" }), [["udisksctl", "unmount", "-b", "/dev/sda1", "--no-user-interaction"], ["udisksctl", "power-off", "-b", "/dev/sda", "--no-user-interaction"]]);
+eq("a drive not mounted (a live ISO's stick) is only powered off", Drive.eject({ "dev": "/dev/sda1", "disk": "/dev/sda", "mount": "" }), [["udisksctl", "power-off", "-b", "/dev/sda", "--no-user-interaction"]]);
 eq("the phones are listed with a deadline", Drive.phones(), ["timeout", "5", "kdeconnect-cli", "-a", "--id-name-only"]);
 eq("a preview comes down only under 5 MB", [Drive.previewMax, Drive.quotaAge], [5242880, 600000]);
 eq("a folder read in the last 30 s is not read again; the root is read ahead after 5 min", [Drive.fresh, Drive.warmAge], [30000, 300000]);

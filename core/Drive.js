@@ -576,9 +576,11 @@ function plugged(line) {
 }
 
 // Eject: the file system is unmounted (its writes are flushed first), then the drive powered
-// off; the second runs only when the first worked
+// off; the second runs only when the first worked. A drive never mounted (a live ISO's stick)
+// is only powered off: udisks refuses to unmount what is not mounted.
 function eject(drive) {
-    return [["udisksctl", "unmount", "-b", drive.dev, "--no-user-interaction"], ["udisksctl", "power-off", "-b", drive.disk, "--no-user-interaction"]];
+    const off = ["udisksctl", "power-off", "-b", drive.disk, "--no-user-interaction"];
+    return (drive.mount ?? "") === "" ? [off] : [["udisksctl", "unmount", "-b", drive.dev, "--no-user-interaction"], off];
 }
 
 // --- a phone ----------------------------------------------------------------------------------
