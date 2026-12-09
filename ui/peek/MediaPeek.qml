@@ -548,13 +548,13 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
                 height: 4
-                radius: 2
+                radius: height / 2
                 color: Theme.withAlpha(Theme.surfaceText, 0.2)
 
                 Rectangle {
                     width: parent.width * (view.step + 0.5) / Media.most.steps
                     height: parent.height
-                    radius: 2
+                    radius: height / 2
                     color: Theme.primary
                 }
             }
@@ -564,7 +564,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 12
                 height: 12
-                radius: 6
+                radius: width / 2
                 color: Theme.primary
             }
 
@@ -589,7 +589,7 @@ Item {
             width: wave.width * (1 - wave.value)
             anchors.verticalCenter: parent.verticalCenter
             height: 2
-            radius: 1
+            radius: height / 2
             color: Theme.withAlpha(Theme.surfaceText, 0.2)
             visible: view.film !== null
         }

@@ -158,8 +158,8 @@ Item {
         // The plate a carried row stands on (ui/Row.qml's lift), so its words read over any window
         Rectangle {
             anchors.fill: parent
-            anchors.topMargin: 2
-            anchors.bottomMargin: 2
+            anchors.topMargin: Theme.spacingXXS
+            anchors.bottomMargin: Theme.spacingXXS
             radius: column.face.bend
             color: Theme.surfaceContainerHigh
             border.width: Theme.outlineWidth
@@ -202,7 +202,7 @@ Item {
             anchors.right: parent.right
             anchors.rightMargin: Theme.spacingS
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
+            spacing: Theme.spacingXXS
 
             StyledText {
                 width: parent.width
@@ -392,7 +392,7 @@ Item {
             WavyRing {
                 objectName: "columnRing"
                 anchors.fill: mark
-                anchors.margins: -2
+                anchors.margins: -Theme.spacingXXS
                 visible: entry.pulled !== undefined
                 progress: entry.pulled ?? 0
                 color: column.face.accent

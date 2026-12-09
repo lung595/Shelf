@@ -167,8 +167,8 @@ Window {
         width: Math.min(card.item?.wantWidth ?? 0, win.width - Theme.spacingXL * 2)
         height: card.item?.wantHeight ?? 0
         color: Theme.surface
-        bottomLeftRadius: Theme.cornerRadiusL * 2
-        bottomRightRadius: Theme.cornerRadiusL * 2
+        bottomLeftRadius: Theme.cornerRadiusXLIncreased
+        bottomRightRadius: Theme.cornerRadiusXLIncreased
 
         Loader {
             id: card

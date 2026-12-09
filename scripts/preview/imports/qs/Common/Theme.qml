@@ -92,6 +92,7 @@ QtObject {
     property real cornerRadiusS: 8
     property real cornerRadiusM: 12
     property real cornerRadiusL: 16
+    property real cornerRadiusXLIncreased: 32
     property real cornerRadiusFull: 9999
     readonly property real cornerRadius: cornerRadiusM
     // DMS's shadow under what floats (qs.Common ElevationShadow)

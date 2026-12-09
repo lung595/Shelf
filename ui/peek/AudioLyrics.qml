@@ -67,7 +67,7 @@ Item {
     readonly property real soft: Math.max(band, Math.min(0.4, one / Math.max(1, height)))
     readonly property real head: timed ? band : list.atYBeginning ? 0 : soft
     readonly property real tail: timed ? band : list.atYEnd ? 0 : soft
-    readonly property real size: big ? Theme.fontSizeXLarge + 4 : small ? Theme.fontSizeMedium + 1 : Theme.fontSizeLarge + 2
+    readonly property real size: big ? Theme.fontSizeXXLarge : small ? Theme.fontSizeMedium : Theme.fontSizeXLarge
 
     clip: true
 
@@ -122,6 +122,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
+            // Black only marks the mask's opaque part (maskSource of the list); never drawn
             gradient: Gradient {
                 // An end with no fade is whole from its first pixel
                 GradientStop {
@@ -465,7 +466,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             visible: !words.online && !words.found?.instrumental
             text: I18n.trFor("shelf", "Online lyrics are off")
-            font.pixelSize: Theme.fontSizeSmall - 1
+            font.pixelSize: Theme.fontSizeSmall
             color: Theme.surfaceVariantText
         }
     }

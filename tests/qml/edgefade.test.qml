@@ -25,6 +25,7 @@ Item {
     Item {
         id: mover
 
+        // A plain ListView: DListView brings an edge fade of its own, over the one under test
         ListView {
             id: view
 

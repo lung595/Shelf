@@ -319,7 +319,7 @@ DContextMenu {
                 anchors.verticalCenter: parent.verticalCenter
                 // The key hint gives its room back as it goes
                 width: parent.width - x - menu.itemPadding - (cap.width + Theme.spacingXS) * (1 - menu.swap)
-                spacing: 1
+                spacing: Theme.spacingXXS
 
                 Item {
                     width: parent.width
@@ -363,7 +363,7 @@ DContextMenu {
                         elide: Text.ElideMiddle
                         wrapMode: Text.NoWrap
                         maximumLineCount: 1
-                        font.pixelSize: Theme.fontSizeSmall - 1
+                        font.pixelSize: Theme.fontSizeXSmall
                         color: Theme.surfaceVariantText
                         opacity: 1 - menu.swap
                     }
@@ -373,7 +373,7 @@ DContextMenu {
                         elide: Text.ElideRight
                         wrapMode: Text.NoWrap
                         maximumLineCount: 1
-                        font.pixelSize: Theme.fontSizeSmall - 1
+                        font.pixelSize: Theme.fontSizeXSmall
                         color: card.ink
                         opacity: menu.swap
                     }

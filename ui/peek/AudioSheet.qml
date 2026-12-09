@@ -278,7 +278,7 @@ Item {
                             StyledText {
                                 x: 3
                                 text: Parse.duration(parent.modelData)
-                                font.pixelSize: Theme.fontSizeSmall - 2
+                                font.pixelSize: Theme.fontSizeXSmall
                                 color: Theme.surfaceVariantText
                                 visible: x + parent.x + implicitWidth <= studio.width
                             }

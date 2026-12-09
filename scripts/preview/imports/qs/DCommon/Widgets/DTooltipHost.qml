@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Common
 
 // Stand-in for DMS's DTooltipHost: the same API (text, target, multiline, side, shown,
 // presenting, schedule, showNow, dismiss), shown at once under its target in the window,
@@ -47,9 +48,9 @@ Item {
 
         visible: root.shown
         z: 1000
-        width: Math.min(words.implicitWidth, 320) + 24
-        height: words.height + 12
-        radius: 4
+        width: Math.min(words.implicitWidth, 320) + Theme.spacingXL
+        height: words.height + Theme.spacingM
+        radius: Theme.cornerRadiusXS
         color: "#e6e1e5"
 
         Text {

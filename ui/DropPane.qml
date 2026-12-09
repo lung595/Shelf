@@ -233,7 +233,7 @@ Item {
                     y: card.lineHeight
                     width: grid.width
                     height: pane.thin
-                    spacing: 2
+                    spacing: Theme.spacingXXS
                     visible: card.verbsHeight > 0
 
                     Repeater {

@@ -30,5 +30,5 @@ M3WaveProgress {
     isPlaying: visible && moving
     fillColor: tone
     playheadColor: known ? tone : "transparent"
-    trackColor: Qt.tint(Qt.rgba(ground.r, ground.g, ground.b, 1), Theme.withAlpha(tone, 0.24))
+    trackColor: Qt.tint(Theme.withAlpha(ground, 1), Theme.withAlpha(tone, 0.24))
 }

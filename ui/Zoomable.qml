@@ -815,7 +815,7 @@ Item {
             }
             Rectangle {
                 anchors.fill: parent
-                anchors.margins: 3
+                anchors.margins: Theme.spacingXXS
                 radius: width / 2
                 color: "transparent"
                 border.width: 1
@@ -826,7 +826,7 @@ Item {
                 anchors.centerIn: parent
                 width: 6
                 height: 6
-                radius: 3
+                radius: width / 2
                 color: "transparent"
                 border.width: 1
                 border.color: Theme.primary

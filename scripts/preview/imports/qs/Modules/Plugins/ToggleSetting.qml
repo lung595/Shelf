@@ -28,7 +28,7 @@ SettingRow {
         anchors.verticalCenter: parent.verticalCenter
         width: 52
         height: 30
-        radius: 15
+        radius: height / 2
         color: toggle.value ? Theme.primary : Theme.surfaceContainerHighest
         border.width: toggle.value ? 0 : 2
         border.color: Theme.outline

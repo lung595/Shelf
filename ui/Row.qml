@@ -205,8 +205,8 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            anchors.topMargin: 2
-            anchors.bottomMargin: 2
+            anchors.topMargin: Theme.spacingXXS
+            anchors.bottomMargin: Theme.spacingXXS
             anchors.rightMargin: Theme.spacingS
             radius: line.face.bend
             color: Theme.surfaceContainerHigh
@@ -250,8 +250,8 @@ Item {
     // their rounded corners leave no notches against the pane (Ctrl+A on many rows)
     Rectangle {
         anchors.fill: parent
-        anchors.topMargin: 2
-        anchors.bottomMargin: 2
+        anchors.topMargin: Theme.spacingXXS
+        anchors.bottomMargin: Theme.spacingXXS
         anchors.rightMargin: Theme.spacingS
         radius: line.face.bend
         color: line.ticked && !line.ListView.isCurrentItem ? Theme.withAlpha(line.accent, 0.1) : Theme.withAlpha(Theme.surfaceText, hover.hovered && !line.ListView.isCurrentItem && (!line.face.fxShapeFirst || line.face.pinned) ? 0.04 : 0)
@@ -269,7 +269,7 @@ Item {
     // Already here: the row breathes once in its colour, in quickly, out slowly
     Rectangle {
         anchors.fill: parent
-        anchors.margins: 2
+        anchors.margins: Theme.spacingXXS
         radius: line.face.bend
         visible: opacity > 0
         opacity: line.here ? 1 : 0
@@ -289,7 +289,7 @@ Item {
     Rectangle {
         objectName: "warnWash"
         anchors.fill: parent
-        anchors.margins: 2
+        anchors.margins: Theme.spacingXXS
         radius: line.face.bend
         visible: opacity > 0
         opacity: line.face.heldWarn && line.ListView.isCurrentItem ? 1 : 0
@@ -648,7 +648,7 @@ Item {
 
     WavyRing {
         anchors.fill: lead
-        anchors.margins: -2
+        anchors.margins: -Theme.spacingXXS
         visible: line.busy
         progress: model.progress
         indeterminate: model.progress < 0
@@ -797,7 +797,7 @@ Item {
         anchors.rightMargin: Theme.spacingXS
         anchors.verticalCenter: parent.verticalCenter
         visible: !line.editing
-        spacing: 2
+        spacing: Theme.spacingXXS
 
         StyledText {
             id: title

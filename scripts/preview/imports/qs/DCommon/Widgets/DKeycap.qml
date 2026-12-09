@@ -8,7 +8,7 @@ Rectangle {
 
     implicitWidth: Math.max(label.implicitWidth + Theme.spacingS * 2, implicitHeight)
     implicitHeight: Math.round(label.font.pixelSize * 2)
-    radius: 4
+    radius: Theme.cornerRadiusXS
     color: Theme.surfaceContainerHighest
 
     StyledText {

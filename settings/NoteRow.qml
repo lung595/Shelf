@@ -35,7 +35,7 @@ Rectangle {
         anchors.right: slot.left
         anchors.rightMargin: slot.width > 0 ? Theme.spacingM : 0
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
+        spacing: Theme.spacingXXS
         StyledText {
             width: parent.width
             text: note.label

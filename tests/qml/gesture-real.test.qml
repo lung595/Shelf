@@ -18,6 +18,7 @@ Item {
     width: 400
     height: 400
 
+    // A plain Flickable: the test is about Qt's own flick grabbing the events, not a DMS wrapper's
     Flickable {
         id: list
 
