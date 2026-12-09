@@ -179,12 +179,16 @@ function tone(colours, dark) {
     return { "h": vivid.h, "s": dark ? vivid.s : Math.min(1, vivid.s * 1.2), "l": Math.min(high, Math.max(low, vivid.l)) };
 }
 
-// Two hues (0 to 360) for the picture of a sound that holds none: always the same for one title
+// DMS's categorical accent slots (Theme.accents), in their order round the colour wheel
+const slots = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"];
+
+// Two neighbouring accent slots of the theme for the picture of a sound that holds none: always
+// the same for one title, and drawn in the user's theme's own colours
 function wash(title) {
     let h = 0;
     for (const ch of String(title ?? ""))
-        h = (h * 31 + ch.codePointAt(0)) % 360;
-    return [h, (h + 48) % 360];
+        h = (h * 31 + ch.codePointAt(0)) % slots.length;
+    return [slots[h], slots[(h + 1) % slots.length]];
 }
 
 // The technical sheet's rows, [id, value] with the empty ones left out; tr(text) gives a

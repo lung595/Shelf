@@ -55,6 +55,9 @@ QtObject {
         })
     // What dims a picture under something drawn over it
     readonly property color scrimColor: "#000000"
+    // The plain black and white DMS falls back to for ink that must read on any colour
+    readonly property color contrastDark: "#000000"
+    readonly property color contrastLight: "#ffffff"
     readonly property color outlineHeavy: withAlpha(outline, 0.2)
     readonly property color errorHover: withAlpha(error, 0.12)
     readonly property color errorSelected: withAlpha(error, 0.3)
@@ -152,6 +155,17 @@ QtObject {
 
     function withAlpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a);
+    }
+
+    // DMS's brightness test (Theme.qml): a weighted sum of the channels against a threshold
+    function luminance(c) {
+        if (!c || c.r === undefined)
+            return 0;
+        return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+    }
+
+    function isLightColor(c, threshold = 0.5) {
+        return luminance(c) > threshold;
     }
 
     // A button's corner as DMS's (DCommon/Common/Shape.js) with its default shape settings:
