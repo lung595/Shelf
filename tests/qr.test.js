@@ -88,22 +88,24 @@ eq("runs of dark modules, after a quiet zone of four", Qr.path([[true, true, fal
 eq("nothing dark, nothing drawn", Qr.path([[false, false]], 3), "");
 
 // --- the picture --------------------------------------------------------------------
-// Read back by GdkPixbuf: its size, and each module's middle black where the code is dark
-imports.gi.versions.GdkPixbuf = "2.0";
-const Pixbuf = imports.gi.GdkPixbuf;
+// Read back by GTK's own PNG reader (libpng, CRCs checked): its size, and each module's middle
+// black where the code is dark. Not GdkPixbuf: in GNOME 51 it reads every picture through glycin,
+// whose sandbox (flatpak-spawn --sandbox) cannot start inside the flatpak these tests run in.
+imports.gi.versions.Gdk = "4.0";
+const Gdk = imports.gi.Gdk;
 const picture = rows => {
-    const loader = new Pixbuf.PixbufLoader();
-    loader.write(GLib.base64_decode(Qr.png(rows)));
-    loader.close();
-    return loader.get_pixbuf();
+    const texture = Gdk.Texture.new_from_bytes(new GLib.Bytes(GLib.base64_decode(Qr.png(rows))));
+    const [bytes, stride] = Gdk.TextureDownloader.new(texture).download_bytes();
+    // Four bytes a pixel (GDK_MEMORY_DEFAULT): grey, so any colour byte tells dark from light
+    return { "width": texture.get_width(), "height": texture.get_height(), "px": bytes.get_data(), stride };
 };
 const matches = (rows, pic) => {
-    const cell = pic.get_width() / (rows.length + 8), px = pic.get_pixels(), n = pic.get_n_channels(), step = pic.get_rowstride();
-    const dark = (x, y) => px[Math.floor(y) * step + Math.floor(x) * n] < 128;
-    return rows.every((row, y) => row.every((d, x) => dark((x + 4.5) * cell, (y + 4.5) * cell) === !!d)) && !dark(cell, cell) && !dark(pic.get_width() - 1, pic.get_height() - 1);
+    const cell = pic.width / (rows.length + 8);
+    const dark = (x, y) => pic.px[Math.floor(y) * pic.stride + Math.floor(x) * 4] < 128;
+    return rows.every((row, y) => row.every((d, x) => dark((x + 4.5) * cell, (y + 4.5) * cell) === !!d)) && !dark(cell, cell) && !dark(pic.width - 1, pic.height - 1);
 };
 const small_ = picture(auto), big = picture(Qr.encode(text(40, 2331)));
-eq("a PNG of a small code: about 600 px, square, every module where it is, a white quiet zone", [small_.get_width(), small_.get_height(), matches(auto, small_)], [592, 592, true]);
-eq("the largest code keeps 4 px a module, in more than one stored block", [big.get_width(), matches(Qr.encode(text(40, 2331)), big)], [740, true]);
+eq("a PNG of a small code: about 600 px, square, every module where it is, a white quiet zone", [small_.width, small_.height, matches(auto, small_)], [592, 592, true]);
+eq("the largest code keeps 4 px a module, in more than one stored block", [big.width, matches(Qr.encode(text(40, 2331)), big)], [740, true]);
 
 done();
