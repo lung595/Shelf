@@ -17,6 +17,9 @@ cp "$here"/*.qml "$work"/
 export QT_QPA_PLATFORM=offscreen
 # Print to the terminal, not to journald, including print() lines
 export QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES='qml.debug=true;js.debug=true;qt.multimedia*=false'
+# Qt's player opens VA-API, whose libva prints "libva info:" lines on a machine with a driver:
+# keep only its errors
+export LIBVA_MESSAGING_LEVEL=1
 # Fedora keeps Qt 6's tools out of PATH
 for tool in qml6 qml-qt6 qml /usr/lib64/qt6/bin/qml; do
     command -v "$tool" >/dev/null 2>&1 || continue
