@@ -66,6 +66,7 @@ Item {
     readonly property bool valued: item !== null && item.kind !== "date"
     // Above the selection, or under it, clear of its handle's knob; where it last was while it fades out
     property var last: ({ "x": 0, "y": 0, "below": false })
+    // 12 and 10 are measured from the handle's knob, a fixed size on screen (ui/LiveText.qml), not spacing
     readonly property real gap: snug ? 12 + Theme.spacingXS : Theme.spacingS + 10 + Theme.spacingXS
     // Where it may float: the picture less a margin, so it never touches an edge nor hides
     // what stands on one (the pane's line of the picture's size); the stage less a smaller

@@ -528,7 +528,8 @@ Item {
                     }
 
                     // The field: the same text and layout over the coloured one, its own glyphs
-                    // transparent, so only the caret and the selection show
+                    // transparent, so only the caret and the selection show. A bare TextEdit: DMS's
+                    // DTextEdit is a boxed field with its own padding, which would not lie on the text
                     TextEdit {
                         id: input
 
@@ -909,7 +910,7 @@ Item {
                     anchors.centerIn: parent
                     text: view.body
                     isMonospace: true
-                    font.pixelSize: Theme.fontSizeXLarge * 1.6
+                    font.pixelSize: Theme.fontSizeXXLarge
                     // Whichever of the theme's dark and light inks reads on that colour
                     color: chip.color.hslLightness > 0.55 ? view.type : view.sheet
                 }
@@ -959,7 +960,7 @@ Item {
                     wrapMode: Text.WrapAnywhere
                     textFormat: Text.PlainText
                     text: !view.it ? "" : view.it.revealed ? view.it.plain : Actions.mask(view.it.plain, view.kind)
-                    font.pixelSize: Theme.fontSizeXLarge * (view.kind === "otp" ? 2 : 1.2)
+                    font.pixelSize: view.kind === "otp" ? Theme.fontSizeDisplay : Theme.fontSizeXXLarge
                     font.letterSpacing: view.kind === "otp" ? Theme.spacingS : 0
                     // A code stays on one line: the clipboard tab's narrow pane shrinks it instead
                     fontSizeMode: view.kind === "otp" ? Text.HorizontalFit : Text.FixedSize

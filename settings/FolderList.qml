@@ -90,7 +90,7 @@ Rectangle {
                 anchors.right: list.picks ? adder.left : parent.right
                 anchors.rightMargin: Theme.spacingM
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
+                spacing: Theme.spacingXXS
                 StyledText {
                     width: parent.width
                     text: list.label
@@ -129,7 +129,7 @@ Rectangle {
                 Column {
                     id: where
                     anchors.left: parent.left
-                    anchors.leftMargin: 20 + Theme.spacingM
+                    anchors.leftMargin: glyph.size + Theme.spacingM
                     anchors.right: drop.left
                     anchors.rightMargin: Theme.spacingM
                     anchors.verticalCenter: parent.verticalCenter
