@@ -406,7 +406,7 @@ Item {
                         horizontalAlignment: view.flat ? Text.AlignLeft : Text.AlignHCenter
                         text: view.info === null ? "" : view.info.title || Catalogue.stem(view.shown)
                         textFormat: Text.PlainText
-                        font.pixelSize: view.tiny ? Theme.fontSizeMedium : Theme.fontSizeLarge + 2
+                        font.pixelSize: view.tiny ? Theme.fontSizeMedium : Theme.fontSizeXLarge
                         font.weight: Font.Bold
                         color: Theme.surfaceText
                         wrapMode: Text.NoWrap
@@ -484,7 +484,7 @@ Item {
                     y: wavy.y + (wavy.height - height) / 2
                     width: wavy.width * (1 - bar.share)
                     height: 2
-                    radius: 1
+                    radius: height / 2
                     color: Theme.withAlpha(Theme.surfaceText, 0.2)
                 }
 
@@ -519,7 +519,7 @@ Item {
                     anchors.left: parent.left
                     anchors.verticalCenter: view.compact ? wavy.verticalCenter : chip.verticalCenter
                     text: Parse.duration(view.at)
-                    font.pixelSize: Theme.fontSizeSmall - 1
+                    font.pixelSize: Theme.fontSizeXSmall
                     font.features: ({ "tnum": 1 })
                     color: Theme.surfaceVariantText
                 }
@@ -530,7 +530,7 @@ Item {
                     anchors.right: parent.right
                     anchors.verticalCenter: view.compact ? wavy.verticalCenter : chip.verticalCenter
                     text: view.duration > 0 ? Parse.duration(view.duration) : ""
-                    font.pixelSize: Theme.fontSizeSmall - 1
+                    font.pixelSize: Theme.fontSizeXSmall
                     font.features: ({ "tnum": 1 })
                     color: Theme.surfaceVariantText
                 }
@@ -562,7 +562,7 @@ Item {
                         width: Math.min(implicitWidth, chip.room - Theme.iconSizeSmall - Theme.spacingM * 2)
                         text: view.info === null ? "" : [view.info.codec.toUpperCase(), view.info.rate > 0 ? I18n.trFor("shelf", "%1 kHz").arg(view.info.rate / 1000) : "",
                                                          view.info.bits > 0 ? I18n.trFor("shelf", "%1 bit").arg(view.info.bits) : view.info.bitrate > 0 ? I18n.trFor("shelf", "%1 kb/s").arg(view.info.bitrate) : ""].filter(s => s !== "").join(" · ")
-                        font.pixelSize: Theme.fontSizeSmall - 1
+                        font.pixelSize: Theme.fontSizeXSmall
                         color: Theme.surfaceVariantText
                         wrapMode: Text.NoWrap
                         elide: Text.ElideRight
@@ -643,7 +643,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 visible: !view.tiny && view.said !== ""
                 text: view.said
-                font.pixelSize: Theme.fontSizeSmall - 1
+                font.pixelSize: Theme.fontSizeXSmall
                 color: Theme.error
                 wrapMode: Text.NoWrap
                 elide: Text.ElideRight

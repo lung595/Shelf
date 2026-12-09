@@ -19,7 +19,7 @@ Item {
     // The room a "/" between two crumbs takes
     readonly property real arrow: words.advanceWidth("/") + Theme.spacingS * 2
     // The place's pill, as wide as the tab it replaces would be for that word
-    readonly property real rootWidth: Theme.fontSizeLarge + 2 + Theme.spacingS + words.advanceWidth(source.names[source.at] ?? "") + Theme.spacingL * 2
+    readonly property real rootWidth: Theme.fontSizeXLarge + Theme.spacingS + words.advanceWidth(source.names[source.at] ?? "") + Theme.spacingL * 2
     // Where that pill is in this item: the hop lands on it (ShelfFace)
     readonly property real rootX: back.width + ahead.width + Theme.spacingXS
     // False while the hop draws it on its way
@@ -217,7 +217,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: crumb.root
                             name: crumbs.tile?.icon ?? (crumbs.source.at === "folder" ? "computer" : "folder")
-                            size: Theme.fontSizeLarge + 2
+                            size: Theme.fontSizeXLarge
                             color: text.color
                         }
 

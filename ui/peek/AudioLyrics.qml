@@ -67,7 +67,7 @@ Item {
     readonly property real soft: Math.max(band, Math.min(0.4, one / Math.max(1, height)))
     readonly property real head: timed ? band : list.atYBeginning ? 0 : soft
     readonly property real tail: timed ? band : list.atYEnd ? 0 : soft
-    readonly property real size: big ? Theme.fontSizeXLarge + 4 : small ? Theme.fontSizeMedium + 1 : Theme.fontSizeLarge + 2
+    readonly property real size: big ? Theme.fontSizeXXLarge : small ? Theme.fontSizeLarge : Theme.fontSizeXLarge
 
     clip: true
 
@@ -120,6 +120,7 @@ Item {
         visible: false
         layer.enabled: list.visible
 
+        // Black only feeds the mask's alpha (this item is not drawn), so it is no theme colour
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
@@ -465,7 +466,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             visible: !words.online && !words.found?.instrumental
             text: I18n.trFor("shelf", "Online lyrics are off")
-            font.pixelSize: Theme.fontSizeSmall - 1
+            font.pixelSize: Theme.fontSizeXSmall
             color: Theme.surfaceVariantText
         }
     }
