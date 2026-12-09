@@ -1,6 +1,8 @@
 // QR codes for a text or a link, drawn in the pane when no device can take it (lot 6).
 // Byte mode, error correction level M, versions 1 to 40; no network and no dependency.
 // Steps follow ISO/IEC 18004; tests/qr.test.js checks them against another encoder.
+// Kept in process rather than dms qr: the code often stands in for a secret, which then never
+// leaves the shell, and the pane draws it as a path in Theme colours as it is typed, no PNG to wait for.
 .pragma library
 
 // Level M, index = version: error correction codewords per block, and blocks
