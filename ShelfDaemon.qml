@@ -974,6 +974,7 @@ Item {
             "sub": mockLine("link", 5)
         }, {
             "kind": "color",
+            // A copied colour value the demo row shows, not a colour of the UI
             "title": "#FDB975",
             "sub": mockLine("color", 12),
             "tint": "#FDB975"

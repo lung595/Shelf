@@ -58,8 +58,8 @@ Item {
     Rectangle {
         id: pill
         anchors.fill: parent
-        anchors.topMargin: 2
-        anchors.bottomMargin: 2
+        anchors.topMargin: Theme.spacingXXS
+        anchors.bottomMargin: Theme.spacingXXS
         radius: height / 2
         color: entry.on ? Theme.withAlpha(Theme.primary, 0.16) : "transparent"
         Behavior on color {
@@ -91,7 +91,7 @@ Item {
         x: entry.view.compact ? (entry.width - size) / 2 : Theme.spacingM
         anchors.verticalCenter: parent.verticalCenter
         name: entry.modelData.icon
-        size: 20
+        size: Theme.iconSizeMedium
         filled: entry.on
         color: entry.on ? Theme.primary : Theme.surfaceVariantText
     }
@@ -115,7 +115,7 @@ Item {
         id: count
         visible: entry.view.filtering && entry.badge > 0
         x: entry.view.compact ? icon.x + icon.width - width / 2 : entry.width - width - Theme.spacingS
-        y: entry.view.compact ? 4 : (entry.height - height) / 2
+        y: entry.view.compact ? Theme.spacingXS : (entry.height - height) / 2
         width: Math.max(height, countText.implicitWidth + Theme.spacingS)
         height: 18
         radius: height / 2

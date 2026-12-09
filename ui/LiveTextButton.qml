@@ -29,7 +29,7 @@ Item {
     // The selection's bubble is over it
     property bool covered: false
     // Its size at rest, and its width once it says its name
-    readonly property real rest: small ? 28 : Theme.buttonHeightXS
+    readonly property real rest: small ? Theme.buttonHeightXXS : Theme.buttonHeightXS
     readonly property real full: small ? rest : rest + label.implicitWidth + Theme.spacingS
 
     readonly property var live: stage.live
@@ -141,7 +141,7 @@ Item {
 
             objectName: "liveButtonAct"
             buttonSize: pill.size
-            iconSize: button.small ? Theme.iconSizeSmall : Theme.iconSize - 4
+            iconSize: button.small ? Theme.iconSizeSmall : Theme.iconSizeMedium
             // Still when DMS's motion is off: an hourglass in place of the ring
             iconName: button.fetching || button.wanting && button.packing ? "downloading" : button.reading && !button.stage.moving ? "hourglass_top" : !button.found && button.codes > 0 ? "qr_code_scanner" : "document_scanner"
             iconColor: button.ink
@@ -167,7 +167,7 @@ Item {
         // Tesseract reads: DMS's wavy ring turns around the icon
         WavyRing {
             anchors.fill: act
-            anchors.margins: 3
+            anchors.margins: Theme.spacingXXS
             visible: button.reading && button.stage.moving
             indeterminate: true
             color: Theme.primary
@@ -175,11 +175,11 @@ Item {
 
         // A picture that cannot be read: a dot of the error colour on the icon
         Rectangle {
-            x: act.width - width - 5
-            y: 5
+            x: act.width - width - Theme.spacingXS
+            y: Theme.spacingXS
             width: 7
             height: 7
-            radius: 4
+            radius: width / 2
             visible: button.failed
             color: Theme.error
         }
@@ -240,9 +240,9 @@ Item {
         x: button.nook === 1 ? pill.width + Theme.spacingXS : -width - Theme.spacingXS
         anchors.verticalCenter: pill.verticalCenter
         visible: button.codeless
-        width: 28
-        height: 28
-        radius: 14
+        width: Theme.buttonHeightXXS
+        height: Theme.buttonHeightXXS
+        radius: height / 2
         color: Theme.withAlpha(Theme.surfaceContainerHighest, 0.92)
 
         DActionButton {
@@ -266,9 +266,9 @@ Item {
         x: button.nook === 1 ? pill.width + Theme.spacingXS + past : -width - Theme.spacingXS - past
         anchors.verticalCenter: pill.verticalCenter
         visible: button.on && button.packs.length > 0
-        width: 28
-        height: 28
-        radius: 14
+        width: Theme.buttonHeightXXS
+        height: Theme.buttonHeightXXS
+        radius: height / 2
         color: Theme.withAlpha(Theme.surfaceContainerHighest, 0.92)
 
         DActionButton {
