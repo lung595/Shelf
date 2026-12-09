@@ -91,14 +91,14 @@ Item {
             id: content
 
             anchors.centerIn: parent
-            spacing: Theme.spacingXS + 2
+            spacing: Theme.spacingS
 
             DIcon {
                 id: glyph
 
                 anchors.verticalCenter: parent.verticalCenter
                 name: "inventory_2"
-                size: Theme.fontSizeLarge + 2
+                size: Theme.iconSizeMedium
                 color: Theme.primaryText
             }
 
@@ -117,7 +117,7 @@ Item {
 
             objectName: "shelvedCount"
             x: pill.width - width / 2 - Theme.spacingXS
-            y: -height / 2 + Theme.spacingXS / 2
+            y: -height / 2 + Theme.spacingXXS
             width: Math.max(height, said.implicitWidth + Theme.spacingS)
             height: Math.round(Theme.fontSizeSmall * 1.5)
             radius: height / 2
