@@ -59,7 +59,7 @@ Item {
     // as it is, then the theme's hue made light, which tints a light one and never darkens
     // the pale letters of a dark one. No line around it: dozens of outlined labels on a
     // screenshot read as wireframes.
-    readonly property color veil: Qt.rgba(1, 1, 1, 0.08)
+    readonly property color veil: Theme.withAlpha(Theme.contrastLight, 0.08)
     readonly property color tint: Qt.hsla(tone.hslHue, Math.max(0.6, tone.hslSaturation), 0.68, 0.18)
     // What text mode and the glint draw: each block's rows (core/Ocr.js shape)
     readonly property var parts: has ? (scan.blocks ?? []).map(b => b.rows) : []
@@ -311,7 +311,7 @@ Item {
 
         // Over a paragraph already shown (text mode) it only deepens it a little
         ShapePath {
-            fillColor: text.shown ? "transparent" : Qt.rgba(1, 1, 1, 0.14)
+            fillColor: text.shown ? "transparent" : Theme.withAlpha(Theme.contrastLight, 0.14)
             strokeColor: "transparent"
             PathSvg {
                 path: hover.outline
@@ -656,7 +656,7 @@ Item {
                 width: stem.width + 2 / text.zoom
                 height: stem.height
                 radius: width / 2
-                color: Qt.rgba(1, 1, 1, 0.8)
+                color: Theme.withAlpha(Theme.contrastLight, 0.8)
             }
             Rectangle {
                 id: stem
@@ -676,7 +676,7 @@ Item {
                 width: handle.knob + 2 / text.zoom
                 height: width
                 radius: width / 2
-                color: Qt.rgba(0, 0, 0, 0.28)
+                color: Theme.withAlpha(Theme.contrastDark, 0.28)
             }
             Rectangle {
                 id: knob
@@ -689,7 +689,7 @@ Item {
                 radius: width / 2
                 color: text.grip
                 border.width: 1.5 / text.zoom
-                border.color: "white"
+                border.color: Theme.contrastLight
             }
 
             // A finger's width around the stem and its knob

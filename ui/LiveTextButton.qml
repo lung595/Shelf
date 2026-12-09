@@ -227,7 +227,7 @@ Item {
 
             anchors.centerIn: parent
             text: String(button.live?.hits.length ?? 0)
-            font.pixelSize: Theme.fontSizeSmall - 2
+            font.pixelSize: Theme.fontSizeXSmall
             font.weight: Font.Bold
             color: Theme.primaryText
         }

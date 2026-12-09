@@ -31,6 +31,8 @@ QtObject {
     property color onSecondaryContainer
     property color warning: light ? "#8A5100" : "#FFB95C"
     property color success: "#4CAF50"
+    readonly property color contrastDark: "#000000"
+    readonly property color contrastLight: "#ffffff"
     property color surface: light ? "#FEF7FF" : "#141218"
     property color surfaceContainer: light ? "#F3EDF7" : "#211F26"
     property color surfaceContainerHigh: light ? "#ECE6F0" : "#2B2930"
@@ -69,6 +71,7 @@ QtObject {
     readonly property color onSurface_10: withAlpha(surfaceText, 0.1)
     readonly property color onSurface_38: withAlpha(surfaceText, 0.38)
 
+    property real fontSizeXSmall: 10
     property real fontSizeSmall: 12
     property real fontSizeMedium: 14
     property real fontSizeLarge: 16
