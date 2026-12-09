@@ -48,6 +48,15 @@ Item {
         const row = find(face, o => o.objectName === "sky" && o.parent?.entry?.title === name && o.parent.placed);
         return row ? row.kept : null;
     }
+    // The current row's preview, whose content fades in (fresh, 0 to 1) when it comes
+    function pane() {
+        return find(face, o => o.freshen !== undefined && o.fresh !== undefined);
+    }
+    // Motion still running (slower on a busy machine, where 900 ms are not enough): true while
+    // the step should wait for the next tick, 20 at most, then its checks say what was left
+    function later(ready) {
+        return !ready && ++ticker.waited < 20;
+    }
     function keep(name) {
         face.select(at(name));
         return press(Qt.Key_S, Qt.ControlModifier);
@@ -75,8 +84,10 @@ Item {
             daemon.tab = "shelf";
             face.select(1);
         }, () => {
+            if (h.later(h.pane().fresh === 1))
+                return false;
             // A row that comes above the current one (as a file kept from its own folder's columns does)
-            const pane = find(face, o => o.freshen !== undefined && o.fresh !== undefined), title = face.it.title;
+            const pane = h.pane(), title = face.it.title;
             daemon.shelfItems.insert(0, daemon.item({
                 "kind": "pdf",
                 "title": "new.pdf"
@@ -96,12 +107,18 @@ Item {
             tally.check("its icon is on its way to the Shelf pill, which counts nothing yet", [fx.visible, named("shelvedFlyer").visible, fx.look, fx.coming, fx.count], [true, true, "picture_as_pdf", 1, 0]);
             tally.check("it left the row's icon, for the pill before the search icon in the header", [Math.round(fx.from.y) === Math.round(lead.y + lead.height / 2), pill.x + pill.width <= lens.mapToItem(face, 0, 0).x, Math.abs(fx.to.y - pill.y - pill.height / 2) < 1], [true, true, true]);
         }, () => {}, () => {
+            if (h.later(!named("shelvedFlyer").visible))
+                return false;
             tally.check("landed: the pill says +1", [fx.count, fx.coming, named("shelvedCount").children[0].text, named("shelvedFlyer").visible], [1, 0, "+1", false]);
             keep("fond-écran.jpg");
             tally.check("a picture kept while the pill is there flies as itself", [fx.look.startsWith("file:///d/Downloads/fond-"), fx.coming, fx.count], [true, 1, 1]);
         }, () => {}, () => {
+            if (h.later(!named("shelvedFlyer").visible))
+                return false;
             tally.check("and adds up on the pill", [fx.count, named("shelvedCount").children[0].text], [2, "+2"]);
         }, () => {}, () => {}, () => {}, () => {
+            if (h.later(!fx.visible))
+                return false;
             tally.check("left alone, the pill goes; the checks stay", [fx.visible, check("facture-0412.pdf"), check("fond-écran.jpg"), check("billets-train.pdf")], [false, true, true, false]);
             keep("facture-0412.pdf");
             tally.check("kept again: nothing is added, nothing flies, no pill", [daemon.shelfItems.count - h.shelf, fx.visible, fx.coming], [2, false, 0]);
@@ -139,11 +156,22 @@ Item {
             press(Qt.Key_Escape);
         }]
 
+    // A step that returns false is run again at the next tick (h.later)
     Timer {
+        id: ticker
+
         property int step: 0
+        property int waited: 0
         interval: 900
         running: true
         repeat: true
-        onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
+        onTriggered: {
+            if (step >= h.steps.length)
+                return stop(), tally.finish();
+            if (h.steps[step]() === false)
+                return;
+            waited = 0;
+            step++;
+        }
     }
 }
