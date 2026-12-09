@@ -131,6 +131,9 @@ Item {
             tally.check("ticked rows go together, counted as those that were not there", [daemon.shelfItems.count - h.shelf, fx.coming, fx.look], [3, 1, "folder_zip"]);
             press(Qt.Key_Escape);
         }, () => {}, () => {}, () => {}, () => {
+            // A busy machine can still show the zip's pill here: let it go, so the count starts again
+            if (h.later(!fx.visible))
+                return false;
             Theme.currentAnimationBaseDuration = 0;
             keep("demo.mp4");
             tally.check("with motion off nothing flies: the pill is there with its count", [named("shelvedFlyer").visible, named("shelvedPill").opacity, fx.coming + fx.count, check("demo.mp4")], [false, 1, 1, true]);
