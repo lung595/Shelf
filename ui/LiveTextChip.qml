@@ -48,13 +48,13 @@ Rectangle {
     readonly property real each: Theme.buttonHeightXS - Theme.spacingXS + row.spacing
     readonly property bool opens: live !== null && live.canOpen(code)
     // The words it never cuts: a link's host; of anything else, a few letters
-    readonly property real host: hostSize.text !== "" ? Math.min(label.implicitWidth, Math.ceil(hostSize.advanceWidth) + 1) : Math.min(label.implicitWidth, Theme.spacingXL * 1.5)
+    readonly property real host: hostSize.text !== "" ? Math.min(label.implicitWidth, Math.ceil(hostSize.advanceWidth) + 1) : Math.min(label.implicitWidth, Theme.spacingXL + Theme.spacingM)
     // The chip with all its words and buttons, and with the host alone
     readonly property real full: base + label.implicitWidth + (opens ? 2 : 1) * each
     readonly property real least: base + host
     // The frame drawn around the code (ui/LiveText.qml): the chip stands clear of its line
-    // + 1: the frame's hairline border
-    readonly property real rim: Theme.spacingS + 1
+    // and the frame's hairline border
+    readonly property real rim: Theme.spacingS + Theme.outlineWidth
     readonly property var at: box !== null ? Ocr.beside({ "x": box.x - rim, "y": box.y - rim, "w": box.w + rim * 2, "h": box.h + rim * 2 }, { "w": full, "h": height, "least": least }, inner, Theme.spacingXS, avoid)
                                            : { "w": Math.min(full, inner.w), "x": Math.max(inner.x, Math.min(inner.x + inner.w - Math.min(full, inner.w), dock.x + dock.width - Math.min(full, inner.w))), "y": hung ? dock.y + dock.height + Theme.spacingXS + index * (height + Theme.spacingXS) : dock.y - (index + 1) * (height + Theme.spacingXS), "below": hung }
     readonly property var kinds: ({

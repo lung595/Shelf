@@ -54,7 +54,7 @@ Rectangle {
         DIcon {
             anchors.centerIn: parent
             name: bar.files.length > 1 ? "file_copy" : Actions.glyph[bar.kind] ?? "draft"
-            size: Theme.iconSize - 4
+            size: Theme.iconSizeMedium
             color: Theme.primary
         }
     }

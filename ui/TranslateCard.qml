@@ -419,7 +419,7 @@ Item {
 
                 objectName: "translateSwap"
                 buttonSize: card.knob
-                iconSize: Theme.iconSize - 4
+                iconSize: Theme.iconSizeMedium
                 iconName: "swap_vert"
                 iconColor: Theme.surfaceVariantText
                 tooltipText: card.swapped ? I18n.trFor("shelf", "Original on top") : I18n.trFor("shelf", "Translation on top")
@@ -437,7 +437,7 @@ Item {
 
                 objectName: "translateCopy"
                 buttonSize: card.knob
-                iconSize: Theme.iconSize - 4
+                iconSize: Theme.iconSizeMedium
                 enabled: card.translated !== ""
                 opacity: enabled ? 1 : 0.38
                 iconName: told.running ? "check" : "content_copy"
@@ -468,7 +468,7 @@ Item {
                 objectName: "translateClose"
                 visible: !head.tight
                 buttonSize: card.knob
-                iconSize: Theme.iconSize - 4
+                iconSize: Theme.iconSizeMedium
                 iconName: "close"
                 iconColor: Theme.surfaceVariantText
                 tooltipText: I18n.trFor("shelf", "Close the translation")
@@ -831,7 +831,7 @@ Item {
                                     Rectangle {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width * modelData
-                                        height: Theme.fontSizeMedium * 0.8
+                                        height: Theme.fontSizeSmall
                                         radius: height / 2
                                         color: Theme.withAlpha(Theme.surfaceText, 0.07)
 

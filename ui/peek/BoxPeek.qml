@@ -336,7 +336,7 @@ Item {
 
                     anchors.verticalCenter: parent.verticalCenter
                     buttonSize: Theme.buttonHeightS
-                    iconSize: Theme.iconSize - 4
+                    iconSize: Theme.iconSizeMedium
                     iconName: box.hash === "" ? "fingerprint" : told.running ? "check" : "content_copy"
                     iconColor: enabled ? Theme.surfaceText : Theme.onSurface_38
                     tooltipText: box.hash === "" ? I18n.trFor("shelf", "Checksum") : told.running ? I18n.trFor("shelf", "Copied") : I18n.trFor("shelf", "Copy")
@@ -405,7 +405,7 @@ Item {
                     x: entry.modelData.depth * Theme.spacingL
                     anchors.verticalCenter: parent.verticalCenter
                     name: entry.modelData.more > 0 ? "more_horiz" : !entry.modelData.folder ? Actions.glyph[Actions.kindOf(entry.modelData.name)] ?? "draft" : entry.modelData.open ? "folder_open" : "folder"
-                    size: Theme.iconSize - 4
+                    size: Theme.iconSizeMedium
                     color: box.host?.face.accent ?? Theme.primary
                 }
 

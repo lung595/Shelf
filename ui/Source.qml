@@ -223,7 +223,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: view.action !== null
             buttonSize: Theme.buttonHeightS - Theme.spacingXS
-            iconSize: Theme.iconSize - 4
+            iconSize: Theme.iconSizeMedium
             iconName: view.action?.icon ?? ""
             iconColor: Theme.surfaceText
             tooltipText: I18n.trFor("shelf", "Format")

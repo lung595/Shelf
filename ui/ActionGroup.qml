@@ -192,7 +192,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: member.pictured
                     name: member.modelData.icon ?? ""
-                    size: Theme.iconSize - 4
+                    size: Theme.iconSizeMedium
                     color: member.ink
                 }
                 StyledText {
@@ -217,7 +217,7 @@ Item {
                 anchors.centerIn: parent
                 visible: member.working
                 name: "progress_activity"
-                size: Theme.iconSize - 4
+                size: Theme.iconSizeMedium
                 color: member.ink
 
                 RotationAnimation on rotation {

@@ -763,7 +763,7 @@ Item {
                 // Not over the cover of a narrow column, which fills it
                 visible: view.tools !== null && view.tools.has("mpv") && !view.player.mpris && (!view.tiny || view.flat)
                 buttonSize: Theme.buttonHeightXS
-                iconSize: Theme.iconSize - 4
+                iconSize: Theme.iconSizeMedium
                 iconName: fetching ? "downloading" : "warning"
                 iconColor: Theme.warning
                 tooltipText: !visible ? "" : view.tools.can(pkg) ? I18n.trFor("shelf", "Media keys are off: click to install %1").arg(pkg) : I18n.trFor("shelf", "Media keys are off: mpv-mpris is missing")
@@ -775,7 +775,7 @@ Item {
                 // column, which fills it
                 visible: view.info !== null && !chip.visible && (!view.tiny || view.flat)
                 buttonSize: Theme.buttonHeightXS
-                iconSize: Theme.iconSize - 4
+                iconSize: Theme.iconSizeMedium
                 iconName: "info"
                 iconColor: Theme.surfaceVariantText
                 tooltipText: I18n.trFor("shelf", "Technical details")

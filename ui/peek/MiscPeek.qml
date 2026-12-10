@@ -270,7 +270,7 @@ Item {
                             anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
                             name: entry.modelData.folder ? "folder" : Actions.glyph[Actions.kindOf(entry.modelData.name)] ?? "draft"
-                            size: Theme.iconSize - 4
+                            size: Theme.iconSizeMedium
                             color: Theme.primary
                         }
 

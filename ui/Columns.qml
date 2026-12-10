@@ -670,7 +670,7 @@ Item {
                             visible: crumb.index === 0
                             name: "folder"
                             filled: true
-                            size: Theme.iconSize - 4
+                            size: Theme.iconSizeMedium
                             color: name.color
                         }
 
@@ -901,7 +901,7 @@ Item {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 buttonSize: Theme.buttonHeightS - Theme.spacingXS
-                iconSize: Theme.iconSize - 4
+                iconSize: Theme.iconSizeMedium
                 iconName: "open_in_new"
                 iconColor: Theme.surfaceText
                 tooltipText: I18n.trFor("shelf", "Open (↵)")

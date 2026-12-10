@@ -231,7 +231,7 @@ Item {
                     anchors.centerIn: parent
                     visible: who.src === ""
                     name: kp.about.count > 1 ? "check_circle" : kp.about.kind === "" ? "tune" : Actions.glyph[kp.about.kind] ?? "draft"
-                    size: Theme.iconSize - 4
+                    size: Theme.iconSizeMedium
                     color: kp.face.accent
                 }
             }
@@ -374,7 +374,7 @@ Item {
 
                     width: parent.width
                     visible: entry.heads
-                    height: visible ? Theme.fontSizeSmall * 1.6 + (entry.spot > 0 ? Theme.spacingXS : 0) : 0
+                    height: visible ? Theme.fontSizeSmall + Theme.spacingS + (entry.spot > 0 ? Theme.spacingXS : 0) : 0
 
                     StyledText {
                         id: headText
@@ -407,7 +407,7 @@ Item {
 
                     anchors.top: head.bottom
                     visible: entry.names
-                    height: visible ? Theme.fontSizeSmall * 1.8 : 0
+                    height: visible ? Theme.fontSizeSmall + Theme.spacingS + Theme.spacingXXS : 0
                     leftPadding: Theme.spacingS
                     verticalAlignment: Text.AlignBottom
                     bottomPadding: Theme.spacingXXS

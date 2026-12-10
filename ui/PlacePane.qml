@@ -352,7 +352,7 @@ Item {
 
                 anchors.verticalCenter: parent.verticalCenter
                 buttonSize: pane.button
-                iconSize: Theme.iconSize - 4
+                iconSize: Theme.iconSizeMedium
                 iconName: modelData.icon
                 readonly property color ink: pane.wide ? glass.ink : Theme.surfaceText
 
@@ -499,7 +499,7 @@ Item {
 
                         anchors.verticalCenter: parent.verticalCenter
                         name: pane.card?.icon ?? ""
-                        size: Theme.iconSize - 4
+                        size: Theme.iconSizeMedium
                         filled: true
                         color: pane.tone
                     }

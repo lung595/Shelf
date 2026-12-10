@@ -284,7 +284,7 @@ Item {
                         anchors.centerIn: parent
                         visible: tile.modelData.src === "" || tile.chip
                         name: tile.modelData.icon
-                        size: tile.chip ? Theme.iconSize : Theme.iconSize - 4
+                        size: tile.chip ? Theme.iconSize : Theme.iconSizeMedium
                         filled: tile.lit
                         color: tile.lit ? Theme.primaryText : tile.tone
                     }
@@ -369,7 +369,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: tile.modelData.eject && tile.named && !tile.chip && !tile.formatting
                 buttonSize: Theme.buttonHeightS - Theme.spacingS
-                iconSize: Theme.iconSize - 4
+                iconSize: Theme.iconSizeMedium
                 iconName: "eject"
                 iconColor: tile.lit ? Theme.primaryText : Theme.surfaceVariantText
                 tooltipText: I18n.trFor("shelf", "Eject %1").arg(tile.modelData.label)

@@ -674,7 +674,7 @@ Item {
 
             anchors.verticalCenter: parent.verticalCenter
             buttonSize: Theme.buttonHeightS - Theme.spacingXS
-            iconSize: Theme.iconSize - 4
+            iconSize: Theme.iconSizeMedium
             iconName: "keyboard_arrow_up"
             iconColor: enabled ? Theme.surfaceText : Theme.onSurface_38
             tooltipText: I18n.trFor("shelf", "Previous match")
@@ -687,7 +687,7 @@ Item {
 
             anchors.verticalCenter: parent.verticalCenter
             buttonSize: Theme.buttonHeightS - Theme.spacingXS
-            iconSize: Theme.iconSize - 4
+            iconSize: Theme.iconSizeMedium
             iconName: "keyboard_arrow_down"
             iconColor: enabled ? Theme.surfaceText : Theme.onSurface_38
             tooltipText: I18n.trFor("shelf", "Next match")
@@ -700,7 +700,7 @@ Item {
 
             anchors.verticalCenter: parent.verticalCenter
             buttonSize: Theme.buttonHeightS - Theme.spacingXS
-            iconSize: Theme.iconSize - 4
+            iconSize: Theme.iconSizeMedium
             iconName: "close"
             iconColor: Theme.surfaceText
             tooltipText: I18n.trFor("shelf", "Close")

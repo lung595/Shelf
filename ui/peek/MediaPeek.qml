@@ -510,7 +510,7 @@ Item {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             buttonSize: Theme.buttonHeightS - Theme.spacingXS
-            iconSize: Theme.iconSize - 4
+            iconSize: Theme.iconSizeMedium
             iconName: view.playing ? "pause" : "play_arrow"
             iconColor: Theme.surfaceText
             enabled: !view.copying

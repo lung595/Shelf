@@ -424,7 +424,7 @@ Item {
                     // Tab reaches it, a click does not take the keys: the field keeps them while
                     // it is pressed, so the card never moves under the pointer before the release
                     focusPolicy: Qt.TabFocus
-                    iconSize: Theme.iconSize - 4
+                    iconSize: Theme.iconSizeMedium
                     iconName: told.running ? "check" : "content_copy"
                     iconColor: told.running ? view.accent : Theme.surfaceVariantText
                     tooltipText: told.running ? I18n.trFor("shelf", "Copied") : I18n.trFor("shelf", "Copy")
@@ -1076,7 +1076,7 @@ Item {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         name: entry.modelData.folder ? "folder" : Actions.glyph[Actions.kindOf(entry.modelData.name)] ?? "draft"
-                        size: Theme.iconSize - 4
+                        size: Theme.iconSizeMedium
                         color: view.accent
                     }
 

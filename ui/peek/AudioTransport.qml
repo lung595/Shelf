@@ -104,7 +104,7 @@ Item {
 
                 anchors.centerIn: parent
                 buttonSize: parent.width
-                iconSize: Theme.iconSize + 8
+                iconSize: Theme.iconSizeLarge
                 iconName: bar.playing ? "pause" : "play_arrow"
                 iconColor: bar.ink
                 tooltipText: bar.playing ? I18n.trFor("shelf", "Pause") : I18n.trFor("shelf", "Play")
@@ -151,7 +151,10 @@ Item {
             property bool open: false
 
             anchors.verticalCenter: parent.verticalCenter
-            width: open ? 72 : 0
+            // A short slider, two buttons wide
+            readonly property real reach: Theme.buttonHeightS + Theme.buttonHeightXS
+
+            width: open ? reach : 0
             height: Theme.buttonHeightS
             clip: true
 
@@ -165,8 +168,8 @@ Item {
 
                 anchors.verticalCenter: parent.verticalCenter
                 x: Theme.spacingXS
-                width: 72 - Theme.spacingS
-                height: 4
+                width: parent.reach - Theme.spacingS
+                height: Theme.spacingXS
                 radius: height / 2
                 color: Theme.withAlpha(Theme.surfaceText, 0.2)
 

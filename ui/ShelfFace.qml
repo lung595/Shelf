@@ -119,7 +119,7 @@ FocusScope {
 
     // The foot's keys, lower than DMS's own (two lines of small text): the hints stay discreet
     component FootKey: DKeycap {
-        implicitHeight: Math.round(Theme.fontSizeSmall * 1.5)
+        implicitHeight: Theme.fontSizeSmall + Theme.spacingXS + Theme.spacingXXS
     }
     // The drive of the places stands for the cloud in the drop pane's Share: resting on it opens
     // the drive, a drop on it too
@@ -3594,7 +3594,7 @@ FocusScope {
         DIcon {
             anchors.centerIn: parent
             name: Actions.glyph[root.daemon.dragKind] ?? "draft"
-            size: Theme.iconSize - 4
+            size: Theme.iconSizeMedium
             color: Theme.primaryText
         }
 

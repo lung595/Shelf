@@ -119,7 +119,7 @@ Item {
             x: pill.width - width / 2 - Theme.spacingXS
             y: -height / 2 + Theme.spacingXXS
             width: Math.max(height, said.implicitWidth + Theme.spacingS)
-            height: Math.round(Theme.fontSizeSmall * 1.5)
+            height: Theme.fontSizeSmall + Theme.spacingXS + Theme.spacingXXS
             radius: height / 2
             color: Theme.secondaryContainer
             border.width: 1

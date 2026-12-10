@@ -419,7 +419,7 @@ Item {
             DActionButton {
                 anchors.verticalCenter: parent.verticalCenter
                 buttonSize: Theme.buttonHeightS - Theme.spacingXS
-                iconSize: Theme.iconSize - 4
+                iconSize: Theme.iconSizeMedium
                 iconName: "chevron_left"
                 iconColor: enabled ? Theme.surfaceText : Theme.onSurface_38
                 tooltipText: I18n.trFor("shelf", "Previous page")
@@ -437,7 +437,7 @@ Item {
             DActionButton {
                 anchors.verticalCenter: parent.verticalCenter
                 buttonSize: Theme.buttonHeightS - Theme.spacingXS
-                iconSize: Theme.iconSize - 4
+                iconSize: Theme.iconSizeMedium
                 iconName: "chevron_right"
                 iconColor: enabled ? Theme.surfaceText : Theme.onSurface_38
                 tooltipText: I18n.trFor("shelf", "Next page")
@@ -474,7 +474,7 @@ Item {
         DActionButton {
             anchors.verticalCenter: parent.verticalCenter
             buttonSize: Theme.buttonHeightS - Theme.spacingXS
-            iconSize: Theme.iconSize - 4
+            iconSize: Theme.iconSizeMedium
             iconName: peek.fetching ? "downloading" : "preview"
             iconColor: Theme.onSurface_38
             tooltipText: peek.pkg === "" ? peek.said : !peek.tools.can(peek.pkg) ? I18n.trFor("shelf", "Install %1 with your package manager").arg(peek.pkg) : (peek.fetching ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(peek.tools.nameOf(peek.pkg))

@@ -87,6 +87,7 @@ QtObject {
     property real fontSizeDisplay: 36
     property real iconSize: 24
     property real iconSizeSmall: 16
+    property real iconSizeLarge: 32
     readonly property real iconSizeMedium: 20
     property real spacingXXS: 2
     property real spacingXS: 4

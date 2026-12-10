@@ -143,10 +143,10 @@ Rectangle {
             onAccepted: list.add(list.found[0]?.code)
         }
 
-        // Four rows of them at most (30: a Tag's height): the others are a scroll or a few letters away
+        // Four rows of them at most: the others are a scroll or a few letters away
         DFlickable {
             width: parent.width
-            height: Math.min(finds.height, 30 * 4 + Theme.spacingXS * 3)
+            height: Math.min(finds.height, Theme.buttonHeightXXS * 4 + Theme.spacingXS * 3)
             visible: list.adding && list.found.length > 0
             contentWidth: width
             contentHeight: finds.height
@@ -191,7 +191,7 @@ Rectangle {
         signal clicked
 
         width: name.implicitWidth + Theme.spacingM * 2 + (sign.visible ? sign.width + Theme.spacingXS : 0)
-        height: 30
+        height: Theme.buttonHeightXXS
         radius: height / 2
         color: on ? Theme.withAlpha(Theme.primary, 0.18) : area.containsMouse ? Theme.surfaceContainerHighest : Theme.surfaceContainerHigh
 

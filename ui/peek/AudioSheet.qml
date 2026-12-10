@@ -161,7 +161,7 @@ Item {
         anchors.right: parent.right
         anchors.margins: Theme.spacingXS
         buttonSize: Theme.buttonHeightXS
-        iconSize: Theme.iconSize - 4
+        iconSize: Theme.iconSizeMedium
         iconName: "expand_more"
         iconColor: Theme.surfaceVariantText
         tooltipText: I18n.trFor("shelf", "Close")

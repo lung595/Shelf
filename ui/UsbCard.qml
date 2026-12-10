@@ -769,7 +769,7 @@ FocusScope {
             DIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 name: card.notice?.icon ?? ""
-                size: Theme.iconSize - 4
+                size: Theme.iconSizeMedium
                 color: Theme.surfaceVariantText
             }
             StyledText {

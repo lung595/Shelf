@@ -639,7 +639,7 @@ Item {
                 visible: model.tint === "" && ((model.src === "" && line.small === "") || line.gone || line.transit) && !line.disc
                 // Passing through: on its way up, then up there
                 name: line.carried && !line.carried.cloud ? (line.sent ? "check" : line.carried.icon) : line.sent ? "cloud_done" : line.transit || line.passing ? "cloud_upload" : line.sprung ? "folder_open" : model.recent === true ? "history" : line.code ? "code" : Actions.glyph[model.kind] ?? "draft"
-                size: Theme.iconSize - 4
+                size: Theme.iconSizeMedium
                 filled: line.sent || model.folder === true
                 color: line.sent ? Theme.surface : line.accent
             }
@@ -899,7 +899,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         visible: code !== "" && translator.on && !translator.mine(code) && !line.editing && !seal.landed
         width: visible ? implicitChip : 0
-        readonly property real implicitChip: Theme.fontSizeSmall * 2.4 + pad
+        readonly property real implicitChip: Theme.fontSizeSmall * 2 + Theme.spacingXS + pad
         pad: Theme.spacingS
         word: code.toUpperCase()
         tone: line.current ? line.accent : Theme.surfaceVariantText

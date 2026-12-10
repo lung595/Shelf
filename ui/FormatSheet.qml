@@ -166,7 +166,7 @@ DModal {
 
                         WavyRing {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: Theme.iconSize - 4
+                            width: Theme.iconSizeMedium
                             height: width
                             indeterminate: true
                             color: Theme.primary

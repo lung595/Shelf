@@ -448,7 +448,7 @@ Item {
 
                 anchors.verticalCenter: parent.verticalCenter
                 buttonSize: pane.button
-                iconSize: Theme.iconSize - 4
+                iconSize: Theme.iconSizeMedium
                 iconName: installing ? "downloading" : modelData.icon
                 iconColor: need || pane.gone ? Theme.onSurface_38 : Theme.surfaceText
                 tooltipText: need ? need.can === false ? I18n.trFor("shelf", "Install %1 with your package manager").arg(need.pkg) : (installing ? I18n.trFor("shelf", "Installing %1…") : I18n.trFor("shelf", "Install %1")).arg(pane.face.daemon.tools.nameOf(need.pkg)) : I18n.trFor("shelf", modelData.label)
@@ -482,7 +482,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: pane.face.remote && !translate.heads
             buttonSize: pane.button
-            iconSize: Theme.iconSize - 4
+            iconSize: Theme.iconSizeMedium
             iconName: pinned ? "keep_off" : "keep"
             iconColor: pinned ? pane.face.accent : pane.wide ? glass.ink : Theme.surfaceText
             tooltipText: pinned ? I18n.trFor("shelf", "Unpin") : I18n.trFor("shelf", "Pin")
@@ -495,7 +495,7 @@ Item {
             // The terminal card has its own corner copy
             visible: pane.wide && !(hero.visible && hero.form === "terminal")
             buttonSize: pane.button
-            iconSize: Theme.iconSize - 4
+            iconSize: Theme.iconSizeMedium
             iconName: "content_copy"
             iconColor: enabled ? glass.ink : Theme.withAlpha(glass.ink, 0.38)
             tooltipText: I18n.trFor("shelf", "Copy")
@@ -507,7 +507,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: pane.wide && pane.face.onShelf
             buttonSize: pane.button
-            iconSize: Theme.iconSize - 4
+            iconSize: Theme.iconSizeMedium
             iconName: "open_in_new"
             iconColor: enabled ? glass.ink : Theme.withAlpha(glass.ink, 0.38)
             tooltipText: I18n.trFor("shelf", "Open (Enter)")
@@ -520,7 +520,7 @@ Item {
 
             anchors.verticalCenter: parent.verticalCenter
             buttonSize: pane.button
-            iconSize: Theme.iconSize - 4
+            iconSize: Theme.iconSizeMedium
             iconName: "more_vert"
             iconColor: pane.wide ? glass.ink : Theme.surfaceVariantText
             tooltipText: I18n.trFor("shelf", "More actions")
@@ -535,7 +535,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: pane.wide
             buttonSize: pane.button
-            iconSize: Theme.iconSize - 4
+            iconSize: Theme.iconSizeMedium
             iconName: "delete"
             iconColor: danger.hovered ? Theme.error : glass.ink
             tooltipText: pane.face.onShelf ? I18n.trFor("shelf", "Remove from the shelf") : I18n.trFor("shelf", "Delete")
@@ -812,7 +812,7 @@ Item {
         anchors.right: hero.right
         visible: code.visible
         buttonSize: pane.button
-        iconSize: Theme.iconSize - 4
+        iconSize: Theme.iconSizeMedium
         iconName: "close"
         iconColor: Theme.surfaceVariantText
         tooltipText: I18n.trFor("shelf", "Close the QR code")
@@ -1054,7 +1054,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: (pane.sending?.id ?? "") !== ""
                     buttonSize: pane.button
-                    iconSize: Theme.iconSize - 4
+                    iconSize: Theme.iconSizeMedium
                     iconName: "close"
                     iconColor: Theme.surfaceText
                     tooltipText: I18n.trFor("shelf", "Cancel")

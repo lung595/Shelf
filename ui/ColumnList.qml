@@ -181,7 +181,7 @@ Item {
                 visible: shot.status !== Image.Ready
                 name: Actions.glyph[carried.kind] ?? "draft"
                 filled: carried.kind === "folder"
-                size: Theme.iconSize - 4
+                size: Theme.iconSizeMedium
                 color: carried.accent
             }
 
@@ -372,7 +372,7 @@ Item {
                     visible: !thumb.visible
                     name: Actions.glyph[entry.kind] ?? "draft"
                     filled: entry.modelData.folder === true
-                    size: Theme.iconSize - 4
+                    size: Theme.iconSizeMedium
                     color: column.face.accent
                 }
 
@@ -513,7 +513,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: entry.modelData.folder === true
                     name: "chevron_right"
-                    size: Theme.iconSize - 4
+                    size: Theme.iconSizeMedium
                     color: Theme.surfaceVariantText
                 }
 

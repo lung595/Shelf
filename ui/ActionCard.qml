@@ -223,7 +223,7 @@ Item {
                     objectName: "cardSpin"
                     anchors.centerIn: parent
                     visible: card.running && card.progress < 0
-                    width: Theme.iconSize - 4
+                    width: Theme.iconSizeMedium
                     height: width
                     indeterminate: true
                     color: card.face.accent
@@ -234,7 +234,7 @@ Item {
                     anchors.centerIn: parent
                     visible: !spin.visible && !system.visible
                     name: card.running ? (card.usb ? "usb" : "hourglass_top") : card.stopped ? "block" : card.failed ? (card.judged ? "close" : "priority_high") : "check"
-                    size: Theme.iconSize - 4
+                    size: Theme.iconSizeMedium
                     color: card.running || card.stopped ? card.tone : Theme.surface
                 }
 
@@ -247,7 +247,7 @@ Item {
                     anchors.centerIn: parent
                     visible: drawn && !spin.visible
                     os: card.running && card.usb ? card.face.daemon.os?.of(card.face.it?.path ?? "") ?? "" : ""
-                    size: Theme.iconSize - 4
+                    size: Theme.iconSizeMedium
                     color: card.tone
                 }
             }
