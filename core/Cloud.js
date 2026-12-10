@@ -55,12 +55,68 @@ function fileName(name) {
 
 // The same file already in Shelf/ is skipped (see already()), another of that name replaced.
 // dir: a folder of the remote instead of Shelf/ (the places: "a/b", "" for the root)
-function upload(src, remote, name, dir) {
-    return Catalogue.upload(src, remote, fileName(name), dir);
+// folder: the source is a folder, sent whole (its empty folders too)
+function upload(src, remote, name, dir, folder) {
+    return Catalogue.upload(src, remote, fileName(name), dir, folder);
 }
 
-function uploadAsk(src, remote, name, dir) {
-    return Catalogue.uploadAsk(String(src), remote, fileName(name), dir);
+function uploadAsk(src, remote, name, dir, folder) {
+    return Catalogue.uploadAsk(String(src), remote, fileName(name), dir, folder);
+}
+
+// Whether a folder of that name is there before it is sent: only one Shelf made goes on Ctrl+Z
+function stat(remote, name, dir) {
+    return Catalogue.stat(remote, fileName(name), dir);
+}
+
+function statAsk(remote, name, dir) {
+    return Catalogue.statAsk(remote, fileName(name), dir);
+}
+
+function mkdir(remote, name, dir) {
+    return Catalogue.mkdir(remote, fileName(name), dir);
+}
+
+function mkdirAsk(remote, name, dir) {
+    return Catalogue.mkdirAsk(remote, fileName(name), dir);
+}
+
+// stat()'s answer (rclone lsjson --stat: the item, exit 3 or 4 when there is none) or
+// statAsk()'s ({ "item": null } when none): true, false, null when it cannot be told
+function found(code, stdout) {
+    if (code === 3 || code === 4)
+        return false;
+    try {
+        const j = JSON.parse(stdout);
+        return code !== 0 || j === null || typeof j !== "object" ? null : "item" in j ? j.item !== null : true;
+    } catch (e) {
+        return null;
+    }
+}
+
+// rclone's own words for a failure, kept for the row's tooltip: the last ERROR (or CRITICAL, where
+// rclone's fatal failures go: no source, no such remote, a login) of its JSON log or of a plain
+// "ERROR :" line, else the last line of an rcd job's error; tokens, passwords and long opaque
+// strings are cut out
+function reason(text, plain) {
+    const lines = String(text ?? "").split("\n").map(l => l.trim()).filter(l => l !== "");
+    let why = "";
+    for (const line of lines) {
+        try {
+            const j = JSON.parse(line);
+            if (/^(error|critical|fatal)$/.test(j?.level) && String(j.msg ?? "").trim() !== "")
+                why = String(j.msg).trim();
+        } catch (e) {
+            const m = /\b(?:ERROR|CRITICAL|FATAL)\s*:\s*(.+)$/.exec(line);
+            if (m)
+                why = m[1].trim();
+        }
+    }
+    if (why === "" && plain)
+        why = lines.pop() ?? "";
+    // shortcut: a 32+ run with no space is cut even when it is a long file name, so an unlabelled
+    // token never shows; tell them apart if a tooltip ever needs such a name
+    return why.replace(/\b(Bearer)\s+\S+/gi, "$1 …").replace(/\b(access_token|refresh_token|token|password|pass|secret|key|authorization)(["']?\s*[:=]\s*["']?)[^\s"',&}]+/gi, "$1$2…").replace(/[A-Za-z0-9+_=-]{32,}/g, "…");
 }
 
 function link(remote, name) {

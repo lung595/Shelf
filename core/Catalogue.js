@@ -383,19 +383,23 @@ function remotes(stdout) {
 // A "/" in the name would make sub-folders under Shelf/. A file of that name already there with
 // the same size and checksum is skipped (nothing sent: rclone exits with 9, the send counts as
 // done); a different one is replaced (Proton Drive and Google Drive keep the old one as a revision).
-// dir: a folder of the remote chosen in the places ("a/b", "" for its root) instead of Shelf/
-function upload(src, remote, name, dir) {
-    const into = dir === undefined ? "Shelf/" : dir === "" ? "" : dir + "/";
-    return ["rclone", "copyto", safe(src), remote + ":" + into + name.replace(/\//g, "_"), "--checksum", "--error-on-no-transfer", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"];
+// dir: a folder of the remote chosen in the places ("a/b", "" for its root) instead of Shelf/.
+// folder: the source is a folder, sent whole by rclone copy, its empty folders made too (an
+// empty folder sends nothing yet is done: no exit 9 then)
+function upload(src, remote, name, dir, folder) {
+    const to = landed(remote, name, dir), log = ["--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"];
+    return folder ? ["rclone", "copy", safe(src), to, "--create-empty-src-dirs", "--checksum"].concat(log) : ["rclone", "copyto", safe(src), to, "--checksum", "--error-on-no-transfer"].concat(log);
 }
 
 // upload() as an rclone rcd job (run/Rclone.qml), for the Proton drive rcd holds: the same copy
 // checked by checksum; the same file there already ends with no transfer. null for a source
-// rc cannot name (not an absolute path): plain rclone then
-function uploadAsk(src, remote, name, dir) {
+// rc cannot name (not an absolute path): plain rclone then. A folder goes whole as sync/copy
+function uploadAsk(src, remote, name, dir, folder) {
     const cut = src.lastIndexOf("/");
     if (!src.startsWith("/") || cut === src.length - 1)
         return null;
+    if (folder)
+        return ["sync/copy", { "srcFs": src, "dstFs": landed(remote, name, dir), "createEmptySrcDirs": true, "_config": { "CheckSum": true } }, 30];
     return ["operations/copyfile", { "srcFs": src.slice(0, Math.max(cut, 1)), "srcRemote": src.slice(cut + 1), "dstFs": remote + ":", "dstRemote": landed(remote, name, dir).slice(remote.length + 1), "_config": { "CheckSum": true } }, 30];
 }
 
@@ -404,9 +408,29 @@ function landed(remote, name, dir) {
     return remote + ":" + (dir === undefined ? "Shelf/" : dir === "" ? "" : dir + "/") + name.replace(/\//g, "_");
 }
 
-// Ctrl+Z on a move to the cloud: the copy upload() made goes, that one file only
-function unsend(remote, name, dir) {
-    return ["rclone", "deletefile", landed(remote, name, dir)];
+// Ctrl+Z on a move to the cloud: the copy upload() made goes, that one file only, or the folder
+// it made (run/Cloud.qml's made: the caller never asks for one that was there before)
+function unsend(remote, name, dir, folder) {
+    return ["rclone", folder ? "purge" : "deletefile", landed(remote, name, dir)];
+}
+
+// Whether that name is on the remote already: rclone lsjson --stat (Cloud.found reads it), or
+// operations/stat through rcd
+function stat(remote, name, dir) {
+    return ["rclone", "lsjson", "--stat", landed(remote, name, dir)];
+}
+
+function statAsk(remote, name, dir) {
+    return ["operations/stat", { "fs": remote + ":", "remote": landed(remote, name, dir).slice(remote.length + 1) }, 30];
+}
+
+// The folder a send makes first: rclone copies an empty folder's nothing and makes no folder
+function mkdir(remote, name, dir) {
+    return ["rclone", "mkdir", landed(remote, name, dir)];
+}
+
+function mkdirAsk(remote, name, dir) {
+    return ["operations/mkdir", { "fs": remote + ":", "remote": landed(remote, name, dir).slice(remote.length + 1) }, 60];
 }
 
 function link(remote, name) {

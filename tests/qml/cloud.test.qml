@@ -52,6 +52,11 @@ Item {
         id: rcd
         property bool up: true
         property var asks: []
+        property var login: ({ "RCLONE_USER": "shelf" })
+        // run/Rclone.qml's argv(): the ask as rclone rc's argv once up
+        function argv(ask) {
+            return up ? ["rc", ask[0], JSON.stringify(ask[1])] : null;
+        }
         function job(ask, on) {
             if (!up)
                 return null;
@@ -101,7 +106,7 @@ Item {
         tally.check("loaded once: no second listing", [cloud.load(), fake.calls.length], [false, calls]);
 
         // --- Send and share: upload with progress, then the link, handed over by signal
-        const a = cloud.send("/made/up/.cache/dms-shelf/jobs/1/photo.webp", cloud.choices[1], "");
+        const a = cloud.send("/made/up/.cache/dms-shelf/jobs/1/photo.webp", cloud.choices[1], "", undefined, false);
         tally.check("the upload command, named after the file", fake.last().argv, CloudRules.upload("/made/up/.cache/dms-shelf/jobs/1/photo.webp", "gdrive", "photo.webp"));
         tally.check("the upload may replace a Proton draft left by a broken send, and only the upload", [fake.last().on.env, fake.last(1).on.env], [{ "RCLONE_PROTONDRIVE_REPLACE_EXISTING_DRAFT": "true" }, undefined]);
         tally.check("the row starts at 0", [row(a).remote, row(a).name, row(a).share, row(a).progress, row(a).done], ["gdrive", "photo.webp", true, 0, false]);
@@ -121,7 +126,7 @@ Item {
         tally.check("a done send is not retried", cloud.retry(a), false);
 
         // --- A plain send that fails, then a retry of the whole send
-        const b = cloud.send("/made/up/notes.txt", cloud.choices[2], "../-notes.txt");
+        const b = cloud.send("/made/up/notes.txt", cloud.choices[2], "../-notes.txt", undefined, false);
         tally.check("the given name, made safe", fake.last().argv[3], "proton:Shelf/notes.txt");
         fake.play(fake.last(), [], 1);
         tally.check("an upload error is one sentence", [row(b).done, row(b).ok, row(b).sent, row(b).error], [true, false, false, CloudRules.errors.upload]);
@@ -131,7 +136,7 @@ Item {
         tally.check("a plain send asks for no link", [row(b).ok, fake.calls.length, h.linkedTo.length], [true, n, 1]);
 
         // --- Cancel
-        const c = cloud.send("/made/up/big.iso", cloud.choices[0], "");
+        const c = cloud.send("/made/up/big.iso", cloud.choices[0], "", undefined, false);
         tally.check("cancel terminates", [cloud.cancel(c), fake.last().killed], [true, true]);
         fake.play(fake.last(), [], 143);
         tally.check("a cancelled send says so", [row(c).done, row(c).ok, row(c).error], [true, false, "Cancelled."]);
@@ -141,7 +146,7 @@ Item {
         tally.check("and ends", row(c).ok, true);
 
         // --- The link fails: retry asks only for the link
-        const d = cloud.send("/made/up/report.pdf", cloud.choices[1], "");
+        const d = cloud.send("/made/up/report.pdf", cloud.choices[1], "", undefined, false);
         fake.play(fake.last(), [], 0);
         fake.play(fake.last(), [], 2);
         tally.check("sent, but no link", [row(d).sent, row(d).ok, row(d).error], [true, false, CloudRules.errors.link]);
@@ -161,31 +166,82 @@ Item {
         cloud.rcd = rcd;
         cloud.proton = "proton";
         const spawned = fake.calls.length;
-        const p = cloud.send("/made/up/scan.pdf", cloud.choices[2], "");
+        const p = cloud.send("/made/up/scan.pdf", cloud.choices[2], "", undefined, false);
         const j = rcd.asks[0];
         tally.check("the Proton send is an rcd job, checked by checksum, no plain rclone", [rcd.asks.length, j?.ask, fake.calls.length], [1, CloudRules.uploadAsk("/made/up/scan.pdf", "proton", "scan.pdf"), spawned]);
         j.on.progress(0.5);
         tally.check("its polled stats move the bar", row(p).progress, 0.5);
         j.on.exit(0, "", { "fraction": 1, "transfers": 0 });
         tally.check("no transfer: it was there already, the send is done", [row(p).done, row(p).ok, row(p).already, row(p).progress], [true, true, true, 1]);
-        const q = cloud.send("/made/up/scan2.pdf", cloud.choices[2], "");
+        const q = cloud.send("/made/up/scan2.pdf", cloud.choices[2], "", undefined, false);
         tally.check("cancel stops the job", [cloud.cancel(q), rcd.asks[1].killed], [true, true]);
         rcd.asks[1].on.exit(1, "context canceled", null);
         tally.check("a cancelled job says so", [row(q).done, row(q).ok, row(q).error], [true, false, "Cancelled."]);
-        const r = cloud.send("/made/up/scan3.pdf", cloud.choices[2], "");
+        const r = cloud.send("/made/up/scan3.pdf", cloud.choices[2], "", undefined, false);
         rcd.asks[2].on.exit(1, "502 Bad Gateway", null);
         tally.check("a job that failed is the upload's sentence", [row(r).ok, row(r).already, row(r).error], [false, false, CloudRules.errors.upload]);
-        const lost = cloud.send("/made/up/scan4.pdf", cloud.choices[2], "");
+        const lost = cloud.send("/made/up/scan4.pdf", cloud.choices[2], "", undefined, false);
         const plain = rcd.asks[3].on.down();
         tally.check("rcd gone mid-way: the send runs again as plain rclone", [plain !== null, fake.last().argv.slice(0, 3), fake.last().on.env], [true, ["rclone", "copyto", "/made/up/scan4.pdf"], { "RCLONE_PROTONDRIVE_REPLACE_EXISTING_DRAFT": "true" }]);
         fake.play(fake.last(), [], 9);
         tally.check("and its exit 9 is there already, as before", [row(lost).ok, row(lost).already], [true, true]);
-        cloud.send("/made/up/x.png", cloud.choices[0], "");
+        cloud.send("/made/up/x.png", cloud.choices[0], "", undefined, false);
         tally.check("another cloud: plain rclone", [rcd.asks.length, fake.last().argv.slice(0, 3)], [4, ["rclone", "copyto", "/made/up/x.png"]]);
         fake.play(fake.last(), [], 0);
+
+        // --- A folder: asked of the disk when the caller cannot tell, then of the drive, sent whole
+        const f = cloud.send("/made/up/GSI", cloud.choices[2], "", "CPNV");
+        tally.check("a source of unknown kind is asked of the disk first", [fake.last().argv, rcd.asks.length], [["test", "-d", "/made/up/GSI"], 4]);
+        fake.play(fake.last(), [], 0);
+        tally.check("a folder: is it on the drive already, asked through rcd", [fake.last().argv, fake.last().on.env, row(f).folder], [rcd.argv(CloudRules.statAsk("proton", "GSI", "CPNV")), rcd.login, true]);
+        fake.play(fake.last(), ["{\"item\":null}"], 0);
+        tally.check("it is not: Shelf makes it first, an empty folder copies none", fake.last().argv, rcd.argv(CloudRules.mkdirAsk("proton", "GSI", "CPNV")));
+        fake.play(fake.last(), [], 0);
+        tally.check("then the folder goes whole as sync/copy, Shelf made it", [rcd.asks[4]?.ask, row(f).made], [CloudRules.uploadAsk("/made/up/GSI", "proton", "GSI", "CPNV", true), true]);
+        rcd.asks[4].on.exit(0, "", { "fraction": null, "transfers": 0 });
+        tally.check("an empty folder sends nothing yet is sent, not there already", [row(f).done, row(f).ok, row(f).already, row(f).sent], [true, true, false, true]);
+        const g = cloud.send("/made/up/GSI", cloud.choices[2], "", "CPNV", true);
+        tally.check("a folder the caller knows asks the drive only", fake.last().argv[0], "rc");
+        fake.play(fake.last(), ["{\"item\":{\"IsDir\":true}}"], 0);
+        tally.check("there already: Shelf did not make it", [row(g).made, rcd.asks.length], [false, 6]);
+        rcd.asks[5].on.exit(1, "directory not found", null);
+        tally.check("a failed job keeps rclone's words under its sentence", [row(g).error, row(g).why], [CloudRules.errors.upload, "directory not found"]);
+        cloud.retry(g);
+        tally.check("retry asks nothing again", [rcd.asks.length, rcd.asks[6].ask[0]], [7, "sync/copy"]);
+        rcd.asks[6].on.down();
+        tally.check("rcd gone: plain rclone copy, empty folders made", fake.last().argv.slice(0, 5), ["rclone", "copy", "/made/up/GSI", "proton:CPNV/GSI", "--create-empty-src-dirs"]);
+        fake.play(fake.last(), ["{\"level\":\"error\",\"msg\":\"Failed to copy: 422 token=abc\"}"], undefined, "stderr");
+        fake.play(fake.last(), [], 9);
+        tally.check("a folder's exit 9 is no success; the log's last ERROR is kept, its token cut", [row(g).ok, row(g).already, row(g).why], [false, false, "Failed to copy: 422 token=…"]);
+        const k = cloud.send("/made/up/one.pdf", cloud.choices[2], "");
+        fake.play(fake.last(), [], 1);
+        const m = cloud.send("/made/up/New", cloud.choices[2], "", "", true);
+        fake.play(fake.last(), ["{\"item\":null}"], 0);
+        fake.play(fake.last(), ["{\"level\":\"error\",\"msg\":\"permission denied\"}"], 1, "stderr");
+        tally.check("a folder that cannot be made fails, with rclone's words", [row(m).done, row(m).ok, row(m).why, rcd.asks.length], [true, false, "permission denied", 8]);
+        tally.check("not a folder: the file's own job, the drive never asked", [rcd.asks[7]?.ask[0], row(k).folder], ["operations/copyfile", false]);
+        rcd.asks[7].on.exit(0, "", { "fraction": 1, "transfers": 1 });
         rcd.up = false;
-        cloud.send("/made/up/y.png", cloud.choices[2], "");
-        tally.check("rcd not up yet: plain rclone", [rcd.asks.length, fake.last().argv[3]], [4, "proton:Shelf/y.png"]);
+        cloud.send("/made/up/y.png", cloud.choices[2], "", undefined, false);
+        tally.check("rcd not up yet: plain rclone", [rcd.asks.length, fake.last().argv[3]], [8, "proton:Shelf/y.png"]);
+        fake.play(fake.last(), [], 0);
+        // Two sends of folders of one name to one place at once: both stats say not there, only
+        // the first made it, so Ctrl+Z on the second never purges what the first copied
+        const s1 = cloud.send("/made/up/Two", cloud.choices[2], "", "CPNV", true), c1 = fake.last();
+        const s2 = cloud.send("/other/Two", cloud.choices[2], "", "CPNV", true), c2 = fake.last();
+        fake.play(c1, [], 3);
+        const mk1 = fake.last();
+        fake.play(c2, [], 3);
+        tally.check("two sends to one path at once: only the first made the folder", [row(s1).made, row(s2).made], [true, false]);
+        fake.play(fake.last(), [], 0);
+        const cp2 = fake.last();
+        fake.play(mk1, [], 0);
+        fake.play(fake.last(), [], 0);
+        fake.play(cp2, [], 0);
+        const s3 = cloud.send("/made/up/Two", cloud.choices[2], "", "CPNV", true);
+        fake.play(fake.last(), [], 3);
+        tally.check("once those are done, a later send that finds none made it", [row(s1).ok, row(s2).ok, row(s3).made], [true, true, true]);
+        fake.play(fake.last(), [], 0);
         fake.play(fake.last(), [], 0);
         cloud.rcd = null;
 
@@ -210,7 +266,7 @@ Item {
         fake.play(fake.last(), ["box:"], 0);
         fake.play(fake.last(), [], 1);
         tally.check("features that fail: send only", [cloud.loaded, cloud.choices.map(x => x.id)], [true, ["box:send"]]);
-        const a2 = cloud.send("/made/up/x.bin", { "remote": "box" }, "");
+        const a2 = cloud.send("/made/up/x.bin", { "remote": "box" }, "", undefined, false);
         fake.play(fake.last(), [], 127);
         tally.check("rclone gone mid-way", [row(a2).share, row(a2).error], [false, CloudRules.errors.rclone]);
     }

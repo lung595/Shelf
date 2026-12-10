@@ -341,9 +341,13 @@ Item {
         }
     }
 
-    // A title cut short: its whole text in DMS's tooltip while the pointer rests on the row
+    // rclone's own words for a send that failed (run/Cloud.qml's why), under the row's sentence
+    readonly property string why: model.done !== "" && !model.ok ? model.why ?? "" : ""
+
+    // A title cut short: its whole text in DMS's tooltip while the pointer rests on the row; a
+    // failed send's reason too
     function hint(on) {
-        if (on && title.truncated && !line.editing) {
+        if (on && (title.truncated || line.why !== "") && !line.editing) {
             tip.active = true;
             tip.item.schedule();
         } else {
@@ -358,7 +362,7 @@ Item {
         sourceComponent: DTooltipHost {
             readonly property bool idle: !shown && !presenting
 
-            text: title.text
+            text: line.why !== "" ? [title.truncated ? title.text : "", model.done, line.why].filter(s => s !== "").join("\n") : title.text
             multiline: true
             target: title
             // Gone once its own close has ended, as DMS's StateLayer lets its tooltip go
@@ -638,7 +642,7 @@ Item {
                 anchors.centerIn: parent
                 visible: model.tint === "" && ((model.src === "" && line.small === "") || line.gone || line.transit) && !line.disc
                 // Passing through: on its way up, then up there
-                name: line.carried && !line.carried.cloud ? (line.sent ? "check" : line.carried.icon) : line.sent ? "cloud_done" : line.transit || line.passing ? "cloud_upload" : line.sprung ? "folder_open" : model.recent === true ? "history" : line.code ? "code" : Actions.glyph[model.kind] ?? "draft"
+                name: line.carried && !line.carried.cloud ? (line.sent ? "check" : line.carried.icon) : line.sent ? "cloud_done" : (line.transit || line.passing) && model.kind !== "folder" ? "cloud_upload" : line.sprung ? "folder_open" : model.recent === true ? "history" : line.code ? "code" : Actions.glyph[model.kind] ?? "draft"
                 size: Theme.iconSizeMedium
                 filled: line.sent || model.folder === true
                 color: line.sent ? Theme.surface : line.accent

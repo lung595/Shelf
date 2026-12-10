@@ -925,6 +925,7 @@ Item {
             "nextOk": true,
             "done": "",
             "ok": true,
+            "why": "",
             "revealed": false,
             "missing": false,
             "lang": "",
@@ -1303,7 +1304,7 @@ Item {
         }
         cloudOf = Object.assign({}, cloudOf, {
             [id]: {
-                "id": cloud.send(row.path, choice, row.title)
+                "id": cloud.send(row.path, choice, row.title, undefined, row.kind === "folder")
             }
         });
         cloudGo(id, choice.label);
@@ -1314,7 +1315,8 @@ Item {
         store.items.set(store.indexOf(id), {
             "op": label,
             "progress": 0,
-            "done": ""
+            "done": "",
+            "why": ""
         });
         working = true;
     }
@@ -1334,8 +1336,15 @@ Item {
         const up = {
             "remote": c.remote,
             "name": c.name,
-            "already": c.already
+            "already": c.already,
+            "folder": c.folder,
+            "made": c.made
         };
+        // rclone's own words, under the row's sentence (ui/Row.qml's tooltip)
+        if (store.indexOf(id) >= 0)
+            store.items.set(store.indexOf(id), {
+                "why": ok ? "" : c.why
+            });
         if (ok || store.indexOf(id) < 0)
             cloudForget(id);
         if (carry && ok)
@@ -2326,9 +2335,9 @@ Item {
                 if (at >= 0)
                     moved(store.items, at, back);
             });
-        // A copy an account received is deleted there, that one file
+        // A copy an account received is deleted there, that one file, or the folder the send made
         for (const c of u.sent)
-            places.run(Catalogue.unsend(c.remote, c.name, c.dir), code => {
+            places.run(Catalogue.unsend(c.remote, c.name, c.dir, c.folder), code => {
                 if (code !== 0)
                     ToastService.showError(I18n.trFor("shelf", "The copy on %1 could not be deleted").arg(c.remote));
             });
@@ -2398,7 +2407,7 @@ Item {
                         "id": cloud.send(row.path, {
                             "remote": place.remote,
                             "share": false
-                        }, row.title, place.path),
+                        }, row.title, place.path, row.kind === "folder"),
                         "carry": place
                     }
                 });
@@ -2444,10 +2453,12 @@ Item {
         if (at < 0)
             return unmark([id]);
         const path = fileOf(store.items, at);
-        const sent = sendRow.already ? [] : [{
+        // A folder goes back only when this send made it: one that was there keeps what it held
+        const sent = sendRow.already || sendRow.folder && !sendRow.made ? [] : [{
                 "remote": sendRow.remote,
                 "name": sendRow.name,
-                "dir": place.path
+                "dir": place.path,
+                "folder": sendRow.folder
             }];
         const away = trashed => {
             const back = store.indexOf(id);
@@ -2521,7 +2532,7 @@ Item {
                     "id": cloud.send(row.path, {
                         "remote": place.remote,
                         "share": false
-                    }, row.title, place.path)
+                    }, row.title, place.path, row.kind === "folder")
                 }
             });
             cloudGo(id, I18n.trFor("shelf", "Copying to %1").arg(place.name));

@@ -584,6 +584,9 @@
   "Cancelled.": {
     "Cancelled.": "Annulé."
   },
+  "The folder Shelf made stays on %1": {
+    "The folder Shelf made stays on %1": "Le dossier créé par Shelf reste sur %1"
+  },
   "The tool could not be started.": {
     "The tool could not be started.": "L'outil n'a pas pu démarrer."
   },
