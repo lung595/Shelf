@@ -54,7 +54,7 @@ Item {
     // Squeezed to a sliver (the drop pane took the room above it): nothing shows, not a glow, a
     // pill of a picture or a page's dots (a drawn page needs more room than a picture or a shape
     // to read as one); a picture's own bars do not count
-    readonly property bool squeezed: height - (forms.item?.roomTop ?? 0) - (forms.item?.roomBottom ?? 0) < (form === "page" ? Theme.listItemHeight : Theme.iconSize)
+    readonly property bool squeezed: height - (forms.item?.roomTop ?? 0) - (forms.item?.roomBottom ?? 0) < (form === "page" ? Theme.iconSizeLarge : Theme.iconSize)
     // The terminal card is being edited
     readonly property bool editing: forms.item?.editing === true
     // Edits the terminal card from the keyboard (Ctrl+E), the caret at the end; false when it cannot
@@ -125,6 +125,10 @@ Item {
         visible: !view.bare
         // Not visible: the face's zoomer() walks visible children, and the stage's bars read it
         opacity: view.squeezed ? 0 : 0.55
+        // It goes with the drop pane's squeeze, not in one frame
+        Behavior on opacity {
+            Motion.Effect {}
+        }
         scale: view.moving ? 0.99 - 0.07 * Math.cos(breath) : 1
         preferredRendererType: Shape.CurveRenderer
 
@@ -172,6 +176,11 @@ Item {
 
         anchors.fill: parent
         opacity: view.squeezed ? 0 : 1
+        // Faded out, nothing in it takes the pointer
+        enabled: !view.squeezed
+        Behavior on opacity {
+            Motion.Effect {}
+        }
         // No row, nothing built: the pane is hidden then, and the faded copy rests
         active: view.it !== null
         sourceComponent: ({
@@ -233,6 +242,8 @@ Item {
                 color: view.sheet
                 border.color: Theme.outlineHeavy
                 border.width: Theme.outlineWidth
+                // A short sheet (the drop pane took the room above it) shows the lines it has room for
+                clip: true
 
                 // A written page shows its text; a document shows lines of a text it has not read
                 StyledText {

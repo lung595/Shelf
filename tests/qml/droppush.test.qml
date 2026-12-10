@@ -26,6 +26,7 @@ Item {
     property var wideAt: null
     property var early: null
     property var late: null
+    property var flash: null
     // The face under test: the Island's here, then the window's
     property Item face: island
 
@@ -148,6 +149,13 @@ Item {
         daemon.dragKind = face.it.kind;
         daemon.dragging = true;
     }
+    function sendCard() {
+        return find(face.dropPane, o => o.lineHeight !== undefined && o.open !== undefined && o.index === at("send"));
+    }
+    // A family not Send to
+    function other() {
+        return face.dropMap.findIndex(f => f.id !== "send");
+    }
     function letGo() {
         daemon.dragging = false;
         daemon.grabbed = null;
@@ -167,6 +175,24 @@ Item {
 
         interval: 60
         onTriggered: h.late = h.layout()
+    }
+
+    // A frame-time look just after another family opened over a closed Send to: its line
+    // shrinks, its Copy | Move never shows
+    Timer {
+        id: blink
+
+        interval: 40
+        onTriggered: {
+            const send = h.sendCard();
+            const verbs = h.find(send, o => o.objectName === "verbs");
+            h.flash = {
+                "folding": send.height !== send.lineHeight,
+                "verbs": verbs.visible,
+                "verbsHeight": send.verbsHeight,
+                "shows": send.shows
+            };
+        }
     }
 
     // A frame-time look while Send to opens: the room and the content's top move together
@@ -192,6 +218,24 @@ Item {
             tally.check("midway the content's top follows the cards' room, frame by frame", [m !== null && m.room > h.closed.room + 1 && m.room < h.open.room - 1, m !== null && Math.abs(m.top - (m.paneTop + m.headIn + m.room)) < 1, m !== null && m.cardsBottom <= m.top + 0.5], [true, true, true]);
             apart("Send to open", h.open);
             tally.check("opened: the content's top came down by what the cards grew, its bottom stayed", [Math.round(h.open.top - h.closed.top) === Math.round(h.open.room - h.closed.room), Math.abs(h.open.bottom - h.closed.bottom) < 1], [true, true]);
+            // Another family opens: the drag over Send to's folding Copy | Move switches nothing
+            const send = sendCard();
+            const verbs = find(send, o => o.objectName === "verbs");
+            face.sendMove = false;
+            const p = verbs.mapToItem(face, verbs.width - 1, verbs.height / 2);
+            face.mapOpen = other();
+            face.dragPos = p;
+            face.dropPane.aim();
+            tally.check("another family opens: Send to's folding Copy | Move takes no drag", [send.open, send.height > send.lineHeight, send.verbAt(verbs.x + verbs.width - 1, verbs.y + 1), face.sendMove], [false, true, -1, false]);
+            face.mapAim(-1, -1);
+        }, () => {
+            face.mapOpen = -1;
+        }, () => {
+            face.mapOpen = other();
+            blink.start();
+        }, () => {
+            const f = h.flash;
+            tally.check("another family opens over a closed Send to: its Copy | Move and choices never show", [f !== null && f.folding, f?.verbs, f?.verbsHeight, f?.shows], [true, false, 0, false]);
             face.mapOpen = -1;
         }, () => {
             const l = layout();
@@ -306,6 +350,8 @@ Item {
             daemon.tab = "shelf";
             face.select(0);
         }, () => {
+            const shown = find(face, o => o.squeezed !== undefined && o.visible);
+            tally.check("the Island's smallest at rest: the preview is not squeezed", [shown !== null, shown?.squeezed], [true, false]);
             alt(true);
             key(Qt.Key_1 + at("send"), Qt.AltModifier);
         }, () => {
