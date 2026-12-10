@@ -3,7 +3,7 @@
 // with 2, status names the models on the disk, serve answers each paragraph then the whole,
 // keeps empty lines, refuses a text too long and a pair with no model, ends when stdin does,
 // and never prints the text on stderr. model and install run against a made-up index, a
-// made-up download and a made-up venv and pip: their progress lines are the ones
+// made-up dms dl and a made-up venv and pip: their progress lines are the ones
 // core/Translate.js reads, each failure has its exit code, and a download or an install that
 // fails or is cancelled (SIGTERM) leaves no half file and no half venv.
 // Run from the plugin root: gjs tests/translate-script.test.js (or every file: sh tests/run.sh)
@@ -25,23 +25,26 @@ write(tmp + "/stub/argostranslate/translate.py", "def translate(text, src, dst):
 // Its index offers en→fr, de→en and one model with a link that is not https; installing a
 // model writes its metadata, as Argos does. The download itself is played here too, STUB_NET
 // says how: whole (the default), broken half way ("cut") or never ending ("hang")
-write(tmp + "/stub/argostranslate/package.py", `import io, json, os, time, urllib.error, urllib.request
+// dms dl, which writes the model: whole (the default), half then failing ("cut"), or a first
+// part then never ending ("hang"); each part in one write, so its size is never seen by halves
+write(tmp + "/stub/bin/dms", `#!/usr/bin/env python3
+import os, sys, time
+args = sys.argv[1:]
+assert args[:2] == ["dl", "--timeout"] and args[-2] == "--" and args[-1].startswith("https://stub.invalid/"), args
+NET = os.environ.get("STUB_NET", "")
+fd = os.open(args[args.index("-o") + 1], os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
+os.write(fd, args[-1].encode() + b"x" * (1000 if NET == "hang" else 500000 if NET == "cut" else 1000000))
+if NET == "cut":
+    sys.exit(1)
+if NET == "hang":
+    time.sleep(30)
+`);
+GLib.chmod(tmp + "/stub/bin/dms", 0o755);
+write(tmp + "/stub/argostranslate/package.py", `import json, os
 NET = os.environ.get("STUB_NET", "")
 class Offered:
     def __init__(self, src, dst, link):
         self.from_code, self.to_code, self.links = src, dst, [link]
-class Answer(io.BytesIO):
-    headers = {"Content-Length": "1000000"}
-    def read(self, n=-1):
-        if self.tell() > 0 and NET == "cut":
-            raise urllib.error.URLError("cut")
-        if self.tell() > 0 and NET == "hang":
-            time.sleep(30)
-        return super().read(n)
-def fetch(request, timeout=None):
-    assert request.full_url.startswith("https://stub.invalid/"), request.full_url
-    return Answer(request.full_url.encode() + b"x" * 1000000)
-urllib.request.urlopen = fetch
 def update_package_index():
     if NET == "down":
         raise OSError("no network")
@@ -83,6 +86,7 @@ write(home + "/data/packages/broken/metadata.json", "not json");
 function start(args, env) {
     const launcher = new Gio.SubprocessLauncher({ "flags": Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE });
     launcher.setenv("PYTHONPATH", tmp + "/stub", true);
+    launcher.setenv("PATH", tmp + "/stub/bin:" + GLib.getenv("PATH"), true);
     for (const name in env ?? {})
         launcher.setenv(name, env[name], true);
     return launcher.spawnv(["python3", "-B", script].concat(args));
@@ -140,8 +144,8 @@ eq("status then names the new model, and no half download is left", [pairsOf(hom
 eq("no model for that pair, or a link that is not https: exit 4; no index: exit 3", [run(["model", home, "ja", "fr"]).code, run(["model", home, "es", "fr"]).code, run(["model", home, "en", "es"], "", { "STUB_NET": "down" }).code], [4, 4, 3]);
 r2 = run(["model", home, "en", "es"], "", { "STUB_NET": "cut" });
 eq("a download cut half way: exit 3, the half file gone, no new model", [r2.code, has(part(home)), pairsOf(home).length, steps(r2.out).every(s => s !== null)], [3, false, 2, true]);
-const [code, said] = cancel(["model", home, "en", "es"], { "STUB_NET": "hang" }, "P model 262144 1000000");
-eq("a download cancelled: exit 1, the half file gone, no new model", [code, said, has(part(home)), pairsOf(home).length], [1, ["P model -1 -1", "P model 262144 1000000"], false, 2]);
+const [code, said] = cancel(["model", home, "en", "es"], { "STUB_NET": "hang" }, "P model 1026 -1");
+eq("a download cancelled: exit 1, the half file gone, no new model", [code, said, has(part(home)), pairsOf(home).length], [1, ["P model -1 -1", "P model 1026 -1"], false, 2]);
 
 const fresh = tmp + "/fresh";
 r2 = run(["install", fresh, "en", "fr"]);

@@ -107,7 +107,6 @@ def install(home, src, dst):
 
 
 def model(home, src, dst):
-    import urllib.request
     settle(home, False)
     say("model")
     import argostranslate.package as package
@@ -129,21 +128,34 @@ def model(home, src, dst):
         if not link.startswith("https://"):
             sys.exit(4)
         part = os.path.join(home, "data", "download.argosmodel")
+        fetch = None
         try:
-            with urllib.request.urlopen(urllib.request.Request(link, headers={"User-Agent": "argospm"}), timeout=60) as r, open(part, "wb") as f:
-                total = int(r.headers.get("Content-Length") or -1)
-                done, last = 0, -1
-                while chunk := r.read(1 << 18):
-                    f.write(chunk)
-                    done += len(chunk)
-                    pct = done * 100 // total if total > 0 else -1
-                    if pct != last:
-                        say("model", done, total)
-                        last = pct
+            # DMS's own downloader fetches it (a model is large: an hour at most); its size is
+            # not known ahead, so the bytes come in counted on the disk, then the whole at the end
+            fetch = subprocess.Popen(["dms", "dl", "--timeout", "3600", "--user-agent", "argospm", "-o", part, "--", link],
+                                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            last = 0
+            while True:
+                try:
+                    fetch.wait(timeout=0.25)
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+                done = os.path.getsize(part) if os.path.exists(part) else 0
+                if done != last:
+                    say("model", done)
+                    last = done
+            if fetch.returncode != 0:
+                sys.exit(3)
+            done = os.path.getsize(part)
+            say("model", done, done)
             package.install_from_path(part)
         except OSError:
             sys.exit(3)
         finally:
+            if fetch is not None and fetch.poll() is None:
+                fetch.kill()
+                fetch.wait()
             if os.path.exists(part):
                 os.remove(part)
     # One word now: what Argos fetches at its first translation (a sentence splitter) comes
