@@ -46,21 +46,18 @@ Item {
     readonly property var carets: pick ? Ocr.ends(scan, pick[0], pick[1], live.lead, live.trail) : null
     // The box around the selection on this item, null for none: its bubble floats beside it
     readonly property var chosenBox: chosenRows.length > 0 ? Ocr.place(Ocr.bounds(chosenRows), box) : null
-    // The theme's own hue at a middle lightness: a picture may be light or dark whatever the
-    // theme is, and this reads on both
-    readonly property color tone: Theme.primary
-    readonly property color ink: Qt.hsla(tone.hslHue, Math.max(0.6, tone.hslSaturation), 0.55, 1)
-    // The handles' colour: the same hue, darker than the selection's fill in either theme. A
-    // dark theme's primary is as light as that fill, and a stem drawn in it vanishes on it.
-    readonly property color grip: Qt.hsla(tone.hslHue, Math.max(0.6, tone.hslSaturation), 0.42, 1)
+    // The theme's own colour
+    readonly property color ink: Theme.primary
+    // The handles' colour, darker than the selection's fill in either theme. A dark theme's
+    // primary is as light as that fill, and a stem drawn in it vanishes on it: its container then
+    readonly property color grip: Theme.isLightColor(Theme.primary) ? Theme.primaryContainer : Theme.primary
     // An outline's margin around its words, in screen pixels whatever the zoom
     readonly property real pad: Theme.spacingXS / zoom
     // What fills a paragraph shown: white, which lifts a dark picture and leaves a light one
-    // as it is, then the theme's hue made light, which tints a light one and never darkens
-    // the pale letters of a dark one. No line around it: dozens of outlined labels on a
-    // screenshot read as wireframes.
+    // as it is, then the theme's colour, faint, which tints a light one. No line around it:
+    // dozens of outlined labels on a screenshot read as wireframes.
     readonly property color veil: Theme.withAlpha(Theme.contrastLight, 0.08)
-    readonly property color tint: Qt.hsla(tone.hslHue, Math.max(0.6, tone.hslSaturation), 0.68, 0.18)
+    readonly property color tint: Theme.withAlpha(Theme.primary, 0.18)
     // What text mode and the glint draw: each block's rows (core/Ocr.js shape)
     readonly property var parts: has ? (scan.blocks ?? []).map(b => b.rows) : []
     // The glint, 0 to 1: each wave of paragraphs lights up and fades in its turn as beat runs
@@ -176,7 +173,7 @@ Item {
                     }
                     GradientStop {
                         position: 0.85
-                        color: Theme.withAlpha(Qt.lighter(text.ink, 1.3), 0.2)
+                        color: Theme.withAlpha(Theme.contrastLight, 0.2)
                     }
                     GradientStop {
                         position: 1
@@ -189,7 +186,7 @@ Item {
                 x: parent.width * 0.85
                 width: 1.5
                 height: parent.height
-                color: Theme.withAlpha(Qt.lighter(text.ink, 1.6), 0.55)
+                color: Theme.withAlpha(Theme.contrastLight, 0.55)
             }
 
             SequentialAnimation {
@@ -606,8 +603,9 @@ Item {
     // edge of the selection's fill (a margin before the first letter, after the last), with a
     // round knob wholly above the first line and wholly under the last one, so neither covers
     // a letter. The knob is 12 pixels on screen whatever the zoom, the theme and the picture:
-    // the theme's hue made dark (grip) in a white ring over a soft shadow, which reads on a
-    // light picture, on a dark one and on the selection's own fill. A drag moves that end from letter to letter.
+    // the theme's colour, or its darker container in a dark theme (grip), in a white ring over a
+    // soft shadow, which reads on a light picture, on a dark one and on the selection's own fill.
+    // A drag moves that end from letter to letter.
     Repeater {
         model: 2
 

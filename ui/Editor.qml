@@ -830,7 +830,9 @@ Item {
                     event.accepted = true;
                 }
 
-                // The line numbers, in the card's faint ink; a TextEdit, so its lines keep in step with the text's
+                // The line numbers, in the card's faint ink; a TextEdit, so its lines keep in step with the text's.
+                // Not DTextEdit: that is a whole field (its own box, padding and scroller), and the
+                // gutter must copy the raw layout of the TextArea it sits beside
                 TextEdit {
                     id: gutter
 

@@ -55,7 +55,7 @@ Item {
         property var daemon: daemon
         property color accent: Theme.primary
         // The panel surface's corner, as ShelfFace gives it
-        property real bend: 21
+        property real bend: Theme.cornerRadiusL
     }
 
     ActionCard {

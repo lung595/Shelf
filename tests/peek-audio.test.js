@@ -19,7 +19,8 @@ eq("the waveform: a fixed size, a lane per channel, the theme colour", Audio.wav
 eq("the spectrogram: fixed words, the path after -i, the picture last", [Audio.spectrumArgv(odd, "/c/s.png").slice(-3), Audio.spectrumArgv(odd, "/c/s.png")[6]], [["-frames:v", "1", "/c/s.png"], odd]);
 eq("the ruler: a round step that fits, from 0", [Audio.ticks(30, 8), Audio.ticks(12, 20), Audio.ticks(600, 5), Audio.ticks(0, 8), Audio.ticks(30, 0)],
    [[0, 5, 10, 15, 20, 25, 30], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [0, 120, 240, 360, 480, 600], [], []]);
-eq("a colour ffmpeg would misread is white", ["#abcdef", "red", "#12", "x:y", undefined].map(Audio.hex), ["0xabcdef", "white", "white", "white", "white"]);
+eq("a colour ffmpeg would misread is none", ["#abcdef", "red", "#12", "x:y", undefined].map(Audio.hex), ["0xabcdef", "", "", "", ""]);
+eq("the waveform without a colour: ffmpeg's own", Audio.waveArgv(odd, "red", "/c/wave.png")[8], "showwavespic=s=1600x320:split_channels=1:scale=sqrt");
 
 // --- ffprobe's answer ----------------------------------------------------------------------
 const mp3 = JSON.stringify({

@@ -29,10 +29,12 @@ function coverArgv(path, out) {
 }
 
 // The whole sound as one picture, a lane per channel, in colour (a "#rrggbb" or "#aarrggbb"
-// theme colour), to out. sqrt lifts the quiet parts, as a studio's meter does
+// theme colour; ffmpeg's own for any other), to out. sqrt lifts the quiet parts, as a studio's
+// meter does
 function waveArgv(path, colour, out) {
+    const c = hex(colour);
     return ["ffmpeg", "-v", "error", "-nostdin", "-y", "-i", Catalogue.safe(path),
-            "-filter_complex", "showwavespic=s=" + wave.w + "x" + wave.h + ":split_channels=1:scale=sqrt:colors=" + hex(colour) + "|" + hex(colour),
+            "-filter_complex", "showwavespic=s=" + wave.w + "x" + wave.h + ":split_channels=1:scale=sqrt" + (c ? ":colors=" + c + "|" + c : ""),
             "-frames:v", "1", out];
 }
 
@@ -54,10 +56,10 @@ function ticks(duration, slots) {
     return out;
 }
 
-// "0xrrggbb" for ffmpeg; anything else (a name, a bad string) is white
+// "0xrrggbb" for ffmpeg; "" for anything else (a name, a bad string)
 function hex(colour) {
     const m = /^#(?:[0-9a-f]{2})?([0-9a-f]{6})$/i.exec(String(colour ?? ""));
-    return m ? "0x" + m[1].toLowerCase() : "white";
+    return m ? "0x" + m[1].toLowerCase() : "";
 }
 
 // ffprobe's JSON: { title, artist, album, year, track, duration (s), codec, bitrate (kb/s), rate

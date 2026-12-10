@@ -418,7 +418,7 @@ Item {
                     visible: view.copyable
                     // Its icon's centre the same distance from the right edge as the dots' first from the left
                     anchors.right: parent.right
-                    anchors.rightMargin: Theme.spacingM + Theme.spacingS / 2 - width / 2
+                    anchors.rightMargin: Theme.spacingM + Theme.spacingXS - width / 2
                     anchors.verticalCenter: dots.verticalCenter
                     buttonSize: Theme.buttonHeightS - Theme.spacingXS
                     // Tab reaches it, a click does not take the keys: the field keeps them while
@@ -528,7 +528,9 @@ Item {
                     }
 
                     // The field: the same text and layout over the coloured one, its own glyphs
-                    // transparent, so only the caret and the selection show
+                    // transparent, so only the caret and the selection show. Not DTextEdit: that is
+                    // a whole field (its own box, border, padding and scroller) and would not lie
+                    // glyph for glyph over the coloured copy
                     TextEdit {
                         id: input
 
@@ -713,6 +715,7 @@ Item {
                         y: Math.round(monogram.midY - baselineOffset - ink.tightBoundingRect.y - ink.tightBoundingRect.height / 2)
                         text: who.parts.initial
                         textFormat: Text.PlainText
+                        // Not a token: the initial scales with the monogram disc at any size
                         font.pixelSize: Math.round(who.side * 0.42)
                         font.weight: Font.Medium
                         color: view.accent

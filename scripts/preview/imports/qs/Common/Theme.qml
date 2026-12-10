@@ -28,6 +28,7 @@ QtObject {
     property color errorContainer: light ? "#F9DEDC" : "#8C1D18"
     property color onErrorContainer
     property color secondaryContainer: light ? "#E8DEF8" : "#4A4458"
+    property color primaryContainer: light ? "#EADDFF" : "#4F378B"
     property color onSecondaryContainer
     property color warning: light ? "#8A5100" : "#FFB95C"
     property color success: "#4CAF50"

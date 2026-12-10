@@ -10,9 +10,9 @@
 const most = { "bytes": 262144, "lines": 2000, "chars": 400 };
 // How the card draws them, DMS's own numbers (its DashMetrics, which Shelf cannot import
 // offscreen): how long a line takes to move in (a share of its length, bounded, in seconds),
-// the size and ink of the lines not sung, the fill's soft lead (in line heights) and its
+// the ink of the lines not sung, the fill's soft lead (in line heights) and its
 // smoothing window (s), the silence that counts as a break (s)
-const look = { "moveShare": 0.3, "moveMin": 0.4, "moveMax": 1, "restScale": 0.8, "restAlpha": 0.55, "farAlpha": 0.35, "sweepLead": 0.9, "sweepWindow": 0.24, "breakGap": 5 };
+const look = { "moveShare": 0.3, "moveMin": 0.4, "moveMax": 1, "restAlpha": 0.55, "farAlpha": 0.35, "sweepLead": 0.9, "sweepWindow": 0.24, "breakGap": 5 };
 // A last line with no known end is sung this long
 const tail = 5;
 

@@ -49,7 +49,7 @@ Item {
     // after it). The card sizes its cover by them
     readonly property real one: Math.ceil(type.lineSpacing) + Theme.spacingXS * 2
     readonly property real pair: Math.ceil(type.lineSpacing * 2) + Theme.spacingXS * 2
-    readonly property real beside: Math.ceil(type.lineSpacing * Lyrics.look.restScale) + Theme.spacingXS
+    readonly property real beside: Math.ceil(type.lineSpacing * restSize / size) + Theme.spacingXS
     readonly property real trio: one + beside * 2
     // Too little room for a list, whose lines would show cut at its two ends: under five
     // lines, the few that fit whole and no more. Plain lyrics always scroll
@@ -68,6 +68,8 @@ Item {
     readonly property real head: timed ? band : list.atYBeginning ? 0 : soft
     readonly property real tail: timed ? band : list.atYEnd ? 0 : soft
     readonly property real size: big ? Theme.fontSizeXXLarge : small ? Theme.fontSizeMedium : Theme.fontSizeXLarge
+    // The lines not sung: the token one step under
+    readonly property real restSize: big ? Theme.fontSizeXLarge : small ? Theme.fontSizeSmall : Theme.fontSizeLarge
 
     clip: true
 
@@ -206,6 +208,7 @@ Item {
                     moving: words.moving
                     centred: !words.big
                     size: words.size
+                    restSize: words.restSize
                     tight: words.small
                     rest: words.centre >= 0 && Math.abs(slot.index - words.centre) > 1 ? Lyrics.look.farAlpha : Lyrics.look.restAlpha
                     onPicked: words.seek(slot.modelData.t)
@@ -308,6 +311,7 @@ Item {
                     at: words.at
                     moving: words.moving
                     size: words.size
+                    restSize: words.restSize
                     tight: true
                     onPicked: words.seek(few.cur.t)
                 }
@@ -347,7 +351,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.NoWrap
         elide: Text.ElideRight
-        font.pixelSize: Math.round(words.size * Lyrics.look.restScale)
+        font.pixelSize: words.restSize
         font.weight: Font.Bold
         color: Theme.withAlpha(Theme.surfaceText, area.containsMouse ? 0.75 : Lyrics.look.restAlpha)
 

@@ -25,6 +25,8 @@ Item {
     property bool moving: true
     property bool centred: true
     property real size: Theme.fontSizeLarge
+    // Its size at rest: the token one step under size
+    property real restSize: Theme.fontSizeMedium
     property color ink: Theme.surfaceText
     // How dim it is at rest: the lines next to the sung one more present than those further
     property real rest: Lyrics.look.restAlpha
@@ -57,11 +59,12 @@ Item {
     Item {
         id: body
 
-        // How large its type is: whole when sung. The font itself is sized, never the item
-        // scaled: scaled down, glyphs smear into a second picture of themselves
-        property real grown: line.sung ? 1 : Lyrics.look.restScale
-        // The same on a whole font size: a size between two is drawn as a second picture too
-        readonly property real shrink: Math.round(line.size * grown) / line.size
+        // How large its type is: size when sung, restSize at rest. The font itself is sized,
+        // never the item scaled: scaled down, glyphs smear into a second picture of themselves
+        property real grown: line.sung ? line.size : line.restSize
+        // Its share of the full size, on a whole font size: a size between two is drawn as a
+        // second picture too
+        readonly property real shrink: Math.round(grown) / line.size
 
         anchors.fill: parent
         anchors.topMargin: line.air
@@ -97,7 +100,7 @@ Item {
                 StyledText {
                     y: Math.round((row.height - height) / 2)
                     text: row.modelData.text
-                    font.pixelSize: Math.round(line.size * body.grown)
+                    font.pixelSize: Math.round(body.grown)
                     font.weight: Font.Bold
                     color: line.sung ? Theme.withAlpha(line.ink, 0.38) : line.ink
                 }
@@ -120,7 +123,7 @@ Item {
                         x: line.pad
                         y: Math.round((row.height - height) / 2)
                         text: row.modelData.text
-                        font.pixelSize: Math.round(line.size * body.grown)
+                        font.pixelSize: Math.round(body.grown)
                         font.weight: Font.Bold
                         color: line.ink
                     }

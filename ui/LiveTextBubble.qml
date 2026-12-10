@@ -66,7 +66,11 @@ Item {
     readonly property bool valued: item !== null && item.kind !== "date"
     // Above the selection, or under it, clear of its handle's knob; where it last was while it fades out
     property var last: ({ "x": 0, "y": 0, "below": false })
-    readonly property real gap: snug ? 12 + Theme.spacingXS : Theme.spacingS + 10 + Theme.spacingXS
+    // The handle's knob on screen, a size, not spacing (ui/LiveText.qml handle.knob at rest)
+    readonly property real knob: 12
+    // Room enough for the knob with air around it
+    readonly property real clear: knob + Theme.spacingS + Theme.spacingXXS
+    readonly property real gap: snug ? knob + Theme.spacingXS : clear
     // Where it may float: the picture less a margin, so it never touches an edge nor hides
     // what stands on one (the pane's line of the picture's size); the stage less a smaller
     // one for a translation the picture has no room for
@@ -80,7 +84,7 @@ Item {
     readonly property real threeSmall: 3 * little.implicitHeight
     // The picture leaves less than three lines beside the selection: smaller type, a closer
     // card; still less: out of the picture, into the stage
-    readonly property bool snug: answer !== null && box !== null && Ocr.headroom(box, inner, Theme.spacingS + 10 + Theme.spacingXS) < shell + three
+    readonly property bool snug: answer !== null && box !== null && Ocr.headroom(box, inner, clear) < shell + three
     readonly property bool loose: snug && Ocr.headroom(box, inner, gap) < shell + threeSmall
     readonly property real space: box !== null ? Ocr.headroom(box, bounds, gap) : room.h
     // The original is said again over its translation where three lines still fit under it

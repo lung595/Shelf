@@ -104,7 +104,7 @@ Item {
         anchors.margins: -Theme.spacingXS
         opacity: 0
         visible: opacity > 0
-        radius: Theme.cornerRadius / 2
+        radius: Theme.cornerRadiusS
         color: Theme.withAlpha(Theme.primary, 0.16)
         border.width: 1
         border.color: Theme.primary
