@@ -66,11 +66,12 @@ Item {
     readonly property bool valued: item !== null && item.kind !== "date"
     // Above the selection, or under it, clear of its handle's knob; where it last was while it fades out
     property var last: ({ "x": 0, "y": 0, "below": false })
-    // The handle's knob on screen, a size, not spacing (ui/LiveText.qml handle.knob at rest)
-    readonly property real knob: 12
+    // Room for the handle's knob (12 pixels on screen, ui/LiveText.qml handle.knob at rest) with a
+    // little air: how far the bubble stands off it when snug, and what more room builds on
+    readonly property real knobClear: Theme.spacingM + Theme.spacingXS
     // Room enough for the knob with air around it
-    readonly property real clear: knob + Theme.spacingS + Theme.spacingXXS
-    readonly property real gap: snug ? knob + Theme.spacingXS : clear
+    readonly property real clear: knobClear + Theme.spacingXS + Theme.spacingXXS
+    readonly property real gap: snug ? knobClear : clear
     // Where it may float: the picture less a margin, so it never touches an edge nor hides
     // what stands on one (the pane's line of the picture's size); the stage less a smaller
     // one for a translation the picture has no room for

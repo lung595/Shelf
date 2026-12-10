@@ -129,7 +129,7 @@ Rectangle {
                 Column {
                     id: where
                     anchors.left: parent.left
-                    anchors.leftMargin: Theme.iconSizeMedium + Theme.spacingM
+                    anchors.leftMargin: glyph.size + Theme.spacingM
                     anchors.right: drop.left
                     anchors.rightMargin: Theme.spacingM
                     anchors.verticalCenter: parent.verticalCenter

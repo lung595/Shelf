@@ -143,7 +143,7 @@ Rectangle {
             onAccepted: list.add(list.found[0]?.code)
         }
 
-        // Four rows of them at most: the others are a scroll or a few letters away
+        // Four rows of them at most (30: a Tag's height): the others are a scroll or a few letters away
         DFlickable {
             width: parent.width
             height: Math.min(finds.height, 30 * 4 + Theme.spacingXS * 3)
