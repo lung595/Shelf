@@ -25,8 +25,8 @@ import "." as Ui
 // What the Island shows in its clipboard slot: two tabs, a list on the left and
 // the preview of the current row on the right. The current row and the preview
 // are drawn as one surface, in the item's own colour: the row flows into the pane.
-// While something is dragged over the Island, the drop pane (ui/DropPane.qml) takes the pane's
-// place with what a drop can do, family by family; anywhere else is a plain drop on the shelf.
+// While something is dragged over the Island, the drop pane (ui/DropPane.qml) opens under the
+// pane's header with what a drop can do, family by family, the preview making room; anywhere else is a plain drop on the shelf.
 // Alt held shows the same pane for the current row, a digit on each line. Each row has a menu
 // (ui/RowMenu.qml).
 // On the Shelf tab a row of places sits under the header (ui/Places.qml); a click on one opens
@@ -3117,8 +3117,9 @@ FocusScope {
                             current: list.currentIndex
                             // Its own `visible` hides it while formatting and while a place is browsed: setting
                             // it here would replace that binding and draw it under ui/PlacePane.qml
-                            // The palette and the drop pane take the pane's place, on the row's own surface
-                            opacity: kbar.shown && kbar.inPane || root.mapOn ? 0 : 1
+                            // The palette takes the pane's place, on the row's own surface; the drop
+                            // pane sits under its header and its content makes room (Pane.push)
+                            opacity: kbar.shown && kbar.inPane ? 0 : 1
 
                             Behavior on opacity {
                                 Motion.Effect {}
@@ -3189,7 +3190,11 @@ FocusScope {
                     id: dropPane
 
                     anchors.fill: parent
-                    anchors.leftMargin: body.side
+                    // Wide (Space), in line with the glass bars
+                    anchors.leftMargin: body.side + (root.previewing ? pane.gap - Theme.spacingS : 0)
+                    anchors.rightMargin: root.previewing ? pane.gap - Theme.spacingS : 0
+                    // Under the header of the pane shown (its icon, name and pill), never over it
+                    anchors.topMargin: placePane.visible ? placePane.head : pane.visible ? pane.head : 0
                     face: root
                 }
 

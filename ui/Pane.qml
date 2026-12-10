@@ -69,6 +69,11 @@ Item {
     // A picture or a page fills the card and runs under the bars (Zoomable's roomTop and
     // roomBottom); any other preview stays between them
     readonly property bool under: pane.stage === null
+    // The bottom of the header (icon, name, pill, actions): the drop pane opens under it
+    readonly property real head: actions.y + actions.height
+    // What the drop pane's cards take under the header: the content's top comes down by it, its
+    // bottom stays, as the cards open and close (a picture stops running under the top bar)
+    readonly property real push: pane.face.dropPane.room
     // Wide, the kind's own actions that fit beside the name and the fixed few (pin, copy, open,
     // the menu, delete); the others wait in the menu and Ctrl+K
     readonly property var wideDeeds: {
@@ -555,7 +560,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: pane.wide ? pane.gap : Theme.spacingM
-        anchors.topMargin: pane.wide ? pane.gap + (pane.under ? pane.bar : 0) : 0
+        anchors.topMargin: pane.wide ? pane.gap + (pane.under || pane.push > 0 ? pane.bar : 0) + pane.push : pane.push
         // An empty foot (the music card has no figures under it) asks for no gap over it
         anchors.bottomMargin: pane.wide ? pane.gap + (pane.under ? pane.low : 0) : foot.height > 0 ? Theme.spacingM : 0
         visible: !code.visible && !source.shows && !peek.shows && !pane.gone && !usb.visible && !editor.shows && !translate.shows && !cols.active
@@ -754,7 +759,7 @@ Item {
         readonly property bool heads: visible && !pane.wide
 
         anchors.fill: hero
-        anchors.topMargin: pane.wide ? 0 : -actions.height
+        anchors.topMargin: pane.wide || pane.push > 0 ? 0 : -actions.height
         inset: pane.wide ? 0 : pane.button + Theme.spacingS - Theme.spacingM
         // Over the editor too: a copied text or a Markdown file opens in it at once
         visible: shows && !code.visible && !usb.visible && !pane.gone
@@ -903,8 +908,9 @@ Item {
         anchors.margins: pane.wide ? pane.gap + Theme.spacingM : Theme.spacingM
         anchors.bottomMargin: pane.wide ? 0 : Theme.spacingM
         spacing: Theme.spacingS
-        // The landing label takes this place while something is dragged
-        opacity: pane.face.dropHot ? 0 : 1
+        // The landing label takes this place while something is dragged; the drop pane's cards
+        // may reach down here (Alt held too)
+        opacity: pane.face.dropHot || pane.face.mapOn ? 0 : 1
         // A missing file has no figures to give
         visible: !pane.gone
 
@@ -1128,7 +1134,7 @@ Item {
         anchors.right: parent.right
         anchors.margins: pane.gap
         height: pane.bar
-        opacity: pane.wide && !pane.face.dropHot ? 1 : 0
+        opacity: pane.wide && !pane.face.dropHot && !pane.face.mapOn ? 1 : 0
         visible: opacity > 0
         active: visible
         // Built in the background, not in Space's first frame: it joins the fade where it is

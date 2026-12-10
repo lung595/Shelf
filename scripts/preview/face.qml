@@ -121,6 +121,40 @@ Window {
     // the clock, so "running" waits one more step for its 160 ms glide to reach 50 %.
     readonly property int settle: Theme.currentAnimationBaseDuration > 0 ? 1200 : 600
 
+    // drop-SUBJECT-HOW-FAMILY[-wide]: the drop pane under the pane's header, a family open or none.
+    // SUBJECT: picture (the made-up PNG), pdf, app (an AppImage on the real shelf), code (a copied
+    // Python snippet in Source), place (a PDF of Downloads); HOW: drag (the current row dragged)
+    // or alt (Alt held); FAMILY: own (Actions), kind (the kind's own family), send, none; -wide:
+    // after Space. Null for any other name
+    function dropScene(name) {
+        const m = /^drop-(picture|pdf|app|code|place)-(drag|alt)-(own|kind|send|none)(-wide)?$/.exec(name);
+        if (!m)
+            return null;
+        const at = () => m[3] === "kind" ? face.dropMap.findIndex(f => !["own", "send", "group"].includes(f.id)) : face.dropMap.findIndex(f => f.id === m[3]);
+        const subject = {
+            "picture": [() => daemon.tab = "shelf", () => face.select(0)],
+            "pdf": [() => daemon.tab = "shelf", () => face.select(1)],
+            "app": [() => widened("file", "Cura-5.9.AppImage")],
+            "code": steps["code"].slice(0, 2),
+            "place": [() => browse("downloads"), () => face.select(placed("facture-0412.pdf"))]
+        }[m[1]];
+        const wide = m[4] ? [() => face.previewing = true] : [];
+        const how = m[2] === "alt" ? [() => face.holding = {
+                    "mods": ["alt"],
+                    "spent": false
+                }] : [() => {
+                    const row = face.it;
+                    daemon.grabbed = {
+                        "model": face.items,
+                        "id": row.id
+                    };
+                    daemon.dragKind = row.kind;
+                    daemon.dragging = true;
+                }, () => m[3] === "none" ? onto(find(face, "body")) : over(face.dropMap[at()].id)];
+        const open = m[3] === "none" ? [] : [() => face.mapOpen = face.dropMap[at()].choices.length > 1 ? at() : -1, () => m[2] === "drag" && over(face.dropMap[at()].id, 0)];
+        return subject.concat(wide, how, open, [() => {}]);
+    }
+
     // The first tile offered for the first shelf row: a function, the rows arrive after the bindings
     function tile() {
         return Actions.tiles(daemon.shelfItems.get(0).kind)[0];
@@ -1902,7 +1936,7 @@ Window {
         running: !win.frames
         repeat: true
         onTriggered: {
-            const list = win.steps[win.scene];
+            const list = win.steps[win.scene] ?? win.dropScene(win.scene);
             if (!list) {
                 console.error("unknown state: " + win.scene);
                 Qt.exit(2);

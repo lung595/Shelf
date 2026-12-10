@@ -2,8 +2,8 @@ import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
 
-// The drop pane: in the pane's place while something is dragged over the Island, or Alt is held
-// over a row, on the surface the row shares with the pane, where the Ctrl+K palette shows, in
+// The drop pane: under the pane's header while something is dragged over the Island, or Alt is
+// held over a row, the pane's content making room for it (room), in
 // its words and its order (core/Palette.js map). The list does not move: a dragged row has its
 // targets beside it. A family is a line that says what a drop on it does now (its first
 // choice: the one used last); resting on it opens its choices under it, as a folder under a
@@ -20,11 +20,15 @@ Item {
     readonly property bool keyed: face.mapByKey
     // Where the choices act: the dragged row's tab, else the shelf a drop from outside lands on
     readonly property var model: face.mapWho?.outside === false ? face.items : face.daemon.shelfItems
-    // The pane has the room for every place, a short one for four
-    readonly property int most: height > Theme.listItemHeight * 7.5 ? 6 : 4
+    // The pane has the room for every place, a short one for four, the Island's smallest (under
+    // the pane's header) for two
+    readonly property int most: height > Theme.listItemHeight * 7.5 ? 6 : height > Theme.listItemHeight * 5.5 ? 4 : 2
     readonly property real line: Theme.listItemHeight - Theme.spacingS
     // A family's line while another one is open
     readonly property real thin: Theme.buttonHeightS - Theme.spacingXS
+    // What the cards take under the pane's header, a gap above and below them: the pane's content
+    // gives it up (Pane.push, PlacePane.push), following the cards' height frame by frame
+    readonly property real room: cards.count > 0 ? column.height + Theme.spacingS * 2 : 0
 
     // The pointer moved: the family whose line or choices it is on, and the choice
     function aim() {
@@ -142,10 +146,14 @@ Item {
                 width: column.width
                 height: lineHeight + (open ? verbsHeight + grid.height + Theme.spacingS : 0)
                 radius: lit && !open ? Math.min(lineHeight / 2, Theme.cornerRadiusFull) : Theme.cornerRadiusM
-                color: lit && !open ? Theme.primary : open ? Theme.withAlpha(Theme.primary, 0.14) : Theme.surfaceContainerHighest
+                // Opaque: the pane's content and a wide preview's backdrop never show through
+                color: lit && !open ? Theme.primary : open ? Qt.tint(Theme.surfaceContainerHighest, Theme.withAlpha(Theme.primary, 0.14)) : Theme.surfaceContainerHighest
                 clip: true
 
+                // The content under the cards follows this height (room): where motion is off, both jump
                 Behavior on height {
+                    enabled: pane.face.moving
+
                     Motion.Spatial {}
                 }
                 Behavior on radius {
