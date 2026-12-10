@@ -929,8 +929,9 @@ Item {
         anchors.bottomMargin: pane.wide ? 0 : Theme.spacingM
         spacing: Theme.spacingS
         // The landing label takes this place while something is dragged; the drop pane's cards
-        // too when they need more than the content has
-        opacity: pane.face.dropHot || pane.face.dropPane.over ? 0 : 1
+        // too when they need more than the content has and reach it (narrow, its gap above them
+        // is theirs first: the figures stay while the cards end over that gap)
+        opacity: pane.face.dropHot || pane.face.dropPane.room > pane.face.dropPane.spare + (pane.wide ? 0 : foot.y - pane.floor) ? 0 : 1
         // A missing file has no figures to give
         visible: !pane.gone
 

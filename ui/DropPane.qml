@@ -208,9 +208,11 @@ Item {
                     // The Copy | Move switch's room, open Send to only
                     readonly property real verbsHeight: shows && modelData.verbs ? pane.thin + Theme.spacingXS : 0
                     // Its choices show while it is open, and while it closes: they fold away under
-                    // its edge (clip) instead of leaving an empty block to shrink. Only a card that
-                    // was open is taller than its line (a thin line growing back overshoots a little)
-                    readonly property bool shows: open || height > pane.line + Theme.spacingXS
+                    // its edge (clip) instead of leaving an empty block to shrink, down to its own
+                    // line. Only a card that was open closes (a thin line growing back never does);
+                    // where motion is off its height jumps, and closing ends at once
+                    property bool closing: false
+                    readonly property bool shows: open || closing
                     readonly property int abreast: modelData.choices.every(c => Theme.spacingS * 2 + Theme.fontSizeLarge + Theme.spacingXS + metrics.advanceWidth(pane.chipText(c)) + (pane.keyed ? Theme.fontSizeSmall * 2 + Theme.spacingXS : 0) <= (grid.width - grid.spacing * 2) / 3) ? 3 : 2
 
                     // The choice at x, y of the card, -1 on its line or between two
@@ -231,6 +233,10 @@ Item {
                     function chipAt(i) {
                         return open ? chips.itemAt(i) : null;
                     }
+
+                    onOpenChanged: closing = !open && height > lineHeight + Theme.spacingXS
+                    onHeightChanged: if (closing && height <= lineHeight + 0.5)
+                        closing = false
 
                     width: column.width
                     height: lineHeight + (open ? (modelData.verbs ? pane.thin + Theme.spacingXS : 0) + grid.height + Theme.spacingS : 0)

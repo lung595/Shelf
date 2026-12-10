@@ -252,10 +252,17 @@ Item {
     Component.onCompleted: load()
 
     Rectangle {
+        id: card
+
+        // The lowest a note may reach: the drop pane's cards shrink the card from its top, and
+        // a note that no longer fits whole steps back instead of running past the card's edge
+        readonly property real reach: height - Theme.spacingL
+
         anchors.fill: parent
         visible: box.covers
         radius: Theme.cornerRadiusM
         color: Theme.surface
+        clip: true
 
         Column {
             id: head
@@ -295,6 +302,8 @@ Item {
 
             // Notes in the order read: what the tool said, then the file's size
             Grid {
+                id: notes
+
                 columns: 2
                 columnSpacing: Theme.spacingM
                 rowSpacing: Theme.spacingXS
@@ -313,6 +322,7 @@ Item {
                         elide: Text.ElideRight
                         font.pixelSize: Theme.fontSizeMedium
                         color: index % 2 === 0 ? Theme.surfaceVariantText : Theme.surfaceText
+                        opacity: head.y + notes.y + y + height <= card.reach ? 1 : 0
                     }
                 }
             }
@@ -320,6 +330,7 @@ Item {
             StyledText {
                 width: parent.width
                 visible: box.facts?.encrypted === true
+                opacity: head.y + y + height <= card.reach ? 1 : 0
                 text: I18n.trFor("shelf", "Its contents are encrypted")
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.surfaceVariantText
@@ -329,6 +340,9 @@ Item {
             Row {
                 width: parent.width
                 visible: box.host?.form === "iso" && (box.tools?.has("python3") ?? false)
+                opacity: head.y + y + height <= card.reach ? 1 : 0
+                // Stepped back, its button takes no click
+                enabled: opacity > 0
                 spacing: Theme.spacingS
 
                 DActionButton {

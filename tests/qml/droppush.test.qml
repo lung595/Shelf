@@ -27,6 +27,10 @@ Item {
     property var early: null
     property var late: null
     property var flash: null
+    // Frames where open Send to, closing as another family opens, lost its Copy | Move while
+    // more than a pixel of it still showed above the card's edge, and how many frames were seen
+    property int pops: 0
+    property int folds: 0
     // The face under test: the Island's here, then the window's
     property Item face: island
 
@@ -195,6 +199,21 @@ Item {
         }
     }
 
+    // Every frame while open Send to folds away under another family: its Copy | Move folds
+    // under the card's edge, never gone in one frame while it still shows
+    FrameAnimation {
+        id: folding
+
+        running: false
+        onTriggered: {
+            const send = h.sendCard();
+            const verbs = h.find(send, o => o.objectName === "verbs");
+            h.folds++;
+            if (!verbs.visible && send.height - verbs.y > 1)
+                h.pops++;
+        }
+    }
+
     // A frame-time look while Send to opens: the room and the content's top move together
     Timer {
         id: sample
@@ -223,12 +242,17 @@ Item {
             const verbs = find(send, o => o.objectName === "verbs");
             face.sendMove = false;
             const p = verbs.mapToItem(face, verbs.width - 1, verbs.height / 2);
+            h.pops = 0;
+            h.folds = 0;
+            folding.start();
             face.mapOpen = other();
             face.dragPos = p;
             face.dropPane.aim();
             tally.check("another family opens: Send to's folding Copy | Move takes no drag", [send.open, send.height > send.lineHeight, send.verbAt(verbs.x + verbs.width - 1, verbs.y + 1), face.sendMove], [false, true, -1, false]);
             face.mapAim(-1, -1);
         }, () => {
+            folding.stop();
+            tally.check("open Send to folding under another family: its Copy | Move folds under its edge, never gone at once", [h.folds > 2, h.pops], [true, 0]);
             face.mapOpen = -1;
         }, () => {
             face.mapOpen = other();
@@ -352,8 +376,15 @@ Item {
         }, () => {
             const shown = find(face, o => o.squeezed !== undefined && o.visible);
             tally.check("the Island's smallest at rest: the preview is not squeezed", [shown !== null, shown?.squeezed], [true, false]);
+            // Reduced motion: the preview squeezed by the cards is gone at once, not faded
+            SettingsData.reduceMotion = true;
             alt(true);
             key(Qt.Key_1 + at("send"), Qt.AltModifier);
+            layout();
+            const forms = shown ? shown.children.find(c => c.sourceComponent !== undefined) : null;
+            const glow = shown ? find(shown, o => o.objectName === "glow") : null;
+            tally.check("reduced motion: the squeezed preview and its glow are gone at once", [shown?.squeezed, forms?.opacity, glow?.opacity], [true, 0, 0]);
+            SettingsData.reduceMotion = false;
         }, () => {
             const l = layout();
             tally.check("the Island's smallest, the places row shown: two places, the cards inside the face", [face.dropMap[face.mapOpen]?.id, face.dropPane.most, l.cardsBottom <= face.height + 0.5], ["send", 2, true]);

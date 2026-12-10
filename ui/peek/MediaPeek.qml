@@ -466,13 +466,17 @@ Item {
     }
 
     // What cannot be drawn or played, said quietly at the stage's foot: over the picture's
-    // place, never over the bar, the time or the figures under them
+    // place, never over the bar, the time or the figures under them. Wide with no frame drawn,
+    // in the middle of the plain preview's film frame, which stays centred as the drop pane's
+    // cards shrink it
     Rectangle {
         objectName: "faultChip"
-        anchors.bottom: controls.top
+        anchors.bottom: view.wide && !stage.visible ? undefined : controls.top
+        anchors.verticalCenter: view.wide && !stage.visible ? parent.verticalCenter : undefined
         anchors.bottomMargin: Theme.spacingS * (view.wide ? 1 : 2)
         anchors.horizontalCenter: parent.horizontalCenter
-        visible: view.video && view.fault !== ""
+        // Not where the frame got too short to hold it
+        visible: view.video && view.fault !== "" && (!anchors.verticalCenter || parent.height >= height + Theme.spacingS * 2)
         width: Math.min(parent.width - Theme.spacingS * 2, said.implicitWidth + Theme.spacingS * 2)
         height: said.implicitHeight + Theme.spacingXS * 2
         radius: Theme.cornerRadiusS

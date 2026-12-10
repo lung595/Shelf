@@ -125,8 +125,10 @@ Item {
         visible: !view.bare
         // Not visible: the face's zoomer() walks visible children, and the stage's bars read it
         opacity: view.squeezed ? 0 : 0.55
-        // It goes with the drop pane's squeeze, not in one frame
+        // It goes with the drop pane's squeeze, not in one frame; where motion is off, at once
         Behavior on opacity {
+            enabled: view.moving
+
             Motion.Effect {}
         }
         scale: view.moving ? 0.99 - 0.07 * Math.cos(breath) : 1
@@ -179,6 +181,8 @@ Item {
         // Faded out, nothing in it takes the pointer
         enabled: !view.squeezed
         Behavior on opacity {
+            enabled: view.moving
+
             Motion.Effect {}
         }
         // No row, nothing built: the pane is hidden then, and the faded copy rests
