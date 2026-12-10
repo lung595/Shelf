@@ -219,6 +219,9 @@ Item {
                 "id": daemon.shelfItems.get(2).id
             };
             daemon.dragKind = "iso";
+            // Tall enough that Send to shows every place under the pane's header
+            h.width = 860;
+            h.height = 860;
             daemon.dragging = true;
         }, () => {
             const send = face.dropMap[fam("send")];
@@ -232,6 +235,8 @@ Item {
             daemon.dragging = false;
             daemon.grabbed = null;
             daemon.settings = h.kept;
+            h.width = 650;
+            h.height = 550;
         }, () => {
             // A search hides rows: the current row is always one it keeps, so Enter, F2, Ctrl+S
             // and Menu never act on a file the search hides

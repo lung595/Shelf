@@ -160,7 +160,9 @@ Item {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        height: Math.max(facts.height, format.visible ? format.height : 0)
+        // Not over a sheet with no line left to show (the drop pane took the room)
+        visible: view.height >= Theme.listItemHeight * 2
+        height: visible ? Math.max(facts.height, format.visible ? format.height : 0) : 0
 
         Flow {
             id: facts

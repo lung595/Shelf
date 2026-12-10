@@ -7,7 +7,10 @@ import "scripts/preview"
 // PlacePane.push): the header (icon, name, pill, actions), the families' cards and the content
 // never draw over each other. A family opening or closing moves the content's top with the cards,
 // frame by frame, and leaves its bottom where it was; with reduced motion both jump. The same on
-// the shelf's pane, wide (Space) under Alt, and on a place's pane.
+// the shelf's pane, wide (Space) under Alt, and on a place's pane, narrow and wide. Alt and a drag
+// coming in unfold the cards with the content following; a picture keeps its bottom; wide, Alt
+// leaves the foot bar and the stage's fit alone; at the Island's smallest Send to shows two places
+// and stays inside the face; a translation's card comes under the cards whole.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -17,6 +20,9 @@ Item {
     property var closed: null
     property var open: null
     property var mid: null
+    property var pic: null
+    property var wideAt: null
+    property var early: null
 
     FakePlaces {
         id: fake
@@ -77,23 +83,52 @@ Item {
             return false;
         });
         const top = cards.length ? Math.min(...cards.map(c => c.mapToItem(face, 0, 0).y)) : NaN;
-        const bottom = cards.length ? Math.max(...cards.map(c => c.mapToItem(face, 0, c.height).y)) : NaN;
-        const shown = p.shown.mapToItem(face, 0, 0);
+        // What shows of them: a family taller than the frame scrolls inside the cards' view
+        const view = find(face.dropPane, o => o.contentHeight !== undefined && o.interactive !== undefined);
+        const bottom = cards.length ? Math.min(Math.max(...cards.map(c => c.mapToItem(face, 0, c.height).y)), view.mapToItem(face, 0, view.height).y) : NaN;
+        // A picture or a page wide runs under the top bar: its content starts under roomTop
+        const stage = p.stage;
+        const shown = stage ? stage.mapToItem(face, 0, stage.roomTop) : p.shown.mapToItem(face, 0, 0);
         return {
             "head": Math.max(p.mapToItem(face, 0, p.head).y, p.more ? p.more.mapToItem(face, 0, p.more.height).y : 0),
             "headIn": p.head,
             "cardsTop": top,
             "cardsBottom": bottom,
             "top": shown.y,
-            "bottom": shown.y + p.shown.height,
-            "room": face.dropPane.room,
+            "bottom": p.shown.mapToItem(face, 0, p.shown.height).y,
+            // What the content gave up: the cards' room, at most all of it
+            "room": p.push,
             "paneTop": p.mapToItem(face, 0, 0).y,
-            "opacity": p.opacity
+            "opacity": p.opacity,
+            // The content had to give all it had: the cards run over the pane's foot, faded
+            "over": face.dropPane.over
         };
     }
     // Nothing over anything, and the content's top just under the cards' room
     function apart(what, l) {
-        tally.check(what + ": header, cards, content apart; the content's top under the room", [l.head <= l.cardsTop + 0.5, l.cardsBottom <= l.top + 0.5, Math.abs(l.top - (l.paneTop + l.headIn + l.room)) < 1, l.room > 0, l.opacity], [true, true, true, true, 1]);
+        tally.check(what + ": header, cards, content apart; the content's top under the room", [l.head <= l.cardsTop + 0.5, l.cardsBottom <= l.top + 0.5 || l.over && l.bottom - l.top < 1, Math.abs(l.top - (l.paneTop + l.headIn + l.room)) < 1, l.room > 0, l.opacity], [true, true, true, true, 1]);
+    }
+    // The fitted picture's top and bottom in the face (the stage of the pane shown), null without one
+    function framed() {
+        const stage = face.zoomer(pane().shown);
+        if (!stage || stage.pixels.width <= 0)
+            return null;
+        const f = stage.fitFrame;
+        return {
+            "top": f.mapToItem(face, 0, 0).y,
+            "bottom": f.mapToItem(face, 0, f.height).y,
+            "roomTop": stage.roomTop,
+            "fill": stage.fill,
+            "sy": stage.sy
+        };
+    }
+    function alt(down) {
+        if (down)
+            key(Qt.Key_Alt, Qt.AltModifier);
+        else
+            face.keyUp({
+                "key": Qt.Key_Alt
+            });
     }
     function carry() {
         daemon.grabbed = {
@@ -106,6 +141,14 @@ Item {
     function letGo() {
         daemon.dragging = false;
         daemon.grabbed = null;
+    }
+
+    // A frame-time look just after Alt: the cards unfold with the content, they do not jump
+    Timer {
+        id: soon
+
+        interval: 60
+        onTriggered: h.early = h.layout()
     }
 
     // A frame-time look while Send to opens: the room and the content's top move together
@@ -171,6 +214,99 @@ Item {
             tally.check("a place's file dragged: Send to, its other places", [face.browsing, face.dropMap.map(f => f.id)], [true, ["send"]]);
             apart("a place's pane", layout());
             letGo();
+        }, () => {
+            face.closePlace();
+        }, () => {
+            daemon.tab = "shelf";
+            face.select(0);
+            h.pic = framed();
+            h.closed = layout();
+            alt(true);
+            soon.start();
+        }, () => {
+            const e = h.early;
+            const l = layout();
+            tally.check("Alt: the room grows with the cards, the content following, nothing over it", [e !== null && e.room > 1 && e.room < l.room - 1, e !== null && Math.abs(e.top - (e.paneTop + e.headIn + e.room)) < 1], [true, true]);
+            tally.check("Alt: the content's bottom stayed", Math.abs(l.bottom - h.closed.bottom) < 1, true);
+            key(Qt.Key_1 + at("send"), Qt.AltModifier);
+        }, () => {
+            apart("Alt, Send to open on the picture", layout());
+            const f = framed();
+            tally.check("a picture keeps its bottom where it was, its top coming down", [h.pic !== null && f !== null, f !== null && h.pic !== null && Math.abs(f.bottom - h.pic.bottom) < 1, f !== null && f.top >= layout().top - 0.5], [true, true, true]);
+            alt(false);
+        }, () => {
+            const f = framed();
+            tally.check("Alt let go: the picture is back where it was", f !== null && Math.abs(f.top - h.pic.top) < 1 && Math.abs(f.bottom - h.pic.bottom) < 1, true);
+            face.previewing = true;
+        }, () => {
+            h.wideAt = framed();
+            h.closed = layout();
+            alt(true);
+        }, () => {
+            const f = framed();
+            const bar = h.find(face, o => o.objectName === "zoomButton");
+            tally.check("wide, Alt alone: the foot bar stays, the stage keeps its fit, its bar room and its scroll", [f !== null, f?.roomTop, f?.fill, f?.sy, bar !== null && bar.visible], [true, h.wideAt?.roomTop, h.wideAt?.fill, h.wideAt?.sy, true]);
+            key(Qt.Key_1 + at("send"), Qt.AltModifier);
+        }, () => {
+            const l = layout();
+            const f = framed();
+            apart("wide picture, Send to open", l);
+            tally.check("wide picture: its bottom stays, its top under the cards", [f !== null && Math.abs(f.bottom - h.wideAt.bottom) < 1, f !== null && f.top >= l.cardsBottom - 0.5, Math.abs(l.bottom - h.closed.bottom) < 1], [true, true, true]);
+            alt(false);
+        }, () => {
+            const f = framed();
+            tally.check("wide, Alt let go: the stage as it was", [f?.roomTop, f?.sy, f !== null && Math.abs(f.top - h.wideAt.top) < 1 && Math.abs(f.bottom - h.wideAt.bottom) < 1], [h.wideAt?.roomTop, h.wideAt?.sy, true]);
+            face.openPlace(1);
+        }, () => {
+            fake.step();
+            const rows = daemon.places.rows;
+            for (let i = 0; i < rows.count; i++)
+                if (rows.get(i).title === "facture-0412.pdf")
+                    face.select(i);
+            face.previewing = true;
+        }, () => {
+            h.closed = layout();
+            carry();
+        }, () => {
+            const l = layout();
+            tally.check("a place's pane wide, a file dragged", [face.previewing, face.browsing, face.mapOn], [true, true, true]);
+            apart("a place's pane wide", l);
+            tally.check("a place's pane wide: the content's bottom stayed", Math.abs(l.bottom - h.closed.bottom) < 1, true);
+            letGo();
+            face.previewing = false;
+            face.closePlace();
+        }, () => {
+            h.width = 500;
+            h.height = 480;
+            daemon.tab = "shelf";
+            face.select(0);
+        }, () => {
+            alt(true);
+            key(Qt.Key_1 + at("send"), Qt.AltModifier);
+        }, () => {
+            const l = layout();
+            tally.check("the Island's smallest, the places row shown: two places, the cards inside the face", [face.dropMap[face.mapOpen]?.id, face.dropPane.most, l.cardsBottom <= face.height + 0.5], ["send", 2, true]);
+            apart("the Island's smallest, Send to open", l);
+            alt(false);
+            h.width = 650;
+            h.height = 550;
+        }, () => {
+            daemon.tab = "clipboard";
+            for (let i = 0; i < face.items.count; i++)
+                if (face.items.get(i).kind === "text") {
+                    face.select(i);
+                    break;
+                }
+        }, () => {
+            key(Qt.Key_T, Qt.ControlModifier);
+        }, () => {
+            h.closed = layout();
+            alt(true);
+        }, () => {
+            const card = find(face, o => o.heads !== undefined && o.shows !== undefined);
+            const l = layout();
+            tally.check("a translation's card with the families open: its header and texts under the cards", [card !== null && card.visible, face.mapOn, card !== null && card.mapToItem(face, 0, 0).y >= l.cardsBottom - 0.5, Math.abs(l.bottom - h.closed.bottom) < 1], [true, true, true, true]);
+            alt(false);
         }]
 
     Timer {

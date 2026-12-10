@@ -3195,6 +3195,7 @@ FocusScope {
                     anchors.rightMargin: root.previewing ? pane.gap - Theme.spacingS : 0
                     // Under the header of the pane shown (its icon, name and pill), never over it
                     anchors.topMargin: placePane.visible ? placePane.head : pane.visible ? pane.head : 0
+                    spare: (placePane.visible ? placePane.floor : pane.visible ? pane.floor : height + anchors.topMargin) - anchors.topMargin
                     face: root
                 }
 

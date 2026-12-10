@@ -20,15 +20,64 @@ Item {
     readonly property bool keyed: face.mapByKey
     // Where the choices act: the dragged row's tab, else the shelf a drop from outside lands on
     readonly property var model: face.mapWho?.outside === false ? face.items : face.daemon.shelfItems
-    // The pane has the room for every place, a short one for four, the Island's smallest (under
-    // the pane's header) for two
-    readonly property int most: height > Theme.listItemHeight * 7.5 ? 6 : height > Theme.listItemHeight * 5.5 ? 4 : 2
+    // The height of the content under the pane's header before it makes room (ShelfFace sets it)
+    property real spare: height
+    // How many families there are, and Send to's choices that are no place (a drive, Other…):
+    // kept apart from map, which reads most
+    property int families: 0
+    property int extra: 0
+    // Every place, four or two: the most whose open Send to still leaves the content a preview.
+    // Set, not bound: map reads it, and the room under the header moves with the map's cards
+    property int most: 6
     readonly property real line: Theme.listItemHeight - Theme.spacingS
     // A family's line while another one is open
     readonly property real thin: Theme.buttonHeightS - Theme.spacingXS
+    // 0 to 1 as the cards come and go: the room and the cards' reveal follow it, so the content
+    // moves with them on Alt and on a drag coming in or leaving; where motion is off, both jump
+    property real grown: face.mapOn ? 1 : 0
+    // The cards' column as last seen with cards in it: the room it takes while they leave
+    property real held: 0
     // What the cards take under the pane's header, a gap above and below them: the pane's content
     // gives it up (Pane.push, PlacePane.push), following the cards' height frame by frame
-    readonly property real room: cards.count > 0 ? column.height + Theme.spacingS * 2 : 0
+    readonly property real room: (held + Theme.spacingS * 2) * grown
+    // The cards need more than the content has: they run on over the pane's foot, which steps
+    // back (Pane, PlacePane), and the content shows nothing
+    readonly property bool over: room > spare
+
+    // The height of the cards with Send to open on t places, two abreast, the others closed
+    function need(t) {
+        const rows = Math.ceil((t + extra) / 2);
+        return Theme.spacingS * 3 + Math.max(0, families - 1) * (thin + Theme.spacingXS) + line + thin + Theme.spacingXS + rows * thin + (rows - 1) * Theme.spacingXS;
+    }
+
+    // The most for the room there is now
+    function tier() {
+        // A call queued just before the pane went away
+        if (typeof need !== "function")
+            return;
+        const t = [6, 4].find(t => need(t) <= spare - Theme.listItemHeight * 2) ?? 2;        if (t !== most)
+            most = t;
+    }
+
+    onMapChanged: {
+        if (map.length !== families)
+            families = map.length;
+        const send = map.find(f => f.verbs);
+        const more = send ? send.choices.filter(c => !c.place).length : 0;
+        if (more !== extra)
+            extra = more;
+    }
+    // Later, not while map is being worked out
+    onFamiliesChanged: Qt.callLater(tier)
+    onExtraChanged: Qt.callLater(tier)
+    onSpareChanged: tier()
+    Component.onCompleted: tier()
+
+    Behavior on grown {
+        enabled: pane.face.moving
+
+        Motion.Spatial {}
+    }
 
     // The pointer moved: the family whose line or choices it is on, and the choice
     function aim() {
@@ -94,286 +143,300 @@ Item {
         font: probe.font
     }
 
-    Column {
-        id: column
+    // The cards show as far as the room reaches: they unfold with the content moving down. A
+    // family with more choices than the frame holds scrolls inside it, never past its foot
+    Flickable {
+        width: parent.width
+        height: Math.min(pane.room, pane.height)
+        contentWidth: width
+        contentHeight: pane.room
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
 
-        x: Theme.spacingS
-        y: Theme.spacingS
-        width: parent.width - Theme.spacingS * 2
-        spacing: Theme.spacingXS
+        Column {
+            id: column
 
-        Repeater {
-            id: cards
+            x: Theme.spacingS
+            y: Theme.spacingS
+            width: parent.width - Theme.spacingS * 2
+            spacing: Theme.spacingXS
+            onHeightChanged: if (cards.count > 0)
+                pane.held = height
 
-            model: pane.map
+            Repeater {
+                id: cards
 
-            Rectangle {
-                id: card
+                model: pane.map
 
-                required property var modelData
-                required property int index
-                readonly property bool open: index === pane.face.mapOpen
-                readonly property bool lit: index === pane.face.mapHot && (!open || pane.face.mapChoice < 0)
-                // Its line: thin while another family is open
-                readonly property real lineHeight: pane.face.mapOpen >= 0 && !open ? pane.thin : pane.line
-                // What a drop does now: the choice under the pointer, else the first one
-                readonly property var aimed: modelData.choices[open && index === pane.face.mapHot && pane.face.mapChoice >= 0 ? pane.face.mapChoice : 0]
-                readonly property var need: pane.lack(aimed)
-                // Three choices abreast when the longest fits a third, else two
-                // The Copy | Move switch's room, open Send to only
-                readonly property real verbsHeight: open && modelData.verbs ? pane.thin + Theme.spacingXS : 0
-                readonly property int abreast: modelData.choices.every(c => Theme.spacingS * 2 + Theme.fontSizeLarge + Theme.spacingXS + metrics.advanceWidth(pane.chipText(c)) + (pane.keyed ? Theme.fontSizeSmall * 2 + Theme.spacingXS : 0) <= (grid.width - grid.spacing * 2) / 3) ? 3 : 2
-
-                // The choice at x, y of the card, -1 on its line or between two
-                function choiceAt(x, y) {
-                    for (let i = 0; open && i < chips.count; i++) {
-                        const chip = chips.itemAt(i);
-                        if (x >= grid.x + chip.x && x < grid.x + chip.x + chip.width && y >= grid.y + chip.y && y < grid.y + chip.y + chip.height)
-                            return i;
-                    }
-                    return -1;
-                }
-                // 0 on Copy, 1 on Move, -1 off the switch
-                function verbAt(x, y) {
-                    if (verbsHeight === 0 || y < verbs.y || y >= verbs.y + verbs.height || x < verbs.x || x >= verbs.x + verbs.width)
-                        return -1;
-                    return x < verbs.x + (verbs.width - verbs.spacing) * (pane.face.sendMove ? 0.44 : 0.56) + verbs.spacing / 2 ? 0 : 1;
-                }
-                function chipAt(i) {
-                    return open ? chips.itemAt(i) : null;
-                }
-
-                width: column.width
-                height: lineHeight + (open ? verbsHeight + grid.height + Theme.spacingS : 0)
-                radius: lit && !open ? Math.min(lineHeight / 2, Theme.cornerRadiusFull) : Theme.cornerRadiusM
-                // Opaque: the pane's content and a wide preview's backdrop never show through
-                color: lit && !open ? Theme.primary : open ? Qt.tint(Theme.surfaceContainerHighest, Theme.withAlpha(Theme.primary, 0.14)) : Theme.surfaceContainerHighest
-                clip: true
-
-                // The content under the cards follows this height (room): where motion is off, both jump
-                Behavior on height {
-                    enabled: pane.face.moving
-
-                    Motion.Spatial {}
-                }
-                Behavior on radius {
-                    Motion.Spatial {}
-                }
-                Behavior on color {
-                    Motion.Tint {}
-                }
-
-                // It fills while the pointer rests: full, the family opens. Not where motion is
-                // off: the family still opens after the same rest
                 Rectangle {
-                    objectName: "gauge"
-                    width: parent.width * (card.lit && !card.open && pane.face.moving ? pane.face.mapDwell : 0)
-                    height: card.lineHeight
-                    color: Theme.withAlpha(Theme.primaryText, 0.18)
-                }
+                    id: card
 
-                Row {
-                    x: Theme.spacingM
-                    height: card.lineHeight
-                    spacing: Theme.spacingS
+                    required property var modelData
+                    required property int index
+                    readonly property bool open: index === pane.face.mapOpen
+                    readonly property bool lit: index === pane.face.mapHot && (!open || pane.face.mapChoice < 0)
+                    // Its line: thin while another family is open
+                    readonly property real lineHeight: pane.face.mapOpen >= 0 && !open ? pane.thin : pane.line
+                    // What a drop does now: the choice under the pointer, else the first one
+                    readonly property var aimed: modelData.choices[open && index === pane.face.mapHot && pane.face.mapChoice >= 0 ? pane.face.mapChoice : 0]
+                    readonly property var need: pane.lack(aimed)
+                    // Three choices abreast when the longest fits a third, else two
+                    // The Copy | Move switch's room, open Send to only
+                    readonly property real verbsHeight: open && modelData.verbs ? pane.thin + Theme.spacingXS : 0
+                    readonly property int abreast: modelData.choices.every(c => Theme.spacingS * 2 + Theme.fontSizeLarge + Theme.spacingXS + metrics.advanceWidth(pane.chipText(c)) + (pane.keyed ? Theme.fontSizeSmall * 2 + Theme.spacingXS : 0) <= (grid.width - grid.spacing * 2) / 3) ? 3 : 2
 
-                    DKeycap {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: pane.keyed && pane.face.mapOpen < 0
-                        text: String(card.index + 1)
+                    // The choice at x, y of the card, -1 on its line or between two
+                    function choiceAt(x, y) {
+                        for (let i = 0; open && i < chips.count; i++) {
+                            const chip = chips.itemAt(i);
+                            if (x >= grid.x + chip.x && x < grid.x + chip.x + chip.width && y >= grid.y + chip.y && y < grid.y + chip.y + chip.height)
+                                return i;
+                        }
+                        return -1;
+                    }
+                    // 0 on Copy, 1 on Move, -1 off the switch
+                    function verbAt(x, y) {
+                        if (verbsHeight === 0 || y < verbs.y || y >= verbs.y + verbs.height || x < verbs.x || x >= verbs.x + verbs.width)
+                            return -1;
+                        return x < verbs.x + (verbs.width - verbs.spacing) * (pane.face.sendMove ? 0.44 : 0.56) + verbs.spacing / 2 ? 0 : 1;
+                    }
+                    function chipAt(i) {
+                        return open ? chips.itemAt(i) : null;
+                    }
+
+                    width: column.width
+                    height: lineHeight + (open ? verbsHeight + grid.height + Theme.spacingS : 0)
+                    radius: lit && !open ? Math.min(lineHeight / 2, Theme.cornerRadiusFull) : Theme.cornerRadiusM
+                    // Opaque: the pane's content and a wide preview's backdrop never show through
+                    color: lit && !open ? Theme.primary : open ? Qt.tint(Theme.surfaceContainerHighest, Theme.withAlpha(Theme.primary, 0.14)) : Theme.surfaceContainerHighest
+                    clip: true
+
+                    // The content under the cards follows this height (room): where motion is off, both jump
+                    Behavior on height {
+                        enabled: pane.face.moving
+
+                        Motion.Spatial {}
+                    }
+                    Behavior on radius {
+                        Motion.Spatial {}
+                    }
+                    Behavior on color {
+                        Motion.Tint {}
+                    }
+
+                    // It fills while the pointer rests: full, the family opens. Not where motion is
+                    // off: the family still opens after the same rest
+                    Rectangle {
+                        objectName: "gauge"
+                        width: parent.width * (card.lit && !card.open && pane.face.moving ? pane.face.mapDwell : 0)
+                        height: card.lineHeight
+                        color: Theme.withAlpha(Theme.primaryText, 0.18)
+                    }
+
+                    Row {
+                        x: Theme.spacingM
+                        height: card.lineHeight
+                        spacing: Theme.spacingS
+
+                        DKeycap {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: pane.keyed && pane.face.mapOpen < 0
+                            text: String(card.index + 1)
+                        }
+
+                        DIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: card.modelData.icon
+                            size: Theme.iconSize
+                            filled: card.lit || card.open
+                            color: card.lit && !card.open ? Theme.primaryText : Theme.primary
+                        }
+
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            StyledText {
+                                text: I18n.trFor("shelf", card.modelData.label)
+                                font.pixelSize: Theme.fontSizeMedium
+                                font.weight: Font.Medium
+                                color: card.lit && !card.open ? Theme.primaryText : Theme.surfaceText
+                            }
+
+                            StyledText {
+                                visible: card.lineHeight === pane.line
+                                text: card.need ? pane.installText(card.need) : card.modelData.id === "send" ? pane.face.mapSaid({
+                                    "family": pane.face.famOf(card.modelData, card.aimed),
+                                    "choice": card.aimed
+                                }) : pane.face.mapChoiceText(card.aimed)
+                                font.pixelSize: Theme.fontSizeSmall
+                                color: card.lit && !card.open ? Theme.primaryText : Theme.surfaceVariantText
+                                opacity: card.lit && !card.open ? 0.8 : 1
+                            }
+                        }
                     }
 
                     DIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: card.modelData.icon
-                        size: Theme.iconSize
-                        filled: card.lit || card.open
-                        color: card.lit && !card.open ? Theme.primaryText : Theme.primary
-                    }
+                        anchors.right: parent.right
+                        anchors.rightMargin: Theme.spacingM
+                        y: (card.lineHeight - height) / 2
+                        visible: card.modelData.choices.length > 1
+                        name: "keyboard_arrow_down"
+                        size: Theme.fontSizeLarge
+                        color: card.lit && !card.open ? Theme.primaryText : Theme.surfaceVariantText
+                        rotation: card.open ? 180 : 0
 
-                    Column {
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        StyledText {
-                            text: I18n.trFor("shelf", card.modelData.label)
-                            font.pixelSize: Theme.fontSizeMedium
-                            font.weight: Font.Medium
-                            color: card.lit && !card.open ? Theme.primaryText : Theme.surfaceText
-                        }
-
-                        StyledText {
-                            visible: card.lineHeight === pane.line
-                            text: card.need ? pane.installText(card.need) : card.modelData.id === "send" ? pane.face.mapSaid({
-                                "family": pane.face.famOf(card.modelData, card.aimed),
-                                "choice": card.aimed
-                            }) : pane.face.mapChoiceText(card.aimed)
-                            font.pixelSize: Theme.fontSizeSmall
-                            color: card.lit && !card.open ? Theme.primaryText : Theme.surfaceVariantText
-                            opacity: card.lit && !card.open ? 0.8 : 1
+                        Behavior on rotation {
+                            Motion.Spatial {}
                         }
                     }
-                }
 
-                DIcon {
-                    anchors.right: parent.right
-                    anchors.rightMargin: Theme.spacingM
-                    y: (card.lineHeight - height) / 2
-                    visible: card.modelData.choices.length > 1
-                    name: "keyboard_arrow_down"
-                    size: Theme.fontSizeLarge
-                    color: card.lit && !card.open ? Theme.primaryText : Theme.surfaceVariantText
-                    rotation: card.open ? 180 : 0
+                    // Copy | Move: the side on is a full pill a little wider than the other, with a
+                    // check; the inner corners of the side off stay square-ish, as M3E's connected
+                    // buttons
+                    Row {
+                        id: verbs
 
-                    Behavior on rotation {
-                        Motion.Spatial {}
-                    }
-                }
+                        objectName: "verbs"
 
-                // Copy | Move: the side on is a full pill a little wider than the other, with a
-                // check; the inner corners of the side off stay square-ish, as M3E's connected
-                // buttons
-                Row {
-                    id: verbs
+                        x: Theme.spacingS
+                        y: card.lineHeight
+                        width: grid.width
+                        height: pane.thin
+                        spacing: Theme.spacingXXS
+                        visible: card.verbsHeight > 0
 
-                    objectName: "verbs"
+                        Repeater {
+                            model: [{
+                                    "label": I18n.trFor("shelf", "Copy"),
+                                    "icon": "content_copy"
+                                }, {
+                                    "label": I18n.trFor("shelf", "Move"),
+                                    "icon": "drive_file_move"
+                                }]
 
-                    x: Theme.spacingS
-                    y: card.lineHeight
-                    width: grid.width
-                    height: pane.thin
-                    spacing: Theme.spacingXXS
-                    visible: card.verbsHeight > 0
-
-                    Repeater {
-                        model: [{
-                                "label": I18n.trFor("shelf", "Copy"),
-                                "icon": "content_copy"
-                            }, {
-                                "label": I18n.trFor("shelf", "Move"),
-                                "icon": "drive_file_move"
-                            }]
-
-                        Rectangle {
-                            id: side
-
-                            required property var modelData
-                            required property int index
-                            readonly property bool on: pane.face.sendMove === (index === 1)
-
-                            width: (verbs.width - verbs.spacing) * (on ? 0.56 : 0.44)
-                            height: verbs.height
-                            radius: height / 2
-                            color: on ? Theme.primary : Theme.surfaceContainerHighest
-
-                            // The inner side's own corners, over the round ones
                             Rectangle {
-                                x: side.index === 0 ? parent.width - width : 0
-                                width: parent.height / 2
-                                height: parent.height
-                                visible: !side.on
-                                radius: Theme.cornerRadiusS
-                                color: parent.color
-                            }
+                                id: side
 
-                            Behavior on width {
-                                Motion.Spatial {}
-                            }
-                            Behavior on color {
-                                Motion.Tint {}
-                            }
+                                required property var modelData
+                                required property int index
+                                readonly property bool on: pane.face.sendMove === (index === 1)
 
-                            Row {
-                                anchors.centerIn: parent
-                                spacing: Theme.spacingXS
+                                width: (verbs.width - verbs.spacing) * (on ? 0.56 : 0.44)
+                                height: verbs.height
+                                radius: height / 2
+                                color: on ? Theme.primary : Theme.surfaceContainerHighest
 
-                                DKeycap {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: pane.keyed && side.index === 1
-                                    text: "M"
+                                // The inner side's own corners, over the round ones
+                                Rectangle {
+                                    x: side.index === 0 ? parent.width - width : 0
+                                    width: parent.height / 2
+                                    height: parent.height
+                                    visible: !side.on
+                                    radius: Theme.cornerRadiusS
+                                    color: parent.color
                                 }
 
-                                DIcon {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    name: side.on ? "check" : side.modelData.icon
-                                    size: Theme.fontSizeLarge
-                                    color: side.on ? Theme.primaryText : Theme.surfaceVariantText
+                                Behavior on width {
+                                    Motion.Spatial {}
+                                }
+                                Behavior on color {
+                                    Motion.Tint {}
                                 }
 
-                                StyledText {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: side.modelData.label
-                                    font.pixelSize: Theme.fontSizeMedium
-                                    font.weight: side.on ? Font.Medium : Font.Normal
-                                    color: side.on ? Theme.primaryText : Theme.surfaceText
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: Theme.spacingXS
+
+                                    DKeycap {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: pane.keyed && side.index === 1
+                                        text: "M"
+                                    }
+
+                                    DIcon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        name: side.on ? "check" : side.modelData.icon
+                                        size: Theme.fontSizeLarge
+                                        color: side.on ? Theme.primaryText : Theme.surfaceVariantText
+                                    }
+
+                                    StyledText {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: side.modelData.label
+                                        font.pixelSize: Theme.fontSizeMedium
+                                        font.weight: side.on ? Font.Medium : Font.Normal
+                                        color: side.on ? Theme.primaryText : Theme.surfaceText
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                Grid {
-                    id: grid
+                    Grid {
+                        id: grid
 
-                    x: Theme.spacingS
-                    y: card.lineHeight + card.verbsHeight
-                    width: parent.width - Theme.spacingS * 2
-                    columns: card.abreast
-                    spacing: Theme.spacingXS
+                        x: Theme.spacingS
+                        y: card.lineHeight + card.verbsHeight
+                        width: parent.width - Theme.spacingS * 2
+                        columns: card.abreast
+                        spacing: Theme.spacingXS
 
-                    Repeater {
-                        id: chips
+                        Repeater {
+                            id: chips
 
-                        model: card.open ? card.modelData.choices : []
+                            model: card.open ? card.modelData.choices : []
 
-                        Rectangle {
-                            id: chip
+                            Rectangle {
+                                id: chip
 
-                            required property var modelData
-                            required property int index
-                            readonly property bool lit: card.open && index === pane.face.mapChoice && card.index === pane.face.mapHot
-                            readonly property var need: pane.lack(modelData)
-                            readonly property color ink: need ? Theme.onSurface_38 : lit ? Theme.primaryText : Theme.surfaceText
+                                required property var modelData
+                                required property int index
+                                readonly property bool lit: card.open && index === pane.face.mapChoice && card.index === pane.face.mapHot
+                                readonly property var need: pane.lack(modelData)
+                                readonly property color ink: need ? Theme.onSurface_38 : lit ? Theme.primaryText : Theme.surfaceText
 
-                            width: (grid.width - grid.spacing * (grid.columns - 1)) / grid.columns
-                            height: Theme.buttonHeightS - Theme.spacingXS
-                            radius: lit ? Math.min(height / 2, Theme.cornerRadiusFull) : Theme.cornerRadiusS
-                            color: need ? Theme.onSurface_10 : lit ? Theme.primary : Theme.surfaceContainerHighest
+                                width: (grid.width - grid.spacing * (grid.columns - 1)) / grid.columns
+                                height: Theme.buttonHeightS - Theme.spacingXS
+                                radius: lit ? Math.min(height / 2, Theme.cornerRadiusFull) : Theme.cornerRadiusS
+                                color: need ? Theme.onSurface_10 : lit ? Theme.primary : Theme.surfaceContainerHighest
 
-                            Behavior on radius {
-                                Motion.Spatial {}
-                            }
-                            Behavior on color {
-                                Motion.Tint {}
-                            }
-
-                            Row {
-                                x: Theme.spacingS
-                                height: parent.height
-                                spacing: Theme.spacingXS
-
-                                DKeycap {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: pane.keyed
-                                    text: String(chip.index + 1)
+                                Behavior on radius {
+                                    Motion.Spatial {}
+                                }
+                                Behavior on color {
+                                    Motion.Tint {}
                                 }
 
-                                DIcon {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    name: chip.modelData.icon
-                                    size: Theme.fontSizeLarge
-                                    filled: chip.lit
-                                    color: chip.need ? Theme.onSurface_38 : chip.lit ? Theme.primaryText : Theme.primary
-                                }
+                                Row {
+                                    x: Theme.spacingS
+                                    height: parent.height
+                                    spacing: Theme.spacingXS
 
-                                StyledText {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: Math.min(implicitWidth, chip.width - Theme.spacingS * 2 - Theme.fontSizeLarge - Theme.spacingXS - (pane.keyed ? Theme.fontSizeSmall * 2 + Theme.spacingXS : 0))
-                                    text: chip.need ? I18n.trFor("shelf", "Install") : pane.chipText(chip.modelData)
-                                    wrapMode: Text.NoWrap
-                                    elide: Text.ElideRight
-                                    font.pixelSize: Theme.fontSizeMedium
-                                    font.weight: chip.lit ? Font.Medium : Font.Normal
-                                    color: chip.ink
+                                    DKeycap {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: pane.keyed
+                                        text: String(chip.index + 1)
+                                    }
+
+                                    DIcon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        name: chip.modelData.icon
+                                        size: Theme.fontSizeLarge
+                                        filled: chip.lit
+                                        color: chip.need ? Theme.onSurface_38 : chip.lit ? Theme.primaryText : Theme.primary
+                                    }
+
+                                    StyledText {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: Math.min(implicitWidth, chip.width - Theme.spacingS * 2 - Theme.fontSizeLarge - Theme.spacingXS - (pane.keyed ? Theme.fontSizeSmall * 2 + Theme.spacingXS : 0))
+                                        text: chip.need ? I18n.trFor("shelf", "Install") : pane.chipText(chip.modelData)
+                                        wrapMode: Text.NoWrap
+                                        elide: Text.ElideRight
+                                        font.pixelSize: Theme.fontSizeMedium
+                                        font.weight: chip.lit ? Font.Medium : Font.Normal
+                                        color: chip.ink
+                                    }
                                 }
                             }
                         }

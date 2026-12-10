@@ -128,7 +128,14 @@ Item {
     readonly property real head: top.y + top.height
     // What the drop pane's cards take under the header: the content's top comes down by it, its
     // bottom stays, as the cards open and close (a picture stops running under the top bar)
-    readonly property real push: pane.face.dropPane.room
+    // (never more than the content has: a family taller than the frame scrolls in its place)
+    readonly property real push: Math.min(pane.face.dropPane.room, pane.face.dropPane.spare)
+    // The content's bottom, which the drop pane never moves: what it may take is above it
+    // (as the hero's bottom anchors say: read off the hero, it would follow push)
+    readonly property real floor: !pane.wide ? foot.y - (foot.height > 0 ? Theme.spacingM : 0) : pane.card === null ? pane.height - pane.gap - pane.under : foot.y - Theme.spacingS
+    // Wide, a picture or a page starts under its stage's top room (Zoomable roomTop), less than
+    // the header's height: what more it comes down so it starts under the cards, growing with them
+    readonly property real shield: pane.wide && pane.stage !== null ? Math.min(pane.push, Math.max(0, pane.head - pane.gap - pane.stage.roomTop)) : 0
     // A folder's columns first (ui/Columns.qml), as on the shelf; never the pane's stage
     readonly property Item shown: cols.item ?? (editing.item?.visible ? editing.item : peek.shows ? peek : hero)
     readonly property Item stage: wide && !cols.active ? pane.face.zoomer(shown) : null
@@ -373,6 +380,15 @@ Item {
         }
     }
 
+    // A picture or a page keeps its bottom where it was while the drop pane takes the content's
+    // top (Zoomable.lift)
+    Binding {
+        target: pane.face.zoomer(pane.shown)
+        property: "lift"
+        value: pane.push + pane.shield
+        when: target !== null
+    }
+
     Preview {
         id: hero
 
@@ -382,7 +398,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: pane.wide ? pane.gap : Theme.spacingM
-        anchors.topMargin: pane.wide ? pane.gap + (pane.push > 0 ? pane.room : pane.under) + pane.push : pane.push
+        anchors.topMargin: pane.wide ? pane.gap + pane.under + pane.push + pane.shield : pane.push
         // An empty foot (the music card has no figures under it) asks for no gap over it
         anchors.bottomMargin: !pane.wide ? (foot.height > 0 ? Theme.spacingM : 0) : pane.card === null ? pane.gap + pane.under : Theme.spacingS
         opacity: pane.may.dim ? 0.4 : 1
@@ -471,8 +487,8 @@ Item {
         anchors.bottomMargin: pane.wide ? Theme.spacingS : Theme.spacingM
         spacing: Theme.spacingM
         // The landing label takes this place while something is dragged; the drop pane's cards
-        // may reach down here (Alt held too)
-        opacity: pane.face.dropHot || pane.face.mapOn ? 0 : 1
+        // too when they need more than the content has
+        opacity: pane.face.dropHot || pane.face.dropPane.over ? 0 : 1
 
         // What there is to settle about this row, and the one button that does
         Rectangle {
@@ -619,8 +635,9 @@ Item {
         anchors.margins: pane.gap + Theme.spacingS
         anchors.bottomMargin: pane.gap + Theme.spacingXS
         height: Theme.buttonHeightS
-        opacity: pane.wide && !pane.face.dropHot && !pane.face.mapOn ? 1 : 0
-        visible: opacity > 0
+        // Only faded while the drop pane's cards run over it: its bindings on the stage stay
+        opacity: pane.wide && !pane.face.dropHot && !pane.face.dropPane.over ? 1 : 0
+        visible: opacity > 0 || pane.wide && !pane.face.dropHot
         active: visible
         // Built in the background, not in Space's first frame: it joins the fade where it is
         asynchronous: true

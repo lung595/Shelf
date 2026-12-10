@@ -86,6 +86,9 @@ Item {
     property real barTop: roomTop
     property real barBottom: roomBottom
     property real sy: -roomTop
+    // What the drop pane took of the stage's top (Pane.push): the fitted picture keeps its bottom
+    // where it was, and shrinks only once the room above it runs out
+    property real lift: 0
     readonly property real aspect: pixels.height / Math.max(1, pixels.width)
     readonly property bool tall: fill && pixels.width > 0 && width * aspect > height - roomTop - roomBottom + 1
     // The page's height at the stage's width, and how far it scrolls
@@ -540,10 +543,17 @@ Item {
 
         // The room between the bars (all of the stage outside the wide preview)
         readonly property real room: parent.height - stage.roomTop - stage.roomBottom
+        // The fitted picture's bottom as it was before the lift
+        readonly property real low: stage.roomTop - stage.lift + (room + stage.lift + across(room + stage.lift) * stage.aspect) / 2
+
+        // The fitted width in a room r high
+        function across(r) {
+            return Math.min(parent.width, r * stage.pixels.width / Math.max(1, stage.pixels.height), stage.upscale ? Infinity : stage.pixels.width);
+        }
 
         x: (parent.width - width) / 2
-        y: stage.tall ? 0 : stage.roomTop + (room - height) / 2
-        width: stage.tall ? parent.width : Math.min(parent.width, room * stage.pixels.width / Math.max(1, stage.pixels.height), stage.upscale ? Infinity : stage.pixels.width)
+        y: stage.tall ? 0 : low - height
+        width: stage.tall ? parent.width : across(Math.min(room + stage.lift, low - stage.roomTop))
         height: stage.tall ? parent.height : width * stage.aspect
 
         // Under the picture's text: what that text leaves. A drag moves a zoomed picture,

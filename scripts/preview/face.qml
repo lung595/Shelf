@@ -123,11 +123,13 @@ Window {
 
     // drop-SUBJECT-HOW-FAMILY[-wide]: the drop pane under the pane's header, a family open or none.
     // SUBJECT: picture (the made-up PNG), pdf, app (an AppImage on the real shelf), code (a copied
-    // Python snippet in Source), place (a PDF of Downloads); HOW: drag (the current row dragged)
-    // or alt (Alt held); FAMILY: own (Actions), kind (the kind's own family), send, none; -wide:
-    // after Space. Null for any other name
+    // Python snippet in Source), place (a PDF of Downloads), recent (a file of Recents: Send to
+    // Downloads or Proton), archive, iso, video (files of the real shelf); HOW: drag (the current
+    // row dragged) or alt (Alt held); FAMILY: own (Actions), kind (the kind's own family), send,
+    // none; -wide: after Space. Null for any other name; a family the subject has not (Alt in a
+    // place has none) ends the run with an error that names it
     function dropScene(name) {
-        const m = /^drop-(picture|pdf|app|code|place)-(drag|alt)-(own|kind|send|none)(-wide)?$/.exec(name);
+        const m = /^drop-(picture|pdf|app|code|place|recent|archive|iso|video)-(drag|alt)-(own|kind|send|none)(-wide)?$/.exec(name);
         if (!m)
             return null;
         const at = () => m[3] === "kind" ? face.dropMap.findIndex(f => !["own", "send", "group"].includes(f.id)) : face.dropMap.findIndex(f => f.id === m[3]);
@@ -136,8 +138,18 @@ Window {
             "pdf": [() => daemon.tab = "shelf", () => face.select(1)],
             "app": [() => widened("file", "Cura-5.9.AppImage")],
             "code": steps["code"].slice(0, 2),
-            "place": [() => browse("downloads"), () => face.select(placed("facture-0412.pdf"))]
+            "place": [() => browse("downloads"), () => face.select(placed("facture-0412.pdf"))],
+            "recent": [() => browse("recents"), () => face.select(0)],
+            "archive": [() => kept(), () => face.select(4)],
+            "iso": [() => kept(), () => face.select(2)],
+            "video": [() => kept(), () => face.select(5)]
         }[m[1]];
+        const known = () => {
+            if (m[3] !== "none" && at() < 0) {
+                console.error("no " + m[3] + " family for " + m[1] + " under " + m[2] + " (" + face.dropMap.map(f => f.id).join(", ") + "): " + name);
+                Qt.exit(2);
+            }
+        };
         const wide = m[4] ? [() => face.previewing = true] : [];
         const how = m[2] === "alt" ? [() => face.holding = {
                     "mods": ["alt"],
@@ -150,8 +162,8 @@ Window {
                     };
                     daemon.dragKind = row.kind;
                     daemon.dragging = true;
-                }, () => m[3] === "none" ? onto(find(face, "body")) : over(face.dropMap[at()].id)];
-        const open = m[3] === "none" ? [] : [() => face.mapOpen = face.dropMap[at()].choices.length > 1 ? at() : -1, () => m[2] === "drag" && over(face.dropMap[at()].id, 0)];
+                }, () => m[3] === "none" ? onto(find(face, "body")) : at() < 0 ? known() : over(face.dropMap[at()].id)];
+        const open = m[3] === "none" ? [] : [known, () => face.mapOpen = face.dropMap[at()]?.choices.length > 1 ? at() : -1, () => m[2] === "drag" && at() >= 0 && over(face.dropMap[at()].id, 0)];
         return subject.concat(wide, how, open, [() => {}]);
     }
 

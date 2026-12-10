@@ -410,8 +410,9 @@ Item {
         Row {
             id: turn
 
-            // The wide preview's bar turns the pages there (ui/WideBar.qml)
-            visible: !peek.face.previewing
+            // The wide preview's bar turns the pages there (ui/WideBar.qml); no arrows under a
+            // page with no room left to show (the drop pane took it)
+            visible: !peek.face.previewing && sheetPdf.height >= Theme.listItemHeight * 2
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.spacingS

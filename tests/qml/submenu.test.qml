@@ -259,6 +259,9 @@ Item {
             h.ran = [];
             face.menu.activate(h.entry("Documents"));
             tally.check("a folder gets a copy under the file's name, the toast names it", [h.ran, h.toast()], [[["test", "-e", "/home/u/Documents/report.pdf"], ["cp", "-n", "-T", "--", "/made/up/report.pdf", "/home/u/Documents/report.pdf"]], "Copied to Documents"]);
+            // Tall enough that Send to shows every place under the pane's header
+            h.width = 860;
+            h.height = 860;
             daemon.grabbed = {
                 "model": daemon.store.items,
                 "id": h.ids["report.pdf"]
@@ -288,6 +291,8 @@ Item {
             tally.check("without favourites: no favourite among its choices", face.dropMap.find(f => f.id === "send").choices.some(c => c.label === "Music"), false);
             daemon.dragging = false;
             daemon.grabbed = null;
+            h.width = 650;
+            h.height = 550;
             face.menuAt(h.at("report.pdf"), 40, 40, false);
             tally.check("and no Copy to in the menu", h.texts().includes("Copy to"), false);
             face.menu.hide();

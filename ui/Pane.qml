@@ -73,7 +73,14 @@ Item {
     readonly property real head: actions.y + actions.height
     // What the drop pane's cards take under the header: the content's top comes down by it, its
     // bottom stays, as the cards open and close (a picture stops running under the top bar)
-    readonly property real push: pane.face.dropPane.room
+    // (never more than the content has: a family taller than the frame scrolls in its place)
+    readonly property real push: Math.min(pane.face.dropPane.room, pane.face.dropPane.spare)
+    // The content's bottom, which the drop pane never moves: what it may take is above it
+    // (as the hero's bottom anchors say: read off the hero, it would follow push)
+    readonly property real floor: pane.wide ? pane.height - pane.gap - (pane.under ? pane.low : 0) : foot.y - (foot.height > 0 ? Theme.spacingM : 0)
+    // Wide, a picture or a page starts under its stage's top room (Zoomable roomTop), less than
+    // the header's height: what more it comes down so it starts under the cards, growing with them
+    readonly property real shield: pane.wide && pane.stage !== null ? Math.min(pane.push, Math.max(0, pane.head - pane.gap - pane.stage.roomTop)) : 0
     // Wide, the kind's own actions that fit beside the name and the fixed few (pin, copy, open,
     // the menu, delete); the others wait in the menu and Ctrl+K
     readonly property var wideDeeds: {
@@ -552,6 +559,15 @@ Item {
         }
     }
 
+    // A picture or a page keeps its bottom where it was while the drop pane takes the content's
+    // top (Zoomable.lift)
+    Binding {
+        target: pane.face.zoomer(pane.shown)
+        property: "lift"
+        value: pane.push + pane.shield
+        when: target !== null
+    }
+
     Preview {
         id: hero
 
@@ -560,7 +576,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: pane.wide ? pane.gap : Theme.spacingM
-        anchors.topMargin: pane.wide ? pane.gap + (pane.under || pane.push > 0 ? pane.bar : 0) + pane.push : pane.push
+        anchors.topMargin: pane.wide ? pane.gap + (pane.under ? pane.bar : 0) + pane.push + pane.shield : pane.push
         // An empty foot (the music card has no figures under it) asks for no gap over it
         anchors.bottomMargin: pane.wide ? pane.gap + (pane.under ? pane.low : 0) : foot.height > 0 ? Theme.spacingM : 0
         visible: !code.visible && !source.shows && !peek.shows && !pane.gone && !usb.visible && !editor.shows && !translate.shows && !cols.active
@@ -759,7 +775,9 @@ Item {
         readonly property bool heads: visible && !pane.wide
 
         anchors.fill: hero
-        anchors.topMargin: pane.wide || pane.push > 0 ? 0 : -actions.height
+        // Narrow, its header takes the actions' row; the drop pane's cards come under that row
+        // and push it down with the rest, frame by frame
+        anchors.topMargin: pane.wide ? 0 : -Math.max(0, actions.height - pane.push)
         inset: pane.wide ? 0 : pane.button + Theme.spacingS - Theme.spacingM
         // Over the editor too: a copied text or a Markdown file opens in it at once
         visible: shows && !code.visible && !usb.visible && !pane.gone
@@ -909,8 +927,8 @@ Item {
         anchors.bottomMargin: pane.wide ? 0 : Theme.spacingM
         spacing: Theme.spacingS
         // The landing label takes this place while something is dragged; the drop pane's cards
-        // may reach down here (Alt held too)
-        opacity: pane.face.dropHot || pane.face.mapOn ? 0 : 1
+        // too when they need more than the content has
+        opacity: pane.face.dropHot || pane.face.dropPane.over ? 0 : 1
         // A missing file has no figures to give
         visible: !pane.gone
 
@@ -1134,8 +1152,9 @@ Item {
         anchors.right: parent.right
         anchors.margins: pane.gap
         height: pane.bar
-        opacity: pane.wide && !pane.face.dropHot && !pane.face.mapOn ? 1 : 0
-        visible: opacity > 0
+        // Only faded while the drop pane's cards run over it: its bindings on the stage stay
+        opacity: pane.wide && !pane.face.dropHot && !pane.face.dropPane.over ? 1 : 0
+        visible: opacity > 0 || pane.wide && !pane.face.dropHot
         active: visible
         // Built in the background, not in Space's first frame: it joins the fade where it is
         asynchronous: true
