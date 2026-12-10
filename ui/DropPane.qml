@@ -166,7 +166,7 @@ Item {
         target: frame
     }
 
-    Flickable {
+    DFlickable {
         id: frame
 
         width: parent.width
