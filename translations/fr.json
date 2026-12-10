@@ -3429,6 +3429,9 @@
   "%1 bit": {
     "%1 bit": "%1 bits"
   },
+  "%1 dB": {
+    "%1 dB": "%1 dB"
+  },
   "Asks lrclib.net with the title, artist, album and length only; the file never leaves this computer": {
     "Asks lrclib.net with the title, artist, album and length only; the file never leaves this computer": "Interroge lrclib.net avec le titre, l'artiste, l'album et la durée seulement ; le fichier ne quitte jamais cet ordinateur"
   },

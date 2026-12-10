@@ -623,7 +623,8 @@ function spans(l, ch, a, b, look) {
         const s = ch.style[i];
         if (ch.gap[i])
             css.push("letter-spacing:" + ch.gap[i] + "px");
-        // 0.1 pt: no width at all, where a pixel's font still took one a character
+        // Invisible: hides the mark, not a text size. 0.1 pt takes no width at all, where a
+        // pixel's font still took one a character
         if (ch.hide[i])
             css.push("font-size:0.1pt;color:transparent");
         else {

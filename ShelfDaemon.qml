@@ -535,7 +535,8 @@ Item {
             files.open(url);
         }
         // A date read in a picture: its event as a calendar file of the private cache (0600),
-        // handed to the calendar app, and deleted a minute later, once that app has read it
+        // handed to the calendar app, and deleted a minute later, once that app has read it.
+        // cache.sh, not FileView: the file must be 0600 and never replace one, which FileView cannot promise
         onFiled: text => {
             const name = "event-" + Date.now() + ".ics", file = store.cacheRoot + "/" + name;
             if (text === "")
@@ -974,10 +975,10 @@ Item {
             "sub": mockLine("link", 5)
         }, {
             "kind": "color",
-            // A copied colour value the demo row shows, not a colour of the UI
-            "title": "#FDB975",
+            // A copied colour value the demo row shows: the theme's orange, written as hex
+            "title": String(Theme.accents?.orange?.container ?? Theme.primary),
             "sub": mockLine("color", 12),
-            "tint": "#FDB975"
+            "tint": String(Theme.accents?.orange?.container ?? Theme.primary)
         }, {
             "kind": "json",
             "title": "{\"id\": 42, \"name\": \"shelf\", \"tags\": [\"dms\"]}",

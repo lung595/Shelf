@@ -69,7 +69,7 @@ The packages below are Fedora's names; Shelf uses the name your package manager 
 | --- | --- | --- |
 | `ffmpeg`, `ffprobe` | `ffmpeg-free` | Picture convert, shrink and resize; video to GIF, shrink, audio; audio convert; durations |
 | `7z` | `7zip` | ZIP, extract and list archives |
-| `python3` | `python3` (and `python3-pyyaml` for YAML, `python3-gobject` for a copied picture's PNG twin) | Checksums with progress; copying a file in every format (file, path, picture; a JPEG, WebP or GIF also as PNG with `python3-gobject`); dragging a file into a Flatpak app; checking and formatting copied YAML |
+| `python3` | `python3` (and `python3-pyyaml` for YAML, `python3-gobject` for a copied picture's PNG twin; for offline translation only, `python3-venv` with `apt-get`, which holds `venv` and `ensurepip`) | Checksums with progress; copying a file in every format (file, path, picture; a JPEG, WebP or GIF also as PNG with `python3-gobject`); dragging a file into a Flatpak app; checking and formatting copied YAML |
 | `tesseract` | `tesseract`, a `tesseract-langpack-` package per language of yours (your system's and `eng`), and `tesseract-osd`, its script detection; Live Text offers the packs of the other scripts it meets (`tesseract-langpack-jpn`, `-vie`...) | The *Text* action (OCR); Live Text, a picture's text selectable on it |
 | `zbarimg` | `zbar` (`zbar-tools` with `apt-get`) | Live Text: the QR codes of a picture |
 | `gs` | `ghostscript` | Shrink a PDF |

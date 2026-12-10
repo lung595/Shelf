@@ -20,8 +20,8 @@ for (const file of ["ShelfDaemon.qml", "ShelfSettings.qml", ...listDir("ui"), ..
 const literal = new Set(shown);
 // Marked with tr(): Actions.js's pill texts, kind names and captions; the stack's actions; the queue's counter; the row menu;
 // the code view's JSON errors; the action card; the key hints and the F1 sheet; Flash to USB's reasons and errors;
-// the places' tiles and notes; Format…'s reasons, steps and errors; the translator's language names and install steps; the scripts Live Text reads
-for (const file of ["core/Actions.js", "core/Stack.js", "core/Queue.js", "core/Menu.js", "core/Code.js", "core/Details.js", "core/Help.js", "core/Flash.js", "core/Places.js", "core/Palette.js", "core/Format.js", "core/Translate.js", "core/Ocr.js"])
+// the places' tiles and notes; Format…'s reasons, steps and errors; the translator's language names and install steps; the scripts Live Text reads; the audio sheet's units
+for (const file of ["core/Actions.js", "core/Stack.js", "core/Queue.js", "core/Menu.js", "core/Code.js", "core/Details.js", "core/Help.js", "core/Flash.js", "core/Places.js", "core/Palette.js", "core/Format.js", "core/Translate.js", "core/Ocr.js", "core/peek/Audio.js"])
     for (const m of read(file).matchAll(/\btr\("((?:[^"\\]|\\.)*)"\)/g))
         shown.add(JSON.parse('"' + m[1] + '"'));
 // Read through a variable by the face and the daemon: labels, running labels, results, captions, badges
@@ -60,11 +60,11 @@ function listDir(sub) {
     return names;
 }
 
-// Every string read through a variable is written in translations/Strings.qml as a literal
+// Every string read through a variable is written in i18n/Strings.qml as a literal
 // I18n.trFor("shelf", ...), the only form DMS's extraction finds; and nothing else is
-const listed = new Set([...read("translations/Strings.qml").matchAll(/I18n\.trFor\("shelf", "((?:[^"\\]|\\.)*)"\)/g)].map(m => JSON.parse('"' + m[1] + '"')));
-eq("every string read through a variable is in translations/Strings.qml", [...shown].filter(s => !literal.has(s) && !listed.has(s)).sort(), []);
-eq("translations/Strings.qml holds no other string", [...listed].filter(s => !shown.has(s) || literal.has(s)).sort(), []);
+const listed = new Set([...read("i18n/Strings.qml").matchAll(/I18n\.trFor\("shelf", "((?:[^"\\]|\\.)*)"\)/g)].map(m => JSON.parse('"' + m[1] + '"')));
+eq("every string read through a variable is in i18n/Strings.qml", [...shown].filter(s => !literal.has(s) && !listed.has(s)).sort(), []);
+eq("i18n/Strings.qml holds no other string", [...listed].filter(s => !shown.has(s) || literal.has(s)).sort(), []);
 
 const fr = JSON.parse(read("translations/fr.json"));
 eq("every shown string has its French entry", [...shown].filter(s => !fr[s]?.[s]).sort(), []);

@@ -8,7 +8,7 @@ Item {
 
     property var level: null
     property real fallbackOffset: 4
-    property color targetColor: "white"
+    property color targetColor: Theme.surface
     property real targetRadius: 0
     property real shadowOpacity: 1
     property bool shadowEnabled: true
@@ -25,7 +25,7 @@ Item {
             width: root.width + grown * 2
             height: root.height + grown * 2
             radius: root.targetRadius + grown
-            color: Qt.rgba(0, 0, 0, (root.level?.alpha ?? 0.25) * root.shadowOpacity / 4)
+            color: Theme.withAlpha(Theme.scrimColor, (root.level?.alpha ?? 0.25) * root.shadowOpacity / 4)
         }
     }
     Rectangle {

@@ -368,6 +368,7 @@ Window {
         }
     }
 
+    // Its fills are picture content for the offscreen preview, not UI colours.
     // A made-up screenshot, drawn as an SVG, and the TSV tesseract would print for it: each
     // word's box is worked out from the same numbers that place it (monospace, 0.6 em a letter)
     function shot(dark) {
@@ -915,7 +916,7 @@ Window {
         daemon.mock = false;
         daemon.tab = "shelf";
         // Each one drawn as a small SVG sky over a sea, its hue turned a little per picture (Qt's
-        // SVG reader takes no hsl(), so Qt.hsla() gives the hex)
+        // SVG reader takes no hsl(), so Qt.hsla() gives the hex). Picture content, not UI colours
         const hue = (h, s, l) => Qt.hsla((h % 360) / 360, s, l, 1).toString();
         const svg = i => "data:image/svg+xml;charset=utf-8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='320' height='200'><defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='" + hue(200 + i * 18, 0.7, 0.62) + "'/><stop offset='1' stop-color='" + hue(30 + i * 9, 0.85, 0.7) + "'/></linearGradient></defs><rect width='320' height='200' fill='url(#s)'/><circle cx='230' cy='118' r='26' fill='#fff6d5'/><rect y='130' width='320' height='70' fill='" + hue(205 + i * 6, 0.55, 0.38) + "'/></svg>");
         names.forEach((n, i) => daemon.store.items.append(Object.assign(daemon.store.row("p" + i, "image", n, "/made/up/" + n, 2400000 + i * 91000, Date.now() - i * 60000, false, ""), {

@@ -25,6 +25,7 @@ Item {
     // The colour worth a glow: the cover's, the wash's first slot, else the theme's
     readonly property color accent: {
         const t = cover !== "" ? tone : null;
+        // The cover's own hue, a colour of the picture and not of the UI: the glow matches the art
         if (t)
             return Qt.hsla(t.h / 360, t.s, t.l, 1);
         // The slot worn as the theme wears primary: its light fill on dark glass, its deep ink on

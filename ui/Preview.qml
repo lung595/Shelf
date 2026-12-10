@@ -925,7 +925,8 @@ Item {
                     spacing: Theme.spacingXS
 
                     Repeater {
-                        model: [1.5, 1.25, 1, 0.8, 0.6]
+                        // How far each shade goes toward white (above 0) or black (below 0)
+                        model: [0.4, 0.2, 0, -0.2, -0.4]
 
                         Rectangle {
                             required property real modelData
@@ -933,7 +934,7 @@ Item {
                             width: Theme.spacingXL
                             height: width
                             radius: width / 2
-                            color: modelData >= 1 ? Qt.lighter(chip.color, modelData) : Qt.darker(chip.color, 1 / modelData)
+                            color: Theme.blend(chip.color, modelData >= 0 ? Theme.contrastLight : Theme.contrastDark, Math.abs(modelData))
                             border.width: 1
                             border.color: Theme.withAlpha(Theme.scrimColor, 0.12)
                         }

@@ -6,7 +6,7 @@ Item {
     id: button
     property string iconName: ""
     property int iconSize: 24
-    property color iconColor: "white"
+    property color iconColor: Theme.surfaceVariantText
     property int buttonSize: 32
     property var tooltipText: null
     property string tooltipSide: "bottom"

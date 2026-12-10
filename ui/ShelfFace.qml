@@ -410,21 +410,28 @@ FocusScope {
     }
 
     // An item's colour: its kind's accent slot from the theme (Theme.accents: its fill reads on a
-    // dark surface, its glyph on a light one), else its own (the copied colour, a dropped
-    // picture's dominant colour) brought to one lightness so text and icons read on the surface.
+    // dark surface, its glyph on a light one), else the slot nearest its own hue (the copied
+    // colour, a dropped picture's dominant colour), so text and icons read on the surface.
     // Kinds with neither take the theme's. A hue a kind with a slot kept from before is not read.
     // The swatches draw a copied colour as it is, from the row's tint, not from here.
     function accentOf(entry) {
         if (!entry)
             return Theme.primary;
         const slot = Theme.accents?.[Actions.hue[entry.kind] ?? ""];
+        const wear = s => Theme.isLightMode ? s.onContainer : s.container;
         if (slot)
-            return Theme.isLightMode ? slot.onContainer : slot.container;
+            return wear(slot);
         const raw = entry.tint || entry.hue || "";
         const own = raw === "" ? null : Qt.tint(raw, "transparent");
         if (!own || own.hslSaturation < 0.08)
             return entry.kind === "secret" || entry.kind === "otp" ? Theme.tertiary : onShelf ? Theme.primary : Theme.secondary;
-        return Qt.hsla(own.hslHue, Math.max(0.35, Math.min(0.8, own.hslSaturation)), Theme.isLightMode ? 0.38 : 0.8, 1);
+        // The hue's distance round the wheel (0 to 1, both ends one colour) to each slot's fill
+        const far = s => {
+            const d = Math.abs(Qt.color(s.container).hslHue - own.hslHue);
+            return Math.min(d, 1 - d);
+        };
+        const near = Object.values(Theme.accents ?? {}).reduce((best, s) => best && far(best) <= far(s) ? best : s, null);
+        return near ? wear(near) : Theme.primary;
     }
 
     // A running action's line, the same on the tile, the row and the pane: "Convert · JPG · 40 %";

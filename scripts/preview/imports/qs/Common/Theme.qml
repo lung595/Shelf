@@ -39,6 +39,11 @@ QtObject {
     property color outline: light ? "#79747E" : "#938F99"
     property color surfaceText: light ? "#1D1B20" : "#E6E0E9"
     property color surfaceVariantText: light ? "#49454F" : "#CAC4D0"
+    // The tooltip's: DMS wears the inverse surface and the ink that reads on it
+    property color inverseSurface: light ? "#313033" : "#E6E1E5"
+    property color inverseOnSurface: light ? "#F4EFF4" : "#313033"
+    readonly property color tooltipSurface: inverseSurface
+    readonly property color tooltipText: inverseOnSurface
     // The context menu's: its selected row, its lines, a destructive row's states
     property color tertiaryContainer: light ? "#FFD8E4" : "#633B48"
     property color onTertiaryContainer
@@ -162,6 +167,10 @@ QtObject {
 
     function withAlpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a);
+    }
+
+    function blend(c1, c2, r) {
+        return Qt.rgba(c1.r * (1 - r) + c2.r * r, c1.g * (1 - r) + c2.g * r, c1.b * (1 - r) + c2.b * r, c1.a * (1 - r) + c2.a * r);
     }
 
     // DMS's brightness test (Theme.qml): a weighted sum of the channels against a threshold

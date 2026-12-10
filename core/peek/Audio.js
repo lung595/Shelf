@@ -194,23 +194,23 @@ function wash(title) {
 }
 
 // The technical sheet's rows, [id, value] with the empty ones left out; tr(text) gives a
-// unit's pattern in the user's language ("%1 kHz")
+// unit's pattern in the user's language ("%1 kHz"), each written out so extraction finds it
 function sheet(info, path, tr) {
-    const unit = (pattern, n) => tr(pattern).replace("%1", n);
+    const unit = (pattern, n) => pattern.replace("%1", n);
     const ext = Catalogue.extOf(path).toLowerCase();
     const kinds = info.container.split(",");
     return [["format", (kinds.includes(ext) || kinds.length === 0 ? ext : kinds[0]).toUpperCase()],
             ["codec", info.codec.toUpperCase()],
-            ["bitrate", info.bitrate > 0 ? unit("%1 kb/s", info.bitrate) : ""],
-            ["rate", info.rate > 0 ? unit("%1 kHz", info.rate / 1000) : ""],
-            ["bits", info.bits > 0 ? unit("%1 bit", info.bits) : ""],
+            ["bitrate", info.bitrate > 0 ? unit(tr("%1 kb/s"), info.bitrate) : ""],
+            ["rate", info.rate > 0 ? unit(tr("%1 kHz"), info.rate / 1000) : ""],
+            ["bits", info.bits > 0 ? unit(tr("%1 bit"), info.bits) : ""],
             ["channels", info.channels],
             ["length", info.duration > 0 ? Parse.duration(info.duration) : ""],
             ["track", info.track],
             ["disc", info.disc],
             ["genre", info.genre],
             ["year", info.year],
-            ["gain", info.gain === "" ? "" : unit("%1 dB", (info.gain > 0 ? "+" : "") + info.gain)],
+            ["gain", info.gain === "" ? "" : unit(tr("%1 dB"), (info.gain > 0 ? "+" : "") + info.gain)],
             ["size", info.size > 0 ? Parse.size(info.size) : ""],
             ["path", path]].filter(row => row[1] !== "");
 }

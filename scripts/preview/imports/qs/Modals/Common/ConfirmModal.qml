@@ -49,7 +49,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.4)
+        color: Theme.withAlpha(Theme.scrimColor, 0.4)
     }
 
     Rectangle {

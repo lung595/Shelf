@@ -53,7 +53,8 @@ Rectangle {
     readonly property real full: base + label.implicitWidth + (opens ? 2 : 1) * each
     readonly property real least: base + host
     // The frame drawn around the code (ui/LiveText.qml): the chip stands clear of its line
-    readonly property real rim: Theme.spacingXS * 2 + 1
+    // + 1: the frame's hairline border
+    readonly property real rim: Theme.spacingS + 1
     readonly property var at: box !== null ? Ocr.beside({ "x": box.x - rim, "y": box.y - rim, "w": box.w + rim * 2, "h": box.h + rim * 2 }, { "w": full, "h": height, "least": least }, inner, Theme.spacingXS, avoid)
                                            : { "w": Math.min(full, inner.w), "x": Math.max(inner.x, Math.min(inner.x + inner.w - Math.min(full, inner.w), dock.x + dock.width - Math.min(full, inner.w))), "y": hung ? dock.y + dock.height + Theme.spacingXS + index * (height + Theme.spacingXS) : dock.y - (index + 1) * (height + Theme.spacingXS), "below": hung }
     readonly property var kinds: ({

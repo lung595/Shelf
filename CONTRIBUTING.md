@@ -85,6 +85,7 @@ shelf/
 ├── tests/
 │   ├── *.test.js    unit tests (gjs), with lib.js
 │   └── qml/         QML tests (qml-qt6 offscreen), with Tally.qml
+├── i18n/            Strings.qml: the strings read through a variable, written out for extraction (never loaded)
 └── translations/
     └── fr.json
 ```

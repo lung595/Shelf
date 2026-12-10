@@ -540,7 +540,7 @@ Item {
             readonly property var deeds: [cancel, again, verify].filter(b => b.visible)
             // What DMS's button adds around its label, and its icon
             readonly property real chrome: Theme.spacingM * 2
-            readonly property real glyph: Theme.iconSize - 4 + Theme.spacingXS
+            readonly property real glyph: Theme.iconSizeMedium + Theme.spacingXS
             readonly property real bare: deeds.reduce((sum, b) => sum + b.asks + chrome, 0) + Theme.spacingS * Math.max(0, deeds.length - 1)
             readonly property real full: bare + glyph * deeds.length
             // A short pane is a narrow one: its buttons go bare, all of them, in every state

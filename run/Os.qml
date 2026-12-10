@@ -71,6 +71,7 @@ QtObject {
         });
     }
 
+    // One read through the runner the tests fake, not a FileView: nothing is kept or watched
     Component.onCompleted: read(["cat", "/etc/os-release"], (code, out) => {
         if (code === 0)
             host = Rules.release(out);

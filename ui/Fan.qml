@@ -89,7 +89,7 @@ Item {
         anchors.rightMargin: -width * 0.3
         anchors.topMargin: -height * 0.3
         width: Math.max(height, tally.implicitWidth + Theme.spacingS)
-        height: Math.round(fan.card * 0.46)
+        height: Theme.fontSizeXSmall + Theme.spacingXXS * 2
         radius: height / 2
         color: Theme.primary
         border.width: Math.max(1, fan.card / 24)
@@ -100,8 +100,7 @@ Item {
 
             anchors.centerIn: parent
             text: fan.count
-            // Not a token: the badge scales with the card, and the count must fill it at any size
-            font.pixelSize: Math.round(parent.height * 0.62)
+            font.pixelSize: Theme.fontSizeXSmall
             font.weight: Theme.fontWeightMedium
             color: Theme.primaryText
         }

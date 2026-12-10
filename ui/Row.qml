@@ -663,8 +663,8 @@ Item {
 
         readonly property bool wanted: line.ticked || hover.hovered || line.face.ticks.length > 0
 
-        x: lead.x + lead.width - width / 2 - Theme.spacingXS / 2
-        y: lead.y + lead.height - height / 2 - Theme.spacingXS / 2
+        x: lead.x + lead.width - width / 2 - Theme.spacingXXS
+        y: lead.y + lead.height - height / 2 - Theme.spacingXXS
         width: Theme.buttonHeightS * 0.75
         height: width
         visible: dot.scale > 0

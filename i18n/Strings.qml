@@ -630,6 +630,8 @@ QtObject {
         I18n.trFor("shelf", "Formatting a USB drive as FAT32"),
         I18n.trFor("shelf", "Formatting a USB drive as NTFS"),
         I18n.trFor("shelf", "Formatting a USB drive as ext4"),
-        I18n.trFor("shelf", "Formatting a USB drive as btrfs")
+        I18n.trFor("shelf", "Formatting a USB drive as btrfs"),
+        // core/peek/Audio.js
+        I18n.trFor("shelf", "%1 dB")
     ]
 }

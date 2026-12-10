@@ -48,6 +48,7 @@ Item {
     }
     Component {
         id: fieldC
+        // A bare TextInput: the test needs a plain focusable field, not DTextField's box and its own focus handling
         TextInput {
             width: 40
             height: 20

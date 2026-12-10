@@ -386,7 +386,7 @@ function entries(stdout) {
     }).filter(e => e !== null);
 }
 
-// A small text file read whole (recently-used.xbel)
+// A small text file read whole (recently-used.xbel), once, through the runner the tests fake
 function read(path) {
     return ["cat", "--", path];
 }

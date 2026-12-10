@@ -33,9 +33,9 @@ Item {
             return;
         const top = target.Window.window?.contentItem ?? null;
         if (top) {
-            const at = target.mapToItem(top, 0, target.height + 4);
+            const at = target.mapToItem(top, 0, target.height + Theme.spacingXS);
             bubble.parent = top;
-            bubble.x = Math.max(4, Math.min(top.width - bubble.width - 4, at.x));
+            bubble.x = Math.max(Theme.spacingXS, Math.min(top.width - bubble.width - Theme.spacingXS, at.x));
             bubble.y = at.y;
         }
         shown = true;
@@ -51,19 +51,19 @@ Item {
         width: Math.min(words.implicitWidth, 320) + Theme.spacingXL
         height: words.height + Theme.spacingM
         radius: Theme.cornerRadiusXS
-        color: "#e6e1e5"
+        color: Theme.tooltipSurface
 
         Text {
             id: words
 
-            x: 12
-            y: 6
+            x: Theme.spacingM
+            y: (bubble.height - height) / 2
             width: Math.min(implicitWidth, 320)
             text: root.text ?? ""
             textFormat: Text.PlainText
             wrapMode: root.multiline ? Text.WrapAnywhere : Text.NoWrap
-            font.pixelSize: 12
-            color: "#1c1b1f"
+            font.pixelSize: Theme.fontSizeSmall
+            color: Theme.tooltipText
         }
     }
 }

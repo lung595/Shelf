@@ -106,7 +106,8 @@ QtObject {
         }
         const id = newId();
         const kind = Detect.kind(t);
-        // A note keeps its extension, so the editor and any app it is dragged to read it as Markdown
+        // A note keeps its extension, so the editor and any app it is dragged to read it as Markdown.
+        // cache.sh, not FileView: the file must be 0600 and never replace one, which FileView cannot promise
         copyIn(id, "text-" + Store.stamp(Date.now()) + (kind === "markdown" ? ".md" : ".txt"), kind, (dest, file) => ["sh", cacheScript, cacheRoot, file], t);
         return id;
     }
@@ -117,6 +118,7 @@ QtObject {
         const i = indexOf(id);
         if (i < 0 || Actions.files.includes(items.get(i).kind))
             return done(null);
+        // One read through the runner the tests fake, not a FileView: nothing is kept or watched
         run(["cat", "--", items.get(i).path], null, (code, out) => done(code === 0 ? String(out) : null));
     }
 

@@ -893,6 +893,7 @@ Item {
                         StyledText {
                             visible: deco.kind === "code" && (deco.modelData.lang ?? "") !== "" && deco.peak.y < deco.upper.y + deco.upper.height + 1 && deco.peak.x - area.leftPadding + Theme.spacingM < x
                             anchors.right: parent.right
+                            // Not a token: it follows the body's font size (Edit.sizes), as Obsidian does
                             anchors.rightMargin: editor.sizes.pad
                             y: deco.upper.height
                             height: deco.peak.height

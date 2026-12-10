@@ -188,7 +188,7 @@ Item {
             id: label
 
             objectName: "liveButtonLabel"
-            x: pill.size - Theme.spacingXS / 2
+            x: pill.size - Theme.spacingXXS
             anchors.verticalCenter: parent.verticalCenter
             text: I18n.trFor("shelf", "Text")
             font.pixelSize: Theme.fontSizeSmall

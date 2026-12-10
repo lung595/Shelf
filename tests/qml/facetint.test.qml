@@ -4,7 +4,7 @@ import qs.Services
 import "ui"
 
 // A copied colour on the clipboard tab: its accent (the pane's pill and first figure, the row's
-// ink) is brought to a readable lightness in each theme, while the row's swatch and the pane's
+// ink) is the theme's accent slot nearest its hue, readable in each theme, while the row's swatch and the pane's
 // keep the colour itself. Made-up entries only, nothing runs.
 // Run with tests/qml/run.sh.
 Item {
@@ -91,10 +91,10 @@ Item {
             const row = daemon.feed.rows.get(at);
             tally.check("a copied colour's row carries the colour itself", row?.tint, "#FDB975");
             Theme.isLightMode = true;
-            const light = face.accentOf(row);
+            const light = face.accentOf(row), lightSlot = Theme.accents.orange.onContainer;
             Theme.isLightMode = false;
-            const dark = face.accentOf(row);
-            tally.check("its accent is not the raw colour: the readable lightness of each theme, the colour's hue", [Qt.colorEqual(light, row.tint), Math.round(light.hslLightness * 100), Math.round(dark.hslLightness * 100), Math.round(light.hslHue * 360)], [false, 38, 80, Math.round(Qt.color(row.tint).hslHue * 360)]);
+            const dark = face.accentOf(row), darkSlot = Theme.accents.orange.container;
+            tally.check("its accent is not the raw colour: the theme's slot nearest its hue (orange), glyph on light, fill on dark", [Qt.colorEqual(light, row.tint), Qt.colorEqual(light, lightSlot), Qt.colorEqual(dark, darkSlot)], [false, true, true]);
             face.select(at);
         }, () => {
             const chips = h.walk(face, x => x instanceof Rectangle && x.visible && Qt.colorEqual(x.color, "#FDB975"), []);
