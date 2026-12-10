@@ -134,7 +134,7 @@ Item {
             DIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 name: page.info.icon
-                size: 20
+                size: Theme.iconSizeMedium
                 color: Theme.primary
             }
             StyledText {

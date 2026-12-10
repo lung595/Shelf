@@ -321,10 +321,10 @@ Item {
             fillColor: line.transit ? Theme.withAlpha(line.accent, line.sent ? 0.14 : 0.04) : "transparent"
 
             PathRectangle {
-                x: 2
-                y: 2
-                width: line.width - 4
-                height: line.height - 4
+                x: Theme.spacingXXS
+                y: Theme.spacingXXS
+                width: line.width - Theme.spacingXXS * 2
+                height: line.height - Theme.spacingXXS * 2
                 radius: line.face.bend
             }
         }

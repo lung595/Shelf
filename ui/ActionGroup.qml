@@ -103,7 +103,7 @@ Item {
             height: group.height
             opacity: 0
             transform: rise.shift
-            color: !usable && !working ? Theme.onSurface_10 : tone === "filled" ? Theme.primary : tone === "danger" ? (hot ? Theme.errorContainer : Qt.tint(Theme.secondaryContainer, Theme.withAlpha(Theme.error, 0.16))) : tone === "quiet" ? Theme.surfaceContainerHighest : Theme.secondaryContainer
+            color: !usable && !working ? Theme.onSurface_10 : tone === "filled" ? Theme.primary : tone === "danger" ? (hot ? Theme.errorContainer : Theme.blend(Theme.secondaryContainer, Theme.error, 0.16)) : tone === "quiet" ? Theme.surfaceContainerHighest : Theme.secondaryContainer
             topLeftRadius: leftRadius
             bottomLeftRadius: leftRadius
             topRightRadius: rightRadius

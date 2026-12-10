@@ -807,6 +807,8 @@ Item {
             }
             // Its rim, drawn inside the clip so it shows on a light picture and a dark one
             Rectangle {
+                id: rim
+
                 anchors.fill: parent
                 radius: width / 2
                 color: "transparent"

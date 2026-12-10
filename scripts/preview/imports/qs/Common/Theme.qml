@@ -169,6 +169,7 @@ QtObject {
         return Qt.rgba(c.r, c.g, c.b, a);
     }
 
+    // DMS's mix of two colours, alpha included: r of the way from c1 to c2
     function blend(c1, c2, r) {
         return Qt.rgba(c1.r * (1 - r) + c2.r * r, c1.g * (1 - r) + c2.g * r, c1.b * (1 - r) + c2.b * r, c1.a * (1 - r) + c2.a * r);
     }

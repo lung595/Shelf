@@ -28,7 +28,7 @@ Rectangle {
     readonly property real solid: Math.min(1, pill * 3)
 
     function mix(a, b, by) {
-        return Qt.tint(a, Theme.withAlpha(b, by));
+        return Theme.blend(Theme.withAlpha(a, 1), Theme.withAlpha(b, 1), by);
     }
 
     function go(from, to, up, icon, label, tile, lit) {
