@@ -353,7 +353,7 @@ QtObject {
 
     // A whole row: the item's fields, then every role the face reads, so no role changes type later
     function row(id, kind, name, path, size, added, pinned, hue, cloud, origin) {
-        return Object.assign({ id, kind, name, path, size, added, pinned, hue, "cloud": cloud ?? "", "origin": origin ?? "", "missing": false, "plain": "", "tint": "", "ttl": 0, "left": 0, "op": "", "progress": 0, "next": "", "nextOk": true, "done": "", "ok": true, "revealed": false }, look(kind, name, path, size));
+        return Object.assign({ id, kind, name, path, size, added, pinned, hue, "cloud": cloud ?? "", "origin": origin ?? "", "missing": false, "plain": "", "tint": "", "ttl": 0, "left": 0, "op": "", "progress": 0, "next": "", "nextOk": true, "done": "", "ok": true, "why": "", "revealed": false }, look(kind, name, path, size));
     }
 
     // What the face shows of an item: its name, its format and size, its file:// URL (as core/Drag.js builds the

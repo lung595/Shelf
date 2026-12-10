@@ -69,6 +69,15 @@ Item {
             tally.check("a name that fits gives no tooltip", tipOf(short), null);
         }, () => {
             tally.check("the tooltip host is let go once closed", tipOf(rowOf(h.longName)), null);
+            // A send that fails later: rclone's words arrive on the row once it is shown, and reach its tooltip
+            daemon.shelfItems.insert(0, daemon.item({ "kind": "folder", "title": "GSI", "done": "The upload failed.", "ok": false }));
+        }, () => {
+            daemon.shelfItems.setProperty(0, "why", "directory not found");
+            const gsi = rowOf("GSI");
+            gsi.hint(true);
+            tally.check("a failed shelf row: its tooltip has the sentence and rclone's words", tipOf(gsi)?.text, "The upload failed.\ndirectory not found");
+            gsi.hint(false);
+        }, () => {
             daemon.tab = "clipboard";
             daemon.clipItems.insert(0, daemon.item({ "title": h.py, "plain": h.py }));
             daemon.clipItems.insert(1, daemon.item({ "title": h.leaky, "plain": h.leaky }));

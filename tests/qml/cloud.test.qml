@@ -225,6 +225,24 @@ Item {
         cloud.send("/made/up/y.png", cloud.choices[2], "", undefined, false);
         tally.check("rcd not up yet: plain rclone", [rcd.asks.length, fake.last().argv[3]], [8, "proton:Shelf/y.png"]);
         fake.play(fake.last(), [], 0);
+        // Two sends of folders of one name to one place at once: both stats say not there, only
+        // the first made it, so Ctrl+Z on the second never purges what the first copied
+        const s1 = cloud.send("/made/up/Two", cloud.choices[2], "", "CPNV", true), c1 = fake.last();
+        const s2 = cloud.send("/other/Two", cloud.choices[2], "", "CPNV", true), c2 = fake.last();
+        fake.play(c1, [], 3);
+        const mk1 = fake.last();
+        fake.play(c2, [], 3);
+        tally.check("two sends to one path at once: only the first made the folder", [row(s1).made, row(s2).made], [true, false]);
+        fake.play(fake.last(), [], 0);
+        const cp2 = fake.last();
+        fake.play(mk1, [], 0);
+        fake.play(fake.last(), [], 0);
+        fake.play(cp2, [], 0);
+        const s3 = cloud.send("/made/up/Two", cloud.choices[2], "", "CPNV", true);
+        fake.play(fake.last(), [], 3);
+        tally.check("once those are done, a later send that finds none made it", [row(s1).ok, row(s2).ok, row(s3).made], [true, true, true]);
+        fake.play(fake.last(), [], 0);
+        fake.play(fake.last(), [], 0);
         cloud.rcd = null;
 
         // --- Set up in a terminal: an argv only, nothing started; the next load lists again

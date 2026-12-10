@@ -45,6 +45,9 @@ QtObject {
     // be retried. folder and made are undefined until asked (test -d, then the remote); ready:
     // the folder is on the remote, made by mkdir when it was not
     property var tasks: ({})
+    // "remote|dir|name" of the folders sends under way say they made: a second send to the same
+    // path while one is under way made nothing, so its Ctrl+Z never purges what the first copied
+    property var claimed: ({})
 
     // rclone listremotes reads the config only; rclone backend features may reach each remote
     function load(again) {
@@ -199,7 +202,11 @@ QtObject {
         if (t.folder && t.made === undefined)
             return before(id, Cloud.stat(r.remote, r.name, t.dir), rc ? Cloud.statAsk(r.remote, r.name, t.dir) : null, (code, out) => {
                 const there = Cloud.found(code, out);
-                next({ "made": there === false, "ready": there === true });
+                const key = [r.remote, t.dir ?? "", r.name].join("|");
+                const made = there === false && !claimed[key];
+                if (made)
+                    claimed[key] = id;
+                next({ made, "ready": there === true });
             });
         if (t.folder && !t.ready)
             return before(id, Cloud.mkdir(r.remote, r.name, t.dir), rc ? Cloud.mkdirAsk(r.remote, r.name, t.dir) : null, (code, out, why) => code === 0 ? next({ "ready": true }) : end(id, false, I18n.trFor("shelf", Cloud.failure("upload", code)), why));
@@ -245,6 +252,9 @@ QtObject {
     // follows a send that worked): the tooltip says so; a retry copies into it
     function end(id, ok, error, why) {
         const t = tasks[id], r = items.get(indexOf(id));
+        for (const key in claimed)
+            if (claimed[key] === id)
+                delete claimed[key];
         const left = !ok && t?.made === true && t.ready === true && r ? I18n.trFor("shelf", "The folder Shelf made stays on %1").arg(r.remote) : "";
         set(id, { "done": true, ok, error, "why": [why ?? "", left].filter(s => s !== "").join("\n") });
         finished(id, ok, error);
