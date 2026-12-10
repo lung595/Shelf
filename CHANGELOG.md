@@ -3,6 +3,18 @@
 All notable changes to Shelf are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.1.2 - 2026-12-10
+
+### Changed
+
+- **Shelf follows your DMS theme everywhere.** Sizes, spacing, corners and colours now come from DMS's own theme, so the lyrics, the music player's no-cover wash and Play button, Live Text and the settings lists match the rest of your shell. Lists and scrolling text use DMS's own views.
+- **Built into DMS where it can be.** Lyrics and translation models download with `dms dl`, and files go to and come back from the Trash with `dms trash`. `curl` is no longer needed.
+
+### Fixed
+
+- **An opened family no longer covers the pane.** While you drag a file onto Shelf (or hold Alt), the opened family (*Send to*, *Actions* or the file's own) sits under the file's header and the preview shrinks to make room with the same motion, instead of the card drawing over the format pill and the first lines. Closing it gives the room back.
+- **Sending a folder to Proton Drive works.** A folder, even an empty one, is sent whole; it used to fail with *The upload failed.* A folder's row shows a folder icon, and a failed send keeps rclone's reason in the row's tooltip. Ctrl+Z removes a folder only when this send created it.
+
 ## 2.1.1 - 2026-12-09
 
 ### Changed
