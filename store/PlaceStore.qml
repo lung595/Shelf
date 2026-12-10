@@ -482,7 +482,8 @@ Item {
             "age": "",
             "stamp": 0,
             "path": "",
-            "name": ""
+            "name": "",
+            "why": ""
         }, fields);
     }
 
@@ -1356,7 +1357,7 @@ Item {
                     "id": daemon.cloud.send(f.path, {
                         "remote": remote,
                         "share": false
-                    }, f.name, to.join("/")),
+                    }, f.name, to.join("/"), f.folder),
                     "key": where,
                     "name": CloudRules.fileName(f.name),
                     "over": false
@@ -1371,9 +1372,9 @@ Item {
         follow();
     }
 
-    // The row of a file on its way to the drive
+    // The row of a file on its way to the drive; a folder's once run/Cloud.qml knows it is one
     function passing(u) {
-        const kind = Actions.kindOf(u.name);
+        const kind = daemon.cloud.items.get(daemon.cloud.indexOf(u.id))?.folder === true ? "folder" : Actions.kindOf(u.name);
         return line({
             "kind": kind,
             "title": u.name,
@@ -1394,10 +1395,14 @@ Item {
         for (const u of live) {
             const s = daemon.cloud.indexOf(u.id);
             const progress = s >= 0 ? sends.get(s).progress : 0;
+            const folder = s >= 0 && sends.get(s).folder === true;
             sum += progress;
             for (let i = 0; i < rows.count; i++)
-                if (rows.get(i).up === u.id && rows.get(i).op !== "")
+                if (rows.get(i).up === u.id && rows.get(i).op !== "") {
                     rows.setProperty(i, "progress", progress);
+                    if (folder)
+                        rows.setProperty(i, "kind", "folder");
+                }
         }
         busy("proton", live.length > 0 ? sum / live.length : undefined);
     }
@@ -1409,7 +1414,8 @@ Item {
         if (!u)
             return;
         const sends = daemon.cloud.items;
-        const already = sends.get(daemon.cloud.indexOf(id))?.already === true;
+        const c = sends.get(daemon.cloud.indexOf(id));
+        const already = c?.already === true;
         const words = !ok ? error : (already ? I18n.trFor("shelf", "Already on %1") : I18n.trFor("shelf", "Sent to %1")).arg(names.proton);
         for (let i = 0; i < rows.count; i++)
             if (rows.get(i).up === id)
@@ -1417,7 +1423,9 @@ Item {
                     "op": "",
                     "progress": 0,
                     "done": words,
-                    "ok": ok
+                    "ok": ok,
+                    "why": ok ? "" : c?.why ?? "",
+                    "kind": c?.folder === true ? "folder" : rows.get(i).kind
                 });
         ups = ups.filter(x => x.id !== id);
         daemon.cloud.forget(id);

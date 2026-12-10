@@ -116,6 +116,13 @@ eq("no remote", [Cat.remotes(""), Cat.remotes("2026/11/29 NOTICE: Config file no
 eq("upload into Shelf/ with JSON stats, the same file skipped by its checksum", Cat.upload("/c/job/photo.webp", "gdrive", "photo.webp"),
    ["rclone", "copyto", "/c/job/photo.webp", "gdrive:Shelf/photo.webp", "--checksum", "--error-on-no-transfer", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"]);
 eq("a slash in the name makes no sub-folder", Cat.upload("/h/a", "gdrive", "a/b.txt")[3], "gdrive:Shelf/a_b.txt");
+eq("a folder is sent whole by copy, its empty folders made, never read as already there", Cat.upload("/h/CPNV/GSI", "Proton", "GSI", "CPNV", true),
+   ["rclone", "copy", "/h/CPNV/GSI", "Proton:CPNV/GSI", "--create-empty-src-dirs", "--checksum", "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"]);
+eq("a folder's rcd job is sync/copy of the folder into one of its name", Cat.uploadAsk("/h/CPNV/GSI", "Proton", "GSI", "CPNV", true),
+   ["sync/copy", { "srcFs": "/h/CPNV/GSI", "dstFs": "Proton:CPNV/GSI", "createEmptySrcDirs": true, "_config": { "CheckSum": true } }, 30]);
+eq("a folder made by the send is purged on undo", Cat.unsend("Proton", "GSI", "CPNV", true), ["rclone", "purge", "Proton:CPNV/GSI"]);
+eq("an empty folder is made first, rclone copying none", [Cat.mkdir("Proton", "GSI", "CPNV"), Cat.mkdirAsk("Proton", "GSI", "")], [["rclone", "mkdir", "Proton:CPNV/GSI"], ["operations/mkdir", { "fs": "Proton:", "remote": "GSI" }, 60]]);
+eq("whether the name is there first", [Cat.stat("Proton", "GSI", "CPNV"), Cat.statAsk("Proton", "GSI", "")], [["rclone", "lsjson", "--stat", "Proton:CPNV/GSI"], ["operations/stat", { "fs": "Proton:", "remote": "GSI" }, 30]]);
 eq("link and features", [Cat.link("gdrive", "photo.webp"), Cat.features("gdrive")],
    [["rclone", "link", "gdrive:Shelf/photo.webp"], ["rclone", "backend", "features", "gdrive:"]]);
 eq("cloud reads rclone stats", [Cat.tiles("image")[3].tool, Cat.tiles("image")[3].parser], ["rclone", "rclone"]);
