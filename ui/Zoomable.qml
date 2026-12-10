@@ -545,6 +545,9 @@ Item {
         readonly property real room: parent.height - stage.roomTop - stage.roomBottom
         // The fitted picture's bottom as it was before the lift
         readonly property real low: stage.roomTop - stage.lift + (room + stage.lift + across(room + stage.lift) * stage.aspect) / 2
+        // Its bottom now: where it was while it fits above that, else as low as the frame's own
+        // bottom (which the lift never moves) lets it fit, so no empty band is left under it
+        readonly property real base: Math.min(stage.roomTop + room, Math.max(low, stage.roomTop + across(room) * stage.aspect))
 
         // The fitted width in a room r high
         function across(r) {
@@ -552,8 +555,8 @@ Item {
         }
 
         x: (parent.width - width) / 2
-        y: stage.tall ? 0 : low - height
-        width: stage.tall ? parent.width : across(Math.min(room + stage.lift, low - stage.roomTop))
+        y: stage.tall ? 0 : base - height
+        width: stage.tall ? parent.width : across(base - stage.roomTop)
         height: stage.tall ? parent.height : width * stage.aspect
 
         // Under the picture's text: what that text leaves. A drag moves a zoomed picture,

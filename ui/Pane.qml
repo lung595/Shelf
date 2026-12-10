@@ -776,7 +776,9 @@ Item {
 
         anchors.fill: hero
         // Narrow, its header takes the actions' row; the drop pane's cards come under that row
-        // and push it down with the rest, frame by frame
+        // and push it down with the rest, frame by frame. Only at rest is it wholly under them:
+        // while push is below the row's height its top sits that height less push above the
+        // cards' foot, a few frames' overlap no smooth formula avoids (the cards are opaque)
         anchors.topMargin: pane.wide ? 0 : -Math.max(0, actions.height - pane.push)
         inset: pane.wide ? 0 : pane.button + Theme.spacingS - Theme.spacingM
         // Over the editor too: a copied text or a Markdown file opens in it at once

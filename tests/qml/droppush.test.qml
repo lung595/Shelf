@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Common
 import "ui"
+import "window"
 import "scripts/preview"
 
 // The drop pane opens under the pane's header and its content makes room (Pane.push,
@@ -10,7 +11,8 @@ import "scripts/preview"
 // the shelf's pane, wide (Space) under Alt, and on a place's pane, narrow and wide. Alt and a drag
 // coming in unfold the cards with the content following; a picture keeps its bottom; wide, Alt
 // leaves the foot bar and the stage's fit alone; at the Island's smallest Send to shows two places
-// and stays inside the face; a translation's card comes under the cards whole.
+// and stays inside the face; a translation's card comes under the cards whole. Let go, the cards
+// fold away with the content, not gone in the first frame. The same in the shelf's own window.
 // Run with tests/qml/run.sh.
 Item {
     id: h
@@ -23,6 +25,9 @@ Item {
     property var pic: null
     property var wideAt: null
     property var early: null
+    property var late: null
+    // The face under test: the Island's here, then the window's
+    property Item face: island
 
     FakePlaces {
         id: fake
@@ -31,8 +36,13 @@ Item {
         id: daemon
     }
     ShelfFace {
-        id: face
+        id: island
         anchors.fill: parent
+        daemon: daemon
+    }
+    ShelfWindow {
+        id: win
+
         daemon: daemon
     }
     Tally {
@@ -151,6 +161,14 @@ Item {
         onTriggered: h.early = h.layout()
     }
 
+    // A frame-time look just after Alt is let go: the cards fold away with the content
+    Timer {
+        id: going
+
+        interval: 60
+        onTriggered: h.late = h.layout()
+    }
+
     // A frame-time look while Send to opens: the room and the content's top move together
     Timer {
         id: sample
@@ -232,9 +250,16 @@ Item {
         }, () => {
             apart("Alt, Send to open on the picture", layout());
             const f = framed();
-            tally.check("a picture keeps its bottom where it was, its top coming down", [h.pic !== null && f !== null, f !== null && h.pic !== null && Math.abs(f.bottom - h.pic.bottom) < 1, f !== null && f.top >= layout().top - 0.5], [true, true, true]);
+            const l = layout();
+            // Where it no longer fits above its old bottom it takes the frame down to the content's
+            // own bottom (never a sliver over an empty band), its top at the content's
+            tally.check("a picture keeps its bottom where it fits above it, else sits at the content's top, inside the content", [h.pic !== null && f !== null, f !== null && h.pic !== null && (Math.abs(f.bottom - h.pic.bottom) < 1 || Math.abs(f.top - l.top) < 1 && f.bottom > h.pic.bottom), f !== null && f.top >= l.top - 0.5 && f.bottom <= l.bottom + 0.5, f !== null && (l.over || f.bottom - f.top > 1)], [true, true, true, true]);
+            h.open = layout();
             alt(false);
+            going.start();
         }, () => {
+            const g = h.late;
+            tally.check("Alt let go: the cards fold away with the content, still there midway", [g !== null && g.room > 1 && g.room < h.open.room - 1, g !== null && !isNaN(g.cardsTop), g !== null && g.cardsBottom <= g.top + 0.5], [true, true, true]);
             const f = framed();
             tally.check("Alt let go: the picture is back where it was", f !== null && Math.abs(f.top - h.pic.top) < 1 && Math.abs(f.bottom - h.pic.bottom) < 1, true);
             face.previewing = true;
@@ -251,7 +276,7 @@ Item {
             const l = layout();
             const f = framed();
             apart("wide picture, Send to open", l);
-            tally.check("wide picture: its bottom stays, its top under the cards", [f !== null && Math.abs(f.bottom - h.wideAt.bottom) < 1, f !== null && f.top >= l.cardsBottom - 0.5, Math.abs(l.bottom - h.closed.bottom) < 1], [true, true, true]);
+            tally.check("wide picture: its bottom stays where it fits above it, else its top at the content's; under the cards", [f !== null && (Math.abs(f.bottom - h.wideAt.bottom) < 1 || Math.abs(f.top - l.top) < 1 && f.bottom > h.wideAt.bottom), f !== null && f.top >= l.cardsBottom - 0.5, Math.abs(l.bottom - h.closed.bottom) < 1, f !== null && (l.over || f.bottom - f.top > 1)], [true, true, true, true]);
             alt(false);
         }, () => {
             const f = framed();
@@ -307,6 +332,25 @@ Item {
             const l = layout();
             tally.check("a translation's card with the families open: its header and texts under the cards", [card !== null && card.visible, face.mapOn, card !== null && card.mapToItem(face, 0, 0).y >= l.cardsBottom - 0.5, Math.abs(l.bottom - h.closed.bottom) < 1], [true, true, true, true]);
             alt(false);
+        }, () => {
+            island.visible = false;
+            win.openOn(null);
+        }, () => {
+            h.face = win.contentLoader.item;
+            tally.check("the shelf's own window hosts a face", face !== null && face !== island, true);
+            daemon.tab = "shelf";
+            face.select(0);
+        }, () => {
+            h.closed = layout();
+            carry();
+        }, () => {
+            apart("the window, dragged, every family closed", layout());
+            face.mapOpen = at("send");
+        }, () => {
+            const l = layout();
+            apart("the window, Send to open", l);
+            tally.check("the window, Send to open: the content's bottom stayed", Math.abs(l.bottom - h.closed.bottom) < 1, true);
+            letGo();
         }]
 
     Timer {

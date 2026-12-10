@@ -37,6 +37,9 @@ Item {
     property real grown: face.mapOn ? 1 : 0
     // The cards' column as last seen with cards in it: the room it takes while they leave
     property real held: 0
+    // The families the cards show: the map, kept as it was while the cards fold away with the
+    // content (grown going down), let go once they are gone; where motion is off, at once
+    property var shown: []
     // What the cards take under the pane's header, a gap above and below them: the pane's content
     // gives it up (Pane.push, PlacePane.push), following the cards' height frame by frame
     readonly property real room: (held + Theme.spacingS * 2) * grown
@@ -55,11 +58,16 @@ Item {
         // A call queued just before the pane went away
         if (typeof need !== "function")
             return;
-        const t = [6, 4].find(t => need(t) <= spare - Theme.listItemHeight * 2) ?? 2;        if (t !== most)
+        const t = [6, 4].find(t => need(t) <= spare - Theme.listItemHeight * 2) ?? 2;
+        if (t !== most)
             most = t;
     }
 
     onMapChanged: {
+        if (map.length > 0)
+            shown = map;
+        else if (grown === 0)
+            shown = [];
         if (map.length !== families)
             families = map.length;
         const send = map.find(f => f.verbs);
@@ -73,6 +81,9 @@ Item {
     onSpareChanged: tier()
     Component.onCompleted: tier()
 
+    onGrownChanged: if (grown === 0 && !face.mapOn)
+        shown = []
+
     Behavior on grown {
         enabled: pane.face.moving
 
@@ -81,6 +92,9 @@ Item {
 
     // The pointer moved: the family whose line or choices it is on, and the choice
     function aim() {
+        // The cards still folding away after the drag left are no targets
+        if (!face.mapOn)
+            return;
         const p = column.mapFromItem(face, face.dragPos.x, face.dragPos.y);
         if (p.x < -Theme.spacingS || p.x >= column.width + Theme.spacingS)
             return face.mapAim(-1, -1);
@@ -144,10 +158,19 @@ Item {
     }
 
     // The cards show as far as the room reaches: they unfold with the content moving down. A
-    // family with more choices than the frame holds scrolls inside it, never past its foot
+    // family with more choices than the frame holds scrolls inside it, never past its foot: it
+    // stops a gap above the pane's edge, where what scrolls on melts away (ui/EdgeFade.qml)
+    // shortcut: a drag reaches only the choices in view (the wheel or a finger scrolls the rest),
+    // scroll at the frame's edges under the pointer if a family that outgrows it gets used
+    EdgeFade {
+        target: frame
+    }
+
     Flickable {
+        id: frame
+
         width: parent.width
-        height: Math.min(pane.room, pane.height)
+        height: Math.min(pane.room, pane.height - Theme.spacingS)
         contentWidth: width
         contentHeight: pane.room
         interactive: contentHeight > height
@@ -167,7 +190,7 @@ Item {
             Repeater {
                 id: cards
 
-                model: pane.map
+                model: pane.shown
 
                 Rectangle {
                     id: card
@@ -183,7 +206,10 @@ Item {
                     readonly property var need: pane.lack(aimed)
                     // Three choices abreast when the longest fits a third, else two
                     // The Copy | Move switch's room, open Send to only
-                    readonly property real verbsHeight: open && modelData.verbs ? pane.thin + Theme.spacingXS : 0
+                    readonly property real verbsHeight: shows && modelData.verbs ? pane.thin + Theme.spacingXS : 0
+                    // Its choices show while it is open, and while it closes: they fold away under
+                    // its edge (clip) instead of leaving an empty block to shrink
+                    readonly property bool shows: open || fold.running
                     readonly property int abreast: modelData.choices.every(c => Theme.spacingS * 2 + Theme.fontSizeLarge + Theme.spacingXS + metrics.advanceWidth(pane.chipText(c)) + (pane.keyed ? Theme.fontSizeSmall * 2 + Theme.spacingXS : 0) <= (grid.width - grid.spacing * 2) / 3) ? 3 : 2
 
                     // The choice at x, y of the card, -1 on its line or between two
@@ -206,7 +232,7 @@ Item {
                     }
 
                     width: column.width
-                    height: lineHeight + (open ? verbsHeight + grid.height + Theme.spacingS : 0)
+                    height: lineHeight + (open ? (modelData.verbs ? pane.thin + Theme.spacingXS : 0) + grid.height + Theme.spacingS : 0)
                     radius: lit && !open ? Math.min(lineHeight / 2, Theme.cornerRadiusFull) : Theme.cornerRadiusM
                     // Opaque: the pane's content and a wide preview's backdrop never show through
                     color: lit && !open ? Theme.primary : open ? Qt.tint(Theme.surfaceContainerHighest, Theme.withAlpha(Theme.primary, 0.14)) : Theme.surfaceContainerHighest
@@ -216,7 +242,9 @@ Item {
                     Behavior on height {
                         enabled: pane.face.moving
 
-                        Motion.Spatial {}
+                        Motion.Spatial {
+                            id: fold
+                        }
                     }
                     Behavior on radius {
                         Motion.Spatial {}
@@ -253,10 +281,15 @@ Item {
                             color: card.lit && !card.open ? Theme.primaryText : Theme.primary
                         }
 
+                        // As wide as the card leaves it before the chevron (its margin, size, gap)
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
+                            width: card.width - Theme.spacingM - x - Theme.spacingS - Theme.fontSizeLarge - Theme.spacingM
 
                             StyledText {
+                                width: parent.width
+                                wrapMode: Text.NoWrap
+                                elide: Text.ElideRight
                                 text: I18n.trFor("shelf", card.modelData.label)
                                 font.pixelSize: Theme.fontSizeMedium
                                 font.weight: Font.Medium
@@ -264,6 +297,9 @@ Item {
                             }
 
                             StyledText {
+                                width: parent.width
+                                wrapMode: Text.NoWrap
+                                elide: Text.ElideRight
                                 visible: card.lineHeight === pane.line
                                 text: card.need ? pane.installText(card.need) : card.modelData.id === "send" ? pane.face.mapSaid({
                                     "family": pane.face.famOf(card.modelData, card.aimed),
@@ -271,7 +307,8 @@ Item {
                                 }) : pane.face.mapChoiceText(card.aimed)
                                 font.pixelSize: Theme.fontSizeSmall
                                 color: card.lit && !card.open ? Theme.primaryText : Theme.surfaceVariantText
-                                opacity: card.lit && !card.open ? 0.8 : 1
+                                // It comes in as the card grows from a thin line, never sliced by its edge
+                                opacity: (card.lit && !card.open ? 0.8 : 1) * Math.min(1, Math.max(0, (card.height - pane.thin) / (pane.line - pane.thin)))
                             }
                         }
                     }
@@ -385,7 +422,7 @@ Item {
                         Repeater {
                             id: chips
 
-                            model: card.open ? card.modelData.choices : []
+                            model: card.shows ? card.modelData.choices : []
 
                             Rectangle {
                                 id: chip
