@@ -24,6 +24,33 @@ Item {
     property int flown: 0
     property int selected: -1
     property string trip: ""
+    property string gsi: ""
+    property int mark: 0
+    // A folder of the drive picked in the places, as ui/Places.qml hands it to Move to
+    readonly property var cpnv: ({
+            "cloud": true,
+            "remote": "proton",
+            "path": "CPNV",
+            "key": "proton:CPNV",
+            "name": "CPNV",
+            "icon": "cloud"
+        })
+    // The last rclone call of that subcommand (the places' listing may come in between)
+    function call(sub) {
+        return fake.calls.filter(c => c.argv[0] === "rclone" && c.argv[1] === sub && (sub !== "lsjson" || c.argv[2] === "--stat")).pop();
+    }
+    // The rclone calls since h.mark
+    function since() {
+        return fake.calls.slice(h.mark).filter(c => c.argv[0] === "rclone").map(c => c.argv);
+    }
+    // A move of the GSI folder row to CPNV: the stat answers there (exit 0, an item) or not (3)
+    function moveGsi(there) {
+        daemon.store.items.setProperty(daemon.store.indexOf(h.gsi), "kind", "folder");
+        daemon.carryTo(daemon.store.items, [h.gsi], h.cpnv);
+        fake.play(h.call("lsjson"), there ? ['{"Path":"GSI","Name":"GSI","IsDir":true}'] : [], there ? 0 : 3);
+        if (!there)
+            fake.play(h.call("mkdir"), [], 0);
+    }
     function row() {
         return daemon.store.items.get(daemon.store.indexOf(h.photo));
     }
@@ -309,6 +336,54 @@ Item {
             tally.check("then it leaves, and a toast says where it went", [daemon.store.indexOf(h.trip), daemon.passing, daemon.leaving, ToastService.said.slice(-1)[0].trim()], [-1, [], [], "clip.mkv: Sent to proton"]);
             daemon.faces = [];
             daemon.face = null;
+            // The Trash takes the folder and gives it back
+            daemon.files.runner = (argv, done) => done(0, "");
+            h.gsi = daemon.accept({
+                "urls": ["file:///data/GSI"]
+            })[0];
+        }, () => {
+            // A folder moved to a drive's folder it was not in: Shelf makes it, Ctrl+Z purges it
+            h.moveGsi(false);
+            const copy = h.call("copy");
+            tally.check("a folder moved to the drive: asked, made, then sent whole", [h.call("lsjson").argv, h.call("mkdir").argv, copy.argv.slice(0, 5)], [["rclone", "lsjson", "--stat", "proton:CPNV/GSI"], ["rclone", "mkdir", "proton:CPNV/GSI"], ["rclone", "copy", "/data/GSI", "proton:CPNV/GSI", "--create-empty-src-dirs"]]);
+            fake.play(copy, [], 0);
+            tally.check("once up, its row leaves the shelf", daemon.store.indexOf(h.gsi), -1);
+            h.mark = fake.calls.length;
+            daemon.restore();
+            tally.check("Ctrl+Z purges the folder this send made, and only it", [h.since(), daemon.store.indexOf(h.gsi) >= 0], [[["rclone", "purge", "proton:CPNV/GSI"]], true]);
+        }, () => {
+            // The same folder there already: Ctrl+Z leaves it, and what it held, on the drive
+            h.mark = fake.calls.length;
+            h.moveGsi(true);
+            tally.check("there already: no mkdir, the copy goes into it", h.since().map(a => a[1]), ["lsjson", "copy"]);
+            fake.play(h.call("copy"), [], 0);
+            h.mark = fake.calls.length;
+            daemon.restore();
+            tally.check("Ctrl+Z on a folder that was there deletes nothing on the drive", [h.since(), daemon.store.indexOf(h.gsi) >= 0], [[], true]);
+        }, () => {
+            // A failed send: rclone's fatal words (CRITICAL) and the folder left reach the row's tooltip
+            h.moveGsi(false);
+            const copy = h.call("copy");
+            fake.play(copy, ['{"level":"critical","msg":"Failed to copy: token=abc denied"}'], undefined, "stderr");
+            fake.play(copy, [], 1);
+            const row = daemon.store.items.get(daemon.store.indexOf(h.gsi));
+            tally.check("a failed folder send keeps rclone's words and says the folder stays", [row?.done, row?.ok, row?.why], [CloudRules.errors.upload, false, "Failed to copy: token=… denied\nThe folder Shelf made stays on proton"]);
+            daemon.cloudForget(h.gsi);
+            // The places' own send of a folder: its row is a folder's, and keeps the why
+            daemon.places.send([{
+                    "path": "/data/GSI",
+                    "name": "GSI",
+                    "folder": true
+                }], ["CPNV"]);
+            fake.play(h.call("lsjson"), ['{"Path":"GSI","IsDir":true}'], 0);
+            const up = h.call("copy");
+            fake.play(up, ['{"level":"error","msg":"directory not found"}'], undefined, "stderr");
+            fake.play(up, [], 1);
+            const shown = [];
+            for (let i = 0; i < daemon.places.rows.count; i++)
+                shown.push(daemon.places.rows.get(i));
+            const it = shown.find(r => r.title === "GSI");
+            tally.check("a folder sent from the places: its row is a folder, the failure keeps rclone's words", [it?.kind, it?.ok, it?.why], ["folder", false, "directory not found"]);
         }]
 
     Timer {

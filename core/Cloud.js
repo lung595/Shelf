@@ -94,25 +94,28 @@ function found(code, stdout) {
     }
 }
 
-// rclone's own words for a failure, kept for the row's tooltip: the last ERROR of its JSON log
-// (or of a plain "ERROR :" line), else the last line of an rcd job's error; tokens, passwords and
-// long opaque strings are cut out
+// rclone's own words for a failure, kept for the row's tooltip: the last ERROR (or CRITICAL, where
+// rclone's fatal failures go: no source, no such remote, a login) of its JSON log or of a plain
+// "ERROR :" line, else the last line of an rcd job's error; tokens, passwords and long opaque
+// strings are cut out
 function reason(text, plain) {
     const lines = String(text ?? "").split("\n").map(l => l.trim()).filter(l => l !== "");
     let why = "";
     for (const line of lines) {
         try {
             const j = JSON.parse(line);
-            if (j?.level === "error" && String(j.msg ?? "").trim() !== "")
+            if (/^(error|critical|fatal)$/.test(j?.level) && String(j.msg ?? "").trim() !== "")
                 why = String(j.msg).trim();
         } catch (e) {
-            const m = /\bERROR\s*:\s*(.+)$/.exec(line);
+            const m = /\b(?:ERROR|CRITICAL|FATAL)\s*:\s*(.+)$/.exec(line);
             if (m)
                 why = m[1].trim();
         }
     }
     if (why === "" && plain)
         why = lines.pop() ?? "";
+    // shortcut: a 32+ run with no space is cut even when it is a long file name, so an unlabelled
+    // token never shows; tell them apart if a tooltip ever needs such a name
     return why.replace(/\b(Bearer)\s+\S+/gi, "$1 …").replace(/\b(access_token|refresh_token|token|password|pass|secret|key|authorization)(["']?\s*[:=]\s*["']?)[^\s"',&}]+/gi, "$1$2…").replace(/[A-Za-z0-9+_=-]{32,}/g, "…");
 }
 

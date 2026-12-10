@@ -241,8 +241,12 @@ QtObject {
             items.set(i, values);
     }
 
+    // A folder this send made stays on the drive when the send fails or is cancelled (Ctrl+Z only
+    // follows a send that worked): the tooltip says so; a retry copies into it
     function end(id, ok, error, why) {
-        set(id, { "done": true, ok, error, "why": why ?? "" });
+        const t = tasks[id], r = items.get(indexOf(id));
+        const left = !ok && t?.made === true && t.ready === true && r ? I18n.trFor("shelf", "The folder Shelf made stays on %1").arg(r.remote) : "";
+        set(id, { "done": true, ok, error, "why": [why ?? "", left].filter(s => s !== "").join("\n") });
         finished(id, ok, error);
     }
 }
