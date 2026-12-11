@@ -2444,8 +2444,8 @@
   "Shelf opens on the drive's files as soon as it is mounted": {
     "Shelf opens on the drive's files as soon as it is mounted": "Shelf s'ouvre sur les fichiers de la clé dès qu'elle est montée"
   },
-  "Show a USB drive in the Island when plugged": {
-    "Show a USB drive in the Island when plugged": "Montrer une clé USB dans l'Island au branchement"
+  "Notify a USB drive when plugged": {
+    "Notify a USB drive when plugged": "Signaler une clé USB au branchement"
   },
   "The second line of a tile, such as the space left or the age of the last screenshot": {
     "The second line of a tile, such as the space left or the age of the last screenshot": "La seconde ligne d'une tuile, comme l'espace restant ou l'âge de la dernière capture"
@@ -2868,8 +2868,8 @@
   "Put on the shelf · Shift: open · or drag it into an app": {
     "Put on the shelf · Shift: open · or drag it into an app": "Mettre sur le shelf · Maj : ouvrir · ou glissez-le dans une app"
   },
-  "Show a new file in the Island": {
-    "Show a new file in the Island": "Afficher un nouveau fichier dans l'Island"
+  "Notify a new file": {
+    "Notify a new file": "Signaler un nouveau fichier"
   },
   "Its name, size and folder for a few seconds, with Keep on shelf, Open or Copy": {
     "Its name, size and folder for a few seconds, with Keep on shelf, Open or Copy": "Son nom, sa taille et son dossier quelques secondes, avec Garder sur le shelf, Ouvrir ou Copier"
@@ -2918,12 +2918,6 @@
   },
   "Undo": {
     "Undo": "Annuler"
-  },
-  "Drag into an app": {
-    "Drag into an app": "Glisser dans une application"
-  },
-  "On the shelf: %1": {
-    "On the shelf: %1": "Sur le shelf : %1"
   },
   "Checksums, YAML checks, copying files in every format": {
     "Checksums, YAML checks, copying files in every format": "Sommes de contrôle, vérification YAML, copie des fichiers dans tous les formats"

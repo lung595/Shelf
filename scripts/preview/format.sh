@@ -1,5 +1,5 @@
 #!/bin/sh
-# Renders Format…'s sheet and its pill offscreen (qml-qt6, no shell, no Island, no drive) through
+# Renders Format…'s sheet offscreen (qml-qt6, no shell, no Island, no drive) through
 # format.qml: one picture per state, theme and language, named <state>-<theme>-<lang>.png. A QML
 # warning fails the run. SHELF_ICONS=DIR (a folder of SVGs, as an icon theme's scalable/apps)
 # shows the running system's logo; without it the pictures show the drive's glyph.
@@ -14,7 +14,7 @@ trap 'rm -f "$log"' EXIT
 failed=0
 for theme in dark light; do
     for lang in en fr; do
-        for state in sheet running pill pill-side; do
+        for state in sheet running; do
             png="$out/$state-$theme-$lang.png"
             rm -f "$png"
             set -- "$state" "$png"

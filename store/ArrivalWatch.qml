@@ -32,7 +32,7 @@ QtObject {
     property var known: path => false
     // The offers: [{ path, name, at, size }]
     property var list: []
-    // Files just offered for the first time, the newest last: the Island's card says them
+    // Files just offered for the first time, the newest last: a notification says them
     signal landed(var paths)
 
     property var _state: Rules.fresh()
@@ -60,7 +60,7 @@ QtObject {
     function drop(path) {
         list = Rules.drop(list, path);
     }
-    // The Island's card gave an offered file a new name: its offer follows, and is not said
+    // An offered file got a new name: its offer follows, and is not said
     // again. known: the file is on the shelf, which has it under its new name; no offer then
     function renamed(from, to, size, known) {
         _told[to] = true;

@@ -120,44 +120,12 @@ Item {
     readonly property string ocrLangs: Catalogue.own(settings.ocrLangs, Qt.locale().name)
     // Islands hosting the face now; with none, every open goes to the shelf's window
     property int hosted: 0
-    // The plugged drive the Island's card shows (ui/UsbCard.qml), null when none
-    property var usbCard: null
-    // The file just made the Island's card shows (ui/NewCard.qml), null when none:
-    // { path, name, size, more (how many others came with it), shelved (on the shelf already),
-    //   trashed ("going" while gio runs, "done" once in the Trash, "back" while it is restored),
-    //   moving (its rename runs) }
-    property var newCard: null
-    // How that card stands (core/Arrivals.js cardState): "trashed" while its file can still come
-    // back from the Trash, "gone" once it cannot: the card folds then
-    readonly property string newState: NewRules.cardState(newCard, undo?.trashed ?? [])
-    // Its name is being typed or its menu is open: it does not fold by itself meanwhile
-    property bool newHeld: false
-    // `dms ipc call shelf renameNew`: the card shown turns its name into a field
-    signal renameAsked
-    // How long a removal waits for Ctrl+Z, or for the card's Undo
+    // How long a removal waits for Ctrl+Z
     readonly property int undoMs: 5000
-    // The pointer is on the card that says "Moved to Trash": its Undo must not go from under it
-    readonly property bool undoPaused: newCard?.trashed === "done" && usbLent?.t.controller.pointerInside === true
-    // A click on the card is mounting it
+    // A mount asked from the drive's notification runs
     property bool usbBusy: false
     // The partition a click here mounted read-only, "" for none: only then is it said to be
     property string usbRo: ""
-    // The Island whose power menu slot the card borrows, { t (its entry of taken), original, face }:
-    // the one slot whose sheet takes its size from its content. null when none is lent
-    property var usbLent: null
-    // That Island's sheet is open on the card
-    property bool usbShown: false
-    // The Islands whose clipboard pill shows the format or the flash running (ui/FormatPill.qml),
-    // [{ t (its entry of taken), original }]: empty when none is lent
-    property var pillLent: []
-    // A "Flash to USB" or its Verify running (run/Flash.qml), as the pill shows it:
-    // { label, drive (its name), progress }, null when none runs
-    property var flashing: null
-    // Something the pill shows runs: a format, else a flash
-    readonly property bool pillOn: formatter.working || flashing !== null
-    // How long the card rests with the pointer away: longer while it still asks
-    // A new file's is a word in passing: gone sooner
-    readonly property int usbRest: newCard ? 6000 : usbCard && usbCard.mount !== "" ? 8000 : 20000
     // The shelf's own window, where no Island hosts the face
     readonly property alias shelfWindow: fallback
     // The General setting: a click or Enter on a clipboard row copies, Shift pastes
@@ -646,7 +614,7 @@ Item {
         enabled: !root.mock && root.settings.autoShots
         dir: places.shotsDir
         // The row is the sign: never a chip of the same picture too (store/ArrivalWatch.qml);
-        // the Island's card says it is on the shelf
+        // the notification says it is on the shelf
         onLanded: paths => {
             paths.forEach(path => {
                 arrivals.mine(path);
@@ -674,54 +642,31 @@ Item {
         run: store.run
         known: path => store.idOfPath(path) !== ""
         onLanded: paths => root.showNew(paths)
-        // The file the card shows is no offer any more (kept, dismissed, part of a burst): it goes
-        onListChanged: {
-            // (not while its file goes to the Trash or gets a new name: the card says that itself)
-            if (root.newCard && !root.newCard.shelved && !root.newCard.trashed && !root.newCard.moving && !list.some(e => e.path === root.newCard.path))
-                root.hideUsb();
-        }
     }
 
-    // Files just offered: the Island opens a little on the newest (ui/NewCard.qml), as it does
-    // for a drive plugged, without the keyboard. One card: files that land while it shows are
-    // counted on it. Never over a drive's card, a drag, or an Island open on something (the
-    // shelf itself, a notification of DMS's own screenshot tool), nor in Do Not Disturb; the line
-    // above the shelf has them all anyway.
+    // Files just offered: a notification names the newest (dms notify waits for the button and
+    // prints its name), with what one does with a file just made. Not in Do Not Disturb; the
+    // line above the shelf has them all anyway.
     function showNew(paths) {
         const file = arrivals.list.find(e => e.path === paths[paths.length - 1]);
         return !!file && newSay(file, paths.length);
     }
     // file: { path, name, size, shelved (on the shelf already) }, the newest of `count`
     function newSay(file, count) {
-        if (settings.newNotify === false || usbCard || dragging || grabbed !== null || SessionData.doNotDisturb === true)
+        if (settings.newNotify === false || SessionData.doNotDisturb === true)
             return false;
-        // Never beside the shelf open on another screen (its row or chip says it already), nor
-        // over a notification or an OSD an Island shows (a screenshot's "saved", a download's
-        // "complete"), which the card would replace for good
-        if (takesSideButtons || taken.some(t => t.controller.transientActive === true))
-            return false;
-        // Its name is being typed, its menu is open, or it says its file went to the Trash:
-        // the card stays that file's, or the name typed, the entry picked or Undo would land
-        // on another. The new ones are only counted on it; the line above the shelf has them.
-        if (newCard && (newHeld || newCard.trashed || newCard.moving)) {
-            newCard = Object.assign({}, newCard, {
-                "more": newCard.more + count
-            });
-            return true;
-        }
-        const more = (newCard ? newCard.more + 1 : 0) + count - 1;
-        const shown = lend(newFace, false, () => newCard = Object.assign({
-                "more": more
-            }, file));
-        // Each file gets its rest
-        if (shown && usbRester.running)
-            usbRester.restart();
-        return shown;
+        const where = file.shelved ? I18n.trFor("shelf", "On the shelf") : NewRules.folderOf(file.path, store.home);
+        const size = file.size > 0 ? " · " + Parse.size(file.size) : "";
+        const more = count > 1 ? " · +" + (count - 1) : "";
+        const actions = newChoices(file.name, file.shelved === true).filter(c => !c.compact).reduce((all, c) => all.concat(["-A", c.id + "=" + c.words]), []);
+        places.run(["dms", "notify", "-a", "Shelf", "-i", "document-new"].concat(actions, ["--", Drive.markup(file.name), Drive.markup(where + size + more)]), (code, out) => {
+            if (out.trim() !== "")
+                newAct(out.trim(), file.path);
+        });
+        return true;
     }
-    // The card's buttons, one connected group (ui/ActionGroup.qml): the kind's own with their
-    // words, then the bin, red, and the three dots, both an icon alone. The words are short
-    // ones, so that three of them are equal parts of the card in any language; the whole
-    // phrase is the button's tooltip (the line above "Remove" says "On the shelf" already)
+    // The notification's buttons: the kind's own with their words (the bin and the three dots
+    // are the shelf's own, never offered there)
     function newChoices(name, shelved) {
         const words = {
             "trash": ["delete", I18n.trFor("shelf", "Move to Trash")],
@@ -741,18 +686,13 @@ Item {
                     "tone": id === "trash" ? "danger" : ""
                 }));
     }
-    // A click on the card. Kept or dismissed, the file is no offer any more; opened, copied or
-    // shown, it stays one in the line above the shelf. The bin and Undo keep the card open.
+    // A button of the notification. Kept or dismissed, the file is no offer any more; opened,
+    // copied or shown, it stays one in the line above the shelf.
     function newAct(id, path) {
-        if (id === "trash")
-            return newTrash(path);
-        if (id === "undo")
-            return newUndo();
         if (id === "keep")
             return keepNew(path);
         if (id === "dismiss")
             arrivals.drop(path);
-        hideUsb();
         // As Delete on its row: Ctrl+Z on the shelf brings it back
         const at = id === "remove" ? store.indexOf(store.idOfPath(path)) : -1;
         if (at >= 0)
@@ -763,110 +703,6 @@ Item {
             files.copyFile(path, () => ToastService.showInfo(I18n.trFor("shelf", "Copied")));
         else if (id === "reveal")
             reveal(path);
-    }
-
-    // The card's bin: the file goes to the Trash at once, never for good (gio trash, as the row
-    // menu's), and the card says so with Undo for as long as Ctrl+Z would bring it back. Its
-    // rows leave the shelf with it. A file the Trash refuses stays, and the card as it was.
-    function newTrash(path) {
-        const mark = how => {
-            if (newCard?.path === path)
-                newCard = Object.assign({}, newCard, {
-                    "trashed": how
-                });
-        };
-        // (once: a second click while it goes would find no file and say the first one failed)
-        if (newCard?.path === path && newCard.trashed)
-            return;
-        mark("going");
-        trash([path], () => {
-            arrivals.drop(path);
-            mark("done");
-        }, () => mark(""));
-    }
-    // Its Undo: the file comes back where it was, its rows too, offered again (restore), and
-    // the card is as it was
-    function newUndo() {
-        const card = newCard;
-        if (!card || card.trashed !== "done" || newState !== "trashed")
-            return;
-        newCard = Object.assign({}, card, {
-            "trashed": "back"
-        });
-        restore(back => {
-            if (newCard?.path !== card.path)
-                return;
-            // The Trash did not give it back (said by restore): nothing to offer
-            if (!back.includes(card.path))
-                return hideUsb();
-            newCard = Object.assign({}, newCard, {
-                "trashed": ""
-            });
-            if (usbRester.running)
-                usbRester.restart();
-        });
-    }
-    // The name typed on the card: the file is renamed in its folder, never over another
-    // (run/Files.qml rename). Its offer and its row on the shelf follow, and the card with them.
-    // done(trouble): "" once renamed or with nothing to do, else why not, in words
-    function newRename(path, name, done) {
-        const mark = fields => {
-            if (newCard?.path === path)
-                newCard = Object.assign({}, newCard, fields);
-        };
-        mark({
-            "moving": true
-        });
-        // The watcher can see the new name before the rename has answered: it is the card's
-        // own file, never said as one more
-        const to = FileRules.renameTarget(path, name);
-        if (to.ok)
-            arrivals.expect(to.path, true);
-        files.rename(path, name, r => {
-            if (!r.ok && to.ok)
-                arrivals.expect(to.path, false);
-            if (r.ok) {
-                // A copy the shelf took of it keeps its own path
-                const at = store.indexOf(store.idOfPath(path));
-                if (at >= 0 && store.items.get(at).path === path)
-                    moved(store.items, at, r.path);
-                arrivals.renamed(path, r.path, newCard?.path === path ? newCard.size : 0, newCard?.shelved === true);
-            }
-            mark({
-                "moving": false,
-                "path": r.path,
-                "name": r.path.slice(r.path.lastIndexOf("/") + 1)
-            });
-            done(r.ok ? "" : r.error);
-        });
-    }
-    // An entry of the card's menu (core/Menu.js cardEntries; Rename is the card's own). The
-    // kind's actions run on shelf rows: the file is kept first, and its action starts once its
-    // row landed, as a file dropped on a tile does.
-    function newDo(path, entry) {
-        if (["open", "copy", "reveal"].includes(entry.id))
-            return newAct(entry.id, path);
-        if (entry.id === "send")
-            return sendFile(path, entry.device);
-        if (entry.id === "install")
-            return tools.install(entry.pkg);
-        if (entry.id !== "act")
-            return;
-        // "Install rclone", "Set up in a terminal": nothing of the file is needed
-        if (cloudFixes.includes(entry.choice))
-            return toCloud(-1, entry.choice, false);
-        const ids = keepNew(path);
-        hideUsb();
-        if (ids.length === 0)
-            return;
-        waiting = waiting.concat([{
-                ids,
-                "action": entry.action,
-                "choice": entry.choice,
-                "fromTile": false
-            }]);
-        landed();
-        ToastService.showInfo(I18n.trFor("shelf", "On the shelf: %1").arg(I18n.trFor("shelf", entry.action.label)));
     }
 
     // A new file's chip, clicked: on the shelf as a drop of it would land
@@ -881,7 +717,7 @@ Item {
     function prepareNew(path) {
         prepareFiles([path]);
     }
-    // picture: what the drag carries under the pointer (the card's badge), none for a chip
+    // picture: what the drag carries under the pointer, none for a chip
     function grabNew(path, picture) {
         grabFiles([path], picture);
     }
@@ -1718,13 +1554,12 @@ Item {
         });
     }
 
-    // "Format…" on the plugged drive (its tile's menu, the palette, the Island's card): its sheet
-    // (ui/FormatSheet.qml) opens on the drive, read again. The face and the card make room for
-    // it: a sheet over the screen takes the keyboard. Only for a drive on USB.
+    // "Format…" on the plugged drive (its tile's menu, the palette, its notification): its sheet
+    // (ui/FormatSheet.qml) opens on the drive, read again. The face makes room for it: a sheet
+    // over the screen takes the keyboard. Only for a drive on USB.
     function formatAsk() {
         if (places.usb?.tran !== "usb")
             return;
-        hideUsb();
         if (face)
             close();
         formatter.open(places.usb);
@@ -1761,7 +1596,7 @@ Item {
     }
 
     // Formatted: the toast says as what, and the new volume, which the script mounted, opens in
-    // the places. It was mounted read-write: a mount of the card's from before no longer counts.
+    // the places. It was mounted read-write: a read-only mount from before no longer counts.
     function formatted(name) {
         formatSheet.close();
         usbRo = "";
@@ -2318,7 +2153,7 @@ Item {
 
     // Ctrl+Z, or a click on "Removed": the held rows come back where they were
     // Puts the held rows back where they were; returns the first one's id for the face to select, or null
-    // then(paths): the files the Trash gave back, once it has (the Island's card waits for it)
+    // then(paths): the files the Trash gave back, once it has
     function restore(then) {
         const u = undo;
         if (u === null)
@@ -2342,16 +2177,11 @@ Item {
                     ToastService.showError(I18n.trFor("shelf", "The copy on %1 could not be deleted").arg(c.remote));
             });
         // The rows come back at once; a file the Trash cannot give back says so, its row then missing
-        // The file the Island's card sent there is offered again once back, whoever asked
-        // (the card's Undo, Ctrl+Z on the shelf) and even if the card folded meanwhile
-        const card = newCard?.trashed ? newCard : null;
         if (u.trashed.length > 0)
             files.untrash(u.trashed, back => {
                 if (back.length < u.trashed.length)
                     ToastService.showError(I18n.trFor("shelf", "The file could not be restored from the Trash"));
                 store.refresh();
-                if (card && !card.shelved && back.includes(card.path))
-                    arrivals.back(card.path, card.size);
                 then?.(back);
             });
         for (const r of u.rows)
@@ -3174,7 +3004,7 @@ Item {
         textOf(model, row, text => text !== "" && go(Menu.shareText(device.id, text)));
     }
 
-    // A file to a device, row or not (a new file's card sends one that is on no shelf)
+    // A file to a device, row or not (a file that is on no shelf too)
     function sendFile(path, device) {
         sendWith(Menu.share(device.id, path), device);
     }
@@ -3775,10 +3605,6 @@ Item {
             } catch (e) {}
             return false;
         });
-        if (usbLent && !taken.includes(usbLent.t)) {
-            usbLent = null;
-            hideUsb();
-        }
         let misses = 0;
         for (const host of hosts) {
             if (gaveUp || windowForced || taken.some(t => t.host === host))
@@ -3811,15 +3637,9 @@ Item {
         }
         incompatible = misses;
         hosted = taken.length;
-        // An Island that came while a format or a flash runs shows it too
-        if (pillOn)
-            formatPill();
     }
 
     function giveBack() {
-        hideUsb();
-        giveUsb();
-        givePill();
         for (const t of taken) {
             try {
                 t.controller.sessionStarted.disconnect(root.arrive);
@@ -3855,11 +3675,10 @@ Item {
     }
 
     // DMS picks the Island of the focused screen, as it does for Mod+V
-    // A USB drive just plugged (store/PlaceStore.qml), or just mounted by a click: the Island
-    // opens a little on its card (ui/UsbCard.qml), or a notification says it where no Island
-    // can. Not mounted: Mount (read-only unless trusted), Trust and mount, Ignore; mounted: Open
-    // and Eject. A trusted drive's files open at once when the settings say so; nothing else
-    // opens by itself.
+    // A USB drive just plugged (store/PlaceStore.qml), or just mounted by a click: a notification
+    // says it. Not mounted: Mount (read-only unless trusted), Trust and mount, Ignore; mounted:
+    // Open and Eject; Format… for a drive on USB. A trusted drive's files open at once when the
+    // settings say so; nothing else opens by itself.
     function plugged(drive) {
         // Its partitions come and go while it is formatted: the sheet has the screen
         if (formatter.working)
@@ -3868,8 +3687,7 @@ Item {
             return openUsb();
         if (settings.usbNotify === false)
             return;
-        if (!showUsb(drive))
-            notifyUsb(drive);
+        notifyUsb(drive);
     }
 
     // How a drive's state is said: { kind, icon, words }
@@ -3888,46 +3706,33 @@ Item {
     }
 
     // What a drive offers, first the one most wanted: [{ id, icon, words }]. No Mount for a file
-    // system Shelf does not mount; no trust for one with no UUID to know it by again.
+    // system Shelf does not mount; no trust for one with no UUID to know it by again. Format…
+    // last, for a drive on USB, whatever it holds.
     function usbChoices(drive) {
         const choice = (id, icon, words) => ({ id, icon, words });
         const ignore = choice("ignore", "", I18n.trFor("shelf", "Ignore"));
+        const format = drive.tran === "usb" ? [choice("format", "", I18n.trFor("shelf", "Format…"))] : [];
         if (drive.mount !== "")
-            return [choice("open", "folder_open", I18n.trFor("shelf", "Open")), choice("eject", "eject", I18n.trFor("shelf", "Eject"))];
+            return [choice("open", "folder_open", I18n.trFor("shelf", "Open")), choice("eject", "eject", I18n.trFor("shelf", "Eject"))].concat(format);
         if (!Drive.allowed(drive))
-            return [ignore];
+            return [ignore].concat(format);
         if (Drive.trusted(settings.usbTrusted, drive))
-            return [choice("mount", "usb", I18n.trFor("shelf", "Mount")), ignore];
-        return [choice("mount", "lock", I18n.trFor("shelf", "Mount read-only"))].concat((drive.uuid ?? "") !== "" ? [choice("trust", "verified_user", I18n.trFor("shelf", "Trust and mount"))] : [], [ignore]);
+            return [choice("mount", "usb", I18n.trFor("shelf", "Mount")), ignore].concat(format);
+        return [choice("mount", "lock", I18n.trFor("shelf", "Mount read-only"))].concat((drive.uuid ?? "") !== "" ? [choice("trust", "verified_user", I18n.trFor("shelf", "Trust and mount"))] : [], [ignore], format);
     }
 
-    // What the Island's card offers: those, then "Format…" for a drive on USB, whatever it
-    // holds (the notification keeps to the first ones)
-    // tone: the first is the one most wanted (the group fills it); Ignore stays quiet beside a
-    // Mount, Format… always (ui/ActionGroup.qml)
-    function usbCardChoices(drive) {
-        return usbChoices(drive).concat(drive.tran === "usb" ? [{
-                "id": "format",
-                "icon": "",
-                "words": I18n.trFor("shelf", "Format…")
-            }] : []).map((c, i) => Object.assign({
-                "tone": c.id === "format" ? "quiet" : c.id === "ignore" ? (i === 0 ? "tonal" : "quiet") : ""
-            }, c));
-    }
-
-    // A choice of the card or of the notification, on that drive. A mount that worked shows
-    // the drive again, mounted: the same card turns to Open and Eject.
+    // A choice of the notification, on that drive. A mount that worked shows the drive again,
+    // mounted: a second notification offers Open and Eject.
     function usbAct(id, drive) {
         if (id === "open")
             openUsb();
         else if (id === "format") {
-            // Only the drive the card shows: an old card formats nothing once another stick took its place
+            // Only the drive the notification names: an old one formats nothing once another stick took its place
             if (places.usb?.dev === drive.dev && places.usb.uuid === drive.uuid)
                 formatAsk();
-        } else if (id === "eject") {
-            hideUsb();
+        } else if (id === "eject")
             places.eject();
-        } else if (id === "trust" || id === "mount") {
+        else if (id === "trust" || id === "mount") {
             if (usbBusy)
                 return;
             if (id === "trust")
@@ -3941,180 +3746,21 @@ Item {
                 usbRo = ro ? places.usb.dev : "";
                 plugged(places.usb);
             }, drive);
-        } else
-            hideUsb();
-    }
-
-    // The Island of the focused screen, when it hosts the shelf, is closed and has the power
-    // menu internals the card leans on; null otherwise (an Island open on something keeps it)
-    function usbIsland() {
-        const focused = typeof CompositorService?.getFocusedScreen === "function" ? CompositorService.getFocusedScreen()?.name ?? "" : "";
-        const free = taken.filter(t => {
-            const c = t.controller;
-            return !c.expanded && t.content.powerMenuExpandedComponent !== undefined && !!c.destinationState?.powermenu && ["setPowerMenuContentWidth", "setDestinationContentHeight"].every(f => typeof c[f] === "function");
-        });
-        return free.find(t => t.host.screen?.name === focused) ?? free[0] ?? null;
-    }
-
-    // The card on an Island: true when one shows it. The Island's power menu slot holds the
-    // card until it closed (giveUsb); a drive shown while the card is there only changes it.
-    function showUsb(drive) {
-        // A new file's card gives way to the drive's
-        if (newCard)
-            hideUsb();
-        return lend(usbFace, true, () => usbCard = drive);
-    }
-
-    // The slot lent to a card's `face`, and the sheet opened on it; `set` names what it shows.
-    // keys: the card takes the keyboard, so Escape closes it (a drive's does, a new file's never)
-    function lend(face, keys, set) {
-        try {
-            // The slot is still lent from the last card, and that Island went on to something
-            // else, or the last card was of the other sort
-            if (usbLent && (usbLent.face !== face || usbLent.t.controller.expanded && usbLent.t.controller.activeActivity !== "powermenu"))
-                giveUsb();
-            const lent = usbLent ?? {
-                "t": usbIsland()
-            };
-            if (!lent.t)
-                return false;
-            const c = lent.t.controller;
-            if (!usbLent) {
-                lent.original = lent.t.content.powerMenuExpandedComponent;
-                lent.face = face;
-                lent.t.content.powerMenuExpandedComponent = face;
-            }
-            usbBack.stop();
-            usbLent = lent;
-            set();
-            // With the keyboard, so Escape closes it; the card itself gives no button the focus
-            if (!(c.expanded && c.activeActivity === "powermenu") && !c.requestActivity("powermenu", true, keys)) {
-                hideUsb();
-                giveUsb();
-                return false;
-            }
-            if (!usbShown)
-                usbGuard.restart();
-            return true;
-        } catch (e) {
-            // An internal went missing (a DMS update): the notification says it instead
-            hideUsb();
-            giveUsb();
-            return false;
         }
     }
 
-    // The card goes: its sheet closes if it is still the Island's, and the slot is given back
-    // once the sheet has folded (the card stays drawn while it does)
-    function hideUsb() {
-        usbCard = null;
-        newCard = null;
-        usbBusy = false;
-        usbShown = false;
-        usbGuard.stop();
-        if (!usbLent)
-            return;
-        try {
-            const c = usbLent.t.controller;
-            // Asked for and not built yet: the request goes too, or the power menu would open in its place
-            if (c.expanded && c.activeActivity === "powermenu" || c.destinationState.powermenu.pending)
-                c.requestCollapse();
-        } catch (e) {} // the Island left first (screen unplugged)
-        usbBack.restart();
-    }
-
-    // A format runs (run/Format.qml), or a flash (run/Flash.qml): every closed Island that hosts
-    // the shelf folds to a pill with its step and its wave, in the clipboard's compact slot, the
-    // shelf's own (a click on it opens the shelf). Something else that takes the Island (the
-    // launcher, a notification) has it, and the pill comes back once it folds home. Done or
-    // failed: the pill folds home, and DMS's own pill is given back once it has. In dot mode the Island draws its dot instead of
-    // any pill: left alone.
-    function formatPill() {
-        if (!pillOn) {
-            pillLent.forEach(l => {
-                try {
-                    const c = l.t.controller;
-                    // A click on the pill still building the shelf: a fold would drop that open
-                    if (!c.expanded && c.activeActivity === "clipboard" && !c.destinationState?.clipboard?.pending)
-                        c.requestCollapse();
-                } catch (e) {} // the Island left first (screen unplugged)
-            });
-            if (pillLent.length > 0)
-                pillBack.restart();
-            return;
-        }
-        pillBack.stop();
-        for (const t of taken) {
-            try {
-                const c = t.controller;
-                // Not in fits(): only the pill leans on these, and an Island without them keeps its own face
-                if (t.content.clipboardCompactComponent === undefined || typeof c.setDestinationContentLength !== "function" || c.dotMode === true)
-                    continue;
-                if (!pillLent.some(l => l.t === t)) {
-                    pillLent = pillLent.concat([{
-                            "t": t,
-                            "original": t.content.clipboardCompactComponent
-                        }]);
-                    t.content.clipboardCompactComponent = pillFace;
-                }
-                if (!c.expanded && (c.activeActivity === "home" || c.activeActivity === "media"))
-                    c.requestActivity("clipboard", false, false);
-            } catch (e) {} // an internal went missing (a DMS update): that Island shows what it had
-        }
-    }
-
-    // The compact clipboard slots get DMS's own pill back, unless something else took one since
-    function givePill() {
-        pillBack.stop();
-        pillLent.forEach(l => {
-            try {
-                if (l.t.content.clipboardCompactComponent === pillFace)
-                    l.t.content.clipboardCompactComponent = l.original;
-            } catch (e) {}
-        });
-        pillLent = [];
-    }
-
-    // The Island under a pill: its controller, found up the pill's parents (the Island loads the
-    // pill inside the content the slot belongs to)
-    function pillController(item) {
-        for (let p = item; p; p = p.parent) {
-            const l = pillLent.find(l => l.t.content === p);
-            if (l)
-                return l.t.controller;
-        }
-        return null;
-    }
-
-    // The power menu slot gets DMS's own face back, unless something else took it since
-    function giveUsb() {
-        usbBack.stop();
-        const lent = usbLent;
-        usbLent = null;
-        try {
-            if (lent && lent.t.content.powerMenuExpandedComponent === lent.face)
-                lent.t.content.powerMenuExpandedComponent = lent.original;
-        } catch (e) {}
-    }
-
-    // Where no Island can show the card: a notification (dms notify waits for the button and
-    // prints its name). The drive's make and size show under its label, so a label copied from
-    // another stick shows; once mounted the body says so too, or DMS drops it as a repeat of
-    // the first (same app, title and body within 5 s).
+    // A drive in a notification (dms notify waits for the button and prints its name). The
+    // drive's make and size show under its label, so a label copied from another stick shows;
+    // once mounted the body says so too, or DMS drops it as a repeat of the first (same app,
+    // title and body within 5 s).
     function notifyUsb(drive) {
         const state = usbState(drive);
         const body = Drive.markup(drive.make + " · " + Parse.size(drive.size)) + (state.kind === "mounted" || state.kind === "unsupported" ? "\n" + Drive.markup(state.words) : "");
-        const actions = state.kind === "unsupported" ? [] : usbChoices(drive).reduce((all, c) => all.concat(["-A", c.id + "=" + c.words]), []);
+        const actions = usbChoices(drive).reduce((all, c) => all.concat(["-A", c.id + "=" + c.words]), []);
         places.run(["dms", "notify", "-a", "Shelf", "-i", "drive-removable-media"].concat(actions, ["--", Drive.markup(drive.name), body]), (code, out) => {
             if (out.trim() !== "")
                 usbAct(out.trim(), drive);
         });
-    }
-
-    function usbLeft() {
-        const c = usbLent?.t.controller;
-        if (usbShown && c && !(c.expanded && c.activeActivity === "powermenu"))
-            hideUsb();
     }
 
     // The drive is kept on the Places page's trusted list: mounted read-write from now on
@@ -4127,13 +3773,9 @@ Item {
             pluginService.savePluginData(pluginId, "usbTrusted", list);
     }
 
-    // The card goes with it: at once, or, while the Island still builds the shelf's face, when
-    // that face takes the sheet (folding now would cancel the request)
     function openUsb() {
         places.open("usb");
         open("shelf", false);
-        if (!asked)
-            hideUsb();
     }
 
     // DMS asks for a password (pkexec, udisks...) in a plain window, which the Island and the
@@ -4280,186 +3922,14 @@ Item {
         }
     }
 
-    Component {
-        id: usbFace
-
-        UsbCard {
-            daemon: root
-            controller: root.usbLent?.t.controller ?? null
-        }
-    }
-
-    Component {
-        id: newFace
-
-        NewCard {
-            daemon: root
-            controller: root.usbLent?.t.controller ?? null
-        }
-    }
-
-    Component {
-        id: pillFace
-
-        FormatPill {
-            daemon: root
-            controller: root.pillController(parent)
-        }
-    }
-
-    Connections {
-        target: root
-
-        function onPillOnChanged() {
-            root.formatPill();
-        }
-        // A drag starts: a new file's card is in its way
-        function onDraggingChanged() {
-            if (root.dragging && root.newCard)
-                root.hideUsb();
-        }
-        function onGrabbedChanged() {
-            if (root.grabbed !== null && root.newCard)
-                root.hideUsb();
-        }
-        // The file can no longer come back from the Trash (the wait is over, or another
-        // removal took its place): its card has nothing left to say
-        // (a turn later: folding it changes the very state that says so)
-        function onNewStateChanged() {
-            Qt.callLater(() => {
-                if (root.newState === "gone")
-                    root.hideUsb();
-            });
-        }
-        function onUndoPausedChanged() {
-            if (root.undo === null)
-                return;
-            root.undoPaused ? undoTimer.stop() : undoTimer.restart();
-        }
-    }
-
-    // A job's row changed (added, its progress, its end): the flash running is read again. Jobs
-    // lists a job before it holds it as live, hence the next turn on an added row.
-    function flashLook() {
-        const j = Object.values(jobs.live).find(j => j.choice === usb.writer || j.choice === usb.verifier);
-        const i = j ? jobs.indexOf(j.id) : -1;
-        flashing = i < 0 ? null : {
-            "label": jobs.items.get(i).label,
-            "drive": j.opts.drive?.name ?? "",
-            "progress": jobs.items.get(i).progress
-        };
-    }
-
-    Connections {
-        target: jobs.items
-
-        function onRowsInserted() {
-            Qt.callLater(root.flashLook);
-        }
-        function onDataChanged() {
-            root.flashLook();
-        }
-        function onRowsRemoved() {
-            root.flashLook();
-        }
-    }
-
-    // An Island that folds home while a format or a flash runs gets the pill back
-    Instantiator {
-        model: root.pillLent
-
-        delegate: Connections {
-            required property var modelData
-
-            target: modelData.t.controller
-            ignoreUnknownSignals: true
-
-            function onExpandedChanged() {
-                if (root.pillOn)
-                    root.formatPill();
-            }
-            function onActiveActivityChanged() {
-                if (root.pillOn)
-                    root.formatPill();
-            }
-        }
-    }
-
-    // What the Island lending its slot does with it: the card's sheet opened, or it closed or
-    // went to something else (a click outside, Escape, the launcher) and the card goes. The
-    // power menu asked for while the slot is still ours, the card gone: it gets its face at once.
-    Connections {
-        target: root.usbLent?.t.controller ?? null
-
-        function onSessionStarted(activityId) {
-            if (activityId !== "powermenu")
-                return;
-            if (!root.usbCard && !root.newCard)
-                return root.giveUsb();
-            root.usbShown = true;
-            usbGuard.stop();
-        }
-        function onExpandedChanged() {
-            root.usbLeft();
-        }
-        function onActiveActivityChanged() {
-            root.usbLeft();
-        }
-    }
-
-    // The drive pulled, or another one in its place: its card goes
+    // The drive pulled: its read-only mount is forgotten
     Connections {
         target: places
 
         function onUsbChanged() {
-            const now = places.usb;
-            if (root.usbCard && (now?.dev !== root.usbCard.dev || now.uuid !== root.usbCard.uuid))
-                root.hideUsb();
-            if (!now)
+            if (!places.usb)
                 root.usbRo = "";
         }
-    }
-
-    // The card rests a while, then the Island folds; the pointer on the Island keeps it
-    Timer {
-        id: usbRester
-
-        interval: root.usbRest
-        // (a new file's card stays while its name is typed or its menu is open, and for as
-        // long as its Undo lasts: it folds with the Trash's wait then)
-        running: root.usbShown && !root.usbBusy && !root.newHeld && !root.newCard?.trashed && root.usbLent?.t.controller.pointerInside !== true
-        onTriggered: root.hideUsb()
-    }
-
-    // A card that never opened (its face failed to build) must not keep the power menu's
-    // slot: the notification says the drive instead
-    Timer {
-        id: usbGuard
-
-        interval: 3000
-        onTriggered: {
-            const drive = root.usbCard;
-            root.hideUsb();
-            root.giveUsb();
-            if (drive)
-                root.notifyUsb(drive);
-        }
-    }
-
-    // The pill has folded home by then
-    Timer {
-        id: pillBack
-
-        interval: 700
-        onTriggered: root.givePill()
-    }
-
-    // The sheet has folded by then
-    Timer {
-        id: usbBack
-
-        interval: 700
-        onTriggered: root.giveUsb()
     }
 
     Component {
@@ -4752,24 +4222,13 @@ Item {
         target: "shelf"
 
         // "New files" as it stands, as JSON: the offers, the folders watched, the files that
-        // wait to be whole, and the file the Island's card shows
+        // wait to be whole
         function news(): string {
             return JSON.stringify({
                 "offers": arrivals.list,
                 "watching": arrivals._dirs,
-                "waiting": Object.keys(arrivals._state.pending),
-                "card": root.newCard,
-                "shown": root.usbShown
+                "waiting": Object.keys(arrivals._state.pending)
             });
-        }
-
-        // The new file's card on the Island turns its name into a field, as a click on the
-        // name does: for a key the user binds (the card never takes the keys by itself)
-        function renameNew(): string {
-            if (!root.newCard || !root.usbShown || root.newCard.trashed)
-                return "SHELF_NO_CARD";
-            root.renameAsked();
-            return "SHELF_OK";
         }
 
         function open(tab: string): string {
@@ -4914,16 +4373,16 @@ Item {
             return "SHELF_USAGE: queue start|stop|next|status";
         }
 
-        // The USB drive that is there is read again and shown as one just plugged: its card back
-        // after Ignore, without unplugging. Mounts nothing, and waits as a plug does while locked
+        // The USB drive that is there is read again and shown as one just plugged: its notification
+        // again after Ignore, without unplugging. Mounts nothing, and waits as a plug does while locked
         function usb(): string {
             places.usbSeen = "";
             places.glance(true);
             return "SHELF_OK";
         }
 
-        // Mockup only: the Island's format pill as a format would show it, nothing run and no drive
-        // touched: a step of core/Format.js (unmount, erase, table, format, unlock, mount) and its
+        // Mockup only: the drive's tile and sheet as a format would show them, nothing run and no
+        // drive touched: a step of core/Format.js (unmount, erase, table, format, unlock, mount) and its
         // share 0 to 100, "" for none; the step "off" ends it
         function formatting(step: string, share: string): string {
             if (!root.mock)

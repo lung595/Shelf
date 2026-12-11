@@ -29,12 +29,12 @@ var SETTINGS = {
     "placesHidden": { "def": [] },
     "tileDetails": { "def": true },  // the line under a tile's name; off, only state lines stay (Offline, Sending…)
     "usbMount": { "def": false },  // a trusted drive plugged is mounted at once; any other waits for a click
-    "usbNotify": { "def": true },  // a drive plugged shows in the Island, with Mount, or Open and Eject
+    "usbNotify": { "def": true },  // a drive plugged shows in a notification, with Mount, or Open and Eject
     "usbOpen": { "def": false },  // a trusted drive mounted opens its files in Shelf
     "usbTrusted": { "def": [], "max": 20 },  // "serial|uuid|name" per trusted drive (core/Drive.js trust)
     // New files: what was just made in these folders is offered above the shelf (core/Arrivals.js)
     "newFiles": { "def": true },
-    "newNotify": { "def": true },  // a new file shows in the Island too, with what to do with it
+    "newNotify": { "def": true },  // a new file shows in a notification too, with what to do with it
     "newPictures": { "def": true },  // Pictures and its folders (Screenshots, Camera)
     "newVideos": { "def": true },  // Videos and its folders (a recorder's own)
     "newDownloads": { "def": true },

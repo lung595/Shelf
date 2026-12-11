@@ -22,8 +22,8 @@ DContextMenu {
 
     required property var face
     // The row it was opened on: its model and a plain copy { id, kind, name, pinned, held, missing };
-    // for "Apply to all…" { id: "batch", batch: true, kinds }; for a new file's card on the
-    // Island (ui/NewCard.qml) { id: "card", card: true, kind, name, buttons }; for a place's row or a
+    // for "Apply to all…" { id: "batch", batch: true, kinds }; for a new file
+    // { id: "card", card: true, kind, name, buttons }; for a place's row or a
     // column's entry { id, place: true, kind, folder, online, rename, trash, drive, pick }
     // (ShelfFace.fileMenu); for the QR code the pane shows { id: "qr", qr: true, text } (its text
     // in memory only, as the code itself)
