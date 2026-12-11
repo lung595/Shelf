@@ -187,7 +187,7 @@ function sendsTo(devices) {
     }));
 }
 
-// The three dots of a new file's card: Rename, the plain verbs
+// The three dots of a new file's card on the Island (ui/NewCard.qml): Rename, the plain verbs
 // its buttons do not already say (row.buttons, their ids), the kind's own Shelf actions as a
 // shelf row has them (the Cloud among them; Install where a tool is missing), and the devices.
 // No Trash: the card's bin is beside the dots. row: { kind, buttons }, on: { clouds, devices,

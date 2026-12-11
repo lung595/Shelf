@@ -23,7 +23,7 @@ QtObject {
         easing.type: Easing.BezierSpline
         easing.bezierCurve: Theme.expressiveCurves.emphasizedDecel
     }
-    // One part of a card coming in: it fades in
+    // One part of an Island card coming in (ui/UsbCard.qml, ui/ActionGroup.qml): it fades in
     // and rises into place, `order` beats after the sheet opened. The part starts at opacity 0
     // and wears `shift` as its transform.
     component Rise: SequentialAnimation {

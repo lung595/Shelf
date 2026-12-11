@@ -25,7 +25,7 @@ Rectangle {
         x: Theme.spacingM
         anchors.verticalCenter: parent.verticalCenter
         name: note.icon
-        size: Theme.iconSizeMedium
+        size: 20
         color: Theme.primary
     }
     Column {

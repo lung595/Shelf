@@ -16,7 +16,7 @@ Column {
     DIcon {
         anchors.horizontalCenter: parent.horizontalCenter
         name: "search_off"
-        size: Theme.iconSizeLarge
+        size: 32
         color: Theme.surfaceVariantText
     }
     StyledText {

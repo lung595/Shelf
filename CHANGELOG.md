@@ -3,12 +3,6 @@
 All notable changes to Shelf are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
-
-### Changed
-
-- **A plugged USB drive and a new file show in a notification.** Shelf no longer borrows the Island's power menu or its clipboard pill: a USB drive plugged is named in a notification with *Mount read-only*, *Trust and mount*, *Ignore* and *Format…* (then *Open*, *Eject* and *Format…* once mounted), and a new download, recording or screenshot in one with *Keep on shelf*, *Open*, *Copy* or *Show in folder*. A format shows its progress on the drive's tile and in its sheet, a flash on its row. The new file's rename, bin and menu, and `dms ipc call shelf renameNew`, are gone with the card; the shelf's own row menu still has them.
-
 ## 2.1.2 - 2026-12-10
 
 ### Changed

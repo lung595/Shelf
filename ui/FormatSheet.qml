@@ -6,7 +6,7 @@ import "../core/Catalogue.js" as Catalogue
 import "../core/Format.js" as Rules
 import "../core/Parse.js" as Parse
 
-// "Format…" on the places' USB drive (its tile's menu, the palette, its notification): a sheet
+// "Format…" on the places' USB drive (its tile's menu, the palette, the Island's card): a sheet
 // of its own over the screen, as DMS's dialogs are. It names the drive run/Format.qml found (or
 // says why it may not be formatted), then offers the format (one whose mkfs is missing is greyed,
 // with its Install), the volume's name as that format keeps it, encryption with a passphrase

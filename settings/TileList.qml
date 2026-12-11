@@ -100,7 +100,7 @@ Rectangle {
                     id: glyph
                     anchors.verticalCenter: parent.verticalCenter
                     name: card.icons[row.modelData]
-                    size: Theme.iconSizeMedium
+                    size: 20
                     color: row.on ? Theme.primary : Theme.onSurface_38
                 }
                 StyledText {

@@ -6,7 +6,7 @@ import "ui"
 // "Format…" on a USB drive, end to end on the real daemon, places, sheet and confirmation, with a
 // fake runner that plays lsblk, the tools' probe, the package manager and scripts/format.py (so
 // UDisks is never reached): the three ways in (the drive tile's menu, the palette inside the
-// drive or with the keys on its tile, its notification's button) all open the sheet and none
+// drive or with the keys on its tile, the Island card's button) all open the sheet and none
 // formats; the sheet names the drive, pre-selects exFAT, greys a format whose mkfs is missing and
 // installs it, keeps the name within the format's rules, wants the passphrase twice; "Format…"
 // asks first, in the danger style, Cancel selected; only its yes starts the script, the job on
@@ -257,7 +257,7 @@ Item {
             SettingsData.reduceMotion = true;
             tally.check("with DMS's animations off nothing waves: the bare track", [h.one("formatBar").isPlaying, h.one("formatBar").value], [false, 0]);
             SettingsData.reduceMotion = false;
-            // Closed meanwhile, opened again from its notification: still that format
+            // Closed meanwhile, opened again from the Island's card: still that format
             h.sheet.close();
             daemon.usbAct("format", daemon.places.usb);
             tally.check("closed and reopened while it works: the same format, no second one", [h.sheet.shouldBeVisible, h.one("formatStep").text, h.ran("python3").length], [true, "Formatting…", 1]);
@@ -297,9 +297,9 @@ Item {
             tally.check("the palette offers Format inside the drive", face.commands().some(c => c.what === "format"), true);
             tally.check("the header's Eject and refresh are back", [h.walk(face, c => c.objectName === "placeEject", [])[0]?.visible, h.walk(face, c => c.objectName === "placeRefresh", [])[0]?.visible], [true, true]);
             face.closePlace();
-            // --- its notification --------------------------------------------------------------------
+            // --- the Island's card ------------------------------------------------------------------
             const drive = daemon.places.usb;
-            tally.check("its notification offers Format… last", daemon.usbChoices(drive).map(c => c.id), ["open", "eject", "format"]);
+            tally.check("the card offers Format… last; the notification's choices do not", [daemon.usbCardChoices(drive).map(c => c.id), daemon.usbChoices(drive).map(c => c.id)], [["open", "eject", "format"], ["open", "eject"]]);
             const before = h.ran("python3").length;
             daemon.usbAct("format", Object.assign({}, drive, {
                 "uuid": "OTHER"
@@ -364,7 +364,7 @@ Item {
             face.tileFocus = at;
             tally.check("the palette, the keys on its tile: Format, no Eject; it is no place to move a file to", [face.commands().filter(c => c.what === "format" || c.what === "eject").map(c => c.what), face.destinations().some(p => p.key === "usb")], [["format"], false]);
             face.tileFocus = -1;
-            tally.check("its notification says it and offers Format…", [daemon.usbState(daemon.places.usb).words, daemon.usbChoices(daemon.places.usb).map(c => c.id)], ["Not formatted", ["ignore", "format"]]);
+            tally.check("the Island's card says it and offers Format…", [daemon.usbState(daemon.places.usb).words, daemon.usbCardChoices(daemon.places.usb).map(c => c.id), daemon.usbChoices(daemon.places.usb).map(c => c.id)], ["Not formatted", ["ignore", "format"], ["ignore"]]);
             h.open();
         }, () => {
             tally.check("its sheet: the drive under its make, exFAT, this partition", [h.one("formatTitle").text, h.one("format-exfat").variant, h.one("formatName").text, h.one("formatWhole").description], ["Format SanDisk Ultra", "filled", "", "Only /dev/sdz1 is formatted; the rest of the drive stays."]);
@@ -377,7 +377,7 @@ Item {
             h.plug();
         }, () => {
             const at = daemon.places.tiles.findIndex(t => t.id === "usb");
-            tally.check("a locked encrypted stick: its tile says Encrypted, the card too, and Format… is all it offers", [daemon.places.usbBare, daemon.places.tiles[at].detail, daemon.usbState(daemon.places.usb).words, daemon.usbChoices(daemon.places.usb).map(c => c.id), h.strip().menuAt(at, 0, 0, false), h.entries()], ["locked", ["Encrypted"], "Encrypted", ["ignore", "format"], true, ["Format…"]]);
+            tally.check("a locked encrypted stick: its tile says Encrypted, the card too, and Format… is all it offers", [daemon.places.usbBare, daemon.places.tiles[at].detail, daemon.usbState(daemon.places.usb).words, daemon.usbCardChoices(daemon.places.usb).map(c => c.id), h.strip().menuAt(at, 0, 0, false), h.entries()], ["locked", ["Encrypted"], "Encrypted", ["ignore", "format"], true, ["Format…"]]);
             h.strip().menu.hide();
             h.fstype = "exfat";
             h.label = "Vacances d'été";
@@ -388,7 +388,7 @@ Item {
             const at = daemon.places.tiles.findIndex(t => t.id === "usb");
             const before = h.ran("lsblk").length;
             face.tileFocus = at;
-            tally.check("a removable drive that is not on USB: no Format in its menu, the palette or the card", [h.entries(), face.commands().some(c => c.what === "format"), daemon.usbChoices(daemon.places.usb).map(c => c.id)], [["Open", "Eject Vacances d'été"], false, ["open", "eject"]]);
+            tally.check("a removable drive that is not on USB: no Format in its menu, the palette or the card", [h.entries(), face.commands().some(c => c.what === "format"), daemon.usbCardChoices(daemon.places.usb).map(c => c.id)], [["Open", "Eject Vacances d'été"], false, ["open", "eject"]]);
             h.open();
             tally.check("and asking anyway opens nothing", [h.sheet.shouldBeVisible, h.ran("lsblk").length - before], [false, 0]);
             tally.check("across the whole test the passphrase reached no command line and no toast", [JSON.stringify(h.spawned).includes("correct"), JSON.stringify(ToastService.said).includes("correct")], [false, false]);

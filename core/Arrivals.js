@@ -319,7 +319,7 @@ function wakeIn(list, now) {
     return list.length === 0 ? 0 : Math.max(1000, Math.min.apply(null, list.map(e => e.at)) + keepMs - now);
 }
 
-// A file renamed from its offer: its offer follows under the new name, where it
+// A file its card renamed (ui/NewCard.qml): its offer follows under the new name, where it
 // was; with no offer left (the watcher saw the old name go first) it is offered anew
 function renamed(list, from, to, now, size) {
     if (!list.some(e => e.path === from))
@@ -327,7 +327,7 @@ function renamed(list, from, to, now, size) {
     return list.filter(e => e.path !== to).map(e => e.path === from ? Object.assign({}, e, { "path": to, "name": nameOf(to) }) : e);
 }
 
-// What a new file's notification offers: three buttons with words at most, the first the one
+// The Island's card for a new file (ui/NewCard.qml): three buttons with words at most, the first the one
 // most wanted for its kind. A screenshot is made to be pasted: Copy first. A recording is
 // checked before it is sent: Open first, then Copy. Anything else (a download) is opened or
 // looked for in its folder. "Keep on shelf" is always there: the card's own reason to be.
