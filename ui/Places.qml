@@ -152,7 +152,7 @@ Item {
     Behavior on height {
         enabled: strip.live
 
-        Motion.Spatial {}
+        Motion.Resize {}
     }
     Behavior on opacity {
         enabled: strip.live
@@ -221,7 +221,7 @@ Item {
             Behavior on width {
                 enabled: strip.live
 
-                Motion.Spatial {}
+                Motion.Resize {}
             }
             Behavior on radius {
                 Motion.Spatial {}

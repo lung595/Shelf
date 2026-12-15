@@ -155,7 +155,7 @@ Item {
             opacity: head.face.searching ? 0 : 1
 
             Behavior on width {
-                Motion.Spatial {}
+                Motion.Resize {}
             }
             Behavior on opacity {
                 Motion.Effect {}
@@ -220,7 +220,7 @@ Item {
             clip: true
 
             Behavior on width {
-                Motion.Spatial {}
+                Motion.Resize {}
             }
 
             DActionButton {
@@ -273,7 +273,7 @@ Item {
             clip: true
 
             Behavior on width {
-                Motion.Spatial {}
+                Motion.Resize {}
             }
 
             DActionButton {
@@ -329,7 +329,7 @@ Item {
             onOnShelfChanged: armed = false
 
             Behavior on width {
-                Motion.Spatial {}
+                Motion.Resize {}
             }
 
             Timer {

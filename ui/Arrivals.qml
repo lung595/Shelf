@@ -98,7 +98,7 @@ Item {
     clip: true
 
     Behavior on height {
-        Motion.Spatial {}
+        Motion.Resize {}
     }
     Behavior on opacity {
         Motion.Effect {}

@@ -3353,7 +3353,7 @@ FocusScope {
         height: room
 
         Behavior on height {
-            Motion.Spatial {}
+            Motion.Resize {}
         }
     }
 

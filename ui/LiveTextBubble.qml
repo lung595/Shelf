@@ -188,7 +188,7 @@ Item {
 
         Behavior on height {
             enabled: bubble.stage.moving && bubble.shows
-            Motion.Spatial {}
+            Motion.Resize {}
         }
 
         // A click on the bubble is not one on the picture under it

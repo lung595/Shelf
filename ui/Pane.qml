@@ -403,7 +403,7 @@ Item {
             clip: true
 
             Behavior on width {
-                Motion.Spatial {}
+                Motion.Resize {}
             }
             Behavior on opacity {
                 Motion.Effect {}

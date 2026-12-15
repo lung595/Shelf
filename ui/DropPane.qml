@@ -249,7 +249,7 @@ Item {
                     Behavior on height {
                         enabled: pane.face.moving
 
-                        Motion.Spatial {
+                        Motion.Resize {
                             id: fold
                         }
                     }
