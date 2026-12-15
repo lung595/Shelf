@@ -96,6 +96,12 @@ Item {
                 "kind": "secret"
             }));
         }, () => {
+            // The English row becomes the current one
+            const en = walk(face, o => o.objectName === "lang" && o.visible, []).find(c => c.parent.entry.id === 1);
+            en.parent.ListView.view.currentIndex = 1;
+        }, () => {
+            const tones = walk(face, o => o.objectName === "lang" && o.visible, []).map(c => [c.parent.entry.id, String(c.tone) === String(c.parent.entry.id === 1 ? c.parent.accent : Theme.surfaceVariantText)]).sort((a, b) => a[0] - b[0]);
+            tally.check("the current row's chip wears its accent, the others stay grey", tones, [[1, true], [5, true]]);
             tally.check("EN on the English row, DE on the German one; none on French, code, a link or a held secret", chips(), [[1, "EN"], [5, "DE"]]);
             const before = h.sent.length;
             set({

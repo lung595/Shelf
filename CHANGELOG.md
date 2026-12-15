@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **The language chip of the chosen row lights up.** On the Clipboard tab, the chip that names a copied text's language (*EN*, *DE*...) now takes the row's colour when the row is chosen, as intended, instead of staying grey.
 - **A drag that leaves no longer opens a folder.** In a place, a drag that rested on a folder or on the back arrow and then left the panel (or was dropped) no longer opened that folder, or went up one, a moment later.
 - **Eject on the drive's card ejects that drive only.** With two sticks plugged one after the other, the card of the first could open or eject the second, and ejecting one hid the other plugged meanwhile.
 - **Clear all empties a long clipboard history.** When something was copied in the seconds after *Clear all*, only the entries already scrolled into view were deleted and the rest came back; every entry up to the press is now deleted.

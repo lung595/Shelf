@@ -906,7 +906,7 @@ Item {
         readonly property real implicitChip: Theme.fontSizeSmall * 2 + Theme.spacingXS + pad
         pad: Theme.spacingS
         word: code.toUpperCase()
-        tone: line.current ? line.accent : Theme.surfaceVariantText
+        tone: line.ListView.isCurrentItem ? line.accent : Theme.surfaceVariantText
 
         Behavior on tone {
             Motion.Tint {}
