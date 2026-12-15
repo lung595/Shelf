@@ -3717,6 +3717,9 @@
   "A PDF or office page seen wide: the page before or after, the first or the last": {
     "A PDF or office page seen wide: the page before or after, the first or the last": "Une page PDF ou bureautique en grand : la page d'avant ou d'après, la première ou la dernière"
   },
+  "A picture or a page seen wide: zoom in or out; 0 fits it again": {
+    "A picture or a page seen wide: zoom in or out; 0 fits it again": "Une image ou une page en grand : zoomer ou dézoomer ; 0 l'ajuste de nouveau"
+  },
   "page": {
     "page": "page"
   },

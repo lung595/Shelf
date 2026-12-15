@@ -191,6 +191,7 @@ function sheet(tr) {
         [["<", ">"], tr("A video seen wide: slower or faster (0.25× to 2×)")],
         [["1", "9"], tr("A video or a song seen wide: jump to 10 % … 90 % of it")],
         [[tr("PgUp"), tr("PgDn"), tr("Home"), tr("End")], tr("A PDF or office page seen wide: the page before or after, the first or the last")],
+        [["+", "-", "0"], tr("A picture or a page seen wide: zoom in or out; 0 fits it again")],
         [["↵", "F2"], tr("In a folder's wide preview: ↵ opens the chosen entry in its app, F2 renames it")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
         [["Ctrl+K"], tr("Open the palette: every action of the row, or of the ticked rows, and the panel's own")],

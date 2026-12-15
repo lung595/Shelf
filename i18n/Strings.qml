@@ -261,6 +261,7 @@ QtObject {
         I18n.trFor("shelf", "A video or a song seen wide: jump to 10 % … 90 % of it"),
         I18n.trFor("shelf", "volume"),
         I18n.trFor("shelf", "A PDF or office page seen wide: the page before or after, the first or the last"),
+        I18n.trFor("shelf", "A picture or a page seen wide: zoom in or out; 0 fits it again"),
         I18n.trFor("shelf", "page"),
         I18n.trFor("shelf", "zoom"),
         I18n.trFor("shelf", "A video or a song: play or pause it (or click a video's picture)"),

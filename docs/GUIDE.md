@@ -135,7 +135,7 @@ Select a picture row, on the Shelf tab or the Clipboard tab, and Shelf reads the
 | The **Text** button | Shows every paragraph found, each as one soft rounded shape with no line around it, every underline and every QR code; again for the clean picture |
 | Drag over the text | Selects from letter to letter, across lines, in reading order |
 | Pull a handle of the selection | Moves that end alone, from letter to letter; pulled past the other end, the two swap |
-| Pinch (touchpad or touchscreen), <kbd>Ctrl</kbd>+wheel, or <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> in the wide preview | Zooms the picture in and out about the fingers or the pointer, up to 800 % of its own pixels (twice the fit at least), its pixels crisp past 400 %; <kbd>0</kbd> fits it again |
+| Pinch (touchpad or touchscreen), <kbd>Ctrl</kbd>+wheel, or <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> in the wide preview | Zooms the picture in and out about the fingers or the pointer (the keys about its middle), up to 800 % of its own pixels (twice the fit at least), its pixels crisp past 400 %; <kbd>0</kbd> fits it again |
 | Double click or double tap beside the text | Goes from the fit to the picture's own pixels (twice the fit for a small one), and back |
 | Two fingers, one finger on a touchscreen beside the text, a drag beside the text, or the middle button | Moves a zoomed picture a little past its edges, more the closer you zoom, and from twice the fit until any point of it, its edges too, is in the middle; it glides on after the fingers and springs back past that. A PDF page goes up and down only to its top and foot, under the bars' edges. Fitted, two fingers leave a picture still and slide a PDF's page, which turns one page when you let go a little way on; pulled on past a zoomed page's edge, it turns too |
 | The percent pill | Says how large the picture is shown; a click fits it again |
@@ -620,6 +620,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>&lt;</kbd> <kbd>&gt;</kbd> | A video seen wide: slower or faster, from 0.25× to 2×, the pitch kept; each video starts at 1× |
 | <kbd>1</kbd> … <kbd>9</kbd> | A video or a song seen wide: jump to 10 % … 90 % of it (<kbd>0</kbd> still fits a video's zoom) |
 | <kbd>PgUp</kbd> <kbd>PgDn</kbd> <kbd>Home</kbd> <kbd>End</kbd> | A PDF or office page seen wide: the page before or after, the first or the last (narrow, they move between rows) |
+| <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> | A picture, a PDF or office page, or a video seen wide: zoom in or out about the middle (a pinch or <kbd>Ctrl</kbd> and the wheel zoom about the fingers or the pointer); <kbd>0</kbd> fits it again |
 | <kbd>Enter</kbd> | In a folder's wide preview, an entry chosen: open that entry in its app (<kbd>F2</kbd> renames it) |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
 | Hold still 0.4 s, then move up or down | Sweep: tick the row and every row up to the pointer (see [Ticking several rows](#ticking-several-rows)) |
