@@ -338,7 +338,7 @@ Item {
         return walk(pages[0], c => c.settingKey === "shortcuts" && c.rows !== undefined, [])[0];
     }
     function caps(card) {
-        return walk(card, c => c.textColor !== undefined && c.text !== undefined, []).map(c => c.text);
+        return walk(card, c => c.textColor !== undefined && c.text !== undefined && c.clicked === undefined, []).map(c => c.text);
     }
     // The Programs page's Install buttons, one per package row
     function installs() {
