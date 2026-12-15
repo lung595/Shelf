@@ -1610,9 +1610,12 @@ Item {
             return;
         const steps = Drive.eject(drive);
         const off = () => {
-            if (at === "usb")
-                close();
-            usb = null;
+            // Another drive plugged during the flush stays
+            if (usb?.disk === drive.disk) {
+                if (at === "usb")
+                    close();
+                usb = null;
+            }
             run(steps[steps.length - 1], () => said(I18n.trFor("shelf", "%1 can be unplugged").arg(drive.name)));
         };
         if (steps.length === 1)

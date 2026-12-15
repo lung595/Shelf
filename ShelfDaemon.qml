@@ -3918,13 +3918,16 @@ Item {
     // A choice of the card or of the notification, on that drive. A mount that worked shows
     // the drive again, mounted: the same card turns to Open and Eject.
     function usbAct(id, drive) {
+        // Only the drive the card shows: an old card opens, formats or ejects nothing once another
+        // stick took its place
+        const same = places.usb?.dev === drive.dev && places.usb.uuid === drive.uuid;
+        if ((id === "open" || id === "format" || id === "eject") && !same)
+            return;
         if (id === "open")
             openUsb();
-        else if (id === "format") {
-            // Only the drive the card shows: an old card formats nothing once another stick took its place
-            if (places.usb?.dev === drive.dev && places.usb.uuid === drive.uuid)
-                formatAsk();
-        } else if (id === "eject") {
+        else if (id === "format")
+            formatAsk();
+        else if (id === "eject") {
             hideUsb();
             places.eject();
         } else if (id === "trust" || id === "mount") {

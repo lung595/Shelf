@@ -18,6 +18,9 @@ Item {
     property string fstype: "exfat"
     property string mount: ""
     property var calls: []
+    // slow: an unmount that ends only when finish() is called, as one that flushes for seconds
+    property bool slow: false
+    property var finish: null
     readonly property var card: sheet.item
 
     // Every program the places start: lsblk lists the one stick, udisksctl mounts or unmounts it
@@ -28,6 +31,8 @@ Item {
                     h.mount = argv[1] === "mount" ? "/run/media/u/KEY" : "";
                 if (argv[0] === "lsblk")
                     on.stdout(h.lsblk());
+                if (h.slow && argv[1] === "unmount")
+                    return h.finish = () => on.exit(0);
                 // dms notify waits for a click that never comes
                 if (!(argv[0] === "dms" && argv[1] === "notify"))
                     on.exit(argv[0] === "lsblk" || argv[0] === "udisksctl" ? 0 : 1);
@@ -285,6 +290,22 @@ Item {
                 "usbNotify": true
             });
             h.plug("exfat");
+            h.calls = [];
+            const other = Object.assign({}, daemon.places.usb, {
+                "disk": "/dev/sdy",
+                "dev": "/dev/sdy1",
+                "uuid": "U2"
+            });
+            ["open", "eject", "format"].forEach(id => daemon.usbAct(id, other));
+            tally.check("an old card of another drive opens, ejects and formats nothing on this one", [h.ran("udisksctl").length, daemon.places.usb?.disk, daemon.places.at, daemon.formatter.aim], [0, "/dev/sdz", "", null]);
+            h.mount = "/run/media/u/KEY";
+            daemon.places.usb = Drive.usb(h.lsblk());
+            h.slow = true;
+            daemon.places.eject();
+            daemon.places.usb = other;
+            h.finish();
+            h.slow = false;
+            tally.check("a drive plugged while another ejects stays", [h.ran("udisksctl").map(a => a[1] + " " + a[3]), daemon.places.usb?.disk], [["unmount /dev/sdz1", "power-off /dev/sdz"], "/dev/sdy"]);
             daemon.giveBack();
             tally.check("a daemon that unloads gives the slot back at once", [content.powerMenuExpandedComponent === stockPower, daemon.usbCard], [true, null]);
         }]
