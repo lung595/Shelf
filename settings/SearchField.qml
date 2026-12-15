@@ -55,7 +55,8 @@ DSearchField {
             width: hintText.implicitWidth + Theme.spacingL
             height: Theme.spacingXL
             radius: Theme.cornerRadiusFull
-            color: Theme.surfaceContainerHighest
+            // A step below the field's own container, as a keycap sits in it
+            color: Theme.surfaceContainer
             StyledText {
                 id: hintText
                 anchors.centerIn: parent
