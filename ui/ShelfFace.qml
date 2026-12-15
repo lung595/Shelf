@@ -2262,6 +2262,8 @@ FocusScope {
         if (dropHot)
             return;
         dragPos = Qt.point(-1, -1);
+        // A folder or the back arrow winding under the drag opens nothing now
+        springTo(-1, null);
         // The pane forgets the drag
         spring.stop();
         shut.stop();

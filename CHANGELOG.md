@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **A drag that leaves no longer opens a folder.** In a place, a drag that rested on a folder or on the back arrow and then left the panel (or was dropped) no longer opened that folder, or went up one, a moment later.
 - **Eject on the drive's card ejects that drive only.** With two sticks plugged one after the other, the card of the first could open or eject the second, and ejecting one hid the other plugged meanwhile.
 - **Clear all empties a long clipboard history.** When something was copied in the seconds after *Clear all*, only the entries already scrolled into view were deleted and the rest came back; every entry up to the press is now deleted.
 - **Files on a USB stick are no longer copied whole into the cache.** On Fedora and Arch, where drives are mounted under `/run/media`, a file shelved from a stick (a big ISO, say) was copied into Shelf's cache first; it is now used where it is, as on other systems.

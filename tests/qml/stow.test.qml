@@ -214,6 +214,22 @@ Item {
             daemon.dragging = false;
             daemon.grabbed = null;
         }, () => {
+            // Rested on the back arrow, then the drag leaves before its 700 ms: the spring stops
+            h.lift();
+            face.spring();
+            places.goto(["Documents"]);
+            const b = named("placeBack");
+            const p = b.mapToItem(face, b.width / 2, b.height / 2);
+            face.dragAt(p.x, p.y - Theme.spacingM);
+            face.dragAt(p.x, p.y);
+            tally.check("resting on the back arrow winds it", face.springAt, -2);
+            daemon.dragging = false;
+            daemon.grabbed = null;
+            tally.check("the drag left: nothing aimed at", [face.springAt, places.aim], [-1, null]);
+        }, () => {}, () => {}, () => {
+            tally.check("and 700 ms later the folder is still shown", [face.browsing, places.path], [true, ["Documents"]]);
+            face.closePlace();
+        }, () => {
             // A held drag that leaves the panel lets the file go
             h.lift();
             face.spring();
