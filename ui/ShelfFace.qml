@@ -2358,7 +2358,6 @@ FocusScope {
         Keys.onReleased: event => root.keyUp(event)
     }
 
-    // The format's words come after its end (run/Format.qml exit); a new start empties them
     // The daemon asks its newest face (daemon.face) for a row or a QR code
     Connections {
         target: root.daemon
@@ -2373,6 +2372,7 @@ FocusScope {
         }
     }
 
+    // The format's words come after its end (run/Format.qml exit); a new start empties them
     Connections {
         target: root.daemon.formatter
 

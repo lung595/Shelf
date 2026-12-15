@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import qs.Common
 import qs.Services
 import qs.Modals.Common
@@ -137,7 +136,7 @@ Item {
     // The newest face (face) makes that row current, or shows the QR code of a text: it listens, so
     // a face that closed meanwhile is never called
     signal selectAsked(int at)
-    signal qrAsked(var id, string text)
+    signal qrAsked(var id, var text)
     // How long a removal waits for Ctrl+Z, or for the card's Undo
     readonly property int undoMs: 5000
     // The pointer is on the card that says "Moved to Trash": its Undo must not go from under it

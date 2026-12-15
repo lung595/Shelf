@@ -291,7 +291,7 @@ Limits: this needs `python3` and a compositor with the data-control protocol (ni
 | I want DMS's own clipboard back | `dms ipc call plugins disable shelf`; your <kbd>Mod</kbd>+<kbd>V</kbd> bind then falls back to it |
 | <kbd>Mod</kbd>+<kbd>V</kbd> still opens DMS's clipboard | Bind it to Shelf, see [Bind the keys](#3-bind-the-keys) |
 | <kbd>Mod</kbd>+<kbd>S</kbd> then <kbd>Mod</kbd>+<kbd>V</kbd> closes the Island instead of switching tabs | Your <kbd>Mod</kbd>+<kbd>V</kbd> bind still has the older `grep -q SHELF_OK \|\|` form: use the one in [Bind the keys](#3-bind-the-keys) |
-| The Island shows DMS's clipboard view after an update of Shelf | `dms restart` (a plugin reload keeps old files of its subfolders) |
+| The Island shows DMS's clipboard view after an update of Shelf | `dms restart` (a plugin reload keeps the old copy of every file except `ShelfDaemon.qml`) |
 | Shelf said it could not open and the clipboard is back to normal | Its face failed once, so DMS's view was given back until the next reload: run `dms restart`, and [report it](https://github.com/lung595/Shelf/issues/new?template=bug.yml) if it happens again |
 | `dms ipc call shelf status` says `"incompatible"` above 0 | That Island lacks something Shelf needs (often after a DMS update): it keeps DMS's own view |
 | The bar's clipboard button opens DMS's clipboard | It always does: only the Island hosts Shelf |
