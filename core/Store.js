@@ -22,13 +22,14 @@ function pathOf(url) {
 }
 
 // Hybrid rule: reference the original, copy only what has no stable file. No path means image data
-// or text dropped from an app; /tmp, /run and ~/.cache hold the browsers' drag and temp files.
+// or text dropped from an app; /tmp, /run and ~/.cache hold the browsers' drag and temp files,
+// but /run/media holds the drives UDisks mounts (Fedora, Arch): a file there is referenced.
 function needsCopy(path, home, cache) {
     if (!path)
         return true;
     if (path.startsWith(cache + "/"))
         return false;
-    return /^\/(?:tmp|var\/tmp|run|dev\/shm)\//.test(path) || (!!home && path.startsWith(home + "/.cache/"));
+    return /^\/(?:tmp|var\/tmp|run(?!\/media\/)|dev\/shm)\//.test(path) || (!!home && path.startsWith(home + "/.cache/"));
 }
 
 // A name safe for the cache folder and for a listing split on newlines

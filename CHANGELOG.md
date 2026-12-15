@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **Files on a USB stick are no longer copied whole into the cache.** On Fedora and Arch, where drives are mounted under `/run/media`, a file shelved from a stick (a big ISO, say) was copied into Shelf's cache first; it is now used where it is, as on other systems.
 - **A Proton Drive file on the shelf keeps your edits.** A file of the drive put on the shelf from its download folder (dragged from the file manager, say) is no longer deleted with its row when you remove it or it expires, so edits not yet sent back are kept.
 
 ## 2.1.2 - 2026-12-10

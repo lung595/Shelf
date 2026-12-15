@@ -18,6 +18,7 @@ const home = "/home/u", cache = "/home/u/.cache/dms-shelf";
 eq("data without a file is copied", Store.needsCopy("", home, cache), true);
 eq("a file in the home is referenced", Store.needsCopy("/home/u/Pictures/a.png", home, cache), false);
 eq("/tmp, /var/tmp, /run, /dev/shm are copied", ["/tmp/a", "/var/tmp/a", "/run/user/1000/a", "/dev/shm/a"].map(p => Store.needsCopy(p, home, cache)), [true, true, true, true]);
+eq("a file on a USB drive under /run/media is referenced", Store.needsCopy("/run/media/u/KEY/a.iso", home, cache), false);
 eq("a browser temp file under ~/.cache is copied", Store.needsCopy("/home/u/.cache/mozilla/firefox/x/a.jpg", home, cache), true);
 eq("our own cache is referenced, not copied again", Store.needsCopy(cache + "/i1-a.png", home, cache), false);
 eq("a folder named tmp elsewhere is referenced", Store.needsCopy("/home/u/tmp/a", home, cache), false);
