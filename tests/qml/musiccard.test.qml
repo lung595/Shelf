@@ -250,6 +250,15 @@ Item {
             const glow = find(view(), o => o.rx !== undefined && o.ry !== undefined);
             tally.check("wide: the volume shows, the glow ends inside the card", [button("Volume") !== null, glow.cx + glow.dx - glow.rx >= 0 && glow.cx + glow.dx + glow.rx <= glow.width && glow.cy + glow.dy + glow.ry <= glow.height], [true, true]);
             tally.check("wide (Space): two columns, the lyrics beside the player", [view().two, view().natural > 0], [true, true]);
+            const shiftSpace = () => face.key({
+                    "key": Qt.Key_Space,
+                    "modifiers": Qt.ShiftModifier,
+                    "accepted": false
+                });
+            shiftSpace();
+            tally.check("Shift+Space pauses the song and the preview stays wide", [player.state, face.previewing], ["paused", true]);
+            shiftSpace();
+            tally.check("and plays it again, still wide", [player.state, face.previewing], ["playing", true]);
             face.previewing = false;
             daemon.tools.present = { "ffprobe": true, "ffmpeg": true, "mpv": true, "mpris:/usr/lib/mpv/mpris.so": true };
         }, () => {

@@ -257,11 +257,10 @@ Item {
     }
 
     // Play here: this file in place of whatever played, its folder queued around it. Its own
-    // song: play or pause
+    // song: play or pause. true: Shift+Space was taken (ShelfFace's keys), as MediaPeek's
     function toggle() {
-        if (mine)
-            return player.toggle();
-        player.play(shown);
+        mine ? player.toggle() : player.play(shown);
+        return true;
     }
 
     // The technical sheet, opened and closed by its chip or, in a short pane, its corner button
