@@ -103,13 +103,7 @@ Item {
         // The search opened (/, Ctrl+F): what is typed is a search
         if (!video || info === null || (host.face.searching ?? false))
             return false;
-        const mods = event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier);
-        const text = (event.text ?? "").toLowerCase();
-        const name = mods === Qt.ShiftModifier && event.key === Qt.Key_Left ? "shift+left"
-                     : mods === Qt.ShiftModifier && event.key === Qt.Key_Right ? "shift+right"
-                     : mods === 0 && event.key === Qt.Key_Up ? "up"
-                     : mods === 0 && event.key === Qt.Key_Down ? "down"
-                     : (mods & ~Qt.ShiftModifier) === 0 && text.length === 1 && text > " " && text !== "\x7f" ? text : "";
+        const name = Media.named(event, Qt);
         if (name === "" || ["/", "f", "+", "-", "=", "0", "à"].includes(name))
             return false;
         // Held, K and M would flip play or the mute at the key repeat's rate

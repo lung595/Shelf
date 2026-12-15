@@ -259,6 +259,44 @@ Item {
             tally.check("Shift+Space pauses the song and the preview stays wide", [player.state, face.previewing], ["paused", true]);
             shiftSpace();
             tally.check("and plays it again, still wide", [player.state, face.previewing], ["playing", true]);
+            // The video's keys where a song has them (AudioPeek.key, Media.press): what reaches mpv
+            const press = (k, text, mods, held) => {
+                const e = {
+                    "key": k,
+                    "text": text,
+                    "modifiers": mods ?? Qt.NoModifier,
+                    "accepted": false,
+                    "isAutoRepeat": held ?? false
+                };
+                face.key(e);
+                return e.accepted;
+            };
+            const last = name => mpv.sent.filter(c => c[0] === name || c[1] === name).pop();
+            const foot = find(face, o => o.itemAt !== undefined && o.model?.length > 0 && Array.from(o.model).some(x => x?.[0] === "F1"));
+            tally.check("the foot names the song's keys", Array.from(foot?.model ?? []).map(x => x[0]).slice(0, 3), ["K", ["J", "L"], "↑↓"]);
+            press(Qt.Key_5, "5");
+            tally.check("5 goes halfway through the song", last("seek"), ["seek", 10, "absolute+exact"]);
+            press(Qt.Key_L, "l");
+            tally.check("L 10 s on, within the song", last("seek"), ["seek", 20, "absolute+exact"]);
+            press(Qt.Key_J, "j");
+            press(Qt.Key_Left, "", Qt.ShiftModifier);
+            tally.check("J 10 s back, Shift+← 5 s", [view().at, last("seek")], [5, ["seek", 5, "absolute+exact"]]);
+            press(Qt.Key_Down, "");
+            tally.check("↓ is mpv's volume, 5 less", [last("volume"), player.volume], [["set_property", "volume", 95], 95]);
+            press(Qt.Key_M, "m");
+            press(Qt.Key_M, "m", Qt.NoModifier, true);
+            tally.check("M mutes, held it does not flip back", [last("mute"), player.muted], [["set_property", "mute", true], true]);
+            press(Qt.Key_Up, "");
+            tally.check("↑ unmutes and is louder", [player.muted, player.volume], [false, 100]);
+            press(Qt.Key_K, "k");
+            tally.check("K pauses", player.state, "paused");
+            const seeks = mpv.sent.length;
+            tally.check("a frame, a speed or another letter is taken and does nothing; the song stays wide, nothing typed",
+                        [press(Qt.Key_Period, "."), press(Qt.Key_Greater, ">", Qt.ShiftModifier), press(Qt.Key_X, "x"), mpv.sent.length, face.previewing, face.searching], [true, true, true, seeks, true, false]);
+            tally.check("/ still searches", press(Qt.Key_Slash, "/"), true);
+            tally.check("and then a letter is the search's", [face.searching, press(Qt.Key_X, "x")], [true, false]);
+            face.wantSearch = false;
+            press(Qt.Key_K, "k");
             face.previewing = false;
             daemon.tools.present = { "ffprobe": true, "ffmpeg": true, "mpv": true, "mpris:/usr/lib/mpv/mpris.so": true };
         }, () => {

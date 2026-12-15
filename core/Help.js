@@ -86,8 +86,8 @@ function hints(s, tr) {
     // ← closes the file's preview as Space does: the list is its parent
     if (s.previewing && s.column === "open")
         return [[["←", tr("Space")], tr("close file")], choose, app, keep, help];
-    // A video seen wide: its own keys (ui/peek/MediaPeek.qml), as a player's; ↑↓ are its volume
-    // there (Ctrl+↑↓ the rows, which F1 tells), F or Esc leaves
+    // A video or a song seen wide: its own keys (ui/peek/MediaPeek.qml, AudioPeek.qml), as a player's;
+    // ↑↓ are its volume there (Ctrl+↑↓ the rows, which F1 tells), F or Esc leaves
     if (s.previewing && s.video)
         return [["K", tr("play")], [["J", "L"], "10 s"], ["↑↓", tr("volume")], [["F", tr("Esc")], tr("back")], help];
     // A PDF or office page seen wide: PgUp PgDn turn it
@@ -177,16 +177,16 @@ function sheet(tr) {
         [["Ctrl+Alt+C"], tr("Shelf: copy the file's path as text")],
         [[tr("Space"), "→", "←"], tr("Widen or narrow the preview: → widens it as Space does, ← narrows it, as the mouse's back button does; its forward button widens it again on the same row")],
         [["→", "←"], tr("In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview")],
-        [[tr("Shift+←"), tr("Shift+→")], tr("A video seen wide: 5 s back or on")],
-        [[tr("Shift+Space")], tr("A video: play or pause it (or click its picture)")],
+        [[tr("Shift+←"), tr("Shift+→")], tr("A video or a song seen wide: 5 s back or on")],
+        [[tr("Shift+Space")], tr("A video or a song: play or pause it (or click a video's picture)")],
         [["F"], tr("A video, a picture or a page: widen the preview as Space does; F again, or Esc, narrows it (on any other row F types)")],
-        [["K"], tr("A video seen wide: play or pause it")],
-        [["J", "L"], tr("A video seen wide: 10 s back or on")],
-        [["M"], tr("A video seen wide: mute or unmute it")],
-        [["↑", "↓", "Ctrl+↑", "Ctrl+↓"], tr("A video seen wide: louder or quieter · Ctrl+↑ Ctrl+↓: move between rows")],
+        [["K"], tr("A video or a song seen wide: play or pause it")],
+        [["J", "L"], tr("A video or a song seen wide: 10 s back or on")],
+        [["M"], tr("A video or a song seen wide: mute or unmute it")],
+        [["↑", "↓", "Ctrl+↑", "Ctrl+↓"], tr("A video or a song seen wide: louder or quieter · Ctrl+↑ Ctrl+↓: move between rows")],
         [[",", "."], tr("A video seen wide: pause, then one frame back or on")],
         [["<", ">"], tr("A video seen wide: slower or faster (0.25× to 2×)")],
-        [["1", "9"], tr("A video seen wide: jump to 10 % … 90 % of it")],
+        [["1", "9"], tr("A video or a song seen wide: jump to 10 % … 90 % of it")],
         [[tr("PgUp"), tr("PgDn"), tr("Home"), tr("End")], tr("A PDF or office page seen wide: the page before or after, the first or the last")],
         [["↵", "F2"], tr("In a folder's wide preview: ↵ opens the chosen entry in its app, F2 renames it")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
@@ -194,7 +194,7 @@ function sheet(tr) {
         [["Ctrl+M", "Ctrl+Shift+M"], tr("Shelf: the palette on Move to, or on Copy to")],
         [["Alt+1", "Alt+9"], tr("Alt held: the drop pane of the row or the ticked rows; a digit runs a line, or opens it and then picks its choice")],
         [["Menu", tr("Shift+F10")], tr("Open the row menu, or the QR code's while it shows")],
-        [["/", "Ctrl+F"], tr("Search (or just type; in a video seen wide, only / or Ctrl+F)")],
+        [["/", "Ctrl+F"], tr("Search (or just type; in a video or a song seen wide, only / or Ctrl+F)")],
         [["Tab"], tr("Switch tabs · A path typed in the search: complete the chosen name (a folder's ends in /, to type on inside it) · In a Markdown note's table: the next cell (Shift+Tab, the one before), a new row after the last; ↵ adds a row")],
         [["Ctrl+1", "Ctrl+2"], tr("Go to the Shelf or Clipboard tab")],
         [[tr("Del"), "⌫"], tr("Remove the row, or the ticked rows (⌫ with the search closed)")],

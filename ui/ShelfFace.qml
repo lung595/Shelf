@@ -222,7 +222,7 @@ FocusScope {
         "copyFirst": daemon.copyFirst,
         "pinned": it?.pinned === true,
         "ticked": it !== null && daemon.ticks.includes(it.id),
-        "video": onShelf && kind === "video" && typeof paneOn?.shown?.toggle === "function"
+        "video": onShelf && (kind === "video" || kind === "audio") && typeof paneOn?.shown?.toggle === "function"
     }, s => I18n.trFor("shelf", s))
     // The foot says a key takes the current file away: its row is tinted meanwhile (ui/Row.qml)
     readonly property bool heldWarn: hint.free && heldHints.some(h => h[2] === "warn")
@@ -3404,8 +3404,8 @@ FocusScope {
                 "shelf": root.onShelf,
                 "empty": root.found === 0,
                 "previewing": root.previewing,
-                // Only once the video's facts are read: before, its keys are not taken (MediaPeek.key)
-                "video": root.onShelf && root.kind === "video" && root.columns === null && (root.wideShown?.keyed ?? false),
+                // Only once the video's facts (a song's tags) are read: before, its keys are not taken (MediaPeek.key, AudioPeek.key)
+                "video": root.onShelf && (root.kind === "video" || root.kind === "audio") && root.columns === null && (root.wideShown?.keyed ?? false),
                 "paged": root.columns === null && (root.wideShown?.paged ?? false),
                 "column": root.columns?.hint ?? "",
                 "depth": root.columns?.hintDepth ?? 0,

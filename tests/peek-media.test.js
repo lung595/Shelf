@@ -85,6 +85,18 @@ for (let i = 0; i < 100; i++)
     t = Media.frameAt(t, 23.976, 1);
 eq("23.976 fps never drifts; an unknown rate steps as 25 fps", [Math.round(t * 23.976), Media.frameAt(1, 0, 1)], [1100, 1.041]);
 eq("another key is not the video's", [Media.press("x", at), Media.press("", at)], [null, null]);
+// Qt's values as QML has them, for named()
+const q = { "ShiftModifier": 0x02000000, "ControlModifier": 0x04000000, "AltModifier": 0x08000000, "MetaModifier": 0x10000000,
+            "Key_Left": 0x01000012, "Key_Up": 0x01000013, "Key_Right": 0x01000014, "Key_Down": 0x01000015 };
+const ev = (key, text, modifiers) => ({ key, text, "modifiers": modifiers ?? 0 });
+eq("a key's name: Shift and an arrow, a plain ↑ ↓, a character typed (Shift allowed), lower case",
+   [Media.named(ev(q.Key_Left, "", q.ShiftModifier), q), Media.named(ev(q.Key_Right, "", q.ShiftModifier), q), Media.named(ev(q.Key_Up, ""), q), Media.named(ev(q.Key_Down, ""), q),
+    Media.named(ev(0x4b, "K"), q), Media.named(ev(0x3c, "<", q.ShiftModifier), q), Media.named(ev(0x35, "5", q.ShiftModifier), q)],
+   ["shift+left", "shift+right", "up", "down", "k", "<", "5"]);
+eq("Ctrl, Alt or Meta, a plain ← →, Ctrl+↑, a space or Delete: no name",
+   [Media.named(ev(0x4b, "k", q.ControlModifier), q), Media.named(ev(0x4b, "k", q.AltModifier), q), Media.named(ev(q.Key_Left, ""), q), Media.named(ev(q.Key_Up, "", q.ControlModifier), q),
+    Media.named(ev(0x20, " "), q), Media.named(ev(0x01000007, "\x7f"), q)],
+   ["", "", "", "", "", ""]);
 eq("the level as Qt's volume: mpv's cube, within 0 to 1", [Media.gain(100), Math.round(Media.gain(60) * 1000) / 1000, Media.gain(0), Media.gain(150)], [1, 0.216, 0, 1]);
 eq("the poster a tenth in, the first frame for an unknown length", [Media.poster(100), Media.poster(0)], [4, 0]);
 eq("a frame kept with its row, as a PDF page is", Media.frameFile("/c", "7", "/v/a.mp4", "1700", 0), Peek.pageFile("/c", "7", "/v/a.mp4", "1700", 1) + ".png");

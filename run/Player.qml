@@ -275,6 +275,10 @@ QtObject {
         send(Music.say(["set_property", "volume", Music.loud(v)]));
     }
 
+    function setMute(on) {
+        send(Music.say(["set_property", "mute", on]));
+    }
+
     // Asked a moment later: a face starts to watch from inside a change of this player's state
     function watch() {
         watchers++;

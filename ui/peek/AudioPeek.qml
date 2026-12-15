@@ -7,6 +7,7 @@ import "../../core/Catalogue.js" as Catalogue
 import "../../core/Peek.js" as Peek
 import "../../core/Parse.js" as Parse
 import "../../core/peek/Audio.js" as Audio
+import "../../core/peek/Media.js" as Media
 
 // The Audio family's preview (core/Peek.js loaded): a music card on the pane's glass. From the
 // top: the cover (AudioCover) on a glow of its own colour (AudioGlow), the title and "artist — album ·
@@ -260,6 +261,45 @@ Item {
     // song: play or pause. true: Shift+Space was taken (ShelfFace's keys), as MediaPeek's
     function toggle() {
         mine ? player.toggle() : player.play(shown);
+        return true;
+    }
+
+    // key() takes the song's keys once its tags are read (the foot names them)
+    readonly property bool keyed: info !== null
+
+    // A key of the wide song (ShelfFace.key, through FilePreview: the whole event), as the video's
+    // (MediaPeek.key, Media.press) where a song has the same: K, J, L, Shift+← →, 1 to 9 seek or
+    // play, M and ↑ ↓ are mpv's mute and volume. A song has no frames, and mpv's speed is left
+    // alone: , . < > do nothing, as every other plain printable key, so a habit does not type a
+    // search that would close the song. / (search) and F (close) stay the face's. Only the
+    // card's own song seeks. False when it is not the song's
+    function key(event) {
+        if (info === null || (host.face.searching ?? false))
+            return false;
+        const name = Media.named(event, Qt);
+        if (name === "" || name === "/" || name === "f")
+            return false;
+        // Held, K and M would flip play or the mute at the key repeat's rate
+        if (event.isAutoRepeat && (name === "k" || name === "m"))
+            return true;
+        const r = Media.press(name, {
+            "position": at,
+            "duration": duration,
+            "level": player.volume,
+            "muted": player.muted,
+            "rate": 1,
+            "fps": 0
+        });
+        if (r === null || r.pause || r.rate !== undefined)
+            return true;
+        if (r.toggle)
+            toggle();
+        if (r.level !== undefined)
+            player.setVolume(r.level);
+        if (r.muted !== undefined && r.muted !== player.muted)
+            player.setMute(r.muted);
+        if (r.seek !== undefined)
+            seek(r.seek);
         return true;
     }
 

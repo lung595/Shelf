@@ -431,8 +431,8 @@
   "Runs as administrator": {
     "Runs as administrator": "S'exécute en administrateur"
   },
-  "Search (or just type; in a video seen wide, only / or Ctrl+F)": {
-    "Search (or just type; in a video seen wide, only / or Ctrl+F)": "Chercher (ou tape directement ; dans une vidéo en grand, seulement / ou Ctrl+F)"
+  "Search (or just type; in a video or a song seen wide, only / or Ctrl+F)": {
+    "Search (or just type; in a video or a song seen wide, only / or Ctrl+F)": "Chercher (ou tape directement ; dans une vidéo ou une chanson en grand, seulement / ou Ctrl+F)"
   },
   "Search (/ or just type)": {
     "Search (/ or just type)": "Chercher (/ ou tape directement)"
@@ -3618,23 +3618,23 @@
   "Shift+→": {
     "Shift+→": "Maj+→"
   },
-  "A video seen wide: 5 s back or on": {
-    "A video seen wide: 5 s back or on": "Une vidéo en grand : 5 s en arrière ou en avant"
+  "A video or a song seen wide: 5 s back or on": {
+    "A video or a song seen wide: 5 s back or on": "Une vidéo ou une chanson en grand : 5 s en arrière ou en avant"
   },
   "A video, a picture or a page: widen the preview as Space does; F again, or Esc, narrows it (on any other row F types)": {
     "A video, a picture or a page: widen the preview as Space does; F again, or Esc, narrows it (on any other row F types)": "Une vidéo, une image ou une page : agrandir l'aperçu comme Espace ; F à nouveau, ou Échap, le réduit (sur toute autre ligne, F s'écrit)"
   },
-  "A video seen wide: play or pause it": {
-    "A video seen wide: play or pause it": "Une vidéo en grand : la lire ou la mettre en pause"
+  "A video or a song seen wide: play or pause it": {
+    "A video or a song seen wide: play or pause it": "Une vidéo ou une chanson en grand : la lire ou la mettre en pause"
   },
-  "A video seen wide: 10 s back or on": {
-    "A video seen wide: 10 s back or on": "Une vidéo en grand : 10 s en arrière ou en avant"
+  "A video or a song seen wide: 10 s back or on": {
+    "A video or a song seen wide: 10 s back or on": "Une vidéo ou une chanson en grand : 10 s en arrière ou en avant"
   },
-  "A video seen wide: mute or unmute it": {
-    "A video seen wide: mute or unmute it": "Une vidéo en grand : couper ou remettre le son"
+  "A video or a song seen wide: mute or unmute it": {
+    "A video or a song seen wide: mute or unmute it": "Une vidéo ou une chanson en grand : couper ou remettre le son"
   },
-  "A video seen wide: louder or quieter · Ctrl+↑ Ctrl+↓: move between rows": {
-    "A video seen wide: louder or quieter · Ctrl+↑ Ctrl+↓: move between rows": "Une vidéo en grand : plus fort ou moins fort · Ctrl+↑ Ctrl+↓ : passer d'une ligne à l'autre"
+  "A video or a song seen wide: louder or quieter · Ctrl+↑ Ctrl+↓: move between rows": {
+    "A video or a song seen wide: louder or quieter · Ctrl+↑ Ctrl+↓: move between rows": "Une vidéo ou une chanson en grand : plus fort ou moins fort · Ctrl+↑ Ctrl+↓ : passer d'une ligne à l'autre"
   },
   "A video seen wide: pause, then one frame back or on": {
     "A video seen wide: pause, then one frame back or on": "Une vidéo en grand : pause, puis une image en arrière ou en avant"
@@ -3642,8 +3642,8 @@
   "A video seen wide: slower or faster (0.25× to 2×)": {
     "A video seen wide: slower or faster (0.25× to 2×)": "Une vidéo en grand : plus lente ou plus rapide (0,25× à 2×)"
   },
-  "A video seen wide: jump to 10 % … 90 % of it": {
-    "A video seen wide: jump to 10 % … 90 % of it": "Une vidéo en grand : aller à 10 % … 90 % de sa durée"
+  "A video or a song seen wide: jump to 10 % … 90 % of it": {
+    "A video or a song seen wide: jump to 10 % … 90 % of it": "Une vidéo ou une chanson en grand : aller à 10 % … 90 % de sa durée"
   },
   "volume": {
     "volume": "volume"
@@ -3696,8 +3696,8 @@
   "Play or pause": {
     "Play or pause": "Lire ou mettre en pause"
   },
-  "A video: play or pause it (or click its picture)": {
-    "A video: play or pause it (or click its picture)": "Une vidéo : la lire ou la mettre en pause (ou cliquer sur son image)"
+  "A video or a song: play or pause it (or click a video's picture)": {
+    "A video or a song: play or pause it (or click a video's picture)": "Une vidéo ou une chanson : la lire ou la mettre en pause (ou cliquer sur l'image d'une vidéo)"
   },
   "Drag %1": {
     "Drag %1": "Glisser %1"

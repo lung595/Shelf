@@ -177,6 +177,19 @@ function press(name, s) {
     return null;
 }
 
+// A key event's name for press(), q being QML's Qt (its key and modifier values): Shift and an
+// arrow, a plain ↑ or ↓, else the character typed, lower case, Shift allowed (a French
+// keyboard's < . and digits need it); "" for any other key
+function named(event, q) {
+    const mods = event.modifiers & (q.ControlModifier | q.AltModifier | q.ShiftModifier | q.MetaModifier);
+    const text = (event.text ?? "").toLowerCase();
+    return mods === q.ShiftModifier && event.key === q.Key_Left ? "shift+left"
+           : mods === q.ShiftModifier && event.key === q.Key_Right ? "shift+right"
+           : mods === 0 && event.key === q.Key_Up ? "up"
+           : mods === 0 && event.key === q.Key_Down ? "down"
+           : (mods & ~q.ShiftModifier) === 0 && text.length === 1 && text > " " && text !== "\x7f" ? text : "";
+}
+
 // The next speed of speeds that way from rate, held at the list's ends
 function speed(rate, way) {
     const next = way > 0 ? speeds.find(v => v > rate) : speeds.slice().reverse().find(v => v < rate);
