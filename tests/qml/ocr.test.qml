@@ -522,7 +522,7 @@ Item {
             // tesseract starts 300 ms from here, and the Text button waits 400 ms more to show
         }, () => {}, () => {
             const run = take("tesseract");
-            tally.check("motion off, while tesseract reads: no sheen crosses the picture; the Text button waits with an hourglass, no ring turns", [run.length, face.moving, text().seeking, named("liveSweep").visible, button().shows, act().iconName, said()], [1, false, true, false, true, "hourglass_top", "Reading the text…"]);
+            tally.check("motion off, while tesseract reads: no sheen crosses the picture; the Text button keeps its icon, in DMS's ring held still", [run.length, face.moving, text().seeking, named("liveSweep").visible, button().shows, act().iconName, said()], [1, false, true, false, true, "document_scanner", "Reading the text…"]);
             answer(run[0], h.tsv);
             tally.check("motion off, the words are there: no glint, nothing is drawn over the picture, and the Text button shows", [text().scan.words.length, text().scan.hinted, glint().running, text().beat, drawn(), button().shows, act().iconName], [6, true, false, 0, [], true, "document_scanner"]);
             ocr.toggle();

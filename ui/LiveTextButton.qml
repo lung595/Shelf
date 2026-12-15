@@ -142,8 +142,7 @@ Item {
             objectName: "liveButtonAct"
             buttonSize: pill.size
             iconSize: button.small ? Theme.iconSizeSmall : Theme.iconSizeMedium
-            // Still when DMS's motion is off: an hourglass in place of the ring
-            iconName: button.fetching || button.wanting && button.packing ? "downloading" : button.reading && !button.stage.moving ? "hourglass_top" : !button.found && button.codes > 0 ? "qr_code_scanner" : "document_scanner"
+            iconName: button.fetching || button.wanting && button.packing ? "downloading" : !button.found && button.codes > 0 ? "qr_code_scanner" : "document_scanner"
             iconColor: button.ink
             focusPolicy: Qt.TabFocus
             enabled: button.lacking ? button.tools.can(button.live.pkg) && !button.fetching && !(button.aim.face.busy ?? false) : button.wanting ? button.tools.installing === "" && !(button.aim.face.busy ?? false) : !button.reading && !button.failed
