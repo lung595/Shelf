@@ -5,7 +5,7 @@
 // translator, so every word comes back in the user's language.
 .pragma library
 
-// The hint line for the face's state s: { shelf, empty, previewing, video (a video, wide: its keys), paged (a page, wide), zooms (a picture, wide), column, depth, renaming, gone, undo, queue,
+// The hint line for the face's state s: { shelf, empty, previewing, video (a video or a song, wide: its keys), paged (a page, wide), zooms (a picture, wide), column, depth, renaming, gone, undo, queue,
 // nameable, tiles, browse, cut, qr }. qr: the pane shows a QR code that has a menu. undo is "trash" when the removal waiting is a move to the Trash,
 // "moved" when it is a "Move to" (the palette, the drop pane). queue
 // is core/Queue.js's counter ([text, n, total]) or null; nameable, a pinned
@@ -127,7 +127,7 @@ function chord(h) {
 // What the chord's next key does for the face's state s: { shelf, row (a current row), file (a
 // file that is still there), own (a file of the user's), path (a copied path on the clipboard),
 // typed (words in the search), searching (the search field is open), undo, queue, copyFirst, pinned, ticked,
-// video (a video the pane can play) }. Only what ShelfFace.key() would do now, the row's own
+// video (a video or a song the pane can play) }. Only what ShelfFace.key() would do now, the row's own
 // keys first; a hint is [key, word, tone], tone "warn" for the key that takes the file away. At
 // most four, as hints(); none leaves the foot as it is.
 function held(chord, s, tr) {
