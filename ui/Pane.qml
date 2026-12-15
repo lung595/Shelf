@@ -58,14 +58,17 @@ Item {
     // It stays hidden, the old one in its place, until it is ready (a picture being read)
     property bool waiting: false
     // Space: the preview takes the whole pane, a card inside a glass margin (gap), with a bar
-    // of glass flush on its top and its bottom edge (bar high, their outer corners round)
+    // of glass floating over its top and its bottom edge (M3E's floating toolbar: bar high, full
+    // round ends, a thin inset from the card's edges, as ui/PlacePane.qml's)
     readonly property bool wide: pane.face.previewing
     readonly property real gap: Theme.spacingL
     readonly property real bar: Theme.buttonHeightS
     readonly property real round: Theme.cornerRadiusL
+    // A bar and its thin inset: what each bar covers of the card
+    readonly property real room: pane.bar + Theme.spacingXS
     // What the bottom bar covers of the card: the bar, and over it the band of what stood under
     // the preview (an action's card, the picture's text) when there is one
-    readonly property real low: band.visible ? pane.height - pane.gap - band.y : pane.bar
+    readonly property real low: band.visible ? pane.height - pane.gap - band.y : pane.room
     // A picture or a page fills the card and runs under the bars (Zoomable's roomTop and
     // roomBottom); any other preview stays between them
     readonly property bool under: pane.stage === null
@@ -85,7 +88,7 @@ Item {
     // the menu, delete); the others wait in the menu and Ctrl+K
     readonly property var wideDeeds: {
         const fixed = (pane.face.remote ? 1 : 0) + (pane.face.onShelf ? 1 : 0) + 4;
-        const room = Math.floor((pane.width - pane.gap * 2 - mark.width - Theme.buttonHeightS * 4 - fixed * button) / button);
+        const room = Math.floor((pane.width - (pane.gap + Theme.spacingS) * 2 - mark.width - Theme.buttonHeightS * 4 - fixed * button) / button);
         return Actions.actions(pane.face.kind, pane.face.remote).slice(0, Math.max(0, room));
     }
     // What the wide preview shows now, for the glass behind it and the face's size (ShelfFace.want)
@@ -248,7 +251,8 @@ Item {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.margins: pane.gap
+        anchors.margins: pane.gap + Theme.spacingS
+        anchors.topMargin: pane.gap + Theme.spacingXS
         height: pane.bar
         // Over the preview, which runs under it: a scrolled page or a zoomed picture never covers it
         z: 2
@@ -258,8 +262,6 @@ Item {
         // Built in the background, not in Space's first frame: it joins the fade where it is
         asynchronous: true
         sourceComponent: Glass {
-            topRadius: pane.round
-            bottomRadius: 0
             look: pane.shown
         }
 
@@ -276,15 +278,15 @@ Item {
         id: top
 
         // What the name and the pill share beside the buttons
-        readonly property real roomy: pane.width - actions.width - Theme.buttonHeightS * 2 - pane.gap * 2 - Theme.spacingL
+        readonly property real roomy: pane.width - actions.width - Theme.buttonHeightS * 2 - (pane.gap + Theme.spacingS) * 2 - Theme.spacingL
         // Wide and narrow, the name keeps its room: the pill shrinks to its icon, or stands down
         readonly property bool tight: pane.wide && title.implicitWidth + mark.natural + spacing > roomy
 
         z: 2
         anchors.top: parent.top
         anchors.left: parent.left
-        anchors.topMargin: pane.wide ? pane.gap : 0
-        anchors.leftMargin: pane.wide ? pane.gap + Theme.spacingXS : Theme.spacingM
+        anchors.topMargin: pane.wide ? pane.gap + Theme.spacingXS : 0
+        anchors.leftMargin: pane.wide ? pane.gap + Theme.spacingS + Theme.spacingXS : Theme.spacingM
         height: pane.wide ? pane.bar : pane.face.rowHeight
         spacing: Theme.spacingS
 
@@ -439,8 +441,8 @@ Item {
 
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.topMargin: pane.wide ? pane.gap : 0
-        anchors.rightMargin: pane.wide ? pane.gap + Theme.spacingXS : Theme.spacingS
+        anchors.topMargin: pane.wide ? pane.gap + Theme.spacingXS : 0
+        anchors.rightMargin: pane.wide ? pane.gap + Theme.spacingS + Theme.spacingXS : Theme.spacingS
         height: pane.wide ? pane.bar : pane.face.rowHeight
 
         // Wide, those of the kind that fit, then the same few everywhere
@@ -576,7 +578,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: pane.wide ? pane.gap : Theme.spacingM
-        anchors.topMargin: pane.wide ? pane.gap + (pane.under ? pane.bar : 0) + pane.push + pane.shield : pane.push
+        anchors.topMargin: pane.wide ? pane.gap + (pane.under ? pane.room : 0) + pane.push + pane.shield : pane.push
         // An empty foot (the music card has no figures under it) asks for no gap over it
         anchors.bottomMargin: pane.wide ? pane.gap + (pane.under ? pane.low : 0) : foot.height > 0 ? Theme.spacingM : 0
         visible: !code.visible && !source.shows && !peek.shows && !pane.gone && !usb.visible && !editor.shows && !translate.shows && !cols.active
@@ -910,8 +912,10 @@ Item {
         anchors.left: wideBar.left
         anchors.right: wideBar.right
         anchors.bottom: wideBar.bottom
-        bottomLeftRadius: pane.round
-        bottomRightRadius: pane.round
+        topLeftRadius: pane.round
+        topRightRadius: pane.round
+        bottomLeftRadius: wideBar.height / 2
+        bottomRightRadius: wideBar.height / 2
         color: wideBar.item?.tint ?? "transparent"
         opacity: foot.opacity
     }
@@ -1152,7 +1156,8 @@ Item {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.margins: pane.gap
+        anchors.margins: pane.gap + Theme.spacingS
+        anchors.bottomMargin: pane.gap + Theme.spacingXS
         height: pane.bar
         // Only faded while the drop pane's cards run over it: its bindings on the stage stay
         opacity: pane.wide && !pane.face.dropHot && !pane.face.dropPane.over ? 1 : 0
@@ -1166,12 +1171,10 @@ Item {
         }
 
         sourceComponent: WideBar {
-            topRadius: 0
-            bottomRadius: pane.round
             // On the band, whose tint is its own
             plain: band.visible
             look: pane.shown
-            roomTop: pane.bar
+            roomTop: pane.room
             roomBottom: pane.low
             stage: pane.stage
             pager: peek

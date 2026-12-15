@@ -4,9 +4,9 @@ import qs.Common
 
 // A bar of the wide preview (Space) on frosted glass: what lies under it of the preview,
 // blurred under the theme's surface, so its words read on any picture or page, in the same
-// tint as the bands of the pane (Pane.qml's band) in both themes. The bars sit flush on the
-// preview's card: each rounds only its outer corners (topRadius, bottomRadius). The blur is
-// built only while the bar shows: nothing of it costs anything in the list.
+// tint as the bands of the pane (Pane.qml's band) in both themes. The bars float over the
+// preview's card, M3E's floating toolbar: full round ends, level-3 elevation (DMS's shadow, off
+// with it). The blur is built only while the bar shows: nothing of it costs anything in the list.
 Item {
     id: glass
 
@@ -18,10 +18,17 @@ Item {
     // A bar's height when its pane gives none (ui/PlacePane.qml's foot)
     implicitHeight: Theme.buttonHeightS
     property real radius: height / 2
-    property real topRadius: radius
-    property real bottomRadius: radius
     // No glass of its own: it lies on a band that already has one (ui/Pane.qml's OCR line)
     property bool plain: false
+
+    ElevationShadow {
+        anchors.fill: parent
+        visible: !glass.plain
+        level: Theme.elevationLevel3
+        targetColor: "transparent"
+        targetRadius: glass.radius
+        shadowEnabled: Theme.elevationEnabled
+    }
 
     Loader {
         anchors.fill: parent
@@ -65,10 +72,7 @@ Item {
                 anchors.fill: parent
                 visible: false
                 layer.enabled: true
-                topLeftRadius: glass.topRadius
-                topRightRadius: glass.topRadius
-                bottomLeftRadius: glass.bottomRadius
-                bottomRightRadius: glass.bottomRadius
+                radius: glass.radius
             }
         }
     }
@@ -77,10 +81,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         visible: !glass.plain
-        topLeftRadius: glass.topRadius
-        topRightRadius: glass.topRadius
-        bottomLeftRadius: glass.bottomRadius
-        bottomRightRadius: glass.bottomRadius
+        radius: glass.radius
         color: glass.tint
     }
 }
