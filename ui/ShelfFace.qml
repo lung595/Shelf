@@ -1813,6 +1813,108 @@ FocusScope {
         return true;
     }
 
+    // A layer of key() took the key: it goes no further
+    function took(event) {
+        event.accepted = true;
+        return true;
+    }
+
+    // The row menu takes every key while it is open
+    function menuKey(event) {
+        if (!menu.renderActive)
+            return false;
+        const k = event.key;
+        event.accepted = true;
+        if (k === Qt.Key_Down)
+            menu.move(1);
+        else if (k === Qt.Key_Up)
+            menu.move(-1);
+        else if (k === Qt.Key_Right)
+            menu.openSelected();
+        else if (k === Qt.Key_Return || k === Qt.Key_Enter)
+            menu.pick();
+        else if (k === Qt.Key_Escape || k === Qt.Key_Left)
+            menu.back(true);
+        else if (k === Qt.Key_Menu)
+            menu.hide();
+        else if (k === Qt.Key_Shift)
+            menu.shift = true;
+        return true;
+    }
+
+    // The drive tile's menu takes the keys while it is open, as the row menu does
+    function stripMenuKey(event) {
+        if (!strip.menu.renderActive)
+            return false;
+        const k = event.key;
+        event.accepted = true;
+        if (k === Qt.Key_Down)
+            strip.menu.selectNext();
+        else if (k === Qt.Key_Up)
+            strip.menu.selectPrevious();
+        else if (k === Qt.Key_Return || k === Qt.Key_Enter)
+            strip.menu.activateSelected();
+        else if (k === Qt.Key_Escape || k === Qt.Key_Menu)
+            strip.menu.hide();
+        return true;
+    }
+
+    // Alt and a digit: that line of the drop pane, or that choice of the family it opened. An
+    // AZERTY keyboard gives & é " ' ( - è _ ç for them without Shift. Alt+M: Send to's Copy | Move switch
+    function mapKey(event) {
+        const k = event.key;
+        const digit = Math.max([Qt.Key_1, Qt.Key_2, Qt.Key_3, Qt.Key_4, Qt.Key_5, Qt.Key_6, Qt.Key_7, Qt.Key_8, Qt.Key_9].indexOf(k), [Qt.Key_Ampersand, Qt.Key_Eacute, Qt.Key_QuoteDbl, Qt.Key_Apostrophe, Qt.Key_ParenLeft, Qt.Key_Minus, Qt.Key_Egrave, Qt.Key_Underscore, Qt.Key_Ccedilla].indexOf(k));
+        if (mapByKey && mapOn && digit >= 0)
+            mapPress(digit);
+        else if (mapByKey && mapOn && k === Qt.Key_M && dropMap.some(f => f.verbs))
+            sendMove = !sendMove;
+        else
+            return false;
+        event.accepted = true;
+        return true;
+    }
+
+    // A held key repeats: F1 and Space would open and close without end. Any other key down ends
+    // the hold that opened the sheet or the wide preview (keyUp)
+    function repeatKey(event) {
+        const k = event.key;
+        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+        if (event.isAutoRepeat && (k === Qt.Key_F1 || (k === Qt.Key_Space && !ctrl && (previewing || search.text === "")))) {
+            event.accepted = true;
+            return true;
+        }
+        heldKey = null;
+        return false;
+    }
+
+    // The key sheet covers the body: its arrows, PgUp PgDn, Home End scroll it, Esc or F1 closes it, other keys wait
+    function sheetKey(event) {
+        if (!keysShown)
+            return false;
+        const k = event.key;
+        event.accepted = true;
+        if (k === Qt.Key_Escape || k === Qt.Key_F1)
+            keysShown = false;
+        else if (k === Qt.Key_Down || k === Qt.Key_Up)
+            sheet.scroll(k === Qt.Key_Down ? 1 : -1);
+        else if (k === Qt.Key_PageDown || k === Qt.Key_PageUp)
+            sheet.scroll((k === Qt.Key_PageDown ? 1 : -1) * Math.max(1, Math.floor(sheet.height / Theme.buttonHeightS) - 1));
+        else if (k === Qt.Key_Home || k === Qt.Key_End)
+            sheet.scroll(k === Qt.Key_End ? Infinity : -Infinity);
+        return true;
+    }
+
+    // The rename field has the keyboard: what it lets through is for no row, and Esc only
+    // ends the rename, never the Island
+    function renameKey(event) {
+        if (renaming === null && !batching)
+            return false;
+        event.accepted = true;
+        if (event.key === Qt.Key_Escape)
+            batching ? endBatch() : finishRename(null);
+        return true;
+    }
+
     // The search field keeps the keyboard; it hands every key here first. On the shelf, Enter
     // opens the file, Ctrl+Enter shows it in its folder, Ctrl+C copies it, Ctrl+Alt+C its path, Ctrl+V puts
     // the clipboard on the shelf (from either tab, search folded), F2 renames it (the
@@ -1827,100 +1929,22 @@ FocusScope {
         const k = event.key;
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
         modKey(event, true);
-        if (menu.renderActive) {
-            event.accepted = true;
-            if (k === Qt.Key_Down)
-                menu.move(1);
-            else if (k === Qt.Key_Up)
-                menu.move(-1);
-            else if (k === Qt.Key_Right)
-                menu.openSelected();
-            else if (k === Qt.Key_Return || k === Qt.Key_Enter)
-                menu.pick();
-            else if (k === Qt.Key_Escape || k === Qt.Key_Left)
-                menu.back(true);
-            else if (k === Qt.Key_Menu)
-                menu.hide();
-            else if (k === Qt.Key_Shift)
-                menu.shift = true;
-            return;
-        }
-        // The drive tile's menu takes the keys while it is open, as the row menu does
-        if (strip.menu.renderActive) {
-            event.accepted = true;
-            if (k === Qt.Key_Down)
-                strip.menu.selectNext();
-            else if (k === Qt.Key_Up)
-                strip.menu.selectPrevious();
-            else if (k === Qt.Key_Return || k === Qt.Key_Enter)
-                strip.menu.activateSelected();
-            else if (k === Qt.Key_Escape || k === Qt.Key_Menu)
-                strip.menu.hide();
-            return;
-        }
-        if (paletteKey(event))
-            return;
-        // Alt and a digit: that line of the drop pane, or that choice of the family it opened. An
-        // AZERTY keyboard gives & é " ' ( - è _ ç for them without Shift
-        const digit = Math.max([Qt.Key_1, Qt.Key_2, Qt.Key_3, Qt.Key_4, Qt.Key_5, Qt.Key_6, Qt.Key_7, Qt.Key_8, Qt.Key_9].indexOf(k), [Qt.Key_Ampersand, Qt.Key_Eacute, Qt.Key_QuoteDbl, Qt.Key_Apostrophe, Qt.Key_ParenLeft, Qt.Key_Minus, Qt.Key_Egrave, Qt.Key_Underscore, Qt.Key_Ccedilla].indexOf(k));
-        if (mapByKey && mapOn && digit >= 0) {
-            event.accepted = true;
-            return mapPress(digit);
-        }
-        // Alt+M: Send to's Copy | Move switch
-        if (mapByKey && mapOn && k === Qt.Key_M && dropMap.some(f => f.verbs)) {
-            event.accepted = true;
-            sendMove = !sendMove;
-            return;
-        }
-        // A held key repeats: F1 and Space would open and close without end
-        if (event.isAutoRepeat && (k === Qt.Key_F1 || (k === Qt.Key_Space && !ctrl && (previewing || search.text === "")))) {
-            event.accepted = true;
-            return;
-        }
-        heldKey = null;
-        // The key sheet covers the body: its arrows, PgUp PgDn, Home End scroll it, Esc or F1 closes it, other keys wait
-        if (keysShown) {
-            event.accepted = true;
-            if (k === Qt.Key_Escape || k === Qt.Key_F1)
-                keysShown = false;
-            else if (k === Qt.Key_Down || k === Qt.Key_Up)
-                sheet.scroll(k === Qt.Key_Down ? 1 : -1);
-            else if (k === Qt.Key_PageDown || k === Qt.Key_PageUp)
-                sheet.scroll((k === Qt.Key_PageDown ? 1 : -1) * Math.max(1, Math.floor(sheet.height / Theme.buttonHeightS) - 1));
-            else if (k === Qt.Key_Home || k === Qt.Key_End)
-                sheet.scroll(k === Qt.Key_End ? Infinity : -Infinity);
-            return;
-        }
-        // The rename field has the keyboard: what it lets through is for no row, and Esc only
-        // ends the rename, never the Island
-        if (renaming !== null || batching) {
-            event.accepted = true;
-            if (k === Qt.Key_Escape)
-                batching ? endBatch() : finishRename(null);
-            return;
-        }
-        // The line of new files has the keys, or takes them on the way up to the places. Not an
-        // arrow the pane's editor let pass (at the text's start or end): the caret stays in the text
+        // Not an arrow the pane's editor let pass (at the text's start or end): the caret stays in the text
         const passed = [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(k) && typable(focused) && holds(pane, focused);
-        if (!passed && news.key(event)) {
-            event.accepted = true;
-            return;
-        }
-        // The wide preview's view has the keys first, before a place's own arrows and Enter: a
-        // folder's columns (ui/Columns.qml) take their plain keys, at rest only →; a video
-        // (ui/peek/MediaPeek.qml through ui/FilePreview.qml) its own. Each takes the whole event
-        if (previewing && (paneOn?.shown?.key?.(event) ?? false)) {
-            event.accepted = true;
-            return;
-        }
-        if (placeKey(event)) {
-            event.accepted = true;
-            return;
-        }
-        // Text shown or selected on a picture (run/Ocr.qml): Ctrl+C copies it, Esc lets it go, Ctrl+A
-        // takes it all, Shift and an arrow stretch it; with neither, every key stays the face's
-        if (daemon.ocr.key(event, search.text === ""))
+        // The layers over the rows, first come first: each takes the whole event and is true when
+        // the key was its own, event.accepted set. A new layer is one more entry
+        const layers = [menuKey, stripMenuKey, paletteKey, mapKey, repeatKey, sheetKey, renameKey,
+            // The line of new files has the keys, or takes them on the way up to the places
+            e => !passed && news.key(e) && took(e),
+            // The wide preview's view has the keys first, before a place's own arrows and Enter: a
+            // folder's columns (ui/Columns.qml) take their plain keys, at rest only →; a video
+            // (ui/peek/MediaPeek.qml through ui/FilePreview.qml) its own. Each takes the whole event
+            e => previewing && (paneOn?.shown?.key?.(e) ?? false) && took(e),
+            e => placeKey(e) && took(e),
+            // Text shown or selected on a picture (run/Ocr.qml): Ctrl+C copies it, Esc lets it go, Ctrl+A
+            // takes it all, Shift and an arrow stretch it; with neither, every key stays the face's
+            e => daemon.ocr.key(e, search.text === "")];
+        if (layers.some(take => take(event)))
             return;
         event.accepted = true;
         const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
