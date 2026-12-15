@@ -4,10 +4,11 @@ import qs.Common
 // The face's M3 Expressive motion from DMS's tokens, shared by every ui/ file as
 // Motion.Spatial, Motion.Effect, Motion.Tint and Motion.Rise: one for what moves or changes shape
 // (it overshoots a little), one for colour and opacity. All follow the animation
-// speed set in DMS. Never instantiated itself, only its components are.
+// speed set in DMS; with DMS's reduced motion, what moves lands at once and only fades and
+// tints stay. Never instantiated itself, only its components are.
 QtObject {
     component Spatial: NumberAnimation {
-        duration: Theme.expressiveDurations.expressiveDefaultSpatial
+        duration: SettingsData.reduceMotion ? 0 : Theme.expressiveDurations.expressiveDefaultSpatial
         easing.type: Easing.BezierSpline
         easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
     }

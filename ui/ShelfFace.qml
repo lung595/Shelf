@@ -3008,11 +3008,11 @@ FocusScope {
                         Behavior on opacity {
                             Motion.Effect {}
                         }
-                        // Motion off (DMS's None): no transitions at all, as 0 ms remove and displaced ones
-                        // never finish and leave every other removed row drawn (Theme.snapListModelChanges)
-                        add: Theme.currentAnimationBaseDuration > 0 ? addIn : null
-                        remove: Theme.currentAnimationBaseDuration > 0 ? removeOut : null
-                        displaced: Theme.currentAnimationBaseDuration > 0 ? displacedBy : null
+                        // Motion off (DMS's None) or reduced: no transitions at all, as 0 ms remove and displaced
+                        // ones never finish and leave every other removed row drawn (Theme.snapListModelChanges)
+                        add: root.moving ? addIn : null
+                        remove: root.moving ? removeOut : null
+                        displaced: root.moving ? displacedBy : null
                         // The new row waits, unseen, until the rows it pushes have left its place (they
                         // slide over the spatial time, most of the way in its first third), then fades in:
                         // two names are never drawn on top of each other

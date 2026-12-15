@@ -14,6 +14,8 @@ Item {
     property real trackStrokeWidth: 4
     property real maxWaveAmplitude: 1.6
     property real gapSize: 4
+    property real wavelength: 15
+    property real waveSpeed: wavelength
 
     Shape {
         anchors.fill: parent
