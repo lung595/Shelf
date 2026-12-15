@@ -23,7 +23,7 @@ git -C ~/.config/dms/plugins/shelf checkout dev
 Then **Settings → Plugins → *Scan for plugins***, and turn **Shelf** on.
 
 > [!IMPORTANT]
-> `dms ipc call plugins reload shelf` reloads only `ShelfDaemon.qml`. After a change to any file under `core/`, `run/`, `settings/`, `store/`, `ui/` or `window/`, run `dms restart`, or Quickshell keeps the old copy.
+> `dms ipc call plugins reload shelf` reloads only `ShelfDaemon.qml`. After a change to `Ipc.qml` or any file under `core/`, `run/`, `settings/`, `store/`, `ui/` or `window/`, run `dms restart`, or Quickshell keeps the old copy.
 
 Useful while working (the dev-only commands are listed in [DEBUGGING.md](docs/DEBUGGING.md#developer-commands)):
 
@@ -44,7 +44,7 @@ Shelf is a composite plugin with a single daemon. The daemon holds every bit of 
 
 | Component | File | Role |
 | --- | --- | --- |
-| Daemon | `ShelfDaemon.qml` | IPC target `shelf`; finds every Island, checks the DMS internals it needs, swaps the Island's clipboard view for Shelf's face and gives the original back on disable, reload or failure (1.5 s watchdog); owns the tab, the rows, the drag carrier and the drop target |
+| Daemon | `ShelfDaemon.qml`, `Ipc.qml` | IPC target `shelf` (its commands in `Ipc.qml`); finds every Island, checks the DMS internals it needs, swaps the Island's clipboard view for Shelf's face and gives the original back on disable, reload or failure (1.5 s watchdog); owns the tab, the rows, the drag carrier and the drop target |
 | Face | `ui/ShelfFace.qml`, `ui/Fillet.qml` | The panel: header, list, pane, tiles, keys; reads and writes only the daemon. The surface the current row and the pane share is drawn in pieces the motion only moves, its two inner corners in `ui/Fillet.qml` |
 | Header | `ui/Head.qml` | Tab pill, search that unfolds, **+** |
 | Row | `ui/Row.qml`, `ui/Sheen.qml` | One row of the list, drawn as one surface with the pane; the light that crosses what was copied |
@@ -72,6 +72,7 @@ Shelf is a composite plugin with a single daemon. The daemon holds every bit of 
 shelf/
 ├── plugin.json
 ├── ShelfDaemon.qml
+├── Ipc.qml          the daemon's commands, dms ipc call shelf …
 ├── ShelfSettings.qml
 ├── core/            pure JavaScript, no QML import, tested with gjs
 ├── store/           QML stores the daemon owns
