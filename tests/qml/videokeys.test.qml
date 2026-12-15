@@ -64,13 +64,13 @@ Item {
         face.select(daemon.store.indexOf(h.ids[name]));
     }
     // A key through the face, as the search field forwards it: whether the face took it
-    function key(k, text, modifiers) {
+    function key(k, text, modifiers, held) {
         const e = {
             "key": k,
             "text": text ?? "",
             "modifiers": modifiers ?? Qt.NoModifier,
             "accepted": false,
-            "isAutoRepeat": false
+            "isAutoRepeat": held ?? false
         };
         face.key(e);
         return e.accepted;
@@ -172,6 +172,7 @@ Item {
             tally.check("M mutes, said", [h.key(Qt.Key_M, "m"), daemon.videoMuted, h.film().muted, h.badge()], [true, true, true, ["volume_off", "Muted", 0]]);
             tally.check("↑ unmutes, 5 points louder", [h.key(Qt.Key_Up), daemon.videoMuted, h.film().muted, daemon.videoLevel], [true, false, false, 60]);
             tally.check("M again: muted, then not", [h.key(Qt.Key_M, "m"), h.key(Qt.Key_M, "m"), daemon.videoMuted], [true, true, false]);
+            tally.check("M held: taken, the mute flips no more", [h.key(Qt.Key_M, "m", Qt.NoModifier, true), daemon.videoMuted], [true, false]);
             tally.check("> faster: 1.25×, its pitch kept", [h.key(Qt.Key_Greater, ">", Qt.ShiftModifier), h.film().rate, h.badge()], [true, 1.25, ["speed", "1.25×", 0]]);
             h.key(Qt.Key_Less, "<", Qt.ShiftModifier);
             // A French keyboard's < has its own key
@@ -183,6 +184,8 @@ Item {
             h.probe();
             tally.check("back on it: the speed is the file's own again", [face.previewing, h.media().rate], [true, 1]);
             tally.check("K plays: the player made, the play sign on the picture", [h.key(Qt.Key_K, "k"), h.film() !== null, h.badge()], [true, true, ["play_arrow", "", 0]]);
+            const playing = h.film().playing;
+            tally.check("K held: taken, play and pause flip no more", [h.key(Qt.Key_K, "k", Qt.NoModifier, true), h.key(Qt.Key_K, "k", Qt.NoModifier, true), h.film().playing], [true, true, playing]);
             tally.check("/ opens the search, the preview stays", [h.key(Qt.Key_Slash, "/"), face.wantSearch, face.previewing], [true, true, true]);
             tally.check("then a letter is the search's: the face lets it go", h.key(Qt.Key_L, "l"), false);
             face.wantSearch = false;

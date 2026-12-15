@@ -109,6 +109,9 @@ Item {
                      : (mods & ~Qt.ShiftModifier) === 0 && text.length === 1 && text > " " && text !== "\x7f" ? text : "";
         if (name === "" || ["/", "f", "+", "-", "=", "0", "à"].includes(name))
             return false;
+        // Held, K and M would flip play or the mute at the key repeat's rate
+        if (event.isAutoRepeat && (name === "k" || name === "m"))
+            return true;
         const daemon = host.daemon;
         const position = film?.position ?? (scrubbing ? Media.at(step, info.duration) : 0);
         const r = Media.press(name, {
