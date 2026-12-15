@@ -117,7 +117,7 @@ Item {
 
     // Kept again while on the shelf already: its check says so with one more ring
     function nod() {
-        if (sky.kept)
+        if (sky.kept && line.face.moving)
             ring.restart();
     }
 
@@ -736,7 +736,7 @@ Item {
         height: width
         visible: tag.scale > 0
         onOnChanged: {
-            if (on && built)
+            if (on && built && line.face.moving)
                 ring.restart();
         }
         Component.onCompleted: built = true

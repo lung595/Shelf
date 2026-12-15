@@ -336,7 +336,7 @@ Item {
             }
 
             function nod() {
-                if (kept)
+                if (kept && column.face.moving)
                     ring.restart();
             }
 
