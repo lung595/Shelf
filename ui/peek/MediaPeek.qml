@@ -60,6 +60,8 @@ Item {
     property bool relabelled: false
     property string copy: ""
     property bool copying: false
+    // Its zooming stage while a frame or the video shows (ui/Zoomable.qml), null otherwise: the pane's stage
+    readonly property Item stage: screen.visible ? screen : null
     readonly property bool scrubbing: video && stamp !== "" && (info?.duration ?? 0) > 0 && (host?.tools.has("ffmpeg") ?? false)
     // The pixels: exiftool's or ffprobe's, else the picture's own
     readonly property size pixels: (info?.width ?? 0) > 0 ? Qt.size(info.width, info.height) : sizer.sourceSize
@@ -267,7 +269,7 @@ Item {
     // frame starts fitted. The video plays over it, in the same place, and zooms with it: the
     // video's own pixels, not the smaller poster's, set its fit and its %
     Zoomable {
-        id: stage
+        id: screen
 
         anchors.top: parent.top
         anchors.left: parent.left
@@ -291,7 +293,7 @@ Item {
             active: false
             // Qt draws a video smoothed whatever smooth says: crisp, it is drawn at its own
             // pixels into a layer that is magnified square, as the poster is
-            layer.enabled: stage.crisp && item !== null
+            layer.enabled: screen.crisp && item !== null
             layer.smooth: false
             layer.textureSize: view.pixels
             sourceComponent: Player {
@@ -307,8 +309,8 @@ Item {
         objectName: "blank"
         readonly property real ratio: view.pixels.width > 0 ? view.pixels.width / view.pixels.height : 16 / 9
 
-        anchors.centerIn: stage
-        width: Math.min(stage.width, stage.height * ratio)
+        anchors.centerIn: screen
+        width: Math.min(screen.width, screen.height * ratio)
         height: width / ratio
         visible: view.video && view.shot === "" && !(view.film?.shows ?? false)
         radius: Theme.cornerRadiusL
@@ -392,7 +394,7 @@ Item {
         objectName: "bigPlay"
         readonly property bool shown: view.video && view.info !== null && !view.playing
 
-        anchors.centerIn: stage
+        anchors.centerIn: screen
         visible: opacity > 0
         enabled: shown && !view.copying
         opacity: shown ? 1 : 0
@@ -423,7 +425,7 @@ Item {
         anchors.left: parent.left
         // Wide, the bar of glass covers the card's top: the whole bar, not only what the picture
         // tucks under it
-        anchors.topMargin: (view.wide ? (view.video ? stage.barTop : Theme.buttonHeightS) : 0) + Theme.spacingS
+        anchors.topMargin: (view.wide ? (view.video ? screen.barTop : Theme.buttonHeightS) : 0) + Theme.spacingS
         anchors.leftMargin: Theme.spacingS
         // Beside a folder's list the panel's head already says a picture's pixels and size (ui/Columns.qml).
         // It stands down while some of the picture's text is selected: the selection's bubble
@@ -471,8 +473,8 @@ Item {
     // cards shrink it
     Rectangle {
         objectName: "faultChip"
-        anchors.bottom: view.wide && !stage.visible ? undefined : controls.top
-        anchors.verticalCenter: view.wide && !stage.visible ? parent.verticalCenter : undefined
+        anchors.bottom: view.wide && !screen.visible ? undefined : controls.top
+        anchors.verticalCenter: view.wide && !screen.visible ? parent.verticalCenter : undefined
         anchors.bottomMargin: Theme.spacingS * (view.wide ? 1 : 2)
         anchors.horizontalCenter: parent.horizontalCenter
         // Not where the frame got too short to hold it
@@ -502,7 +504,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: view.wide ? Theme.spacingM : 0
-        anchors.bottomMargin: view.wide ? stage.barBottom + Theme.spacingS : 0
+        anchors.bottomMargin: view.wide ? screen.barBottom + Theme.spacingS : 0
         visible: view.video && view.info !== null
         height: Theme.buttonHeightS
         radius: Theme.cornerRadiusM

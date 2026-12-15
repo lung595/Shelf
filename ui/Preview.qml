@@ -96,6 +96,8 @@ Item {
     // A vanished file is never read: the kind's shape stands in
     // A copied picture not read yet shows its row's small copy meanwhile (`small`)
     readonly property string src: it?.missing === true ? "" : (it?.src ?? "") !== "" ? it.src : small
+    // The picture's zooming stage (ui/Zoomable.qml), null for any other form
+    readonly property Item stage: form === "picture" ? forms.item : null
     readonly property string form: src !== "" ? "picture" : listing ? "listing" : Actions.form[kind] ?? "shape"
     // Paper is light in both themes: the light theme's surface, the dark theme's ink, with dark type
     readonly property color sheet: Theme.isLightMode ? Theme.surface : Theme.surfaceText
@@ -123,7 +125,7 @@ Item {
         width: Math.min(parent.width, parent.height) * 1.25
         height: width
         visible: !view.bare
-        // Not visible: the face's zoomer() walks visible children, and the stage's bars read it
+        // Not visible: the stage's bars read it
         opacity: view.squeezed ? 0 : 0.55
         // It goes with the drop pane's squeeze, not in one frame; where motion is off, at once
         Behavior on opacity {

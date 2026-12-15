@@ -294,7 +294,7 @@ Item {
                 "modifiers": Qt.NoModifier,
                 "accepted": false
             });
-            tally.check("wide, + zooms the playing video further and 0 fits it again", [face.zoomer() === stage, plus > zoom, stage.goal], [true, true, 1]);
+            tally.check("wide, + zooms the playing video further and 0 fits it again", [face.paneOn.shown.stage === stage, plus > zoom, stage.goal], [true, true, 1]);
             face.previewing = false;
             pick("photo.jpg");
         }, () => {

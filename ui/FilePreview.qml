@@ -92,6 +92,10 @@ Item {
     // path|mtime -> its page count, 0 when pdfinfo could not tell
     property var counted: ({})
 
+    // The zooming stage shown (ui/Zoomable.qml): the PDF page's, or the loaded family's (a video's
+    // frame); null for anything else
+    readonly property Item stage: paged ? pageStage : kin.item?.stage ?? null
+
     // Shift+← or Shift+→ while wide (a plain ← narrows the preview, ShelfFace.key): the loaded
     // family's view takes it (true) or lets it go (false)
     function key(k) {
@@ -388,6 +392,8 @@ Item {
         visible: peek.paged
 
         Zoomable {
+            id: pageStage
+
             anchors.top: parent.top
             anchors.bottom: turn.visible ? turn.top : parent.bottom
             anchors.bottomMargin: turn.visible ? Theme.spacingS : 0

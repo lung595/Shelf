@@ -94,7 +94,7 @@ Item {
     // file's picture is never the pane's stage: the bars and the window's size are the folder's
     readonly property Item shown: cols.item ?? (editor.visible ? editor : translate.visible ? translate : peek.shows ? peek : source.visible ? source : hero)
     readonly property alias translate: translate
-    readonly property Item stage: wide && !cols.active ? pane.face.zoomer(shown) : null
+    readonly property Item stage: wide && !cols.active ? shown?.stage ?? null : null
     // The folder's columns while it is seen wide, null otherwise: the face hands them its keys first
     readonly property alias columns: cols.item
     // The columns show a folder below the row's, or a file of it: the bar's buttons, which are
@@ -103,7 +103,7 @@ Item {
 
     // Ctrl+E: the terminal card's text edited in place, or a code file's card turned into its
     // editor; false when the row has neither
-    function editTerminal() {
+    function edit() {
         return hero.visible && hero.edit() || editor.begin();
     }
 
@@ -562,7 +562,7 @@ Item {
     // A picture or a page keeps its bottom where it was while the drop pane takes the content's
     // top (Zoomable.lift)
     Binding {
-        target: pane.face.zoomer(pane.shown)
+        target: pane.shown?.stage ?? null
         property: "lift"
         value: pane.push + pane.shield
         when: target !== null

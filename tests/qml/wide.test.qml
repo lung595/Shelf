@@ -123,7 +123,7 @@ Item {
             face.search.forceActiveFocus();
             face.previewing = true;
         }, () => {
-            const stage = face.zoomer();
+            const stage = face.paneOn.shown.stage;
             const bar = h.find(face, o => o.objectName === "zoomButton");
             let head = face.search;
             while (head.parent !== face)

@@ -176,13 +176,14 @@ FocusScope {
     // it best: a portrait page at the full width, a landscape picture whole at the full height, a
     // document as tall as its text; 0 keeps the size the host gave. ui/ShelfWindow.qml grows to it, within the screen;
     // the Island keeps its sheet, which only DMS's clipboardSize sets.
-    readonly property Item wideShown: !previewing ? null : placePane.visible ? placePane.shown : pane.visible ? pane.shown : null
-    // What the pane shows, wide or not: Shift+Space asks it to play or pause (a video's preview does)
-    readonly property Item playable: placePane.visible ? placePane.shown : pane.visible ? pane.shown : null
+    readonly property Item wideShown: previewing ? paneOn?.shown ?? null : null
+    // The pane on show, the shelf's (ui/Pane.qml) or a place's (ui/PlacePane.qml): the same members
+    // (shown, stage, columns, edit()); what it shows, wide or not, plays or pauses on Shift+Space
+    readonly property Item paneOn: placePane.visible ? placePane : pane.visible ? pane : null
     // The columns of a folder seen wide (ui/Columns.qml), null when the wide preview has none
-    readonly property Item columns: !previewing ? null : placePane.visible ? placePane.columns : pane.visible ? pane.columns : null
+    readonly property Item columns: previewing ? paneOn?.columns ?? null : null
     readonly property real wideAspect: {
-        const stage = !previewing ? null : placePane.visible ? placePane.stage : pane.stage;
+        const stage = previewing ? paneOn?.stage ?? null : null;
         // Its own pixels: a video's, not its smaller poster's (Zoomable.pixels)
         if (stage && stage.pixels.width > 0 && stage.pixels.height > 0)
             return stage.pixels.width / stage.pixels.height;
@@ -221,7 +222,7 @@ FocusScope {
         "copyFirst": daemon.copyFirst,
         "pinned": it?.pinned === true,
         "ticked": it !== null && daemon.ticks.includes(it.id),
-        "video": onShelf && kind === "video" && typeof playable?.toggle === "function"
+        "video": onShelf && kind === "video" && typeof paneOn?.shown?.toggle === "function"
     }, s => I18n.trFor("shelf", s))
     // The foot says a key takes the current file away: its row is tinted meanwhile (ui/Row.qml)
     readonly property bool heldWarn: hint.free && heldHints.some(h => h[2] === "warn")
@@ -824,7 +825,7 @@ FocusScope {
             "file": s.file && onShelf && !browsing,
             "many": s.count > 1,
             "kind": s.kind,
-            "video": one && onShelf && s.kind === "video" && typeof playable?.toggle === "function",
+            "video": one && onShelf && s.kind === "video" && typeof paneOn?.shown?.toggle === "function",
             "places": s.file && onShelf && !browsing ? destinations() : [],
             "browse": browsing,
             // In a place, its row's own menu (placeDo does what is the place's)
@@ -1983,7 +1984,7 @@ FocusScope {
             root.daemon.copy(root.items, list.currentIndex);
         // The clipboard: a copied command's terminal card edited in place; the shelf or a place: a
         // code file's card turned into its editor; any other row lets Ctrl+E go
-        else if (k === Qt.Key_E && ctrl && (placePane.visible ? placePane.editFile() : pane.editTerminal())) {}
+        else if (k === Qt.Key_E && ctrl && (root.paneOn?.edit() ?? false)) {}
         // The clipboard: the entry goes back on the clipboard, the face stays open
         // The clipboard: the entry goes back on the clipboard, the face stays open; the terminal
         // card ticks as its own Copy does, the keys' way to it
@@ -2070,11 +2071,11 @@ FocusScope {
             event.isAutoRepeat || (root.previewing = true);
         // The wide preview: +, - and 0 zoom its picture or page in, out, or fit it again (an
         // AZERTY keyboard gives à for 0 without Shift)
-        else if (root.previewing && !ctrl && [Qt.Key_Plus, Qt.Key_Equal, Qt.Key_Minus, Qt.Key_0, Qt.Key_Agrave].includes(k) && root.zoomer() !== null)
-            root.zoomer().key(k);
+        else if (root.previewing && !ctrl && [Qt.Key_Plus, Qt.Key_Equal, Qt.Key_Minus, Qt.Key_0, Qt.Key_Agrave].includes(k) && (root.paneOn?.shown?.stage ?? null) !== null)
+            root.paneOn.shown.stage.key(k);
         // Shift+Space plays or pauses the video shown, in the pane or wide (ui/peek/MediaPeek.qml);
         // on anything else it is Space
-        else if (k === Qt.Key_Space && shift && !ctrl && (root.previewing || search.text === "") && (root.playable?.toggle?.() ?? false)) {}
+        else if (k === Qt.Key_Space && shift && !ctrl && (root.previewing || search.text === "") && (root.paneOn?.shown?.toggle?.() ?? false)) {}
         else if (k === Qt.Key_Space && root.previewing)
             root.narrow();
         else if (k === Qt.Key_Space && search.text === "") {
@@ -2098,7 +2099,7 @@ FocusScope {
             return;
         }
         // A picture or a page fits between the bars (the stage's room above and below it)
-        const stage = placePane.visible ? placePane.stage : pane.stage;
+        const stage = paneOn?.stage ?? null;
         const bars = stage ? stage.roomTop + stage.roomBottom : 0;
         // A picture is never blown up past its own pixels (stage.upscale)
         const most = stage && !stage.upscale ? stage.pixels.width : Infinity;
@@ -2140,20 +2141,6 @@ FocusScope {
 
         interval: Theme.expressiveDurations.expressiveDefaultSpatial
         onTriggered: root.regrow()
-    }
-
-    // The pane's zooming stage on show (ui/Zoomable.qml), null for none
-    function zoomer(item) {
-        for (const child of (item ?? (placePane.visible ? placePane : pane)).children) {
-            if (!child.visible)
-                continue;
-            if (child.objectName === "stage")
-                return child;
-            const found = zoomer(child);
-            if (found !== null)
-                return found;
-        }
-        return null;
     }
 
     // Shift+Up or Down: the next row, and every row from the one the run started on ticked on top of

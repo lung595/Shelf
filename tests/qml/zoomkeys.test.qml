@@ -36,18 +36,18 @@ Item {
             face.wantSearch = true;
         }, () => {
             face.search.forceActiveFocus();
-            const stage = face.zoomer();
+            const stage = face.paneOn.shown.stage;
             tally.check("the wide preview shows the picture, the search field has the keyboard", [stage !== null && stage.photo.status === Image.Ready, face.search.activeFocus], [true, true]);
             qt.keyClick(Qt.Key_Plus);
             qt.keyClick(Qt.Key_Plus);
         }, () => {
-            tally.check("+ twice: in two notches, nothing typed", [Math.round(face.zoomer().zoom * 10000), face.search.text], [15625, ""]);
+            tally.check("+ twice: in two notches, nothing typed", [Math.round(face.paneOn.shown.stage.zoom * 10000), face.search.text], [15625, ""]);
             qt.keyClick(Qt.Key_Minus);
         }, () => {
-            tally.check("-: one out, nothing typed", [Math.round(face.zoomer().zoom * 100), face.search.text], [125, ""]);
+            tally.check("-: one out, nothing typed", [Math.round(face.paneOn.shown.stage.zoom * 100), face.search.text], [125, ""]);
             qt.keyClick(Qt.Key_0);
         }, () => {
-            tally.check("0: the fit, nothing typed", [face.zoomer().zoom, face.search.text], [1, ""]);
+            tally.check("0: the fit, nothing typed", [face.paneOn.shown.stage.zoom, face.search.text], [1, ""]);
         }]
 
     Timer {

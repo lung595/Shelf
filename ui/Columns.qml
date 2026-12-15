@@ -76,6 +76,8 @@ Item {
     // The folder on view is not the row's any more, or a file of it is open: what the pane's
     // bars say and do of the row would be about something else (ui/Pane.qml, ui/PlacePane.qml)
     readonly property bool away: depth > 1 || panelOn
+    // The zooming stage of the file open beside the list (a picture, a page, a video's frame), null otherwise
+    readonly property Item stage: !panelOn ? null : inner.shows ? inner.stage : plain.stage
     // The open file in a few words: on the drive only (nothing of it is here to show), its
     // format and its size
     readonly property string line: !shown ? "" : [shown.path === "" ? I18n.trFor("shelf", "Online only") : "", Actions.fileLine(shown.kind, shown.title, shown.size, inner.pixels.width > 0 ? inner.pixels.width + " × " + inner.pixels.height : "")].filter(w => w !== "").join(" · ")
@@ -918,6 +920,8 @@ Item {
             width: parent.width
 
             Preview {
+                id: plain
+
                 anchors.fill: parent
                 visible: !inner.shows
                 it: view.shown

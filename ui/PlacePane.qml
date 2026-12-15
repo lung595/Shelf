@@ -138,14 +138,14 @@ Item {
     readonly property real shield: pane.wide && pane.stage !== null ? Math.min(pane.push, Math.max(0, pane.head - pane.gap - pane.stage.roomTop)) : 0
     // A folder's columns first (ui/Columns.qml), as on the shelf; never the pane's stage
     readonly property Item shown: cols.item ?? (editing.item?.visible ? editing.item : peek.shows ? peek : hero)
-    readonly property Item stage: wide && !cols.active ? pane.face.zoomer(shown) : null
+    readonly property Item stage: wide && !cols.active ? shown?.stage ?? null : null
     readonly property alias columns: cols.item
     // The columns show a folder below the row's, or a file of it: the bar's buttons, which are
     // the row's, stand down, so none of them (Delete least of all) leaves a doubt about its target
     readonly property bool away: cols.item?.away ?? false
 
     // Ctrl+E: a code file's card turned into its editor, as on the shelf; false when there is none
-    function editFile() {
+    function edit() {
         return editing.item?.begin() ?? false;
     }
 
@@ -383,7 +383,7 @@ Item {
     // A picture or a page keeps its bottom where it was while the drop pane takes the content's
     // top (Zoomable.lift)
     Binding {
-        target: pane.face.zoomer(pane.shown)
+        target: pane.shown?.stage ?? null
         property: "lift"
         value: pane.push + pane.shield
         when: target !== null

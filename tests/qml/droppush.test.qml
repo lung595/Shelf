@@ -125,7 +125,7 @@ Item {
     }
     // The fitted picture's top and bottom in the face (the stage of the pane shown), null without one
     function framed() {
-        const stage = face.zoomer(pane().shown);
+        const stage = pane().shown.stage;
         if (!stage || stage.pixels.width <= 0)
             return null;
         const f = stage.fitFrame;
