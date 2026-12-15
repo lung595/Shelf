@@ -18,3 +18,4 @@ DToggle 1.0 DToggle.qml
 DIconButton 1.0 DIconButton.qml
 DFlickable 1.0 DFlickable.qml
 DSlider 1.0 DSlider.qml
+FocusRing 1.0 FocusRing.qml

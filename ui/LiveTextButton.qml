@@ -173,13 +173,10 @@ Item {
             color: Theme.primary
         }
 
-        // A picture that cannot be read: a dot of the error colour on the icon
-        Rectangle {
+        // A picture that cannot be read: DMS's small badge (M3E's 6 px dot) in the error colour
+        DBadge {
             x: act.width - width - Theme.spacingXS
             y: Theme.spacingXS
-            width: 7
-            height: 7
-            radius: width / 2
             visible: button.failed
             color: Theme.error
         }

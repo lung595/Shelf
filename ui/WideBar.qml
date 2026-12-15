@@ -119,7 +119,14 @@ Glass {
             width: percent.implicitWidth + Theme.spacingM * 2
             height: Theme.buttonHeightXS
             radius: height / 2
-            color: zoomHover.hovered ? Theme.withAlpha(bar.ink, 0.2) : Theme.withAlpha(bar.ink, 0.1)
+            color: Theme.withAlpha(bar.ink, 0.1)
+
+            // M3E's state layer over the pill
+            Rectangle {
+                anchors.fill: parent
+                radius: parent.radius
+                color: Theme.withAlpha(bar.ink, zoomTap.pressed ? Theme.stateLayerPressed : zoomHover.hovered ? Theme.stateLayerHover : 0)
+            }
 
             StyledText {
                 id: percent
@@ -136,6 +143,8 @@ Glass {
                 cursorShape: Qt.PointingHandCursor
             }
             TapHandler {
+                id: zoomTap
+
                 onTapped: bar.stage.zoomed ? bar.stage.fit() : bar.stage.toggleAt(bar.fitted / 2, bar.fittedHeight / 2)
             }
         }

@@ -52,10 +52,10 @@ DSearchField {
     // typing it says how to get out
     trailingContent: Component {
         Rectangle {
-            width: hintText.implicitWidth + 16
-            height: 24
+            width: hintText.implicitWidth + Theme.spacingL
+            height: Theme.spacingXL
             radius: Theme.cornerRadiusFull
-            color: Theme.withAlpha(Theme.surfaceText, 0.07)
+            color: Theme.surfaceContainerHighest
             StyledText {
                 id: hintText
                 anchors.centerIn: parent

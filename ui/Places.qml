@@ -208,8 +208,9 @@ Item {
             height: strip.height
             visible: width > 0.5
             opacity: index === strip.away ? strip.awayShown : 1
-            radius: lit || hover || press.pressed ? Math.min(height / 2, Theme.cornerRadiusFull) : chip ? Theme.cornerRadiusS : Theme.cornerRadiusM
-            color: lit ? Theme.primary : press.pressed ? Theme.withAlpha(Theme.primary, 0.22) : chip ? Theme.withAlpha(Theme.primary, 0.14) : hover ? Theme.surfaceContainerHighest : Theme.surfaceContainerHigh
+            // M3E morphs on selection (round) and under a press (a smaller corner), never on hover
+            radius: lit ? Math.min(height / 2, Theme.cornerRadiusFull) : press.pressed || chip ? Theme.cornerRadiusS : Theme.cornerRadiusM
+            color: lit ? Theme.primary : chip ? Theme.withAlpha(Theme.primary, 0.14) : Theme.surfaceContainerHigh
             clip: true
 
             Behavior on x {
@@ -236,6 +237,13 @@ Item {
                     else if (strip.hovered === tile.index)
                         strip.hovered = -1;
                 }
+            }
+
+            // M3E's state layer, the tile's ink over its unchanged container
+            Rectangle {
+                anchors.fill: parent
+                radius: parent.radius
+                color: Theme.withAlpha(tile.ink, press.pressed ? Theme.stateLayerPressed : tile.hover ? Theme.stateLayerHover : 0)
             }
 
             MouseArea {

@@ -17,6 +17,7 @@ Item {
     readonly property bool on: !view.filtering && view.current === modelData.id
     readonly property int badge: view.counts[modelData.id] || 0
     readonly property bool dim: view.filtering && badge === 0
+    readonly property color ink: on ? Theme.onSelectedContainer : Theme.surfaceText
     // DMS's "None" animation speed or its Reduce motion switch (SettingsData is absent offscreen)
     readonly property bool reduceMotion: Theme.currentAnimationBaseDuration <= 0 || (typeof SettingsData !== "undefined" && SettingsData.reduceMotion)
 
@@ -48,20 +49,23 @@ Item {
     HoverHandler {
         id: hover
         cursorShape: Qt.PointingHandCursor
+        onHoveredChanged: hovered ? tip.schedule() : entry.activeFocus || tip.dismiss()
     }
+    onActiveFocusChanged: activeFocus ? tip.showNow() : hover.hovered || tip.dismiss()
     TapHandler {
         id: tap
         onTapped: entry.choose()
     }
 
-    // The pill: tonal when open, a faint veil on hover, a deeper one pressed
+    // The pill: DMS's selection colour when open (M3E's rail indicator), with M3E's state
+    // layer over it (8 % hover, 10 % focus or press) and DMS's focus ring around it
     Rectangle {
         id: pill
         anchors.fill: parent
         anchors.topMargin: Theme.spacingXXS
         anchors.bottomMargin: Theme.spacingXXS
         radius: height / 2
-        color: entry.on ? Theme.withAlpha(Theme.primary, 0.16) : "transparent"
+        color: entry.on ? Theme.selectedContainer : "transparent"
         Behavior on color {
             enabled: !entry.reduceMotion
             ColorAnimation {
@@ -72,17 +76,10 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            visible: hover.hovered || tap.pressed
-            color: Theme.withAlpha(entry.on ? Theme.primary : Theme.surfaceText, tap.pressed ? 0.12 : 0.06)
+            color: Theme.withAlpha(entry.ink, tap.pressed ? Theme.stateLayerPressed : entry.activeFocus ? Theme.stateLayerFocus : hover.hovered ? Theme.stateLayerHover : 0)
         }
-        // Focus-visible: a ring on the pill
-        Rectangle {
+        FocusRing {
             visible: entry.activeFocus
-            anchors.fill: parent
-            radius: parent.radius
-            color: "transparent"
-            border.width: 2
-            border.color: Theme.primary
         }
     }
 
@@ -93,7 +90,7 @@ Item {
         name: entry.modelData.icon
         size: Theme.iconSizeMedium
         filled: entry.on
-        color: entry.on ? Theme.primary : Theme.surfaceVariantText
+        color: entry.on ? entry.ink : Theme.surfaceVariantText
     }
 
     StyledText {
@@ -107,51 +104,23 @@ Item {
         wrapMode: Text.NoWrap
         font.pixelSize: Theme.fontSizeMedium
         font.weight: entry.on ? Font.DemiBold : Font.Normal
-        color: entry.on ? Theme.primary : Theme.surfaceText
+        color: entry.ink
     }
 
     // Matches in this category: a small pill at the end of the row, on the icon when narrow
-    Rectangle {
+    DBadge {
         id: count
         visible: entry.view.filtering && entry.badge > 0
         x: entry.view.compact ? icon.x + icon.width - width / 2 : entry.width - width - Theme.spacingS
         y: entry.view.compact ? Theme.spacingXS : (entry.height - height) / 2
-        width: Math.max(height, countText.implicitWidth + Theme.spacingS)
-        height: 18
-        radius: height / 2
-        color: Theme.primary
-        StyledText {
-            id: countText
-            anchors.centerIn: parent
-            text: entry.badge
-            font.pixelSize: Theme.fontSizeSmall
-            font.features: {
-                "tnum": 1
-            }
-            font.weight: Font.DemiBold
-            color: Theme.primaryText
-        }
+        text: String(entry.badge)
     }
 
-    // A narrow rail shows icons only: the name appears beside the pill on hover or focus
-    Rectangle {
-        visible: entry.view.compact && (hover.hovered || entry.activeFocus)
-        z: 10
-        x: entry.width + Theme.spacingS
-        anchors.verticalCenter: parent.verticalCenter
-        width: tipText.implicitWidth + Theme.spacingS * 2
-        height: 28
-        radius: Theme.cornerRadiusS
-        color: Theme.surfaceContainerHigh
-        border.width: 1
-        border.color: Theme.outline
-        StyledText {
-            id: tipText
-            anchors.centerIn: parent
-            text: entry.modelData.name
-            wrapMode: Text.NoWrap
-            font.pixelSize: Theme.fontSizeSmall
-            color: Theme.surfaceText
-        }
+    // A narrow rail shows icons only: DMS's tooltip names the pill on hover or focus
+    DTooltipHost {
+        id: tip
+        text: entry.view.compact ? entry.modelData.name : null
+        target: pill
+        side: "right"
     }
 }

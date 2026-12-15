@@ -283,7 +283,7 @@ DContextMenu {
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
-                color: Theme.withAlpha(card.ink, reach.pressed ? 0.2 : card.selected ? 0.18 : reach.containsMouse ? Theme.stateLayerHover : 0)
+                color: Theme.withAlpha(card.ink, reach.pressed ? Theme.stateLayerPressed : card.selected ? Theme.stateLayerFocus : reach.containsMouse ? Theme.stateLayerHover : 0)
             }
 
             Item {
