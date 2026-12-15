@@ -150,7 +150,7 @@ binds {
 | <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> on a video or a song seen wide | 5 s back or on | |
 | <kbd>F</kbd> on a video, a picture or a page | Widen the preview; <kbd>F</kbd> again or <kbd>Esc</kbd> narrows it | Narrows a wide preview |
 | <kbd>K</kbd> <kbd>J</kbd> <kbd>L</kbd> <kbd>M</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>,</kbd> <kbd>.</kbd> <kbd>&lt;</kbd> <kbd>&gt;</kbd> <kbd>1</kbd>…<kbd>9</kbd> on a video seen wide | As on YouTube: play or pause, 10 s back or on, mute, volume, one frame back or on (paused), slower or faster, jump to 10–90 %. Other letters do nothing there; <kbd>/</kbd> searches. A song seen wide takes the same keys but the frames and the speed | |
-| A pinch, <kbd>Ctrl</kbd>+wheel, or <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> in the wide preview, on a picture | Zoom in and out about the pointer (<kbd>0</kbd> fits it again). Zoomed in, drag to move it | Same |
+| A pinch, <kbd>Ctrl</kbd>+wheel, or <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> in the wide preview, on a picture | Zoom in and out, about the pointer with a pinch or <kbd>Ctrl</kbd>+wheel, about the middle with the keys (<kbd>0</kbd> fits it again). Zoomed in, drag to move it | Same |
 | <kbd>PgUp</kbd> <kbd>PgDn</kbd> <kbd>Home</kbd> <kbd>End</kbd> on a PDF or office page seen wide | The page before or after, the first or the last | |
 | <kbd>Alt</kbd> held over a picture | A loupe, twice as large, on a pointer that goes half as far | Same |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick it | Tick it |
