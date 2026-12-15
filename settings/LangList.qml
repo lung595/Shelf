@@ -193,7 +193,7 @@ Rectangle {
         width: name.implicitWidth + Theme.spacingM * 2 + (sign.visible ? sign.width + Theme.spacingXS : 0)
         height: Theme.buttonHeightXXS
         radius: height / 2
-        color: on ? Theme.withAlpha(Theme.primary, 0.18) : area.containsMouse ? Theme.surfaceContainerHighest : Theme.surfaceContainerHigh
+        color: on ? Theme.selectedContainer : area.containsMouse ? Theme.surfaceContainerHighest : Theme.surfaceContainerHigh
 
         DIcon {
             id: sign
@@ -202,7 +202,7 @@ Rectangle {
             visible: chip.icon !== ""
             name: chip.icon
             size: Theme.fontSizeMedium
-            color: chip.on ? Theme.primary : Theme.surfaceVariantText
+            color: chip.on ? Theme.onSelectedContainer : Theme.surfaceVariantText
         }
         StyledText {
             id: name
@@ -212,7 +212,7 @@ Rectangle {
             text: chip.word
             font.pixelSize: Theme.fontSizeSmall
             font.weight: chip.on ? Theme.fontWeightMedium : Theme.fontWeight
-            color: chip.on ? Theme.primary : Theme.surfaceText
+            color: chip.on ? Theme.onSelectedContainer : Theme.surfaceText
         }
         MouseArea {
             id: area

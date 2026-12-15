@@ -198,7 +198,7 @@ Item {
                     width: crumb.root ? crumbs.rootWidth : crumbs.widthOf(crumb.label)
                     height: Theme.buttonHeightS - Theme.spacingS
                     radius: Math.min(height / 2, Theme.cornerRadiusFull)
-                    color: crumb.last ? Theme.withAlpha(crumb.off ? Theme.surfaceText : Theme.primary, 0.14) : Theme.withAlpha(Theme.surfaceText, over.hovered ? Theme.stateLayerHover : 0)
+                    color: crumb.last ? (crumb.off ? Theme.withAlpha(Theme.surfaceText, 0.14) : Theme.selectedContainer) : Theme.withAlpha(Theme.surfaceText, over.hovered ? Theme.stateLayerHover : 0)
                     opacity: crumb.root && !crumbs.rootShown ? 0 : 1
 
                     Behavior on color {
@@ -228,7 +228,7 @@ Item {
                             text: crumb.label
                             font.pixelSize: Theme.fontSizeMedium
                             font.weight: crumb.last ? Theme.fontWeightMedium : Theme.fontWeight
-                            color: crumb.last && !crumb.off ? Theme.primary : crumb.last ? Theme.surfaceText : Theme.surfaceVariantText
+                            color: crumb.last && !crumb.off ? Theme.onSelectedContainer : crumb.last ? Theme.surfaceText : Theme.surfaceVariantText
                         }
                     }
 

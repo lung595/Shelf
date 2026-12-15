@@ -663,7 +663,7 @@ Item {
                     width: crumbs.widthOf(crumb.modelData.label) + (crumb.index === 0 ? Theme.iconSize : 0)
                     height: Theme.buttonHeightS - Theme.spacingS
                     radius: Math.min(height / 2, Theme.cornerRadiusFull)
-                    color: crumb.last ? Theme.withAlpha(view.face.accent, 0.16) : Theme.withAlpha(Theme.surfaceText, over.hovered ? Theme.stateLayerHover : 0)
+                    color: crumb.last ? Theme.selectedContainer : Theme.withAlpha(Theme.surfaceText, over.hovered ? Theme.stateLayerHover : 0)
 
                     HoverHandler {
                         id: over
@@ -693,7 +693,7 @@ Item {
                             wrapMode: Text.NoWrap
                             font.pixelSize: Theme.fontSizeMedium
                             font.weight: crumb.last ? Theme.fontWeightMedium : Theme.fontWeight
-                            color: crumb.last ? Theme.surfaceText : Theme.surfaceVariantText
+                            color: crumb.last ? Theme.onSelectedContainer : Theme.surfaceVariantText
                         }
                     }
 

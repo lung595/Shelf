@@ -420,7 +420,7 @@ Item {
                 Rectangle {
                     anchors.fill: line
                     radius: Theme.cornerRadiusM
-                    color: entry.danger ? (entry.lit ? Theme.errorSelected : Theme.errorHover) : entry.lit ? Theme.withAlpha(Theme.primary, 0.16) : Theme.withAlpha(Theme.surfaceText, Theme.stateLayerHover)
+                    color: entry.danger ? (entry.lit ? Theme.errorSelected : Theme.errorHover) : entry.lit ? Theme.selectedContainer : Theme.withAlpha(Theme.surfaceText, Theme.stateLayerHover)
                     opacity: entry.lit || pointer.containsMouse ? 1 : 0
 
                     Behavior on opacity {
@@ -459,7 +459,7 @@ Item {
                         name: entry.modelData.icon
                         size: Theme.iconSizeMedium
                         filled: entry.lit
-                        color: entry.danger ? Theme.error : entry.lit ? Theme.primary : Theme.surfaceVariantText
+                        color: entry.danger ? Theme.error : entry.lit ? Theme.onSelectedContainer : Theme.surfaceVariantText
                     }
 
                     StyledText {

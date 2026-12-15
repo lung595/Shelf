@@ -295,7 +295,7 @@ Item {
             width: Math.min(view.width, column.seen)
             height: column.rowHeight
             radius: Theme.cornerRadiusM
-            color: Theme.withAlpha(column.face.accent, 0.16)
+            color: Theme.selectedContainer
             opacity: column.chosen >= 0 ? 1 : 0
             scale: column.chosen >= 0 ? 1 : 0.94
 
@@ -325,7 +325,8 @@ Item {
             // A picture of this computer is its own thumbnail
             readonly property bool pictured: kind === "image" && column.dir !== ""
             readonly property bool kept: column.kept(modelData)
-            readonly property bool editing: column.naming && index === column.chosen
+            readonly property bool chosen: index === column.chosen
+            readonly property bool editing: column.naming && chosen
             readonly property var pulled: column.pull(modelData)
             // Built with its check: only one that comes later lands
             property bool built: false
@@ -487,8 +488,8 @@ Item {
                 wrapMode: Text.NoWrap
                 elide: Text.ElideMiddle
                 font.pixelSize: Theme.fontSizeMedium
-                font.weight: entry.index === column.chosen ? Theme.fontWeightMedium : Theme.fontWeight
-                color: Theme.surfaceText
+                font.weight: entry.chosen ? Theme.fontWeightMedium : Theme.fontWeight
+                color: entry.chosen ? Theme.onSelectedContainer : Theme.surfaceText
             }
 
             // A file's size, or the arrow that says a folder opens to the right
