@@ -83,8 +83,8 @@ FocusScope {
     readonly property real pad: Theme.spacingXL
     readonly property real badge: Theme.buttonHeightM
     // The cross: its glyph ends where the buttons do, on the name's line
-    readonly property real crossSize: Theme.buttonHeightS - Theme.spacingXS
-    readonly property real crossIcon: Theme.iconSize - 6
+    readonly property real crossSize: Theme.buttonHeightS
+    readonly property real crossIcon: Theme.iconSizeMedium
     readonly property real crossRoom: closable ? crossIcon + Theme.spacingM : 0
     // The widest the buttons may ask the card to be so that they are equal parts; a long name
     // may still ask for more (the Island keeps the sheet within the screen)

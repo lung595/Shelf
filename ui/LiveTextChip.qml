@@ -45,7 +45,7 @@ Rectangle {
     readonly property var inner: ({ "x": room.x + Theme.spacingS, "y": room.y + Theme.spacingS, "w": room.w - Theme.spacingS * 2, "h": room.h - Theme.spacingS * 2 })
     // What the pill holds beside its buttons and its words, across, and one button's share
     readonly property real base: Theme.spacingS * 2 + glyph.width + row.spacing
-    readonly property real each: Theme.buttonHeightXS - Theme.spacingXS + row.spacing
+    readonly property real each: Theme.buttonHeightXS + row.spacing
     readonly property bool opens: live !== null && live.canOpen(code)
     // The words it never cuts: a link's host; of anything else, a few letters
     readonly property real host: hostSize.text !== "" ? Math.min(label.implicitWidth, Math.ceil(hostSize.advanceWidth) + 1) : Math.min(label.implicitWidth, Theme.spacingXL + Theme.spacingM)
@@ -138,7 +138,7 @@ Rectangle {
 
             anchors.verticalCenter: parent.verticalCenter
             name: chip.kind[0]
-            size: Theme.iconSizeSmall + 2
+            size: Theme.iconSizeMedium
             color: Theme.primary
         }
         StyledText {
@@ -162,8 +162,8 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             // Kept for as long as the host shows whole beside it
             visible: chip.opens && chip.width >= chip.base + chip.host + chip.each - 0.5
-            buttonSize: Theme.buttonHeightXS - Theme.spacingXS
-            iconSize: Theme.iconSizeSmall + 2
+            buttonSize: Theme.buttonHeightXS
+            iconSize: Theme.iconSizeMedium
             iconName: chip.code.kind === "email" ? "mail" : chip.code.kind === "phone" ? "call" : "open_in_new"
             iconColor: Theme.surfaceText
             focusPolicy: Qt.TabFocus
@@ -177,8 +177,8 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             // The first to go where the place is narrow
             visible: chip.width >= chip.base + chip.host + (chip.opens ? 2 : 1) * chip.each - 0.5
-            buttonSize: Theme.buttonHeightXS - Theme.spacingXS
-            iconSize: Theme.iconSizeSmall + 2
+            buttonSize: Theme.buttonHeightXS
+            iconSize: Theme.iconSizeMedium
             iconName: "content_copy"
             iconColor: Theme.surfaceText
             focusPolicy: Qt.TabFocus

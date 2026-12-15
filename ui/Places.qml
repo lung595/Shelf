@@ -51,7 +51,7 @@ Item {
     readonly property real badge: Theme.buttonHeightS - Theme.spacingXS
     readonly property real pad: (Theme.buttonHeightM - badge) / 2
     // Each tile's width with its name whole; a detail that must not be cut ("12 / 200 GB") counts too
-    readonly property var needs: all.map(t => pad + badge + Theme.spacingS + Math.max(names.advanceWidth(strip.name(t)), t.firm ? details.advanceWidth(strip.detail(t)) : 0) + Theme.spacingM + (t.eject ? Theme.buttonHeightS - Theme.spacingS : 0))
+    readonly property var needs: all.map(t => pad + badge + Theme.spacingS + Math.max(names.advanceWidth(strip.name(t)), t.firm ? details.advanceWidth(strip.detail(t)) : 0) + Theme.spacingM + (t.eject ? Theme.buttonHeightXS : 0))
     readonly property var plan: {
         if (rail) {
             // Each chip its icon and its name, and an even share of what room is left; even
@@ -368,7 +368,7 @@ Item {
                 anchors.rightMargin: Theme.spacingXS
                 anchors.verticalCenter: parent.verticalCenter
                 visible: tile.modelData.eject && tile.named && !tile.chip && !tile.formatting
-                buttonSize: Theme.buttonHeightS - Theme.spacingS
+                buttonSize: Theme.buttonHeightXS
                 iconSize: Theme.iconSizeMedium
                 iconName: "eject"
                 iconColor: tile.lit ? Theme.primaryText : Theme.surfaceVariantText

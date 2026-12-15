@@ -68,7 +68,7 @@ Item {
 
         Side {
             iconName: "skip_previous"
-            iconSize: Theme.iconSize + 4
+            iconSize: Theme.iconSize
             tooltipText: I18n.trFor("shelf", "Previous")
             onClicked: bar.previous()
         }
@@ -78,43 +78,30 @@ Item {
             width: Theme.buttonHeightM
             height: width
 
-            Rectangle {
-                anchors.fill: parent
-                // A circle at rest, a rounded square while it plays
-                radius: bar.playing ? Theme.cornerRadiusL : width / 2
-                color: bar.accent
-                scale: play.pressed ? 0.92 : 1
-
-                Behavior on radius {
-                    enabled: bar.moving
-                    Ui.Motion.Spatial {}
-                }
-                Behavior on scale {
-                    enabled: bar.moving
-                    Ui.Motion.Spatial {}
-                }
-                Behavior on color {
-                    enabled: bar.moving
-                    Ui.Motion.Tint {}
-                }
-            }
-
             DActionButton {
                 id: play
 
                 anchors.centerIn: parent
                 buttonSize: parent.width
+                // A circle at rest, a rounded square while it plays; a press morphs the corner (M3E)
+                circular: !bar.playing
+                backgroundColor: bar.accent
                 iconSize: Theme.iconSizeLarge
                 iconName: bar.playing ? "pause" : "play_arrow"
                 iconColor: bar.ink
                 tooltipText: bar.playing ? I18n.trFor("shelf", "Pause") : I18n.trFor("shelf", "Play")
                 onClicked: bar.toggled()
+
+                Behavior on backgroundColor {
+                    enabled: bar.moving
+                    Ui.Motion.Tint {}
+                }
             }
         }
 
         Side {
             iconName: "skip_next"
-            iconSize: Theme.iconSize + 4
+            iconSize: Theme.iconSize
             tooltipText: I18n.trFor("shelf", "Next")
             onClicked: bar.next()
         }
@@ -195,7 +182,7 @@ Item {
 
             anchors.verticalCenter: parent.verticalCenter
             buttonSize: Theme.buttonHeightS
-            iconSize: Theme.iconSize - 2
+            iconSize: Theme.iconSize
             iconName: bar.muted || bar.volume === 0 ? "volume_off" : bar.volume < 50 ? "volume_down" : "volume_up"
             iconColor: enabled ? Theme.surfaceVariantText : Theme.onSurface_38
             enabled: bar.live

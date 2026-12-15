@@ -23,7 +23,7 @@ Item {
         "badge": Actions.badge[pane.face.kind] ?? ["", ""]
     } : Actions.facts(pane.face.it, pane.face.full)
     // Each button has its place; those that do not fit wait for the overflow menu
-    readonly property real button: Theme.buttonHeightS - Theme.spacingXS
+    readonly property real button: Theme.buttonHeightS
     // The cloud send on this shelf row, { id }: running or failed; id "" when no account was found
     // The figures under the preview, [value, word] each: a folder or an archive read for real
     // says how many entries it holds. Copied code has its figures in Source's header; a JSON row

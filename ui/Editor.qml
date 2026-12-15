@@ -673,7 +673,7 @@ Item {
             id: up
 
             anchors.verticalCenter: parent.verticalCenter
-            buttonSize: Theme.buttonHeightS - Theme.spacingXS
+            buttonSize: Theme.buttonHeightS
             iconSize: Theme.iconSizeMedium
             iconName: "keyboard_arrow_up"
             iconColor: enabled ? Theme.surfaceText : Theme.onSurface_38
@@ -686,7 +686,7 @@ Item {
             id: down
 
             anchors.verticalCenter: parent.verticalCenter
-            buttonSize: Theme.buttonHeightS - Theme.spacingXS
+            buttonSize: Theme.buttonHeightS
             iconSize: Theme.iconSizeMedium
             iconName: "keyboard_arrow_down"
             iconColor: enabled ? Theme.surfaceText : Theme.onSurface_38
@@ -699,7 +699,7 @@ Item {
             id: shut
 
             anchors.verticalCenter: parent.verticalCenter
-            buttonSize: Theme.buttonHeightS - Theme.spacingXS
+            buttonSize: Theme.buttonHeightS
             iconSize: Theme.iconSizeMedium
             iconName: "close"
             iconColor: Theme.surfaceText

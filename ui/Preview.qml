@@ -443,7 +443,7 @@ Item {
                     anchors.right: parent.right
                     anchors.rightMargin: Theme.spacingM + Theme.spacingXS - width / 2
                     anchors.verticalCenter: dots.verticalCenter
-                    buttonSize: Theme.buttonHeightS - Theme.spacingXS
+                    buttonSize: Theme.buttonHeightS
                     // Tab reaches it, a click does not take the keys: the field keeps them while
                     // it is pressed, so the card never moves under the pointer before the release
                     focusPolicy: Qt.TabFocus

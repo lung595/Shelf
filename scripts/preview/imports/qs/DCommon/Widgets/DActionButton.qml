@@ -1,7 +1,8 @@
 import QtQuick
 import qs.Common
 
-// Stands in for DMS's DActionButton offscreen: a round hit area with its icon, greyed when disabled
+// Stands in for DMS's DActionButton offscreen: its icon on DMS's button shape (round, or square
+// when not circular, a smaller corner under a press), greyed when disabled
 Item {
     id: button
     property string iconName: ""
@@ -12,6 +13,8 @@ Item {
     property string tooltipSide: "bottom"
     property bool iconFilled: false
     property color backgroundColor: "transparent"
+    property bool circular: true
+    property real radius: Theme.buttonRadius(width, height, buttonSize, pressed, circular)
     readonly property alias pressed: area.pressed
     signal clicked
 
@@ -29,7 +32,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: width / 2
+        radius: button.radius
         color: button.backgroundColor
     }
     DIcon {

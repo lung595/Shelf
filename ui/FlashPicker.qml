@@ -15,7 +15,7 @@ Rectangle {
     readonly property var flash: face.daemon.usb
     readonly property var found: flash.found
     readonly property bool shows: face.onShelf && flash.picking !== "" && flash.picking === (face.it?.id ?? "")
-    readonly property real button: Theme.buttonHeightS - Theme.spacingXS
+    readonly property real button: Theme.buttonHeightS
 
     radius: Theme.cornerRadiusM
     color: Theme.surfaceContainerHigh

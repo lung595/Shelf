@@ -30,7 +30,7 @@ Item {
         "busy": (it?.op ?? "") !== "",
         "offline": source.offline
     })
-    readonly property real button: Theme.buttonHeightS - Theme.spacingXS
+    readonly property real button: Theme.buttonHeightS
     // The one word about this row: where a cloud file is, else its format. What there is to
     // settle is the card's to say, not the pill's.
     readonly property string said: {

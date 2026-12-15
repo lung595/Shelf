@@ -386,7 +386,7 @@ Item {
                 objectName: "cardDismiss"
                 anchors.top: parent.top
                 visible: !card.running
-                buttonSize: Theme.buttonHeightS - Theme.spacingXS
+                buttonSize: Theme.buttonHeightXS
                 iconSize: Theme.iconSizeSmall
                 iconName: "close"
                 iconColor: Theme.surfaceVariantText

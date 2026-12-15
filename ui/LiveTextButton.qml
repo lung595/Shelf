@@ -240,8 +240,8 @@ Item {
         x: button.nook === 1 ? pill.width + Theme.spacingXS : -width - Theme.spacingXS
         anchors.verticalCenter: pill.verticalCenter
         visible: button.codeless
-        width: Theme.buttonHeightXXS
-        height: Theme.buttonHeightXXS
+        width: Theme.buttonHeightXS
+        height: Theme.buttonHeightXS
         radius: height / 2
         color: Theme.withAlpha(Theme.surfaceContainerHighest, 0.92)
 
@@ -266,8 +266,8 @@ Item {
         x: button.nook === 1 ? pill.width + Theme.spacingXS + past : -width - Theme.spacingXS - past
         anchors.verticalCenter: pill.verticalCenter
         visible: button.on && button.packs.length > 0
-        width: Theme.buttonHeightXXS
-        height: Theme.buttonHeightXXS
+        width: Theme.buttonHeightXS
+        height: Theme.buttonHeightXS
         radius: height / 2
         color: Theme.withAlpha(Theme.surfaceContainerHighest, 0.92)
 

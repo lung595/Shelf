@@ -191,8 +191,8 @@ Item {
                     id: cross
 
                     anchors.verticalCenter: parent.verticalCenter
-                    buttonSize: Theme.buttonHeightS - Theme.spacingXS
-                    iconSize: Theme.iconSize - 6
+                    buttonSize: Theme.buttonHeightS
+                    iconSize: Theme.iconSizeMedium
                     iconName: "close"
                     iconColor: Theme.surfaceVariantText
                     tooltipText: I18n.trFor("shelf", "Dismiss")

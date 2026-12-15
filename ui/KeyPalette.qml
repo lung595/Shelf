@@ -457,7 +457,7 @@ Item {
                         anchors.leftMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
                         name: entry.modelData.icon
-                        size: Theme.iconSize - 6
+                        size: Theme.iconSizeMedium
                         filled: entry.lit
                         color: entry.danger ? Theme.error : entry.lit ? Theme.primary : Theme.surfaceVariantText
                     }

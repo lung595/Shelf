@@ -228,7 +228,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: bubble.deed !== null && !bubble.compact
                 variant: "tonal"
-                buttonHeight: Theme.buttonHeightXS - Theme.spacingXS
+                buttonHeight: Theme.buttonHeightXS
                 iconName: bubble.deed?.[0] ?? ""
                 text: bubble.deed?.[1] ?? ""
                 onClicked: bubble.live.act()
@@ -238,8 +238,8 @@ Item {
 
                 anchors.verticalCenter: parent.verticalCenter
                 visible: bubble.deed !== null && bubble.compact
-                buttonSize: Theme.buttonHeightXS - Theme.spacingXS
-                iconSize: Theme.iconSize - 6
+                buttonSize: Theme.buttonHeightXS
+                iconSize: Theme.iconSizeMedium
                 iconName: bubble.deed?.[0] ?? ""
                 iconColor: Theme.primary
                 focusPolicy: Qt.TabFocus
@@ -249,8 +249,8 @@ Item {
             DActionButton {
                 objectName: "liveBubbleCopy"
                 anchors.verticalCenter: parent.verticalCenter
-                buttonSize: Theme.buttonHeightXS - Theme.spacingXS
-                iconSize: Theme.iconSize - 6
+                buttonSize: Theme.buttonHeightXS
+                iconSize: Theme.iconSizeMedium
                 iconName: "content_copy"
                 iconColor: Theme.surfaceText
                 focusPolicy: Qt.TabFocus
@@ -261,8 +261,8 @@ Item {
                 objectName: "liveBubbleAll"
                 anchors.verticalCenter: parent.verticalCenter
                 visible: bubble.live !== null && !bubble.live.whole
-                buttonSize: Theme.buttonHeightXS - Theme.spacingXS
-                iconSize: Theme.iconSize - 6
+                buttonSize: Theme.buttonHeightXS
+                iconSize: Theme.iconSizeMedium
                 iconName: "select_all"
                 iconColor: Theme.surfaceText
                 focusPolicy: Qt.TabFocus
@@ -273,8 +273,8 @@ Item {
                 objectName: "liveBubbleSearch"
                 anchors.verticalCenter: parent.verticalCenter
                 visible: bubble.live !== null && !bubble.live.guarded
-                buttonSize: Theme.buttonHeightXS - Theme.spacingXS
-                iconSize: Theme.iconSize - 6
+                buttonSize: Theme.buttonHeightXS
+                iconSize: Theme.iconSizeMedium
                 iconName: "travel_explore"
                 iconColor: Theme.surfaceText
                 focusPolicy: Qt.TabFocus
@@ -291,8 +291,8 @@ Item {
                 visible: active
 
                 sourceComponent: DActionButton {
-                    buttonSize: Theme.buttonHeightXS - Theme.spacingXS
-                    iconSize: Theme.iconSize - 6
+                    buttonSize: Theme.buttonHeightXS
+                    iconSize: Theme.iconSizeMedium
                     iconName: "translate"
                     iconColor: bubble.answer !== null ? Theme.primary : Theme.surfaceText
                     focusPolicy: Qt.TabFocus
@@ -433,7 +433,7 @@ Item {
 
                     objectName: "liveBubbleCopySaid"
                     anchors.right: parent.right
-                    buttonSize: Theme.buttonHeightXS - Theme.spacingS
+                    buttonSize: Theme.buttonHeightXS
                     iconSize: Theme.iconSizeSmall
                     iconName: "content_copy"
                     iconColor: Theme.surfaceText

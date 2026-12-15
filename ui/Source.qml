@@ -224,7 +224,7 @@ Item {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             visible: view.action !== null
-            buttonSize: Theme.buttonHeightS - Theme.spacingXS
+            buttonSize: Theme.buttonHeightS
             iconSize: Theme.iconSizeMedium
             iconName: view.action?.icon ?? ""
             iconColor: Theme.surfaceText

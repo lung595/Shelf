@@ -908,7 +908,7 @@ Item {
                 objectName: "columnOpen"
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                buttonSize: Theme.buttonHeightS - Theme.spacingXS
+                buttonSize: Theme.buttonHeightS
                 iconSize: Theme.iconSizeMedium
                 iconName: "open_in_new"
                 iconColor: Theme.surfaceText

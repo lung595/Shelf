@@ -428,7 +428,7 @@ Item {
 
             DActionButton {
                 anchors.verticalCenter: parent.verticalCenter
-                buttonSize: Theme.buttonHeightS - Theme.spacingXS
+                buttonSize: Theme.buttonHeightS
                 iconSize: Theme.iconSizeMedium
                 iconName: "chevron_left"
                 iconColor: enabled ? Theme.surfaceText : Theme.onSurface_38
@@ -446,7 +446,7 @@ Item {
 
             DActionButton {
                 anchors.verticalCenter: parent.verticalCenter
-                buttonSize: Theme.buttonHeightS - Theme.spacingXS
+                buttonSize: Theme.buttonHeightS
                 iconSize: Theme.iconSizeMedium
                 iconName: "chevron_right"
                 iconColor: enabled ? Theme.surfaceText : Theme.onSurface_38
@@ -483,7 +483,7 @@ Item {
 
         DActionButton {
             anchors.verticalCenter: parent.verticalCenter
-            buttonSize: Theme.buttonHeightS - Theme.spacingXS
+            buttonSize: Theme.buttonHeightS
             iconSize: Theme.iconSizeMedium
             iconName: peek.fetching ? "downloading" : "preview"
             iconColor: Theme.onSurface_38

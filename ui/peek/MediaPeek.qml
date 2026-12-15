@@ -704,7 +704,7 @@ Item {
 
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            buttonSize: Theme.buttonHeightS - Theme.spacingXS
+            buttonSize: Theme.buttonHeightS
             iconSize: Theme.iconSizeMedium
             iconName: view.playing ? "pause" : "play_arrow"
             iconColor: Theme.surfaceText
@@ -740,7 +740,7 @@ Item {
             objectName: "videoVolume"
             anchors.right: time.left
             anchors.verticalCenter: parent.verticalCenter
-            buttonSize: Theme.buttonHeightS - Theme.spacingXS
+            buttonSize: Theme.buttonHeightS
             iconSize: Theme.iconSizeMedium
             iconName: !daemon || daemon.videoMuted || daemon.videoLevel === 0 ? "volume_off" : daemon.videoLevel < 50 ? "volume_down" : "volume_up"
             iconColor: Theme.surfaceText

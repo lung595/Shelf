@@ -81,8 +81,8 @@ Glass {
         DActionButton {
             anchors.verticalCenter: parent.verticalCenter
             visible: bar.paged
-            buttonSize: Theme.buttonHeightS - Theme.spacingS
-            iconSize: Theme.iconSize - 6
+            buttonSize: Theme.buttonHeightXS
+            iconSize: Theme.iconSizeMedium
             iconName: "chevron_left"
             iconColor: enabled ? bar.ink : Theme.withAlpha(bar.ink, 0.38)
             tooltipText: I18n.trFor("shelf", "Previous page")
@@ -102,8 +102,8 @@ Glass {
         DActionButton {
             anchors.verticalCenter: parent.verticalCenter
             visible: bar.paged
-            buttonSize: Theme.buttonHeightS - Theme.spacingS
-            iconSize: Theme.iconSize - 6
+            buttonSize: Theme.buttonHeightXS
+            iconSize: Theme.iconSizeMedium
             iconName: "chevron_right"
             iconColor: enabled ? bar.ink : Theme.withAlpha(bar.ink, 0.38)
             tooltipText: I18n.trFor("shelf", "Next page")
@@ -117,7 +117,7 @@ Glass {
             anchors.verticalCenter: parent.verticalCenter
             visible: bar.stage !== null && bar.fitted > 0
             width: percent.implicitWidth + Theme.spacingM * 2
-            height: Theme.buttonHeightS - Theme.spacingS
+            height: Theme.buttonHeightXS
             radius: height / 2
             color: zoomHover.hovered ? Theme.withAlpha(bar.ink, 0.2) : Theme.withAlpha(bar.ink, 0.1)
 

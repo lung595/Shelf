@@ -94,7 +94,7 @@ Item {
     // card's visible height and its fade are counted in lines
     readonly property int pitch: Math.round(ink.height * 1.35)
     readonly property int fine: Math.round(faint.height * 1.25)
-    readonly property real knob: Theme.buttonHeightS - Theme.spacingXS
+    readonly property real knob: Theme.buttonHeightXS
 
     function name(code) {
         return I18n.trFor("shelf", Rules.nameOf(code));

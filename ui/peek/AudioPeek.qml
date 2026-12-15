@@ -453,7 +453,7 @@ Item {
                     DActionButton {
                         anchors.centerIn: parent
                         buttonSize: parent.width
-                        iconSize: Theme.iconSize + 4
+                        iconSize: Theme.iconSize
                         iconName: view.playing ? "pause" : "play_arrow"
                         iconColor: transport.ink
                         tooltipText: view.playing ? I18n.trFor("shelf", "Pause") : I18n.trFor("shelf", "Play")
@@ -690,8 +690,8 @@ Item {
 
                     DActionButton {
                         anchors.verticalCenter: parent.verticalCenter
-                        buttonSize: Theme.buttonHeightXS - Theme.spacingXS
-                        iconSize: Theme.iconSizeSmall + 2
+                        buttonSize: Theme.buttonHeightXS
+                        iconSize: Theme.iconSizeMedium
                         iconName: view.player?.playing ? "pause" : "play_arrow"
                         iconColor: Theme.surfaceText
                         tooltipText: view.player?.playing ? I18n.trFor("shelf", "Pause") : I18n.trFor("shelf", "Play")
