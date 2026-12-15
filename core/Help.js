@@ -178,7 +178,7 @@ function sheet(tr) {
         [["Ctrl+O"], tr("Shelf: add a file")],
         [["F2"], tr("Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry")],
         [["Ctrl+Alt+C"], tr("Shelf: copy the file's path as text")],
-        [[tr("Space"), "→", "←"], tr("Widen or narrow the preview: → widens it as Space does, ← narrows it, as the mouse's back button does; its forward button widens it again on the same row")],
+        [[tr("Space"), "→", "←"], tr("Widen or narrow the preview: → widens it as Space does, ← narrows it, as the mouse's back button does; its forward button widens it again on the same row. Space held: a peek, until it is let go")],
         [["→", "←"], tr("In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview")],
         [[tr("Shift+←"), tr("Shift+→")], tr("A video or a song seen wide: 5 s back or on")],
         [[tr("Shift+Space")], tr("A video or a song: play or pause it (or click a video's picture)")],

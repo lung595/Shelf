@@ -246,7 +246,7 @@ QtObject {
         I18n.trFor("shelf", "Shelf: add a file"),
         I18n.trFor("shelf", "Shelf: rename the file, or the ticked files at once · Clipboard: name a pinned entry"),
         I18n.trFor("shelf", "Shelf: copy the file's path as text"),
-        I18n.trFor("shelf", "Widen or narrow the preview: → widens it as Space does, ← narrows it, as the mouse's back button does; its forward button widens it again on the same row"),
+        I18n.trFor("shelf", "Widen or narrow the preview: → widens it as Space does, ← narrows it, as the mouse's back button does; its forward button widens it again on the same row. Space held: a peek, until it is let go"),
         I18n.trFor("shelf", "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview"),
         I18n.trFor("shelf", "Shift+←"),
         I18n.trFor("shelf", "Shift+→"),
