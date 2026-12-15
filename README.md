@@ -148,6 +148,8 @@ binds {
 | <kbd>Space</kbd>, or <kbd>→</kbd> then <kbd>←</kbd> (the mouse's back button narrows too, forward widens again on the same row) | Widen the preview, narrow it again; a folder or an archive lists all its entries; a picture reaches the panel's edge | Same |
 | <kbd>→</kbd> <kbd>←</kbd> in a folder's wide preview | <kbd>→</kbd> goes in, <kbd>↑</kbd> <kbd>↓</kbd> choose, <kbd>→</kbd> or <kbd>Space</kbd> opens the entry beside the list (a folder as the next column), <kbd>←</kbd> goes back, from the first column out of the wide preview, <kbd>Enter</kbd> opens it in its app | |
 | <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> on a video seen wide | 5 s back or on | |
+| <kbd>F</kbd> on a video, a picture or a page | Widen the preview; <kbd>F</kbd> again or <kbd>Esc</kbd> narrows it | Narrows a wide preview |
+| <kbd>K</kbd> <kbd>J</kbd> <kbd>L</kbd> <kbd>M</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>,</kbd> <kbd>.</kbd> <kbd>&lt;</kbd> <kbd>&gt;</kbd> <kbd>1</kbd>…<kbd>9</kbd> on a video seen wide | As on YouTube: play or pause, 10 s back or on, mute, volume, one frame back or on (paused), slower or faster, jump to 10–90 %. Other letters do nothing there; <kbd>/</kbd> searches | |
 | Wheel on a picture | Zoom in and out about the pointer. Zoomed in, drag to move it | Same |
 | <kbd>Alt</kbd> held over a picture | A loupe, twice as large, on a pointer that goes half as far | Same |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick it | Tick it |

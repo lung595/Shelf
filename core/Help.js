@@ -5,7 +5,7 @@
 // translator, so every word comes back in the user's language.
 .pragma library
 
-// The hint line for the face's state s: { shelf, empty, previewing, column, depth, renaming, gone, undo, queue,
+// The hint line for the face's state s: { shelf, empty, previewing, video (a video, wide: its keys), column, depth, renaming, gone, undo, queue,
 // nameable, tiles, browse, cut, qr }. qr: the pane shows a QR code that has a menu. undo is "trash" when the removal waiting is a move to the Trash,
 // "moved" when it is a "Move to" (the palette, the drop pane). queue
 // is core/Queue.js's counter ([text, n, total]) or null; nameable, a pinned
@@ -86,6 +86,10 @@ function hints(s, tr) {
     // ← closes the file's preview as Space does: the list is its parent
     if (s.previewing && s.column === "open")
         return [[["←", tr("Space")], tr("close file")], choose, app, keep, help];
+    // A video seen wide: its own keys (ui/peek/MediaPeek.qml), as a player's; ↑↓ are its volume
+    // there (Ctrl+↑↓ the rows, which F1 tells), F or Esc leaves
+    if (s.previewing && s.video)
+        return [["K", tr("play")], [["J", "L"], "10 s"], ["↑↓", tr("volume")], [["F", tr("Esc")], tr("back")], help];
     if (s.previewing)
         return [leave, ["↑↓", tr("next")], ["↵", done], help];
     const enter = s.queue ? ["↵", tr("paste %1 of %2").replace("%1", s.queue[1]).replace("%2", s.queue[2])] : ["↵", done];
@@ -172,13 +176,21 @@ function sheet(tr) {
         [["→", "←"], tr("In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview")],
         [[tr("Shift+←"), tr("Shift+→")], tr("A video seen wide: 5 s back or on")],
         [[tr("Shift+Space")], tr("A video: play or pause it (or click its picture)")],
+        [["F"], tr("A video, a picture or a page: widen the preview as Space does; F again, or Esc, narrows it (on any other row F types)")],
+        [["K"], tr("A video seen wide: play or pause it")],
+        [["J", "L"], tr("A video seen wide: 10 s back or on")],
+        [["M"], tr("A video seen wide: mute or unmute it")],
+        [["↑", "↓", "Ctrl+↑", "Ctrl+↓"], tr("A video seen wide: louder or quieter · Ctrl+↑ Ctrl+↓: move between rows")],
+        [[",", "."], tr("A video seen wide: pause, then one frame back or on")],
+        [["<", ">"], tr("A video seen wide: slower or faster (0.25× to 2×)")],
+        [["1", "9"], tr("A video seen wide: jump to 10 % … 90 % of it")],
         [["↵", "F2"], tr("In a folder's wide preview: ↵ opens the chosen entry in its app, F2 renames it")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
         [["Ctrl+K"], tr("Open the palette: every action of the row, or of the ticked rows, and the panel's own")],
         [["Ctrl+M", "Ctrl+Shift+M"], tr("Shelf: the palette on Move to, or on Copy to")],
         [["Alt+1", "Alt+9"], tr("Alt held: the drop pane of the row or the ticked rows; a digit runs a line, or opens it and then picks its choice")],
         [["Menu", tr("Shift+F10")], tr("Open the row menu, or the QR code's while it shows")],
-        [["/", "Ctrl+F"], tr("Search (or just type)")],
+        [["/", "Ctrl+F"], tr("Search (or just type; in a video seen wide, only / or Ctrl+F)")],
         [["Tab"], tr("Switch tabs · A path typed in the search: complete the chosen name (a folder's ends in /, to type on inside it) · In a Markdown note's table: the next cell (Shift+Tab, the one before), a new row after the last; ↵ adds a row")],
         [["Ctrl+1", "Ctrl+2"], tr("Go to the Shelf or Clipboard tab")],
         [[tr("Del"), "⌫"], tr("Remove the row, or the ticked rows (⌫ with the search closed)")],

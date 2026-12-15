@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Added
+
+- **A video player's keys in the wide preview.** On a video seen wide, the keys work as on YouTube: <kbd>K</kbd> plays or pauses, <kbd>J</kbd> and <kbd>L</kbd> go 10 s back or on, <kbd>M</kbd> mutes, <kbd>↑</kbd> <kbd>↓</kbd> set the volume, <kbd>,</kbd> and <kbd>.</kbd> step one frame while paused, <kbd>&lt;</kbd> and <kbd>&gt;</kbd> change the speed (the pitch kept), <kbd>1</kbd> to <kbd>9</kbd> jump to 10 to 90 %. They work before the first Play, a French keyboard's characters too, and a short badge on the picture says what each did. The volume and the mute stay from one video to the next; each video starts at normal speed. The video also has a volume button: click to mute, wheel to change it.
+- **F widens the preview** of a video, a picture or a page, as <kbd>Space</kbd> does; <kbd>F</kbd> again or <kbd>Esc</kbd> narrows it. On other rows <kbd>F</kbd> still types into the search.
+
+### Changed
+
+- **Typing no longer closes a wide video.** A letter typed in a video seen wide did a search that closed it; letters now do nothing there, and <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>F</kbd> search. <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> now always go 5 s back or on, played or not (they used to step 1/40 of the video before the first Play); <kbd>,</kbd> and <kbd>.</kbd> step real frames.
+
 ### Fixed
 
 - **Format… says why a drive was refused.** When UDisks does not count the drive as a removable USB drive, the sheet now says so, instead of claiming the drive was unplugged or swapped. The same goes for a drive that holds the running system, and one UDisks sees as read-only or as a partition.

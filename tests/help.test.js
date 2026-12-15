@@ -85,6 +85,10 @@ eq("Ctrl while a removal waits: Z undoes it, first", heldAt("ctrl", { undo: true
 eq("Ctrl+Alt on a shelf file: C copies its path; nothing for a text or on the clipboard", [heldAt("alt+ctrl", {}), heldAt("alt+ctrl", { file: false }), heldAt("alt+ctrl", { shelf: false })], [[["C", "copy path"]], [], []]);
 eq("never more than four, and none without a chord", [["shift", "ctrl", "alt+ctrl"].every(c => [{}, { undo: true }, { shelf: false }, { file: false }].every(m => heldAt(c, m).length <= 4)), heldAt("", {})], [true, []]);
 
+eq("a video seen wide: its player's keys, ↑↓ its volume, F or Esc back; not narrow", [at({ previewing: true, video: true }), keys(at({ video: true }))],
+   [[["K", "play"], [["J", "L"], "10 s"], ["↑↓", "volume"], [["F", "Esc"], "back"], ["F1", "help"]], keys(at({}))]);
+eq("the F1 sheet has each of the video's keys", ["F", "K", "J", "L", "M", "Ctrl+↑", ",", ".", "<", ">", "1", "9"].every(k => Help.sheet(tr).some(e => e[0].includes(k))), true);
+
 // Every key combination of docs/GUIDE.md's keys table is on the F1 sheet ("+click" is the mouse)
 const guide = new TextDecoder().decode(GLib.file_get_contents(root + "/docs/GUIDE.md")[1]);
 const table = guide.slice(guide.indexOf("## Keys and command line"));
@@ -92,7 +96,7 @@ const rows = table.slice(0, table.indexOf("```")).split("\n").filter(l => l.star
 const wanted = new Set();
 for (const line of rows)
     for (const m of line.split("|")[1].matchAll(/<kbd>[^<]+<\/kbd>(?:\+<kbd>[^<]+<\/kbd>)*(?!\+click)/g))
-        wanted.add(m[0].replace(/<\/?kbd>/g, ""));
+        wanted.add(m[0].replace(/<\/?kbd>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">"));
 const named = { "↵": "Enter", "Del": "Delete", "⌫": "Backspace" };
 const listed = new Set(Help.sheet(tr).flatMap(e => e[0]).map(k => k.split("+").map(p => named[p] ?? p).join("+")));
 eq("the guide's table has keys to check", wanted.size > 15, true);

@@ -139,6 +139,8 @@ Item {
         }, () => {
             h.probe();
             tally.check("F on a video: the wide preview, nothing typed", [h.key(Qt.Key_F, "f"), face.previewing, face.search.text], [true, true, ""]);
+            const foot = h.walk(face, o => o.itemAt !== undefined && o.model?.[0]?.[1] === "play", [])[0] ?? null;
+            tally.check("the foot names the video's keys", foot ? Array.from(foot.model).map(x => x[0]) : null, ["K", ["J", "L"], "↑↓", ["F", "Esc"], "F1"]);
             // The poster is drawn a tenth in: 8 s
             tally.check("L: 10 s on, the player cued paused there before any Play", [h.key(Qt.Key_L, "l"), h.film()?.position, h.film()?.playing], [true, 18, false]);
             tally.check("the badge says it on the right", h.badge(), ["fast_forward", "10 s", 1]);

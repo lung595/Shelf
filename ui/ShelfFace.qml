@@ -3393,6 +3393,7 @@ FocusScope {
                 "shelf": root.onShelf,
                 "empty": root.found === 0,
                 "previewing": root.previewing,
+                "video": root.onShelf && root.kind === "video" && root.columns === null,
                 "column": root.columns?.hint ?? "",
                 "depth": root.columns?.hintDepth ?? 0,
                 "renaming": root.renaming !== null,
