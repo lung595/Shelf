@@ -145,7 +145,9 @@ Item {
             tally.check("L: 10 s on, the player cued paused there before any Play", [h.key(Qt.Key_L, "l"), h.film()?.position, h.film()?.playing], [true, 18, false]);
             tally.check("the badge says it on the right", h.badge(), ["fast_forward", "10 s", 1]);
             tally.check("J: 10 s back, said on the left", [h.key(Qt.Key_J, "j"), h.film().position, h.badge()], [true, 8, ["fast_rewind", "10 s", -1]]);
-            tally.check("J at the start stays at 0", [h.key(Qt.Key_J, "J", Qt.ShiftModifier), h.film().position], [true, 0]);
+            tally.check("J at the start stays at 0, the presses back added up", [h.key(Qt.Key_J, "J", Qt.ShiftModifier), h.film().position, h.badge()], [true, 0, ["fast_rewind", "18 s", -1]]);
+            h.walk(h.media(), o => o.objectName === "badge", [])[0].telling = false;
+            tally.check("J at 0:00 on its own: back, 0 s, on the left", [h.key(Qt.Key_J, "j"), h.badge()], [true, ["fast_rewind", "0 s", -1]]);
             tally.check("Shift+→ 5 s on, Shift+← back", [h.key(Qt.Key_Right, "", Qt.ShiftModifier), h.film().position, h.key(Qt.Key_Left, "", Qt.ShiftModifier), h.film().position], [true, 5, true, 0]);
             h.key(Qt.Key_L, "l");
             tally.check("L twice in a row: the badge adds them up", [h.key(Qt.Key_L, "l"), h.badge()], [true, ["fast_forward", "20 s", 1]]);

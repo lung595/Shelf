@@ -164,9 +164,11 @@ Item {
             return say("", name + "0 % · " + Parse.duration(r.seek), 0);
         if (r.seek === undefined)
             return;
+        // The way is the key's: J at 0:00 moves nothing, and still says back
+        const way = name === "j" || name === "shift+left" ? -1 : 1;
         const moved = r.seek - position;
-        const sum = badge.telling && badge.side === Math.sign(moved) ? badge.sum + moved : moved;
-        say(moved < 0 ? "fast_rewind" : "fast_forward", Math.round(Math.abs(sum)) + " s", Math.sign(moved));
+        const sum = badge.telling && badge.side === way ? badge.sum + moved : moved;
+        say(way < 0 ? "fast_rewind" : "fast_forward", Math.round(Math.abs(sum)) + " s", way);
         badge.sum = sum;
     }
 
