@@ -147,7 +147,6 @@ QtObject {
     // DMS's motion tokens, scaled by the animation speed as Theme.qml does
     readonly property int shorterDuration: Math.round(currentAnimationBaseDuration * 0.2)
     readonly property int shortDuration: Math.round(currentAnimationBaseDuration * 0.3)
-    readonly property int longDuration: currentAnimationBaseDuration
     readonly property int standardEasing: Easing.OutCubic
     readonly property int extraLongDuration: currentAnimationBaseDuration * 2
     readonly property var expressiveDurations: ({
