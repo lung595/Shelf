@@ -84,6 +84,13 @@ Item {
             face.key(h.ev(Qt.Key_F1));
         }, () => {
             tally.check("the F1 sheet has the keys: no Actions, and a click would open nothing", [face.keysShown, h.actions.visible, h.open.enabled], [true, false, false]);
+            const list = h.find(face, "keySheetList");
+            face.key(h.ev(Qt.Key_PageDown));
+            const page = list.contentY - list.originY;
+            face.key(h.ev(Qt.Key_End));
+            const end = list.contentY - list.originY;
+            face.key(h.ev(Qt.Key_Home));
+            tally.check("PgDn scrolls the sheet a page, End to its end, Home back to its top", [page > Theme.buttonHeightS, end > page, list.contentY === list.originY, face.keysShown], [true, true, true, true]);
             face.key(h.ev(Qt.Key_F1));
         }, () => {
             h.open.clicked(null);

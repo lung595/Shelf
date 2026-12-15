@@ -1879,13 +1879,17 @@ FocusScope {
             return;
         }
         heldKey = null;
-        // The key sheet covers the body: its arrows scroll it, Esc or F1 closes it, other keys wait
+        // The key sheet covers the body: its arrows, PgUp PgDn, Home End scroll it, Esc or F1 closes it, other keys wait
         if (keysShown) {
             event.accepted = true;
             if (k === Qt.Key_Escape || k === Qt.Key_F1)
                 keysShown = false;
             else if (k === Qt.Key_Down || k === Qt.Key_Up)
                 sheet.scroll(k === Qt.Key_Down ? 1 : -1);
+            else if (k === Qt.Key_PageDown || k === Qt.Key_PageUp)
+                sheet.scroll((k === Qt.Key_PageDown ? 1 : -1) * Math.max(1, Math.floor(sheet.height / Theme.buttonHeightS) - 1));
+            else if (k === Qt.Key_Home || k === Qt.Key_End)
+                sheet.scroll(k === Qt.Key_End ? Infinity : -Infinity);
             return;
         }
         // The rename field has the keyboard: what it lets through is for no row, and Esc only

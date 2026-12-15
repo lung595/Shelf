@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Page keys in a wide PDF.** On a PDF or office page seen wide, <kbd>PgUp</kbd> and <kbd>PgDn</kbd> turn the page, <kbd>Home</kbd> and <kbd>End</kbd> go to the first and the last, and the foot says so. Narrow, they still move between rows.
 - **A song takes the player's keys too.** On a song seen wide, <kbd>K</kbd> plays or pauses, <kbd>J</kbd> and <kbd>L</kbd> go 10 s back or on (<kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> 5 s), <kbd>1</kbd> to <kbd>9</kbd> jump to 10 to 90 %, <kbd>M</kbd> mutes and <kbd>↑</kbd> <kbd>↓</kbd> set the volume, as on a video; other letters no longer close it with a search. A song beside a folder's columns takes them too, except <kbd>↑</kbd> <kbd>↓</kbd>.
 - **The foot names a wide picture's zoom keys.** A picture seen wide says <kbd>+</kbd> <kbd>-</kbd> *zoom* at the foot, as a video names its player's keys and a PDF its page keys.
+- **The F1 sheet scrolls by the page.** <kbd>PgUp</kbd> <kbd>PgDn</kbd> scroll it a page, <kbd>Home</kbd> <kbd>End</kbd> to its top or end, as <kbd>↑</kbd> <kbd>↓</kbd> scroll it a line.
 - **F widens the preview** of a video, a picture or a page, as <kbd>Space</kbd> does; <kbd>F</kbd> again or <kbd>Esc</kbd> narrows it. On other rows <kbd>F</kbd> still types into the search.
 
 ### Changed

@@ -68,6 +68,7 @@ Rectangle {
 
     DListView {
         id: keys
+        objectName: "keySheetList"
         // Its edges melt into the glass when it scrolls (ui/EdgeFade.qml)
         fadeEdges: false
 
