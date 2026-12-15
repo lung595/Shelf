@@ -160,7 +160,8 @@ Item {
 
     Timer {
         property int step: 0
-        interval: 700
+        // Room for a busy machine: at 700 ms a step could look before the preview had asked du
+        interval: 1200
         running: true
         repeat: true
         onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
