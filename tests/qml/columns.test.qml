@@ -66,6 +66,11 @@ Item {
                 on.stdout?.("1764700000 500");
             else if (argv[0] === "head")
                 on.stdout?.("les mots");
+            else if (argv[0] === "ffprobe" && argv[argv.length - 1].endsWith(".mp4"))
+                on.stdout?.(JSON.stringify({
+                    "streams": [{ "codec_type": "video", "codec_name": "h264", "width": 1920, "height": 1080, "avg_frame_rate": "25/1" }],
+                    "format": { "duration": "80" }
+                }));
             else if (argv[0] === "ffprobe")
                 on.stdout?.(JSON.stringify({
                     "streams": [{ "codec_type": "audio", "codec_name": "flac", "sample_rate": "44100", "channels": 2 }],
@@ -98,9 +103,10 @@ Item {
         id: tally
     }
 
-    function key(k, modifiers) {
+    function key(k, modifiers, text) {
         const event = {
             "key": k,
+            "text": text ?? "",
             "modifiers": modifiers ?? Qt.NoModifier,
             "accepted": false
         };
@@ -370,6 +376,30 @@ Item {
             tally.check("at rest", [face.previewing, cols?.entered], [true, false]);
             tally.check("at rest F2 is the face's again: it renames the row itself", [key(Qt.Key_F2), face.renaming, face.previewing], [true, "f1", false]);
             face.finishRename(null);
+            // A folder with a video, opened beside the list
+            h.tree = Object.assign({}, h.tree, {
+                "/d/Films": "f\t5000\tclip.mp4\0f\t10\tz.txt\0"
+            });
+            daemon.tools.present = {
+                "ffprobe": true,
+                "ffmpeg": true
+            };
+            const store = daemon.store;
+            store.items.append(store.row("v1", "folder", "Films", "/d/Films", 0, Date.now(), false, ""));
+            face.select(store.items.count - 1);
+            key(Qt.Key_Space);
+        }, () => {
+            keys([Qt.Key_Right, Qt.Key_Space]);
+        }, () => {
+            const peek = find(cols, o => o.scrubbing !== undefined && o.made !== undefined && o.video);
+            tally.check("a video beside the columns takes its own keys: L seeks it, nothing typed, still wide", [at(), key(Qt.Key_L, Qt.NoModifier, "l"), peek?.film?.position, face.search.text, face.previewing], [["Films", "clip.mp4", true], true, 18, "", true]);
+            const level = daemon.videoLevel;
+            tally.check("↓ stays the columns': the next entry, the volume as it was", [key(Qt.Key_Down), at(), daemon.videoLevel], [true, ["Films", "z.txt", true], level]);
+            key(Qt.Key_Up);
+        }, () => {
+            tally.check("Space still closes the file's preview", [key(Qt.Key_Space), at()], [true, ["Films", "clip.mp4", false]]);
+            tally.check("with no file open a letter is the face's again", key(Qt.Key_L, Qt.NoModifier, "l"), false);
+            daemon.tools.present = {};
         }]
 
     Timer {

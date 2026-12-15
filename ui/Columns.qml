@@ -300,6 +300,10 @@ Item {
             }
             return true;
         }
+        // A video open beside the list takes its own keys (ui/peek/MediaPeek.qml): letters, digits,
+        // Shift+← →. ↑ ↓ stay the columns' (they choose an entry), as Space, ↵ and ← →, which it never takes
+        if (panelOn && inner.shows && event.key !== Qt.Key_Up && event.key !== Qt.Key_Down && inner.key(event))
+            return true;
         if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier))
             return false;
         // Esc first stops what a drag brings down in the column shown: the entry dragged need not
@@ -545,6 +549,8 @@ Item {
         readonly property bool remote: false
         // A pane beside a list, as the face's own before Space: the previews draw as they do there
         readonly property bool previewing: false
+        // The face's search open: what is typed is a search, never a video's key
+        readonly property bool searching: view.face.searching
         readonly property bool moving: view.face.moving
         readonly property bool busy: false
         readonly property color accent: view.face.accent
@@ -931,7 +937,7 @@ Item {
                 systems: view.daemon.os
             }
 
-            // Its keys are never asked (inner.key): the arrows are the columns'
+            // Its keys are asked by key() only for a video's own (inner.key): the arrows are the columns'
             FilePreview {
                 id: inner
 
