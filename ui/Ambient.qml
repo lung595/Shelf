@@ -19,6 +19,8 @@ ClippingRectangle {
     visible: opacity > 0
 
     Behavior on opacity {
-        Motion.Effect {}
+        Motion.Fade {
+            out: !ambient.on
+        }
     }
 }

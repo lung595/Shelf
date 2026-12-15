@@ -55,6 +55,15 @@ QtObject {
             }
         }
     }
+    // Something shown or hidden (M3E): it comes in on the effects time, decelerating, and goes
+    // `out` sooner, accelerating away
+    component Fade: NumberAnimation {
+        property bool out: false
+
+        duration: out ? Theme.expressiveDurations.expressiveFastEffects : Theme.expressiveDurations.expressiveEffects
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: out ? Theme.expressiveCurves.emphasizedAccel : Theme.expressiveCurves.emphasizedDecel
+    }
     component Tint: ColorAnimation {
         duration: Theme.expressiveDurations.expressiveSlowEffects
     }

@@ -189,7 +189,9 @@ Item {
         }
 
         Behavior on opacity {
-            Motion.Effect {}
+            Motion.Fade {
+                out: !pane.wide
+            }
         }
     }
 
@@ -218,7 +220,9 @@ Item {
         }
 
         Behavior on opacity {
-            Motion.Effect {}
+            Motion.Fade {
+                out: !pane.wide
+            }
         }
     }
 
@@ -653,7 +657,9 @@ Item {
         }
 
         Behavior on opacity {
-            Motion.Effect {}
+            Motion.Fade {
+                out: !pane.wide || pane.face.dropHot || pane.face.dropPane.over
+            }
         }
     }
 }

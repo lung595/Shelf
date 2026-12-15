@@ -38,7 +38,9 @@ Rectangle {
     visible: opacity > 0
 
     Behavior on opacity {
-        Motion.Effect {}
+        Motion.Fade {
+            out: !bar.docked
+        }
     }
 
     Rectangle {

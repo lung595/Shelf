@@ -142,7 +142,9 @@ Item {
     visible: opacity > 0
 
     Behavior on opacity {
-        Motion.Effect {}
+        Motion.Fade {
+            out: !pane.face.mapOn
+        }
     }
 
     StyledText {

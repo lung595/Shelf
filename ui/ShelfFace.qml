@@ -3045,9 +3045,10 @@ FocusScope {
                         // through leaves upward while the rows under it close the gap, any other shrinks away
                         Transition {
                             id: removeOut
-                            Motion.Effect {
+                            Motion.Fade {
                                 property: "opacity"
                                 to: 0
+                                out: true
                             }
                             Motion.Effect {
                                 property: "shrink"

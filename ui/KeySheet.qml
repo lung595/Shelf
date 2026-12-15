@@ -21,7 +21,9 @@ Rectangle {
     visible: opacity > 0
 
     Behavior on opacity {
-        Motion.Effect {}
+        Motion.Fade {
+            out: !sheet.face.keysShown
+        }
     }
 
     // Keeps clicks and the wheel away from the rows under it

@@ -148,7 +148,9 @@ Item {
         opacity: kp.shown ? 1 : 0
 
         Behavior on opacity {
-            Motion.Effect {}
+            Motion.Fade {
+                out: !kp.shown
+            }
         }
 
         MouseArea {
