@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- **Closer to Material 3 Expressive.** Buttons take M3E's sizes and change shape under a press, as DMS's do (the music Play button turns from round to square instead of shrinking); hover, focus and press tint controls the same way everywhere, and selected items use your theme's selection colour. The music and video bars have a seek handle, the volume is DMS's slider (arrow keys work on it), the settings buttons and categories are DMS's, with a focus ring, and the wide preview's bars float over the picture with round ends and a shadow. Text weights follow DMS's font weight setting.
 - **Typing no longer closes a wide video.** A letter typed in a video seen wide did a search that closed it; letters now do nothing there, and <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>F</kbd> search. <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> now always go 5 s back or on, played or not (they used to step 1/40 of the video before the first Play); <kbd>,</kbd> and <kbd>.</kbd> step real frames.
 
 ### Fixed
