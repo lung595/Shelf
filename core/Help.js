@@ -5,7 +5,7 @@
 // translator, so every word comes back in the user's language.
 .pragma library
 
-// The hint line for the face's state s: { shelf, empty, previewing, video (a video, wide: its keys), column, depth, renaming, gone, undo, queue,
+// The hint line for the face's state s: { shelf, empty, previewing, video (a video, wide: its keys), paged (a page, wide), column, depth, renaming, gone, undo, queue,
 // nameable, tiles, browse, cut, qr }. qr: the pane shows a QR code that has a menu. undo is "trash" when the removal waiting is a move to the Trash,
 // "moved" when it is a "Move to" (the palette, the drop pane). queue
 // is core/Queue.js's counter ([text, n, total]) or null; nameable, a pinned
@@ -90,6 +90,9 @@ function hints(s, tr) {
     // there (Ctrl+↑↓ the rows, which F1 tells), F or Esc leaves
     if (s.previewing && s.video)
         return [["K", tr("play")], [["J", "L"], "10 s"], ["↑↓", tr("volume")], [["F", tr("Esc")], tr("back")], help];
+    // A PDF or office page seen wide: PgUp PgDn turn it
+    if (s.previewing && s.paged)
+        return [leave, [[tr("PgUp"), tr("PgDn")], tr("page")], ["↑↓", tr("next")], help];
     if (s.previewing)
         return [leave, ["↑↓", tr("next")], ["↵", done], help];
     const enter = s.queue ? ["↵", tr("paste %1 of %2").replace("%1", s.queue[1]).replace("%2", s.queue[2])] : ["↵", done];
@@ -184,6 +187,7 @@ function sheet(tr) {
         [[",", "."], tr("A video seen wide: pause, then one frame back or on")],
         [["<", ">"], tr("A video seen wide: slower or faster (0.25× to 2×)")],
         [["1", "9"], tr("A video seen wide: jump to 10 % … 90 % of it")],
+        [[tr("PgUp"), tr("PgDn"), tr("Home"), tr("End")], tr("A PDF or office page seen wide: the page before or after, the first or the last")],
         [["↵", "F2"], tr("In a folder's wide preview: ↵ opens the chosen entry in its app, F2 renames it")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],
         [["Ctrl+K"], tr("Open the palette: every action of the row, or of the ticked rows, and the panel's own")],

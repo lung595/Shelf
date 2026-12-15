@@ -101,9 +101,20 @@ Item {
     readonly property real hint: need.visible ? need.height + Theme.spacingS : 0
     readonly property bool keyed: family !== "" && (kin.item?.keyed ?? false)
 
-    // A key while wide (ShelfFace.key hands over the whole event, modifiers too): the loaded
-    // family's view takes it (true) or lets it go (false)
+    // A key while wide (ShelfFace.key hands over the whole event, modifiers too): a page's own,
+    // else the loaded family's view takes it (true) or lets it go (false)
     function key(event) {
+        // A page seen wide: PgUp PgDn turn it, Home End go to the first or the last, as in Papers
+        const to = paged && (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier)) === 0 ? ({
+                [Qt.Key_PageUp]: page - 1,
+                [Qt.Key_PageDown]: page + 1,
+                [Qt.Key_Home]: 1,
+                [Qt.Key_End]: done.pages || page
+            })[event.key] : undefined;
+        if (to !== undefined) {
+            page = Math.max(1, done.pages > 0 ? Math.min(done.pages, to) : to);
+            return true;
+        }
         return family !== "" && (kin.item?.key?.(event) ?? false);
     }
 

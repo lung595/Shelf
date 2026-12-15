@@ -87,6 +87,8 @@ eq("never more than four, and none without a chord", [["shift", "ctrl", "alt+ctr
 
 eq("a video seen wide: its player's keys, ↑↓ its volume, F or Esc back; not narrow", [at({ previewing: true, video: true }), keys(at({ video: true }))],
    [[["K", "play"], [["J", "L"], "10 s"], ["↑↓", "volume"], [["F", "Esc"], "back"], ["F1", "help"]], keys(at({}))]);
+eq("a PDF or office page seen wide: PgUp PgDn turn it, ↑↓ still the next row; not narrow", [at({ previewing: true, paged: true }), keys(at({ paged: true }))],
+   [[[["←", "Space"], "back"], [["PgUp", "PgDn"], "page"], ["↑↓", "next"], ["F1", "help"]], keys(at({}))]);
 eq("the F1 sheet has each of the video's keys", ["F", "K", "J", "L", "M", "Ctrl+↑", ",", ".", "<", ">", "1", "9"].every(k => Help.sheet(tr).some(e => e[0].includes(k))), true);
 
 // Every key combination of docs/GUIDE.md's keys table is on the F1 sheet ("+click" is the mouse)

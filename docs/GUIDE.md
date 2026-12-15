@@ -89,7 +89,7 @@ Select a file row and its preview is read then, never before and never in the ba
 | --- | --- |
 | Markdown (`.md`, `.markdown`) | Rendered, with headings, lists, tables and code, scrollable |
 | Text and code (`.txt`, `.log`, `.conf`, `.py`, `.sh`, `.json`, `Makefile`...) | The code card of [Copied code](#copied-code), coloured by `bat`, line numbers and language |
-| PDF | One page as a picture, with **‹** and **›** and *page / pages*; it zooms, and its text is selectable on it |
+| PDF | One page as a picture, with **‹** and **›** and *page / pages* (wide, <kbd>PgUp</kbd> <kbd>PgDn</kbd> turn it too, <kbd>Home</kbd> <kbd>End</kbd> go to the first or the last); it zooms, and its text is selectable on it |
 | DOCX, ODT, RTF, EPUB | Its text through `pandoc`, shown as Markdown |
 
 - Shelf reads at most the first 64 KiB of a file, and `bat` its first 500 lines. A longer file says so: *First 64 KiB* under a document, *First N lines* in the card's header.
@@ -618,6 +618,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>,</kbd> <kbd>.</kbd> | A video seen wide: pause, then one frame back or on |
 | <kbd>&lt;</kbd> <kbd>&gt;</kbd> | A video seen wide: slower or faster, from 0.25× to 2×, the pitch kept; each video starts at 1× |
 | <kbd>1</kbd> … <kbd>9</kbd> | A video seen wide: jump to 10 % … 90 % of it (<kbd>0</kbd> still fits the zoom) |
+| <kbd>PgUp</kbd> <kbd>PgDn</kbd> <kbd>Home</kbd> <kbd>End</kbd> | A PDF or office page seen wide: the page before or after, the first or the last (narrow, they move between rows) |
 | <kbd>Enter</kbd> | In a folder's wide preview, an entry chosen: open that entry in its app (<kbd>F2</kbd> renames it) |
 | <kbd>Ctrl</kbd>+click or <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Tick or untick the row (see [Ticking several rows](#ticking-several-rows)) |
 | Hold still 0.4 s, then move up or down | Sweep: tick the row and every row up to the pointer (see [Ticking several rows](#ticking-several-rows)) |

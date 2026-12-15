@@ -260,6 +260,8 @@ QtObject {
         I18n.trFor("shelf", "A video seen wide: slower or faster (0.25× to 2×)"),
         I18n.trFor("shelf", "A video seen wide: jump to 10 % … 90 % of it"),
         I18n.trFor("shelf", "volume"),
+        I18n.trFor("shelf", "A PDF or office page seen wide: the page before or after, the first or the last"),
+        I18n.trFor("shelf", "page"),
         I18n.trFor("shelf", "A video: play or pause it (or click its picture)"),
         I18n.trFor("shelf", "In a folder's wide preview: ↵ opens the chosen entry in its app, F2 renames it"),
         I18n.trFor("shelf", "Ctrl+Space"),

@@ -3406,6 +3406,7 @@ FocusScope {
                 "previewing": root.previewing,
                 // Only once the video's facts are read: before, its keys are not taken (MediaPeek.key)
                 "video": root.onShelf && root.kind === "video" && root.columns === null && (root.wideShown?.keyed ?? false),
+                "paged": root.columns === null && (root.wideShown?.paged ?? false),
                 "column": root.columns?.hint ?? "",
                 "depth": root.columns?.hintDepth ?? 0,
                 "renaming": root.renaming !== null,

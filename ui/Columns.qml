@@ -301,8 +301,8 @@ Item {
             return true;
         }
         // A video open beside the list takes its own keys (ui/peek/MediaPeek.qml): letters, digits,
-        // Shift+← →. ↑ ↓ stay the columns' (they choose an entry), as Space, ↵ and ← →, which it never takes
-        if (panelOn && inner.shows && event.key !== Qt.Key_Up && event.key !== Qt.Key_Down && inner.key(event))
+        // Shift+← →. ↑ ↓ (and a PDF's page keys) stay the columns' (they choose an entry), as Space, ↵ and ← →, which it never takes
+        if (panelOn && inner.shows && ![Qt.Key_Up, Qt.Key_Down, Qt.Key_PageUp, Qt.Key_PageDown, Qt.Key_Home, Qt.Key_End].includes(event.key) && inner.key(event))
             return true;
         if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier))
             return false;

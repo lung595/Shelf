@@ -3713,5 +3713,11 @@
   },
   "Files on Proton only stay there while it does not answer": {
     "Files on Proton only stay there while it does not answer": "Les fichiers seulement sur Proton y restent tant qu'il ne répond pas"
+  },
+  "A PDF or office page seen wide: the page before or after, the first or the last": {
+    "A PDF or office page seen wide: the page before or after, the first or the last": "Une page PDF ou bureautique en grand : la page d'avant ou d'après, la première ou la dernière"
+  },
+  "page": {
+    "page": "page"
   }
 }

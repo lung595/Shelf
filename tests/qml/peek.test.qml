@@ -208,6 +208,26 @@ Item {
             answer(page[0], "");
             tally.check("the page shows, with 1 / 3", [peek.shows, hero.visible, picture()?.source.toString(), said().includes("1 / 3")], [true, false, "file://" + prefix + ".png", true]);
             tally.check("no page before the first", button("Previous page")?.enabled, false);
+            // Wide, the keys turn it as Papers' do; nothing is drawn until they rest (one load, Qt.callLater)
+            face.previewing = true;
+            const turn = (k, mods) => {
+                const e = {
+                    "key": k,
+                    "text": "",
+                    "modifiers": mods ?? Qt.NoModifier,
+                    "accepted": false,
+                    "isAutoRepeat": false
+                };
+                face.key(e);
+                return [e.accepted, peek.page];
+            };
+            tally.check("wide: PgUp on the first page stays there, End goes to the last, PgDn past it stays, PgUp the one before, Home the first",
+                        [turn(Qt.Key_PageUp), turn(Qt.Key_End), turn(Qt.Key_PageDown), turn(Qt.Key_PageUp), turn(Qt.Key_Home)], [[true, 1], [true, 3], [true, 3], [true, 2], [true, 1]]);
+            tally.check("with Ctrl, a page key is not the page's", peek.key({
+                "key": Qt.Key_PageDown,
+                "modifiers": Qt.ControlModifier
+            }), false);
+            face.previewing = false;
             button("Next page").clicked();
         }, () => {
             answer(take()[0], "1700000003 9000");
