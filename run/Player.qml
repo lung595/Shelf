@@ -36,8 +36,10 @@ QtObject {
     // The file that plays or is paused, "" for none
     readonly property string path: line === null ? "" : mpv.path
     readonly property real duration: mpv.duration
-    readonly property real volume: mpv.volume
-    readonly property bool muted: mpv.muted
+    // The volume and mute asked before mpv answers (a song's keys): mpv starts with them
+    property var kept: ({})
+    readonly property real volume: line === null && kept.volume !== undefined ? kept.volume : mpv.volume
+    readonly property bool muted: line === null && kept.muted !== undefined ? kept.muted : mpv.muted
     readonly property bool shuffle: mpv.shuffle
     readonly property string repeat: Music.repeat(mpv)
     readonly property int index: mpv.index
@@ -98,7 +100,7 @@ QtObject {
                 "exit": code => code !== 0 ? fail() : tools.spawn(["rm", "-f", "--", sock.file], {
                     "exit": () => {
                         let me = null;
-                        me = process = tools.spawn(Music.argv(sock.file, tools.mprisScript, startVolume), {
+                        me = process = tools.spawn(Music.argv(sock.file, tools.mprisScript, kept.volume ?? startVolume, kept.muted ?? false), {
                             "exit": () => player.died(me)
                         });
                         tries = 0;
@@ -123,6 +125,12 @@ QtObject {
             mpv = Music.fresh();
             line = me;
             Music.observe().forEach(send);
+            // Said again: a key may have come after the command line was made
+            if (kept.volume !== undefined)
+                send(Music.say(["set_property", "volume", kept.volume]));
+            if (kept.muted !== undefined)
+                send(Music.say(["set_property", "mute", kept.muted]));
+            kept = {};
             begin();
         };
         me = (link ?? builtin).open(sock.file, {
@@ -272,10 +280,18 @@ QtObject {
     }
 
     function setVolume(v) {
+        if (line === null)
+            kept = Object.assign({}, kept, {
+                "volume": Music.loud(v)
+            });
         send(Music.say(["set_property", "volume", Music.loud(v)]));
     }
 
     function setMute(on) {
+        if (line === null)
+            kept = Object.assign({}, kept, {
+                "muted": on
+            });
         send(Music.say(["set_property", "mute", on]));
     }
 

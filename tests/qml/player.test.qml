@@ -76,6 +76,9 @@ Item {
             tools.present = { "mpv": true, "ffprobe": true, "mpris:/usr/lib64/mpv/mpris.so": true };
             tally.check("at rest: off, nothing ran, the bridge known", [player.state, player.mpris, take().length], ["off", true, 0]);
             tally.check("a path that is not absolute is refused", player.play("b.flac"), false);
+            player.setVolume(60);
+            player.setMute(true);
+            tally.check("the volume and mute asked before mpv are kept", [player.volume, player.muted, take().length], [60, true, 0]);
             player.play(dir + "/b.flac");
             tally.check("Play: starting", player.state, "starting");
             const sock = player.sock;
@@ -86,12 +89,12 @@ Item {
             answer("chmod");
             tally.check("a socket left by a dead run goes", h.runs[0].argv, ["rm", "-f", "--", sock.file]);
             answer("rm");
-            tally.check("mpv: no window, the socket, the setting's volume, the bridge", h.runs[0].argv, Music.argv(sock.file, "/usr/lib64/mpv/mpris.so", 75));
+            tally.check("mpv: no window, the socket, the volume and mute asked before, the bridge", h.runs[0].argv, Music.argv(sock.file, "/usr/lib64/mpv/mpris.so", 60, true));
         }, () => {
             tally.check("the dial tried again until the socket answered", [mpv.dials, player.state], [3, "playing"]);
             const sent = mpv.take().filter(c => c[0] !== "get_property");
             tally.check("every followed property is observed first", sent.slice(0, Music.watched.length).map(c => c[2]), Music.watched);
-            tally.check("then the file is loaded and played", sent.slice(Music.watched.length), [["loadfile", dir + "/b.flac", "replace"], ["set_property", "pause", false]]);
+            tally.check("then the volume and mute asked before, the file loaded and played", sent.slice(Music.watched.length), [["set_property", "volume", 60], ["set_property", "mute", true], ["loadfile", dir + "/b.flac", "replace"], ["set_property", "pause", false]]);
             tally.check("the state follows mpv", [player.path, player.duration, player.index, player.count], [dir + "/b.flac", 200, 0, 1]);
             tally.check("its folder is listed", h.runs[1].argv, Music.listArgv(dir));
             h.runs.shift();
@@ -160,7 +163,7 @@ Item {
             answer("mkdir");
             answer("chmod");
             answer("rm");
-            tally.check("the next Play starts it again", [h.runs[0].argv[0], player.fault], ["mpv", ""]);
+            tally.check("the next Play starts it again, at the setting's volume", [h.runs[0].argv, player.fault], [Music.argv(player.sock.file, "/usr/lib64/mpv/mpris.so", 75), ""]);
         }, () => {
             tally.check("and plays", [player.state, player.path], ["playing", dir + "/a.flac"]);
             mpv.take();

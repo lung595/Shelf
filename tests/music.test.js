@@ -11,6 +11,7 @@ const fixed = ["mpv", "--no-config", "--load-scripts=no", "--no-terminal", "--ms
                "--autoload-files=no", "--cover-art-auto=no", "--sub-auto=no", "--audio-file-auto=no"];
 eq("no window, no user setup, the socket, the volume; no script without the bridge", Music.argv("/run/u/dms-shelf/mpv.sock", "", 75), fixed.concat(["--input-ipc-server=/run/u/dms-shelf/mpv.sock", "--volume=75"]));
 eq("the bridge by its path, last", Music.argv("/s", "/usr/lib64/mpv/mpris.so", 100).slice(-2), ["--volume=100", "--script=/usr/lib64/mpv/mpris.so"]);
+eq("muted from the start, before the bridge", Music.argv("/s", "/b.so", 60, true).slice(-3), ["--volume=60", "--mute=yes", "--script=/b.so"]);
 eq("a volume out of bounds or not a number", [250, -3, "x", undefined, 33.4].map(Music.loud), [100, 0, 100, 100, 33]);
 eq("the socket under the runtime folder", Music.sock("/run/user/1000/", "/c"), { "dir": "/run/user/1000/dms-shelf", "file": "/run/user/1000/dms-shelf/mpv.sock" });
 eq("no runtime folder, or a relative one: under the cache", [Music.sock("", "/c").file, Music.sock("run", "/c").file, Music.sock(undefined, "/c").dir], ["/c/music/mpv.sock", "/c/music/mpv.sock", "/c/music"]);

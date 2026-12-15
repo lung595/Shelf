@@ -21,11 +21,11 @@ const again = 3;
 // --no-config and --load-scripts=no: nothing of the user's mpv setup (scripts, key bindings)
 // runs in a player Shelf drives; --script still loads the one file Shelf names. The auto=no
 // words: mpv opens the file it is given and nothing beside it.
-function argv(sock, script, volume) {
+function argv(sock, script, volume, muted) {
     return ["mpv", "--no-config", "--load-scripts=no", "--no-terminal", "--msg-level=all=no", "--idle=yes",
             "--no-video", "--audio-display=no", "--ytdl=no",
             "--autoload-files=no", "--cover-art-auto=no", "--sub-auto=no", "--audio-file-auto=no",
-            "--input-ipc-server=" + sock, "--volume=" + loud(volume)].concat(script ? ["--script=" + script] : []);
+            "--input-ipc-server=" + sock, "--volume=" + loud(volume)].concat(muted ? ["--mute=yes"] : [], script ? ["--script=" + script] : []);
 }
 
 // A volume mpv takes: 0 to 100, 100 for anything that is not a number
