@@ -1583,6 +1583,12 @@
   "UDisks does not see this drive as a removable USB drive, which alone Shelf formats.": {
     "UDisks does not see this drive as a removable USB drive, which alone Shelf formats.": "UDisks ne voit pas ce lecteur comme un lecteur USB amovible, seul type que Shelf formate."
   },
+  "The drive holds the running system, which Shelf never formats.": {
+    "The drive holds the running system, which Shelf never formats.": "Le lecteur contient le système en cours d'exécution, que Shelf ne formate jamais."
+  },
+  "UDisks sees this drive as read-only or as a partition, not a whole drive Shelf can write.": {
+    "UDisks sees this drive as read-only or as a partition, not a whole drive Shelf can write.": "UDisks voit ce lecteur en lecture seule ou comme une partition, pas comme un lecteur entier où Shelf peut écrire."
+  },
   "The drive is still in use.": {
     "The drive is still in use.": "Le lecteur est encore utilisé."
   },

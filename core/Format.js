@@ -256,9 +256,14 @@ const errors = [
 // the drive. code is the script's, log what it wrote (UDisks' error), step the last one it named.
 function failure(code, log, step) {
     const kept = tr("Nothing was changed.");
-    // format.py checks UDisks' own flags (Removable, HintSystem), which lsblk's may not match
-    if (code === refused && /refused: not a removable USB drive/.test((log || []).join("\n")))
+    // format.py checks UDisks' own flags (Removable, HintSystem, ReadOnly) and mounts, which lsblk's may not match
+    const text = (log || []).join("\n");
+    if (code === refused && /refused: not a removable USB drive/.test(text))
         return [tr("UDisks does not see this drive as a removable USB drive, which alone Shelf formats."), kept];
+    if (code === refused && /refused: the drive holds the running system/.test(text))
+        return [tr("The drive holds the running system, which Shelf never formats."), kept];
+    if (code === refused && /refused: not a whole drive that can be written/.test(text))
+        return [tr("UDisks sees this drive as read-only or as a partition, not a whole drive Shelf can write."), kept];
     if (code === refused)
         return [tr("The drive is not the one you chose any more: it was unplugged, swapped or changed."), kept];
     if (code === unbound)
