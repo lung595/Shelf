@@ -1580,6 +1580,9 @@
   "The drive is not the one you chose any more: it was unplugged, swapped or changed.": {
     "The drive is not the one you chose any more: it was unplugged, swapped or changed.": "Ce n'est plus le lecteur choisi : il a été débranché, remplacé ou modifié."
   },
+  "UDisks does not see this drive as a removable USB drive, which alone Shelf formats.": {
+    "UDisks does not see this drive as a removable USB drive, which alone Shelf formats.": "UDisks ne voit pas ce lecteur comme un lecteur USB amovible, seul type que Shelf formate."
+  },
   "The drive is still in use.": {
     "The drive is still in use.": "Le lecteur est encore utilisé."
   },
