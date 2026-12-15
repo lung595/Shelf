@@ -71,7 +71,7 @@ Rectangle {
             text: bar.files.length > 1 ? I18n.trFor("shelf", "%1 files").arg(bar.files.length) : bar.files[0]?.name ?? ""
             elide: Text.ElideMiddle
             font.pixelSize: Theme.fontSizeMedium
-            font.weight: Font.Medium
+            font.weight: Theme.fontWeightMedium
             color: Theme.surfaceText
         }
 

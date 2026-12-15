@@ -100,7 +100,7 @@ Item {
             wrapMode: Text.WordWrap
             text: I18n.trFor("shelf", "Reading %1…").arg(loading.face.daemon.places.names[loading.face.daemon.places.at] ?? "")
             font.pixelSize: Theme.fontSizeMedium
-            font.weight: Font.Medium
+            font.weight: Theme.fontWeightMedium
             color: Theme.surfaceText
         }
 

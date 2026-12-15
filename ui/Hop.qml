@@ -81,7 +81,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: hop.label
             font.pixelSize: Theme.fontSizeMedium
-            font.weight: Font.Medium
+            font.weight: Theme.fontWeightMedium
             color: hop.lit ? Theme.primaryText : hop.mix(Theme.surfaceText, Theme.primaryText, hop.pill)
         }
     }

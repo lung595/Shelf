@@ -459,7 +459,7 @@ Item {
                     text: badge.text
                     textFormat: Text.PlainText
                     font.pixelSize: Theme.fontSizeLarge
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightMedium
                     color: Theme.surfaceText
                 }
             }

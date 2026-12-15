@@ -406,7 +406,7 @@ Item {
                         text: view.info === null ? "" : view.info.title || Catalogue.stem(view.shown)
                         textFormat: Text.PlainText
                         font.pixelSize: view.tiny ? Theme.fontSizeMedium : Theme.fontSizeXLarge
-                        font.weight: Font.Bold
+                        font.weight: Theme.fontWeightBold
                         color: Theme.surfaceText
                         wrapMode: Text.NoWrap
                         elide: Text.ElideRight
@@ -627,7 +627,7 @@ Item {
 
                     visible: false
                     text: view.tools === null ? "" : I18n.trFor("shelf", "Install %1 to play").arg(view.tools.nameOf(parent.pkg))
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightMedium
                 }
             }
 

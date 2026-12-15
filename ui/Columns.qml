@@ -609,7 +609,7 @@ Item {
             id: words
 
             font.pixelSize: Theme.fontSizeMedium
-            font.weight: Font.Medium
+            font.weight: Theme.fontWeightMedium
         }
 
         Repeater {
@@ -692,7 +692,7 @@ Item {
                             elide: Text.ElideMiddle
                             wrapMode: Text.NoWrap
                             font.pixelSize: Theme.fontSizeMedium
-                            font.weight: crumb.last ? Font.Medium : Font.Normal
+                            font.weight: crumb.last ? Theme.fontWeightMedium : Theme.fontWeight
                             color: crumb.last ? Theme.surfaceText : Theme.surfaceVariantText
                         }
                     }
@@ -889,7 +889,7 @@ Item {
                     elide: Text.ElideMiddle
                     wrapMode: Text.NoWrap
                     font.pixelSize: Theme.fontSizeMedium
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightMedium
                     color: Theme.surfaceText
                 }
 

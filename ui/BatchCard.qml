@@ -31,7 +31,7 @@ Column {
         elide: Text.ElideRight
         text: card.batch?.label ?? ""
         font.pixelSize: Theme.fontSizeMedium
-        font.weight: Font.Medium
+        font.weight: Theme.fontWeightMedium
         color: Theme.surfaceText
     }
 
@@ -70,7 +70,7 @@ Column {
         wrapMode: Text.Wrap
         text: card.batch?.said ?? ""
         font.pixelSize: Theme.fontSizeSmall
-        font.weight: Font.Medium
+        font.weight: Theme.fontWeightMedium
         color: card.batch?.ok ?? true ? Theme.success : Theme.error
     }
 

@@ -133,6 +133,8 @@ QtObject {
             "alpha": 0.3
         })
     property string fontFamily: Qt.application.font.family
+    // DMS's weights: the user's normal one, and Medium and Bold shifted with it (defaults here)
+    readonly property int fontWeight: Font.Normal
     readonly property int fontWeightMedium: Font.Medium
     readonly property int fontWeightBold: Font.Bold
     readonly property real buttonHeightXXS: 28

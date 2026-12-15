@@ -625,7 +625,7 @@ Item {
                         anchors.centerIn: parent
                         text: card.host.charAt(0).toUpperCase()
                         font.pixelSize: Theme.fontSizeXLarge
-                        font.weight: Font.Bold
+                        font.weight: Theme.fontWeightBold
                         color: Theme.surface
                     }
                 }
@@ -636,7 +636,7 @@ Item {
                     text: card.host
                     elide: Text.ElideRight
                     font.pixelSize: Theme.fontSizeLarge
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightMedium
                     color: Theme.surfaceText
                 }
 
@@ -740,7 +740,7 @@ Item {
                         textFormat: Text.PlainText
                         // Not a token: the initial scales with the monogram disc at any size
                         font.pixelSize: Math.round(who.side * 0.42)
-                        font.weight: Font.Medium
+                        font.weight: Theme.fontWeightMedium
                         color: view.accent
                     }
 
@@ -835,7 +835,7 @@ Item {
                             maximumLineCount: 2
                             elide: Text.ElideRight
                             font.pixelSize: Theme.fontSizeXLarge
-                            font.weight: Font.Medium
+                            font.weight: Theme.fontWeightMedium
                             color: Theme.surfaceText
                         }
 
@@ -893,7 +893,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: I18n.trFor("shelf", "%1 alias").arg(who.parts.alias)
                             font.pixelSize: Theme.fontSizeSmall
-                            font.weight: Font.Medium
+                            font.weight: Theme.fontWeightMedium
                             color: view.accent
                         }
                     }
@@ -1264,7 +1264,7 @@ Item {
                     text: view.osName(mark.os) || I18n.trFor("shelf", "ISO")
                     elide: Text.ElideRight
                     font.pixelSize: Theme.fontSizeXLarge
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightMedium
                     color: Theme.surfaceText
                 }
 

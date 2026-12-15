@@ -311,7 +311,7 @@ Item {
             maximumLineCount: 1
             elide: Text.ElideMiddle
             font.pixelSize: Theme.fontSizeMedium
-            font.weight: Font.Medium
+            font.weight: Theme.fontWeightMedium
             color: glass.ink
         }
 
@@ -349,7 +349,7 @@ Item {
                 // An item's own value ("%1") is shown as is; a phrase is translated, its %1 filled in
                 text: mark.said[2] === undefined ? I18n.trFor("shelf", mark.said[0]) : mark.said[0] === "%1" ? String(mark.said[2]) : I18n.trFor("shelf", mark.said[0]).arg(mark.said[2])
                 font.pixelSize: Theme.fontSizeSmall
-                font.weight: Font.Medium
+                font.weight: Theme.fontWeightMedium
                 color: pane.wide ? glass.ink : mark.tone
             }
 
@@ -416,7 +416,7 @@ Item {
                     visible: !aloft.terse
                     text: I18n.trFor("shelf", "On %1").arg(aloft.where)
                     font.pixelSize: Theme.fontSizeSmall
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightMedium
                     color: Theme.onSecondaryContainer
                 }
             }
@@ -986,7 +986,7 @@ Item {
                     font.variableAxes: ({
                             "wght": pane.face.heft
                         })
-                    font.weight: Font.Bold
+                    font.weight: Theme.fontWeightBold
                     color: figure.ink
                 }
 
@@ -1095,7 +1095,7 @@ Item {
             visible: !pane.face.busy && !card.visible && !batchCard.visible && text !== ""
             elide: Text.ElideRight
             font.pixelSize: Theme.fontSizeSmall
-            font.weight: Font.Medium
+            font.weight: Theme.fontWeightMedium
             text: pane.face.it?.done ?? ""
             color: pane.face.it?.ok ?? true ? Theme.success : Theme.error
         }

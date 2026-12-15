@@ -141,7 +141,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: page.info.name
                 font.pixelSize: Theme.fontSizeLarge
-                font.weight: Font.Bold
+                font.weight: Theme.fontWeightBold
                 color: Theme.surfaceText
             }
             StyledText {

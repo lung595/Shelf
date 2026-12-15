@@ -295,7 +295,7 @@ Item {
                     textFormat: Text.PlainText
                     elide: Text.ElideMiddle
                     font.pixelSize: Theme.fontSizeXLarge
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightMedium
                     color: Theme.surfaceText
                 }
             }

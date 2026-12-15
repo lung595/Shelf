@@ -148,7 +148,7 @@ Item {
         anchors.verticalCenter: shut.verticalCenter
         text: I18n.trFor("shelf", "Technical details")
         font.pixelSize: Theme.fontSizeMedium
-        font.weight: Font.Medium
+        font.weight: Theme.fontWeightMedium
         color: Theme.surfaceText
         elide: Text.ElideRight
     }

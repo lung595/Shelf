@@ -299,7 +299,7 @@ Item {
                                 elide: Text.ElideRight
                                 text: I18n.trFor("shelf", card.modelData.label)
                                 font.pixelSize: Theme.fontSizeMedium
-                                font.weight: Font.Medium
+                                font.weight: Theme.fontWeightMedium
                                 color: card.lit && !card.open ? Theme.primaryText : Theme.surfaceText
                             }
 
@@ -409,7 +409,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: side.modelData.label
                                         font.pixelSize: Theme.fontSizeMedium
-                                        font.weight: side.on ? Font.Medium : Font.Normal
+                                        font.weight: side.on ? Theme.fontWeightMedium : Theme.fontWeight
                                         color: side.on ? Theme.primaryText : Theme.surfaceText
                                     }
                                 }
@@ -478,7 +478,7 @@ Item {
                                         wrapMode: Text.NoWrap
                                         elide: Text.ElideRight
                                         font.pixelSize: Theme.fontSizeMedium
-                                        font.weight: chip.lit ? Font.Medium : Font.Normal
+                                        font.weight: chip.lit ? Theme.fontWeightMedium : Theme.fontWeight
                                         color: chip.ink
                                     }
                                 }

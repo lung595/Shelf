@@ -487,7 +487,7 @@ Item {
                 wrapMode: Text.NoWrap
                 elide: Text.ElideMiddle
                 font.pixelSize: Theme.fontSizeMedium
-                font.weight: entry.index === column.chosen ? Font.Medium : Font.Normal
+                font.weight: entry.index === column.chosen ? Theme.fontWeightMedium : Theme.fontWeight
                 color: Theme.surfaceText
             }
 

@@ -1168,7 +1168,7 @@ Item {
                             visible: head.modelData.title !== ""
                             text: head.modelData.title
                             font.pixelSize: area.font.pixelSize
-                            font.weight: Font.DemiBold
+                            font.weight: Theme.fontWeightBold
                             color: head.hue
                         }
 

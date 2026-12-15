@@ -30,7 +30,7 @@ Rectangle {
         anchors.centerIn: parent
         text: chip.word
         font.pixelSize: Theme.fontSizeSmall
-        font.weight: chip.bare ? Font.Normal : Font.Medium
+        font.weight: chip.bare ? Theme.fontWeight : Theme.fontWeightMedium
         color: chip.tone
     }
 }

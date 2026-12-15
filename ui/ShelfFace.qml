@@ -3318,7 +3318,7 @@ FocusScope {
                         anchors.verticalCenter: parent.verticalCenter
                         text: land.said ? land.said.text : root.leaving && strip.hot < 0 ? I18n.trFor("shelf", "Leave the Island to drop it elsewhere") : strip.hot >= 0 ? strip.aim : root.browsing ? I18n.trFor("shelf", "Let go to put it in %1").arg(root.places.aim ? root.places.aim[root.places.aim.length - 1] : root.places.path[root.places.path.length - 1] ?? root.places.names[root.places.at]) : I18n.trFor("shelf", "Let go here to drop it")
                         font.pixelSize: Theme.fontSizeSmall
-                        font.weight: Font.Medium
+                        font.weight: Theme.fontWeightMedium
                         color: Theme.primaryText
                     }
                 }

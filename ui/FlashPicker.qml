@@ -50,7 +50,7 @@ Rectangle {
             elide: Text.ElideRight
             text: I18n.trFor("shelf", "Flash to USB")
             font.pixelSize: Theme.fontSizeMedium
-            font.weight: Font.Medium
+            font.weight: Theme.fontWeightMedium
             color: Theme.surfaceText
         }
 
@@ -140,7 +140,7 @@ Rectangle {
                 wrapMode: Text.Wrap
                 text: picker.found?.error ?? ""
                 font.pixelSize: Theme.fontSizeSmall
-                font.weight: Font.Medium
+                font.weight: Theme.fontWeightMedium
                 color: Theme.error
             }
 

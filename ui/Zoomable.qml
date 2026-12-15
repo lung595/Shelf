@@ -777,7 +777,7 @@ Item {
                 anchors.centerIn: parent
                 text: I18n.trFor("shelf", "%1 %").arg(Zoom.percent(stage.zoom, stage.pixels.width, frame.width))
                 font.pixelSize: Theme.fontSizeSmall
-                font.weight: Font.Medium
+                font.weight: Theme.fontWeightMedium
                 color: Theme.surfaceText
             }
             MouseArea {

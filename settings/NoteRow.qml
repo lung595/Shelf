@@ -40,7 +40,7 @@ Rectangle {
             width: parent.width
             text: note.label
             font.pixelSize: Theme.fontSizeMedium
-            font.weight: Font.Medium
+            font.weight: Theme.fontWeightMedium
             color: Theme.surfaceText
         }
         StyledText {

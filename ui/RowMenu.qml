@@ -246,21 +246,21 @@ DContextMenu {
         id: trashWords
         font.family: Theme.fontFamily
         font.pixelSize: menu.itemFontSize
-        font.weight: Font.Medium
+        font.weight: Theme.fontWeightMedium
         text: menu.toTrash
     }
     TextMetrics {
         id: goodWords
         font.family: Theme.fontFamily
         font.pixelSize: menu.itemFontSize
-        font.weight: Font.Medium
+        font.weight: Theme.fontWeightMedium
         text: menu.forGood
     }
     TextMetrics {
         id: keyWord
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontSizeSmall
-        font.weight: Font.Medium
+        font.weight: Theme.fontWeightMedium
         text: I18n.trFor("shelf", "Shift")
     }
 
@@ -334,7 +334,7 @@ DContextMenu {
                         wrapMode: Text.NoWrap
                         maximumLineCount: 1
                         font.pixelSize: menu.itemFontSize
-                        font.weight: Font.Medium
+                        font.weight: Theme.fontWeightMedium
                         color: card.ink
                         opacity: 1 - menu.swap
                     }
@@ -345,7 +345,7 @@ DContextMenu {
                         wrapMode: Text.NoWrap
                         maximumLineCount: 1
                         font.pixelSize: menu.itemFontSize
-                        font.weight: Font.Medium
+                        font.weight: Theme.fontWeightMedium
                         color: card.ink
                         opacity: menu.swap
                     }

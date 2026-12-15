@@ -129,7 +129,7 @@ Item {
             rightPadding: Theme.spacingXS
             text: I18n.trFor("shelf", "New")
             font.pixelSize: Theme.fontSizeSmall
-            font.weight: Font.Medium
+            font.weight: Theme.fontWeightMedium
             color: Theme.surfaceVariantText
         }
 

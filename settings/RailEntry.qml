@@ -103,7 +103,7 @@ Item {
         text: entry.modelData.name
         wrapMode: Text.NoWrap
         font.pixelSize: Theme.fontSizeMedium
-        font.weight: entry.on ? Font.DemiBold : Font.Normal
+        font.weight: entry.on ? Theme.fontWeightBold : Theme.fontWeight
         color: entry.ink
     }
 

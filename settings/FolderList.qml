@@ -95,7 +95,7 @@ Rectangle {
                     width: parent.width
                     text: list.label
                     font.pixelSize: Theme.fontSizeMedium
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightMedium
                     color: Theme.surfaceText
                 }
                 StyledText {
@@ -138,7 +138,7 @@ Rectangle {
                         text: folder.modelData.name
                         elide: Text.ElideRight
                         font.pixelSize: Theme.fontSizeSmall
-                        font.weight: Font.Medium
+                        font.weight: Theme.fontWeightMedium
                         color: Theme.surfaceText
                     }
                     StyledText {

@@ -165,7 +165,7 @@ Item {
 
         visible: false
         font.pixelSize: Theme.fontSizeMedium
-        font.weight: Font.Medium
+        font.weight: Theme.fontWeightMedium
     }
     FontMetrics {
         id: names
@@ -339,7 +339,7 @@ Item {
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                     font.pixelSize: Theme.fontSizeMedium
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightMedium
                     color: tile.ink
                 }
 

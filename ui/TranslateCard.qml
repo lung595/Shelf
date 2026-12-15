@@ -211,7 +211,7 @@ Item {
 
         font.family: probe.font.family
         font.pixelSize: Theme.fontSizeMedium
-        font.weight: Font.Medium
+        font.weight: Theme.fontWeightMedium
     }
     StyledText {
         id: probe
@@ -575,7 +575,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: card.from === "" ? I18n.trFor("shelf", "Original") : card.name(card.from)
                             font.pixelSize: Theme.fontSizeSmall
-                            font.weight: Font.Medium
+                            font.weight: Theme.fontWeightMedium
                             color: card.dimLabel
                         }
 
@@ -679,7 +679,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: card.busy ? I18n.trFor("shelf", "Translating…") : card.name(card.to)
                             font.pixelSize: Theme.fontSizeSmall
-                            font.weight: Font.Medium
+                            font.weight: Theme.fontWeightMedium
                             color: card.tint
 
                             // "Translating…" turns into the language's name: the word alone
@@ -882,7 +882,7 @@ Item {
                             wrapMode: Text.WordWrap
                             text: fault.same ? I18n.trFor("shelf", "Nothing to translate: this text is in your language, or its language is not clear.") : card.why === "timeout" ? I18n.trFor("shelf", "The translation took too long.") : card.why === "empty" ? I18n.trFor("shelf", "There is no text to translate in this file.") : card.why === "huge" ? I18n.trFor("shelf", "This text is too long to translate.") : I18n.trFor("shelf", "The translator stopped.")
                             font.pixelSize: Theme.fontSizeMedium
-                            font.weight: Font.Medium
+                            font.weight: Theme.fontWeightMedium
                             color: Theme.surfaceText
                         }
 
@@ -971,7 +971,7 @@ Item {
 
                     text: card.from === "" ? I18n.trFor("shelf", "Original") : card.name(card.from)
                     font.pixelSize: Theme.fontSizeSmall
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightMedium
                     color: card.dimLabel
                 }
 
@@ -1039,7 +1039,7 @@ Item {
                 verticalAlignment: Text.AlignVCenter
                 text: card.name(card.to)
                 font.pixelSize: Theme.fontSizeSmall
-                font.weight: Font.Medium
+                font.weight: Theme.fontWeightMedium
                 color: card.tint
             }
 
@@ -1069,7 +1069,7 @@ Item {
 
                     text: !brief ? whole : offer.engine ? I18n.trFor("shelf", "Offline translation") : I18n.trFor("shelf", "%1 model missing").arg(offer.lang)
                     font.pixelSize: Theme.fontSizeMedium
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightMedium
                     color: Theme.surfaceText
                 }
 
@@ -1123,7 +1123,7 @@ Item {
                         maximumLineCount: 2
                         text: progress.at ? I18n.trFor("shelf", Rules.stepTitle(progress.at)).replace("%1", card.inline(card.translator.fetched)) : ""
                         font.pixelSize: Theme.fontSizeMedium
-                        font.weight: Font.Medium
+                        font.weight: Theme.fontWeightMedium
                         color: Theme.surfaceText
                     }
 
@@ -1135,7 +1135,7 @@ Item {
                         anchors.right: parent.right
                         text: progress.known ? I18n.trFor("shelf", "%1 %").arg(Math.floor(progress.at.share * 100)) : ""
                         font.pixelSize: Theme.fontSizeMedium
-                        font.weight: Font.Medium
+                        font.weight: Theme.fontWeightMedium
                         font.features: ({
                                 "tnum": 1
                             })

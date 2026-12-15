@@ -53,7 +53,7 @@ Item {
 
         font.family: Theme.fontFamily
         font.pixelSize: line.size
-        font.weight: Font.Bold
+        font.weight: Theme.fontWeightBold
     }
 
     Item {
@@ -101,7 +101,7 @@ Item {
                     y: Math.round((row.height - height) / 2)
                     text: row.modelData.text
                     font.pixelSize: Math.round(body.grown)
-                    font.weight: Font.Bold
+                    font.weight: Theme.fontWeightBold
                     color: line.sung ? Theme.withAlpha(line.ink, 0.38) : line.ink
                 }
 
@@ -124,7 +124,7 @@ Item {
                         y: Math.round((row.height - height) / 2)
                         text: row.modelData.text
                         font.pixelSize: Math.round(body.grown)
-                        font.weight: Font.Bold
+                        font.weight: Theme.fontWeightBold
                         color: line.ink
                     }
                 }

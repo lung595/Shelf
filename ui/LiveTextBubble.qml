@@ -321,7 +321,7 @@ Item {
                 rightPadding: Theme.spacingXS
                 text: String(bubble.answer?.from ?? "").toUpperCase() + " → " + String(bubble.answer?.to ?? "").toUpperCase()
                 font.pixelSize: Theme.fontSizeXSmall
-                font.weight: Font.Medium
+                font.weight: Theme.fontWeightMedium
                 font.letterSpacing: 0.6
                 color: Theme.primary
             }

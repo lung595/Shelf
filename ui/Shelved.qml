@@ -106,7 +106,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: I18n.trFor("shelf", "Shelf")
                 font.pixelSize: Theme.fontSizeMedium
-                font.weight: Font.Medium
+                font.weight: Theme.fontWeightMedium
                 color: Theme.primaryText
             }
         }
@@ -133,7 +133,7 @@ Item {
                 anchors.centerIn: parent
                 text: "+" + fx.count
                 font.pixelSize: Theme.fontSizeSmall
-                font.weight: Font.DemiBold
+                font.weight: Theme.fontWeightBold
                 color: Theme.primary
             }
         }

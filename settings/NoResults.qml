@@ -26,7 +26,7 @@ Column {
         maximumLineCount: 2
         text: I18n.trFor("shelf", "Nothing matches “%1”").arg(none.query.trim())
         font.pixelSize: Theme.fontSizeMedium
-        font.weight: Font.Medium
+        font.weight: Theme.fontWeightMedium
         color: Theme.surfaceText
     }
     StyledText {

@@ -52,7 +52,7 @@ Rectangle {
                 wrapMode: Text.Wrap
                 text: card.run.working ? Format.said(I18n.trFor("shelf", Format.steps[card.run.step] ?? Format.steps.format), card.run.progress) : card.run.error
                 font.pixelSize: Theme.fontSizeMedium
-                font.weight: Font.Medium
+                font.weight: Theme.fontWeightMedium
                 color: card.run.working ? Theme.surfaceText : Theme.error
             }
         }

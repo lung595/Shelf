@@ -95,7 +95,7 @@ Glass {
             visible: bar.paged
             text: !bar.paged ? "" : bar.pager.done.pages > 0 ? bar.pager.done.page + " / " + bar.pager.done.pages : String(bar.pager.done.page)
             font.pixelSize: Theme.fontSizeSmall
-            font.weight: Font.Medium
+            font.weight: Theme.fontWeightMedium
             color: bar.ink
         }
 
@@ -134,7 +134,7 @@ Glass {
                 anchors.centerIn: parent
                 text: !bar.stage ? "" : I18n.trFor("shelf", "%1 %").arg(Zoom.percent(bar.stage.zoom, bar.stage.pixels.width, bar.fitted))
                 font.pixelSize: Theme.fontSizeSmall
-                font.weight: Font.Medium
+                font.weight: Theme.fontWeightMedium
                 color: bar.ink
             }
             HoverHandler {

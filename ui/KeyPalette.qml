@@ -249,7 +249,7 @@ Item {
                     elide: Text.ElideMiddle
                     wrapMode: Text.NoWrap
                     font.pixelSize: Theme.fontSizeMedium
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightMedium
                     color: Theme.surfaceText
                 }
 
@@ -296,7 +296,7 @@ Item {
                 anchors.centerIn: parent
                 text: I18n.trFor("shelf", kp.scope === "copyto" ? "Copy to" : kp.scope === "move" ? "Move to" : kp.scope)
                 font.pixelSize: Theme.fontSizeMedium
-                font.weight: Font.Medium
+                font.weight: Theme.fontWeightMedium
                 color: Theme.primary
             }
         }
@@ -385,7 +385,7 @@ Item {
                         anchors.bottomMargin: Theme.spacingXS
                         text: kp.title(entry.part)
                         font.pixelSize: Theme.fontSizeSmall
-                        font.weight: Font.Bold
+                        font.weight: Theme.fontWeightBold
                         font.capitalization: Font.AllUppercase
                         font.letterSpacing: 0.6
                         color: entry.part === "danger" ? Theme.error : Theme.surfaceVariantText
@@ -473,7 +473,7 @@ Item {
                         elide: Text.ElideRight
                         wrapMode: Text.NoWrap
                         font.pixelSize: Theme.fontSizeMedium
-                        font.weight: entry.lit ? Font.Medium : Font.Normal
+                        font.weight: entry.lit ? Theme.fontWeightMedium : Theme.fontWeight
                         color: entry.ink
                     }
 

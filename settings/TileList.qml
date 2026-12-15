@@ -73,7 +73,7 @@ Rectangle {
                 width: parent.width
                 text: order.label
                 font.pixelSize: Theme.fontSizeMedium
-                font.weight: Font.Medium
+                font.weight: Theme.fontWeightMedium
                 color: Theme.surfaceText
             }
             StyledText {
@@ -111,7 +111,7 @@ Rectangle {
                     text: card.names[row.modelData]
                     elide: Text.ElideRight
                     font.pixelSize: Theme.fontSizeSmall
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightMedium
                     color: row.on ? Theme.surfaceText : Theme.onSurface_38
                 }
                 DIconButton {

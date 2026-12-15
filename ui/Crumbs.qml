@@ -60,7 +60,7 @@ Item {
 
         visible: false
         font.pixelSize: Theme.fontSizeMedium
-        font.weight: Font.Medium
+        font.weight: Theme.fontWeightMedium
     }
     FontMetrics {
         id: words
@@ -227,7 +227,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: crumb.label
                             font.pixelSize: Theme.fontSizeMedium
-                            font.weight: crumb.last ? Font.Medium : Font.Normal
+                            font.weight: crumb.last ? Theme.fontWeightMedium : Theme.fontWeight
                             color: crumb.last && !crumb.off ? Theme.primary : crumb.last ? Theme.surfaceText : Theme.surfaceVariantText
                         }
                     }

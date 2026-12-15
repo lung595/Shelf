@@ -57,7 +57,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: I18n.trFor("shelf", "%1 selected").arg(bar.daemon.picked.length)
             font.pixelSize: Theme.fontSizeMedium
-            font.weight: Font.Medium
+            font.weight: Theme.fontWeightMedium
             color: Theme.surfaceText
         }
     }

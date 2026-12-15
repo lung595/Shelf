@@ -78,7 +78,7 @@ Item {
 
         font.family: Theme.fontFamily
         font.pixelSize: words.size
-        font.weight: Font.Bold
+        font.weight: Theme.fontWeightBold
     }
 
     // The line `way` lines from the sung one (-1 before, 1 after), silences skipped; null: none
@@ -329,7 +329,7 @@ Item {
                 maximumLineCount: words.height >= words.pair ? 2 : 1
                 elide: Text.ElideRight
                 font.pixelSize: words.size
-                font.weight: Font.Bold
+                font.weight: Theme.fontWeightBold
                 color: Theme.surfaceText
             }
         }
@@ -352,7 +352,7 @@ Item {
         wrapMode: Text.NoWrap
         elide: Text.ElideRight
         font.pixelSize: words.restSize
-        font.weight: Font.Bold
+        font.weight: Theme.fontWeightBold
         color: Theme.withAlpha(Theme.surfaceText, area.containsMouse ? 0.75 : Lyrics.look.restAlpha)
 
         MouseArea {

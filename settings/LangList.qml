@@ -96,7 +96,7 @@ Rectangle {
                 width: parent.width
                 text: list.label
                 font.pixelSize: Theme.fontSizeMedium
-                font.weight: Font.Medium
+                font.weight: Theme.fontWeightMedium
                 color: Theme.surfaceText
             }
             StyledText {
@@ -211,7 +211,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: chip.word
             font.pixelSize: Theme.fontSizeSmall
-            font.weight: chip.on ? Font.Medium : Font.Normal
+            font.weight: chip.on ? Theme.fontWeightMedium : Theme.fontWeight
             color: chip.on ? Theme.primary : Theme.surfaceText
         }
         MouseArea {

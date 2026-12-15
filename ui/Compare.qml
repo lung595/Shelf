@@ -65,7 +65,7 @@ Item {
         anchors.verticalCenter: close.verticalCenter
         textFormat: Text.StyledText
         elide: Text.ElideRight
-        font.weight: Font.Medium
+        font.weight: Theme.fontWeightMedium
         color: Theme.surfaceText
         text: {
             if (!view.ready)

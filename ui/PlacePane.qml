@@ -262,7 +262,7 @@ Item {
             maximumLineCount: 1
             elide: Text.ElideMiddle
             font.pixelSize: Theme.fontSizeMedium
-            font.weight: Font.Medium
+            font.weight: Theme.fontWeightMedium
             color: glass.ink
         }
 
@@ -291,7 +291,7 @@ Item {
                 maximumLineCount: 1
                 text: pane.said
                 font.pixelSize: Theme.fontSizeSmall
-                font.weight: Font.Medium
+                font.weight: Theme.fontWeightMedium
                 color: pane.wide ? glass.ink : mark.ink
             }
         }
@@ -533,7 +533,7 @@ Item {
                         text: pane.card?.title ?? ""
                         elide: Text.ElideRight
                         font.pixelSize: Theme.fontSizeMedium
-                        font.weight: Font.Medium
+                        font.weight: Theme.fontWeightMedium
                         color: Theme.surfaceText
                     }
                 }
@@ -598,7 +598,7 @@ Item {
                 StyledText {
                     text: parent.value
                     font.pixelSize: Theme.fontSizeXLarge
-                    font.weight: Font.Bold
+                    font.weight: Theme.fontWeightBold
                     color: parent.ink
                 }
 

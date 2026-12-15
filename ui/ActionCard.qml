@@ -277,7 +277,7 @@ Item {
                         maximumLineCount: words.alone ? 2 : 1
                         text: card.rec ? card.heading(card.rec) : ""
                         font.pixelSize: words.alone ? Theme.fontSizeMedium : Theme.fontSizeSmall
-                        font.weight: words.alone ? Font.Medium : Font.Normal
+                        font.weight: words.alone ? Theme.fontWeightMedium : Theme.fontWeight
                         color: words.alone ? Theme.surfaceText : Theme.surfaceVariantText
                     }
 
@@ -305,7 +305,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: !visible ? "" : Math.round(card.progress * 100) + " %" + (card.remaining < 0 ? "" : " · " + I18n.trFor("shelf", "%1 left").arg(Details.took(card.remaining * 1000)))
                     font.pixelSize: Theme.fontSizeMedium
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightMedium
                     color: Theme.surfaceText
                 }
 
@@ -329,7 +329,7 @@ Item {
                         // A long verdict shrinks to the other outcomes' size before it wraps
                         fontSizeMode: Text.HorizontalFit
                         minimumPixelSize: Theme.fontSizeMedium
-                        font.weight: card.judged ? Font.Bold : Font.Medium
+                        font.weight: card.judged ? Theme.fontWeightBold : Theme.fontWeightMedium
                         color: card.judged ? card.tone : Theme.surfaceText
                     }
 
@@ -355,7 +355,7 @@ Item {
                             wrapMode: Text.NoWrap
                             text: card.whole(card.gain)
                             font.pixelSize: Theme.fontSizeSmall
-                            font.weight: Font.Medium
+                            font.weight: Theme.fontWeightMedium
                             color: share.ink
                         }
                     }
@@ -374,7 +374,7 @@ Item {
                     elide: Text.ElideRight
                     text: visible ? card.path(card.rec.error) : ""
                     font.pixelSize: Theme.fontSizeSmall
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightMedium
                     color: card.stopped ? Theme.surfaceText : Theme.error
                 }
             }
@@ -775,7 +775,7 @@ Item {
         visible: false
         wrapMode: Text.NoWrap
         font.pixelSize: Theme.fontSizeMedium
-        font.weight: Font.Medium
+        font.weight: Theme.fontWeightMedium
     }
 
     // What was run or printed, as written: a small word over a well of fixed-width lines, each

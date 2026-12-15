@@ -40,7 +40,7 @@ Rectangle {
         verticalAlignment: Text.AlignVCenter
         text: I18n.trFor("shelf", "Keys")
         font.pixelSize: Theme.fontSizeLarge
-        font.weight: Font.Medium
+        font.weight: Theme.fontWeightMedium
         color: Theme.surfaceText
     }
 

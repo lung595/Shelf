@@ -189,7 +189,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: I18n.trFor("shelf", "Text")
             font.pixelSize: Theme.fontSizeSmall
-            font.weight: Font.Medium
+            font.weight: Theme.fontWeightMedium
             color: button.ink
             opacity: button.wide ? 1 : 0
 
@@ -225,7 +225,7 @@ Item {
             anchors.centerIn: parent
             text: String(button.live?.hits.length ?? 0)
             font.pixelSize: Theme.fontSizeXSmall
-            font.weight: Font.Bold
+            font.weight: Theme.fontWeightBold
             color: Theme.primaryText
         }
     }
