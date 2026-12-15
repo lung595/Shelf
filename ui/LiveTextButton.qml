@@ -168,7 +168,7 @@ Item {
         WavyRing {
             anchors.fill: act
             anchors.margins: Theme.spacingXXS
-            visible: button.reading && button.stage.moving
+            visible: button.reading
             indeterminate: true
             color: Theme.primary
         }
