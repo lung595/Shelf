@@ -277,7 +277,7 @@ QtObject {
         I18n.trFor("shelf", "Shelf: move the file itself, or the ticked files, to the Trash, after one confirmation · Clipboard: as Del"),
         I18n.trFor("shelf", "Bring back what was just removed, moved to the Trash or moved elsewhere (5 s)"),
         I18n.trFor("shelf", "Pin or unpin the row, or the ticked rows · In a place, or in a folder's wide preview: put the file or folder, or the ticked ones, on the shelf"),
-        I18n.trFor("shelf", "Close the menu, the palette, the picture's selection, then its text, the QR code, the preview, the comparison, the search, the ticks, then the panel · In a place or a folder's columns: first stop the row's or the entry's download"),
+        I18n.trFor("shelf", "Close the menu, the palette, the picture's selection, then its text, the QR code, the preview, the comparison, the search, the ticks, then the panel · In a note's editor: first give the keys back to the list · In a place or a folder's columns: first stop the row's or the entry's download"),
         I18n.trFor("shelf", "On the row of places (↑ from the first row): the next place; ↵ opens it, ↓ or Esc leaves it"),
         I18n.trFor("shelf", "In a place: up one folder, onto the one just left; from its root, back to the shelf"),
         I18n.trFor("shelf", "In a place: open the folder, or widen the file's preview as Space does"),

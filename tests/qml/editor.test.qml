@@ -233,6 +233,8 @@ Item {
             tally.check("a key typed in plain text", area.text, "one qtwo one");
             ed.step(true);
             tally.check("undo puts the cursor back where the key was typed, in plain text too", [area.text, area.cursorPosition], ["one two one", 4]);
+            ev.keyClick(Qt.Key_Escape, Qt.NoModifier, 0);
+            tally.check("Esc leaves the note's editor only: the keys go back to the face, the text stays", [area.activeFocus, ed.shows], [false, true]);
             area.insert(0, "zero ");
             pick("photo.jpg");
             tally.check("leaving the row writes at once, not 600 ms later", Disk.files["/made/up/todo.txt"], "zero one two one");

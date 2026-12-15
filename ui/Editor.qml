@@ -811,6 +811,9 @@ Item {
                         editor.find();
                     else if (editor.asked !== "" && (event.key === Qt.Key_Escape || ctrl && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)))
                         editor.end();
+                    // Esc leaves a note's editor, not the Island: the keys go back to the face, its next Esc goes on as ever
+                    else if (event.key === Qt.Key_Escape)
+                        face.focusFace();
                     else if (editor.live && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab || !ctrl && !shift && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter))) {
                         // In a table's raw lines, Obsidian's keys: Tab and Shift+Tab from cell to cell, Enter a new row
                         const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
