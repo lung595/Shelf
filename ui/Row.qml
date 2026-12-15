@@ -254,7 +254,14 @@ Item {
         anchors.bottomMargin: Theme.spacingXXS
         anchors.rightMargin: Theme.spacingS
         radius: line.face.bend
-        color: line.ticked && !line.ListView.isCurrentItem ? Theme.withAlpha(line.accent, 0.1) : Theme.withAlpha(Theme.surfaceText, hover.hovered && !line.ListView.isCurrentItem && (!line.face.fxShapeFirst || line.face.pinned) ? 0.04 : 0)
+        // M3E's state layer: hover and press tint the row, and the tint fades rather than snaps
+        color: line.ticked && !line.ListView.isCurrentItem ? Theme.withAlpha(line.accent, 0.1) : Theme.withAlpha(Theme.surfaceText, line.ListView.isCurrentItem || line.face.fxShapeFirst && !line.face.pinned ? 0 : press.pressed ? Theme.stateLayerPressed : hover.hovered ? Theme.stateLayerHover : 0)
+
+        Behavior on color {
+            Motion.Tint {
+                duration: Theme.expressiveDurations.expressiveFastEffects
+            }
+        }
     }
 
     // A file on its way to a folder of the drive (store/PlaceStore.qml): a plain row, its ring
