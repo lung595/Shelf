@@ -3393,7 +3393,8 @@ FocusScope {
                 "shelf": root.onShelf,
                 "empty": root.found === 0,
                 "previewing": root.previewing,
-                "video": root.onShelf && root.kind === "video" && root.columns === null,
+                // Only once the video's facts are read: before, its keys are not taken (MediaPeek.key)
+                "video": root.onShelf && root.kind === "video" && root.columns === null && (root.wideShown?.keyed ?? false),
                 "column": root.columns?.hint ?? "",
                 "depth": root.columns?.hintDepth ?? 0,
                 "renaming": root.renaming !== null,

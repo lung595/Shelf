@@ -90,6 +90,9 @@ Item {
         tools: view.host ? view.host.tools : null
     }
 
+    // key() takes the video's keys: not before ffprobe read its facts
+    readonly property bool keyed: video && info !== null
+
     // A key of the wide video (ShelfFace.key, through FilePreview: the whole event), as
     // Media.press reads it: K, J, L, M, ↑ ↓, , . < > and 1 to 9, Shift+← →. Characters come from
     // event.text, so a French keyboard's < . and digits work. Every other plain printable key is

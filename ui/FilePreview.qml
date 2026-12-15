@@ -96,6 +96,9 @@ Item {
     // frame); null for anything else
     readonly property Item stage: paged ? pageStage : kin.item?.stage ?? null
 
+    // The loaded family's view takes the keys now (a video whose facts are read): the foot names them
+    readonly property bool keyed: family !== "" && (kin.item?.keyed ?? false)
+
     // A key while wide (ShelfFace.key hands over the whole event, modifiers too): the loaded
     // family's view takes it (true) or lets it go (false)
     function key(event) {
