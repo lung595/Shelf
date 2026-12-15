@@ -148,8 +148,10 @@ Item {
         opacity: kp.shown ? 1 : 0
 
         Behavior on opacity {
+            id: fade
+
             Motion.Fade {
-                out: !kp.shown
+                out: fade.targetValue === 0
             }
         }
 

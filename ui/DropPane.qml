@@ -142,8 +142,10 @@ Item {
     visible: opacity > 0
 
     Behavior on opacity {
+        id: fade
+
         Motion.Fade {
-            out: !pane.face.mapOn
+            out: fade.targetValue === 0
         }
     }
 

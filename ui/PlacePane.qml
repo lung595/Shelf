@@ -189,8 +189,10 @@ Item {
         }
 
         Behavior on opacity {
+            id: ambientFade
+
             Motion.Fade {
-                out: !pane.wide
+                out: ambientFade.targetValue === 0
             }
         }
     }
@@ -220,8 +222,10 @@ Item {
         }
 
         Behavior on opacity {
+            id: glassFade
+
             Motion.Fade {
-                out: !pane.wide
+                out: glassFade.targetValue === 0
             }
         }
     }
@@ -657,8 +661,10 @@ Item {
         }
 
         Behavior on opacity {
+            id: barFade
+
             Motion.Fade {
-                out: !pane.wide || pane.face.dropHot || pane.face.dropPane.over
+                out: barFade.targetValue === 0
             }
         }
     }

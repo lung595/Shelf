@@ -21,8 +21,10 @@ Rectangle {
     visible: opacity > 0
 
     Behavior on opacity {
+        id: fade
+
         Motion.Fade {
-            out: !sheet.face.keysShown
+            out: fade.targetValue === 0
         }
     }
 

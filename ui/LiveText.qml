@@ -142,8 +142,10 @@ Item {
         opacity: text.seeking && text.moving ? 1 : 0
 
         Behavior on opacity {
+            id: fade
+
             Motion.Fade {
-                out: !(text.seeking && text.moving)
+                out: fade.targetValue === 0
             }
         }
 
