@@ -116,9 +116,11 @@ Item {
             muted: player.muted
         }
         playbackRate: player.rate
-        pitchCompensation: true
         videoOutput: player.video ? out : null
         onErrorOccurred: (code, text) => player.error = text
+        // pitchCompensation came with Qt 6.10: bound as a property, 6.8 and 6.9 would not load the player at all
+        Component.onCompleted: if ("pitchCompensation" in media)
+            media.pitchCompensation = true
         onPositionChanged: playbackState === MediaPlayer.PlayingState && player.from < 0 && media.position > player.base + 2000 && player.blank()
         onMediaStatusChanged: {
             player.start();
