@@ -151,7 +151,7 @@ Item {
         pop.restart();
     }
     onCutChanged: {
-        if (cut)
+        if (cut && line.face.moving)
             marching.restart();
     }
     // Already here: the same swell, and the words come in
