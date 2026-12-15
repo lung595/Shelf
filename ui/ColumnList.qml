@@ -263,7 +263,7 @@ Item {
         target: view
         property: "contentY"
         duration: Theme.expressiveDurations.expressiveFastEffects
-        easing.type: Easing.OutCubic
+        easing.type: Theme.standardEasing
     }
 
     DListView {
@@ -429,7 +429,7 @@ Item {
                         from: 1
                         to: 2.6
                         duration: Theme.expressiveDurations.expressiveSlowEffects * 1.5
-                        easing.type: Easing.OutCubic
+                        easing.type: Theme.standardEasing
                     }
                     NumberAnimation {
                         target: halo

@@ -129,7 +129,7 @@ Item {
 
     Behavior on opacity {
         enabled: bubble.stage.moving
-        NumberAnimation {
+        Motion.Effect {
             duration: Theme.expressiveDurations.expressiveFastEffects
         }
     }

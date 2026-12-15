@@ -183,7 +183,7 @@ Item {
         onTriggered: line.copiedNow = false
     }
 
-    Motion.Spatial {
+    Motion.Effect {
         id: marching
 
         target: line
@@ -754,7 +754,7 @@ Item {
                 from: 1
                 to: 2.6
                 duration: Theme.expressiveDurations.expressiveSlowEffects * 1.5
-                easing.type: Easing.OutCubic
+                easing.type: Theme.standardEasing
             }
             NumberAnimation {
                 target: halo

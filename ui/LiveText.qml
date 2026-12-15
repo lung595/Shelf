@@ -142,8 +142,8 @@ Item {
         opacity: text.seeking && text.moving ? 1 : 0
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.expressiveDurations.expressiveEffects
+            Motion.Fade {
+                out: !(text.seeking && text.moving)
             }
         }
 
@@ -293,7 +293,7 @@ Item {
 
         Behavior on opacity {
             enabled: text.moving
-            NumberAnimation {
+            Motion.Effect {
                 duration: Theme.expressiveDurations.expressiveFastEffects
             }
         }

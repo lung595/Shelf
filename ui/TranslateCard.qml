@@ -281,11 +281,11 @@ Item {
     SequentialAnimation {
         id: trade
 
-        NumberAnimation {
+        Motion.Fade {
             target: body
             property: "opacity"
             to: 0
-            duration: Theme.expressiveDurations.expressiveFastEffects
+            out: true
         }
         ScriptAction {
             script: {

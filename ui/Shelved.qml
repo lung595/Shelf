@@ -191,8 +191,9 @@ Item {
         property: "t"
         from: 0
         to: 1
-        // From one place on view to another: slow off its row, quickest midway, slower into the pill
-        easing.type: Easing.InOutQuad
+        // From one place on view to another: M3E's emphasized curve for a long trip across the face
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.expressiveCurves.emphasized
     }
 
     Motion.Effect {
