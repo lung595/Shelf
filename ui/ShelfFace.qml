@@ -376,7 +376,8 @@ FocusScope {
     // gives the keys back once let go (taking them on the press would cancel the click): to the
     // field of the face it took them from (the editor's text or find, a rename), else to the
     // search, also when it took them from another button. A click that hands them on (a field
-    // it opens) keeps its choice.
+    // it opens) keeps its choice. DMS's slider takes them on a press or a drag too: it gives them
+    // back once the drag ends.
     readonly property Item focused: Window.activeFocusItem
     property Item keysWere: null
     property Item lent: null
@@ -392,11 +393,11 @@ FocusScope {
     }
     function giveBack() {
         const b = lent, to = back;
-        Qt.callLater(() => b === lent && b && !b.pressed && b.activeFocus && (to && to.visible && to.enabled ? to.forceActiveFocus() : focusFace()));
+        Qt.callLater(() => b === lent && b && !b.pressed && !b.isDragging && b.activeFocus && (to && to.visible && to.enabled ? to.forceActiveFocus() : focusFace()));
     }
     onFocusedChanged: {
         // A button reached with Tab (the terminal card's Copy, from its edited text) keeps the keys
-        lent = focused instanceof T.AbstractButton && focused.focusReason !== Qt.TabFocusReason && holds(root, focused) ? focused : null;
+        lent = (focused instanceof T.AbstractButton || focused instanceof T.Control && "isDragging" in focused) && focused.focusReason !== Qt.TabFocusReason && holds(root, focused) ? focused : null;
         if (lent)
             back = typable(keysWere) && holds(root, keysWere) ? keysWere : null;
         keysWere = focused;
@@ -405,7 +406,12 @@ FocusScope {
     }
     Connections {
         target: root.lent
+        // A button has no isDragging, a slider no pressed
+        ignoreUnknownSignals: true
         function onPressedChanged() {
+            root.giveBack();
+        }
+        function onIsDraggingChanged() {
             root.giveBack();
         }
     }

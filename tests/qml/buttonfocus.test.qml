@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import QtTest
 import qs.Common
+import qs.DCommon.Widgets
 import "ui"
 
 // DMS's buttons take the keyboard on a click (StrongFocus). A button of the face clicked while
@@ -9,6 +10,8 @@ import "ui"
 // instead of pressing the button again. Clicked from a field of the face (the editor's text or
 // find bar) it gives them back to that field; clicked while another button holds them, to the
 // search. Outside the face, a button keeps them; a click that hands them on keeps its choice.
+// DMS's slider takes them on a press (forceActiveFocus): it keeps them while dragged, then
+// gives them back too.
 // Real mouse and key events (TestEvent). Run with tests/qml/run.sh.
 Item {
     id: h
@@ -47,6 +50,13 @@ Item {
         }
     }
     Component {
+        id: sliderC
+        DSlider {
+            width: 100
+            z: 1000
+        }
+    }
+    Component {
         id: fieldC
         // A bare TextInput: the test needs a plain focusable field, not DTextField's box and its own focus handling
         TextInput {
@@ -58,6 +68,7 @@ Item {
     property var other: null
     property var next: null
     property var outside: null
+    property var slider: null
     property var field: null
     // The search, or what inside it has the keys (DMS's DTextField gives them to its inner input)
     function searchHas() {
@@ -129,6 +140,18 @@ Item {
             ev.mouseClick(h.outside, 5, 5, Qt.LeftButton, Qt.NoModifier, 0);
         }, () => {
             tally.check("a button outside the face keeps them", [h.outside.clicks, h.outside.activeFocus], [1, true]);
+            h.slider = sliderC.createObject(face, {
+                "x": 300,
+                "y": 340
+            });
+            face.focusFace();
+        }, () => {
+            ev.mousePress(h.slider, 50, 5, Qt.LeftButton, Qt.NoModifier, 0);
+        }, () => {
+            tally.check("a dragged slider keeps the keys", [h.slider.isDragging, h.slider.activeFocus], [true, true]);
+            ev.mouseRelease(h.slider, 60, 5, Qt.LeftButton, Qt.NoModifier, 0);
+        }, () => {
+            tally.check("let go, the keys are back in the search", [h.slider.activeFocus, h.searchHas()], [false, true]);
         }]
 
     Timer {
