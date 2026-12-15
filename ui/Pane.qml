@@ -598,6 +598,7 @@ Item {
         listing: pane.face.listing
         wide: pane.face.previewing
         openable: pane.face.kind === "folder"
+        foot: peek.hint
         // A picture's text, selectable on it (ui/LiveText.qml)
         live: pane.face.daemon.ocr
         liveKey: words.key

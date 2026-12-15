@@ -43,6 +43,8 @@ Item {
     property string small: ""
     property bool hold: false
     property bool bare: false
+    // The room a hint under it takes at the bottom (FilePreview's hint), kept clear of the shape
+    property real foot: 0
     // What knows which system an image holds (run/Os.qml), for its logo; none by default
     property var systems: null
     // The terminal card's text may be edited in place (a click on it): a clipboard row whose whole
@@ -1172,9 +1174,10 @@ Item {
             // Wide (Space), an ISO says under its shape what is known of it without another probe
             readonly property bool told: view.wide && view.kind === "iso" && !tight
             // Generous: most of the room, never so large that the glyph shouts
-            readonly property real side: tight ? Math.min(width, height) : Math.min(width * 0.8, (height - (told ? facts.height + Theme.spacingL : 0)) * 0.86, Theme.iconSize * 11)
-            // The shape and its halo move up together, so they keep one centre above the facts
-            readonly property real lift: told ? -(facts.height + Theme.spacingL) / 2 : 0
+            readonly property real under: (told ? facts.height + Theme.spacingL : 0) + view.foot
+            readonly property real side: tight ? Math.min(width, height) : Math.min(width * 0.8, (height - under) * 0.86, Theme.iconSize * 11)
+            // The shape and its halo move up together, so they keep one centre above the facts and the hint
+            readonly property real lift: tight ? 0 : -under / 2
 
             onWantedChanged: {
                 from = to;

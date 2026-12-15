@@ -97,6 +97,8 @@ Item {
     readonly property Item stage: paged ? pageStage : kin.item?.stage ?? null
 
     // The loaded family's view takes the keys now (a video whose facts are read): the foot names them
+    // The room the hint under the plain preview takes (the Preview's foot)
+    readonly property real hint: need.visible ? need.height + Theme.spacingS : 0
     readonly property bool keyed: family !== "" && (kin.item?.keyed ?? false)
 
     // A key while wide (ShelfFace.key hands over the whole event, modifiers too): the loaded
@@ -476,6 +478,8 @@ Item {
 
     // No program for it, or one that cannot read it: said under the plain preview, greyed
     Row {
+        id: need
+
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         visible: peek.form !== "" && (peek.pkg !== "" || peek.said !== "")
