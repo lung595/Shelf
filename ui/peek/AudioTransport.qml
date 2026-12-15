@@ -150,7 +150,7 @@ Item {
                 Ui.Motion.Spatial {}
             }
 
-            // DMS's slider at M3E's XS size: its handle, keys, focus ring and wheel
+            // DMS's slider at M3E's XS size: its handle, keys and focus ring; the row's wheel moves it
             DSlider {
                 anchors.verticalCenter: parent.verticalCenter
                 x: Theme.spacingXS
@@ -158,8 +158,11 @@ Item {
                 size: "xs"
                 enabled: bar.live
                 showValue: false
-                wheelStep: 5
-                value: Math.round(bar.volume)
+                wheelEnabled: false
+                // A Binding: the slider's commit assigns value, which would break a plain binding
+                Binding on value {
+                    value: Math.round(bar.volume)
+                }
                 fillColor: bar.accent
                 onSliderValueChanged: newValue => bar.loud(newValue)
             }
