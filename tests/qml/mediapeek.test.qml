@@ -220,8 +220,8 @@ Item {
             media().step = 30;
         }, () => {
             tally.check("a third: the oldest is killed", [take().map(r => r.argv.slice(-1)[0]), kills()], [[frame("clip.mkv", 30)], ["ffmpeg"]]);
-            tally.check("Right steps on, the time said", [media().key(Qt.Key_Right), media().step], [true, 31]);
-            tally.check("another key is not the view's", media().key(Qt.Key_Up), false);
+            tally.check("Shift+Right steps on, the time said", [media().key({ "key": Qt.Key_Right, "modifiers": Qt.ShiftModifier }), media().step], [true, 31]);
+            tally.check("another key is not the view's", media().key({ "key": Qt.Key_Up, "modifiers": Qt.NoModifier }), false);
             // Through the face, wide: the plain arrows are the preview's own (Shift and an arrow
             // step, ShelfFace.key), never the video's: ← narrows it, → widens it again
             face.previewing = true;

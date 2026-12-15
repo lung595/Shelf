@@ -96,10 +96,10 @@ Item {
     // frame); null for anything else
     readonly property Item stage: paged ? pageStage : kin.item?.stage ?? null
 
-    // Shift+← or Shift+→ while wide (a plain ← narrows the preview, ShelfFace.key): the loaded
+    // A key while wide (ShelfFace.key hands over the whole event, modifiers too): the loaded
     // family's view takes it (true) or lets it go (false)
-    function key(k) {
-        return family !== "" && (kin.item?.key?.(k) ?? false);
+    function key(event) {
+        return family !== "" && (kin.item?.key?.(event) ?? false);
     }
 
     // Shift+Space: the loaded family's view plays or pauses what it shows (a video), true when it did

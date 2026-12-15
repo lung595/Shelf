@@ -88,17 +88,23 @@ Item {
         tools: view.host ? view.host.tools : null
     }
 
-    // Shift+Left or Shift+Right in the wide preview (ShelfFace's keys; plain Left closes the
-    // preview): a step back or on; false when there is nothing to scrub
-    function key(k) {
-        // Played: 5 s back or on, as a player does
-        if (film && (k === Qt.Key_Left || k === Qt.Key_Right)) {
-            film.seek(film.position + (k === Qt.Key_Right ? 5 : -5));
-            return true;
-        }
-        if (!scrubbing || k !== Qt.Key_Left && k !== Qt.Key_Right)
+    // A key of the wide preview (ShelfFace.key, through FilePreview: the whole event), as
+    // Media.press reads it; false when it is not the video's (a plain Left closes the preview)
+    function key(event) {
+        const mods = event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier);
+        const name = mods !== Qt.ShiftModifier ? "" : event.key === Qt.Key_Left ? "shift+left" : event.key === Qt.Key_Right ? "shift+right" : "";
+        const r = Media.press(name, {
+            "played": film !== null,
+            "position": film?.position ?? 0,
+            "scrubbing": scrubbing,
+            "step": step
+        });
+        if (r === null)
             return false;
-        step = Math.max(0, Math.min(Media.most.steps - 1, step + (k === Qt.Key_Right ? 1 : -1)));
+        if (r.seek !== undefined)
+            film.seek(r.seek);
+        if (r.step !== undefined)
+            step = r.step;
         return true;
     }
 

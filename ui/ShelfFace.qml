@@ -1897,9 +1897,10 @@ FocusScope {
             event.accepted = true;
             return;
         }
-        // The wide preview of a folder has columns (ui/Columns.qml): its plain keys are theirs
-        // first, before a place's own arrows and Enter. At rest they take only →.
-        if (previewing && columns?.key(event)) {
+        // The wide preview's view has the keys first, before a place's own arrows and Enter: a
+        // folder's columns (ui/Columns.qml) take their plain keys, at rest only →; a video
+        // (ui/peek/MediaPeek.qml through ui/FilePreview.qml) its own. Each takes the whole event
+        if (previewing && (paneOn?.shown?.key?.(event) ?? false)) {
             event.accepted = true;
             return;
         }
@@ -2059,9 +2060,6 @@ FocusScope {
             root.host ? root.host.close() : root.controller?.requestCollapse();
         else if (k === Qt.Key_Space && ctrl && root.it)
             root.tick(root.it);
-        // The wide preview: Shift+← and Shift+→ go to its family's view (a video's frames, or 5 s
-        // of it while it plays: ui/peek/MediaPeek.qml), so the plain arrows are free to close it
-        else if (root.previewing && shift && !ctrl && (k === Qt.Key_Left || k === Qt.Key_Right) && (root.wideShown?.key?.(k) ?? false)) {}
         // ← closes the wide preview, → opens it as Space does, on both tabs and on a place's file (a
         // place's own ← and →, and a folder's columns, had the key first). Not an arrow the pane's
         // editor let pass, nor → with words typed: those stay the text's. Held, the key does it once

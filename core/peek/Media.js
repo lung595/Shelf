@@ -146,6 +146,21 @@ function at(step, duration) {
     return positive(duration) * Math.max(0, Math.min(most.steps - 1, step)) / most.steps;
 }
 
+// A key of the wide video, by name ("shift+left", "shift+right"), for where it is: s is
+// { played (a player made), position (s), scrubbing (frames can be drawn), step }. What to do:
+// { seek } (seconds), { step }, or null when the key is not the video's
+function press(name, s) {
+    const way = ({ "shift+left": -1, "shift+right": 1 })[name];
+    if (way === undefined)
+        return null;
+    // Played: 5 s back or on, as a player does
+    if (s.played)
+        return { "seek": Math.max(0, s.position + 5 * way) };
+    if (!s.scrubbing)
+        return null;
+    return { "step": Math.max(0, Math.min(most.steps - 1, s.step + way)) };
+}
+
 // The poster: a tenth in, past a black start; the first frame when the length is not known
 function poster(duration) {
     return positive(duration) > 0 ? Math.round(most.steps / 10) : 0;

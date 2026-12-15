@@ -60,6 +60,13 @@ eq("a date in another form stays as it is", Media.date("yesterday"), "yesterday"
 // --- scrubbing -----------------------------------------------------------------------------
 eq("a place on the bar is a step within the steps", [Media.stepAt(0), Media.stepAt(0.5), Media.stepAt(1), Media.stepAt(-1), Media.stepAt(2)], [0, 20, 39, 0, 39]);
 eq("a step's time stays inside the video", [Media.at(0, 80), Media.at(20, 80), Media.at(39, 80), Media.at(99, 80), Media.at(5, 0)], [0, 40, 78, 78, 0]);
+const rest = { "played": false, "position": 0, "scrubbing": true, "step": 39 };
+eq("Shift+arrows before Play: a step, within the steps; nothing without frames", [Media.press("shift+right", rest), Media.press("shift+left", rest),
+   Media.press("shift+left", Object.assign({}, rest, { "step": 0 })), Media.press("shift+right", Object.assign({}, rest, { "scrubbing": false }))],
+   [{ "step": 39 }, { "step": 38 }, { "step": 0 }, null]);
+eq("played: 5 s, never before the start", [Media.press("shift+right", { "played": true, "position": 12 }), Media.press("shift+left", { "played": true, "position": 3 })],
+   [{ "seek": 17 }, { "seek": 0 }]);
+eq("another key is not the video's", Media.press("", rest), null);
 eq("the poster a tenth in, the first frame for an unknown length", [Media.poster(100), Media.poster(0)], [4, 0]);
 eq("a frame kept with its row, as a PDF page is", Media.frameFile("/c", "7", "/v/a.mp4", "1700", 0), Peek.pageFile("/c", "7", "/v/a.mp4", "1700", 1) + ".png");
 eq("each step its own file", Media.frameFile("/c", "7", "/v/a.mp4", "1700", 3) !== Media.frameFile("/c", "7", "/v/a.mp4", "1700", 4), true);
