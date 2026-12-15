@@ -393,13 +393,18 @@ QtObject {
 
     // Every unpinned entry up to `floor` (an id, the newest when Clear all was pressed). Nothing newer
     // came since: DMS's clearHistory, one request, which keeps pinned entries. Else entry by entry,
-    // so a copy made meanwhile stays.
-    // shortcut: entry by entry deletes the loaded pages only; page the rest in if a long history needs it
+    // so a copy made meanwhile stays: every entry asked for at once, not only the loaded pages
+    // (DMS keeps 100000 at most, unless its history is set to Unlimited)
     function clear(floor) {
+        const error = I18n.trFor("shelf", "Could not clear the history");
         newest(top => {
             if (top <= floor)
-                return send("clipboard.clearHistory", null, r => r.error ? failed(I18n.trFor("shelf", "Could not clear the history")) : refetch());
-            _entries.filter(e => !e.pinned && e.id <= floor).forEach(e => remove(e.id));
+                return send("clipboard.clearHistory", null, r => r.error ? failed(error) : refetch());
+            send("clipboard.search", {
+                "query": "",
+                "limit": Math.max(total, 100000),
+                "offset": 0
+            }, r => r.error ? failed(error) : (r.result?.entries ?? []).filter(e => !e.pinned && e.id <= floor).forEach(e => remove(e.id)));
         });
     }
 

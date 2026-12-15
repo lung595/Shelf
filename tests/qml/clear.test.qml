@@ -29,14 +29,16 @@ Item {
         property var log: []
         // The newest entry's id, answered to the one-entry search clear() starts with
         property int top: 4
+        // The whole history, answered to clear()'s search for every entry
+        property var history: []
         function sendRequest(method, params, callback) {
             log.push(method + " " + JSON.stringify(params));
-            if (method === "clipboard.search" && params.limit === 1)
+            if (method === "clipboard.search")
                 callback({
                     "result": {
-                        "entries": [{
+                        "entries": params.limit === 1 ? [{
                                 "id": top
-                            }]
+                            }] : history
                     }
                 });
         }
@@ -85,18 +87,26 @@ Item {
             tally.check("nothing copied since: the feed sends clearHistory only", fake.log, [newest, "clipboard.clearHistory null"]);
             fake.log = [];
             fake.top = 6;
+            // One page loaded, the rest of a long history not
             feed._entries = [{
-                    "id": 3
+                    "id": 6
+                }, {
+                    "id": 5
+                }];
+            fake.history = [{
+                    "id": 6
+                }, {
+                    "id": 5
                 }, {
                     "id": 4,
                     "pinned": true
                 }, {
-                    "id": 5
+                    "id": 3
                 }, {
-                    "id": 6
+                    "id": 2
                 }];
             feed.clear(4);
-            tally.check("a copy since: only the unpinned entries up to then go, one by one", fake.log, [newest, 'clipboard.deleteEntry {"id":3}']);
+            tally.check("a copy since: every unpinned entry up to then goes, one by one, loaded or not", fake.log.slice(1).filter(l => l.startsWith("clipboard.deleteEntry")), ['clipboard.deleteEntry {"id":3}', 'clipboard.deleteEntry {"id":2}']);
         }]
 
     Timer {
