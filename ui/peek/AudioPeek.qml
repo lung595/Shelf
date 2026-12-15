@@ -264,8 +264,8 @@ Item {
         return true;
     }
 
-    // key() takes the song's keys once its tags are read (the foot names them)
-    readonly property bool keyed: info !== null
+    // key() takes the song's keys once its tags are read and mpv is there (the foot names them)
+    readonly property bool keyed: info !== null && (tools?.has("mpv") ?? false)
 
     // A key of the wide song (ShelfFace.key, through FilePreview: the whole event), as the video's
     // (MediaPeek.key, Media.press) where a song has the same: K, J, L, Shift+← →, 1 to 9 seek or
@@ -274,7 +274,7 @@ Item {
     // search that would close the song. / (search) and F (close) stay the face's. Only the
     // card's own song seeks. False when it is not the song's
     function key(event) {
-        if (info === null || (host.face.searching ?? false))
+        if (!keyed || (host.face.searching ?? false))
             return false;
         const name = Media.named(event, Qt);
         if (name === "" || name === "/" || name === "f")

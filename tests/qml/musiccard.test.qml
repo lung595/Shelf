@@ -290,6 +290,10 @@ Item {
             tally.check("↑ unmutes and is louder", [player.muted, player.volume], [false, 100]);
             press(Qt.Key_K, "k");
             tally.check("K pauses", player.state, "paused");
+            // Without mpv the song's keys do nothing: none is taken, the foot names none
+            daemon.tools.present = { "ffprobe": true, "ffmpeg": true };
+            tally.check("without mpv no key is the song's, the foot names none", [view().keyed, view().key({ "key": Qt.Key_5, "text": "5", "modifiers": Qt.NoModifier, "accepted": false, "isAutoRepeat": false }), Array.from(foot?.model ?? []).some(x => x[0] === "K")], [false, false, false]);
+            daemon.tools.present = { "ffprobe": true, "ffmpeg": true, "mpv": true };
             const seeks = mpv.sent.length;
             tally.check("a frame, a speed or another letter is taken and does nothing; the song stays wide, nothing typed",
                         [press(Qt.Key_Period, "."), press(Qt.Key_Greater, ">", Qt.ShiftModifier), press(Qt.Key_X, "x"), mpv.sent.length, face.previewing, face.searching], [true, true, true, seeks, true, false]);
