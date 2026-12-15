@@ -195,6 +195,10 @@ Item {
             face.wantSearch = false;
             tally.check("F closes the wide preview", [h.key(Qt.Key_F, "f"), face.previewing], [true, false]);
             h.key(Qt.Key_F, "f");
+            tally.check("Shift+F closes it too, nothing typed", [h.key(Qt.Key_F, "F", Qt.ShiftModifier), face.previewing, face.search.text], [true, false, ""]);
+            h.key(Qt.Key_F, "f");
+            tally.check("F with Caps Lock closes it too", [h.key(Qt.Key_F, "F"), face.previewing, face.search.text], [true, false, ""]);
+            h.key(Qt.Key_F, "f");
         }, () => {
             // Real key presses through the search field: their text decides
             face.search.forceActiveFocus();

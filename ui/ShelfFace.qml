@@ -2063,8 +2063,8 @@ FocusScope {
         // F, as in a video player: the wide preview of a video, a picture or a page (a row whose
         // preview zooms), as Space; F again, in any wide preview, closes it. On any other row, on
         // the Clipboard tab, or with the search open, F types: a word that starts with F needs no
-        // / first. Held, it does it once
-        else if (k === Qt.Key_F && plain && !root.searching && root.previewing)
+        // / first. Held, it does it once. Shift+F (or Caps Lock) closes too: a capital typed would close it anyway
+        else if (k === Qt.Key_F && (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) === 0 && !root.searching && root.previewing)
             event.isAutoRepeat || root.narrow();
         else if (k === Qt.Key_F && plain && !root.searching && !typed && root.onShelf && root.found > 0 && (root.kind === "video" || (root.paneOn?.shown?.stage ?? null) !== null))
             event.isAutoRepeat || (root.previewing = true);
