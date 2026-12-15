@@ -110,8 +110,9 @@ Item {
         if (name === "" || ["/", "f", "+", "-", "=", "0", "à"].includes(name))
             return false;
         const daemon = host.daemon;
+        const position = film?.position ?? (scrubbing ? Media.at(step, info.duration) : 0);
         const r = Media.press(name, {
-            "position": film?.position ?? (scrubbing ? Media.at(step, info.duration) : 0),
+            "position": position,
             "duration": info.duration,
             "level": daemon.videoLevel,
             "muted": daemon.videoMuted,
@@ -129,7 +130,10 @@ Item {
         if (r.rate !== undefined)
             rate = r.rate;
         // A held , or . asks the next frame only once the last one is drawn
-        if (r.seek === undefined || r.pause && event.isAutoRepeat && (film?.stepping ?? false))
+        if (r.pause && event.isAutoRepeat && (film?.stepping ?? false))
+            return true;
+        tell(name, r, position);
+        if (r.seek === undefined)
             return true;
         if (film === null)
             cue(r.seek);
@@ -138,6 +142,41 @@ Item {
         else
             film.seek(r.seek);
         return true;
+    }
+
+    // What a key did, said on the picture as YouTube does (the badge): a seek by how far, J and
+    // L presses in a row adding up, in the third it goes to; the volume, the mute, the speed, a
+    // tenth's time, a frame's to the hundredth. K's play or pause is said by toggle()
+    function tell(name, r, position) {
+        const daemon = host.daemon;
+        if (r.level !== undefined || r.muted !== undefined) {
+            const off = daemon.videoMuted || daemon.videoLevel === 0;
+            return say(off ? "volume_off" : daemon.videoLevel < 50 ? "volume_down" : "volume_up", daemon.videoMuted ? I18n.trFor("shelf", "Muted") : daemon.videoLevel + " %", 0, daemon.videoMuted ? -1 : daemon.videoLevel);
+        }
+        if (r.rate !== undefined)
+            return say("speed", r.rate + "×", 0);
+        if (r.pause)
+            return say(name === "." ? "chevron_right" : "chevron_left", Parse.duration(r.seek) + "." + String(Math.floor(r.seek * 100) % 100).padStart(2, "0"), 0);
+        if (/^[1-9]$/.test(name) && r.seek !== undefined)
+            return say("", name + "0 % · " + Parse.duration(r.seek), 0);
+        if (r.seek === undefined)
+            return;
+        const moved = r.seek - position;
+        const sum = badge.telling && badge.side === Math.sign(moved) ? badge.sum + moved : moved;
+        say(moved < 0 ? "fast_rewind" : "fast_forward", Math.round(Math.abs(sum)) + " s", Math.sign(moved));
+        badge.sum = sum;
+    }
+
+    // The badge says icon and text for a moment, side -1 or 1 in the left or right third; level
+    // (0 to 100) draws a thin bar under them, -1 none
+    function say(icon, text, side, level) {
+        badge.icon = icon;
+        badge.text = text;
+        badge.side = side;
+        badge.level = level ?? -1;
+        badge.sum = 0;
+        badge.telling = true;
+        hush.restart();
     }
 
     // The player opened paused at at seconds, before any Play, its frame drawn: the keys seek in
@@ -357,6 +396,93 @@ Item {
         }
     }
 
+    // The badge a key leaves on the picture (tell(), say()), M3 Expressive: a pill of the dark
+    // glass the wide bars wear, an icon and a few words, fading in and out with the face's
+    // motion (at once with DMS's animations off or reduced motion)
+    Rectangle {
+        id: badge
+
+        property string icon: ""
+        property string text: ""
+        property int side: 0
+        property int level: -1
+        // J or L pressed again while it shows: the seconds add up
+        property real sum: 0
+        property bool telling: false
+
+        objectName: "badge"
+        anchors.centerIn: screen
+        anchors.horizontalCenterOffset: side * screen.width / 3
+        visible: view.video && opacity > 0
+        opacity: telling ? 1 : 0
+        width: Math.max(height, says.implicitWidth + Theme.spacingL * 2)
+        height: says.implicitHeight + Theme.spacingM * 2
+        radius: height / 2
+        color: Theme.withAlpha(Theme.surfaceContainerHigh, 0.9)
+
+        Behavior on opacity {
+            enabled: view.host?.face.moving ?? false
+            Motion.Effect {}
+        }
+
+        Column {
+            id: says
+
+            anchors.centerIn: parent
+            spacing: Theme.spacingXS
+
+            // A Grid of one row: ui/Row.qml is the shelf's row
+            Grid {
+                anchors.horizontalCenter: parent.horizontalCenter
+                rows: 1
+                columnSpacing: Theme.spacingS
+                verticalItemAlignment: Grid.AlignVCenter
+
+                DIcon {
+                    visible: badge.icon !== ""
+                    name: badge.icon
+                    size: Theme.iconSizeLarge
+                    filled: true
+                    color: Theme.surfaceText
+                }
+
+                StyledText {
+                    visible: text !== ""
+                    text: badge.text
+                    textFormat: Text.PlainText
+                    font.pixelSize: Theme.fontSizeLarge
+                    font.weight: Font.Medium
+                    color: Theme.surfaceText
+                }
+            }
+
+            // The volume's level
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: badge.level >= 0
+                width: Theme.iconSizeLarge * 3
+                height: Theme.spacingXS
+                radius: height / 2
+                color: Theme.withAlpha(Theme.surfaceText, 0.2)
+
+                Rectangle {
+                    width: parent.width * badge.level / 100
+                    height: parent.height
+                    radius: height / 2
+                    color: view.host?.face.accent ?? Theme.primary
+                }
+            }
+        }
+    }
+
+    // How long the badge stays: a moment, whatever the animation speed
+    Timer {
+        id: hush
+
+        interval: 700
+        onTriggered: badge.telling = false
+    }
+
     // No frame yet, or none that can be drawn: a quiet card in the video's shape keeps its place
     Rectangle {
         objectName: "blank"
@@ -389,7 +515,9 @@ Item {
         if (!video || info === null)
             return false;
         // view.play: the bar's button is named play too
-        playing ? film.pause() : view.play();
+        const was = playing;
+        was ? film.pause() : view.play();
+        say(was ? "pause" : "play_arrow", "", 0);
         return true;
     }
 
@@ -594,12 +722,40 @@ Item {
             color: Theme.surfaceVariantText
         }
 
+        // The video's sound, as the music card's: a click mutes or unmutes, the wheel sets the
+        // volume by 5 (M, ↑ and ↓ too); kept for the session (ShelfDaemon.videoLevel)
+        DActionButton {
+            id: loud
+
+            readonly property var daemon: view.host?.daemon ?? null
+
+            objectName: "videoVolume"
+            anchors.right: time.left
+            anchors.verticalCenter: parent.verticalCenter
+            buttonSize: Theme.buttonHeightS - Theme.spacingXS
+            iconSize: Theme.iconSizeMedium
+            iconName: !daemon || daemon.videoMuted || daemon.videoLevel === 0 ? "volume_off" : daemon.videoLevel < 50 ? "volume_down" : "volume_up"
+            iconColor: Theme.surfaceText
+            tooltipText: I18n.trFor("shelf", "Volume")
+            tooltipSide: "top"
+            onClicked: daemon && (daemon.videoMuted = !daemon.videoMuted)
+
+            WheelHandler {
+                onWheel: event => {
+                    if (!loud.daemon)
+                        return;
+                    loud.daemon.videoLevel = Math.max(0, Math.min(100, loud.daemon.videoLevel + (event.angleDelta.y > 0 ? 5 : -5)));
+                    loud.daemon.videoMuted = false;
+                }
+            }
+        }
+
         // The bar: a press or a drag picks the time
         Item {
             id: bar
 
             anchors.left: play.right
-            anchors.right: time.left
+            anchors.right: loud.left
             anchors.margins: Theme.spacingS
             anchors.verticalCenter: parent.verticalCenter
             height: parent.height
@@ -659,7 +815,7 @@ Item {
             id: wave
 
             anchors.left: play.right
-            anchors.right: time.left
+            anchors.right: loud.left
             anchors.margins: Theme.spacingS
             anchors.verticalCenter: parent.verticalCenter
             height: Theme.spacingL

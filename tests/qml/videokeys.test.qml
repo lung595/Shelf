@@ -93,6 +93,11 @@ Item {
     function film() {
         return media()?.film ?? null;
     }
+    // What the badge on the picture says: [icon, text, side] while it shows, null once gone
+    function badge() {
+        const b = walk(media(), o => o.objectName === "badge", [])[0] ?? null;
+        return b && b.telling ? [b.icon, b.text, b.side] : null;
+    }
 
     ShelfDaemon {
         id: daemon
@@ -136,14 +141,17 @@ Item {
             tally.check("F on a video: the wide preview, nothing typed", [h.key(Qt.Key_F, "f"), face.previewing, face.search.text], [true, true, ""]);
             // The poster is drawn a tenth in: 8 s
             tally.check("L: 10 s on, the player cued paused there before any Play", [h.key(Qt.Key_L, "l"), h.film()?.position, h.film()?.playing], [true, 18, false]);
-            tally.check("J: 10 s back", [h.key(Qt.Key_J, "j"), h.film().position], [true, 8]);
+            tally.check("the badge says it on the right", h.badge(), ["fast_forward", "10 s", 1]);
+            tally.check("J: 10 s back, said on the left", [h.key(Qt.Key_J, "j"), h.film().position, h.badge()], [true, 8, ["fast_rewind", "10 s", -1]]);
             tally.check("J at the start stays at 0", [h.key(Qt.Key_J, "J", Qt.ShiftModifier), h.film().position], [true, 0]);
             tally.check("Shift+→ 5 s on, Shift+← back", [h.key(Qt.Key_Right, "", Qt.ShiftModifier), h.film().position, h.key(Qt.Key_Left, "", Qt.ShiftModifier), h.film().position], [true, 5, true, 0]);
+            h.key(Qt.Key_L, "l");
+            tally.check("L twice in a row: the badge adds them up", [h.key(Qt.Key_L, "l"), h.badge()], [true, ["fast_forward", "20 s", 1]]);
             // A French keyboard gives 5 with Shift: what counts is the character
-            tally.check("5: half way", [h.key(Qt.Key_5, "5", Qt.ShiftModifier), h.film().position], [true, 40]);
+            tally.check("5: half way, the time said", [h.key(Qt.Key_5, "5", Qt.ShiftModifier), h.film().position, h.badge()], [true, 40, ["", "50 % · 0:40", 0]]);
             tally.check("9: 90 %", [h.key(Qt.Key_9, "9"), h.film().position], [true, 72]);
             h.key(Qt.Key_5, "5");
-            tally.check(", : one frame back, paused, a step asked", [h.key(Qt.Key_Comma, ","), h.film().position, h.film().stepping], [true, 39.961, true]);
+            tally.check(", : one frame back, paused, a step asked, its time to the hundredth", [h.key(Qt.Key_Comma, ","), h.film().position, h.film().stepping, h.badge()], [true, 39.961, true, ["chevron_left", "0:39.96", 0]]);
             // A French keyboard's . is Shift and ;
             tally.check(". : one frame on", [h.key(Qt.Key_Semicolon, ".", Qt.ShiftModifier), h.film().position], [true, 40.001]);
             const held = {
@@ -156,13 +164,13 @@ Item {
             face.key(held);
             tally.check("held, the next frame waits for the last one drawn", [held.accepted, h.film().position], [true, 40.001]);
             daemon.videoLevel = 60;
-            tally.check("↑: 5 points louder, through mpv's curve", [h.key(Qt.Key_Up), daemon.videoLevel, Math.round(h.film().volume * 1000)], [true, 65, Math.round(Media.gain(65) * 1000)]);
+            tally.check("↑: 5 points louder, through mpv's curve", [h.key(Qt.Key_Up), daemon.videoLevel, Math.round(h.film().volume * 1000), h.badge()], [true, 65, Math.round(Media.gain(65) * 1000), ["volume_up", "65 %", 0]]);
             h.key(Qt.Key_Down);
             tally.check("↓ twice: 55, no row moved, still wide", [h.key(Qt.Key_Down), daemon.videoLevel, face.previewing], [true, 55, true]);
-            tally.check("M mutes", [h.key(Qt.Key_M, "m"), daemon.videoMuted, h.film().muted], [true, true, true]);
+            tally.check("M mutes, said", [h.key(Qt.Key_M, "m"), daemon.videoMuted, h.film().muted, h.badge()], [true, true, true, ["volume_off", "Muted", 0]]);
             tally.check("↑ unmutes, 5 points louder", [h.key(Qt.Key_Up), daemon.videoMuted, h.film().muted, daemon.videoLevel], [true, false, false, 60]);
             tally.check("M again: muted, then not", [h.key(Qt.Key_M, "m"), h.key(Qt.Key_M, "m"), daemon.videoMuted], [true, true, false]);
-            tally.check("> faster: 1.25×, its pitch kept", [h.key(Qt.Key_Greater, ">", Qt.ShiftModifier), h.film().rate], [true, 1.25]);
+            tally.check("> faster: 1.25×, its pitch kept", [h.key(Qt.Key_Greater, ">", Qt.ShiftModifier), h.film().rate, h.badge()], [true, 1.25, ["speed", "1.25×", 0]]);
             h.key(Qt.Key_Less, "<", Qt.ShiftModifier);
             // A French keyboard's < has its own key
             tally.check("< twice: 0.75×, said beside the time", [h.key(Qt.Key_Less, "<"), h.film().rate, h.walk(h.media(), o => o.text !== undefined && String(o.text).endsWith(" · 0.75×"), []).length], [true, 0.75, 1]);
@@ -172,7 +180,7 @@ Item {
         }, () => {
             h.probe();
             tally.check("back on it: the speed is the file's own again", [face.previewing, h.media().rate], [true, 1]);
-            tally.check("K plays: the player made", [h.key(Qt.Key_K, "k"), h.film() !== null], [true, true]);
+            tally.check("K plays: the player made, the play sign on the picture", [h.key(Qt.Key_K, "k"), h.film() !== null, h.badge()], [true, true, ["play_arrow", "", 0]]);
             tally.check("/ opens the search, the preview stays", [h.key(Qt.Key_Slash, "/"), face.wantSearch, face.previewing], [true, true, true]);
             tally.check("then a letter is the search's: the face lets it go", h.key(Qt.Key_L, "l"), false);
             face.wantSearch = false;
@@ -196,6 +204,11 @@ Item {
             h.key(Qt.Key_F, "f");
             h.key(Qt.Key_L, "l");
             tally.check("the next video: the level kept, its own speed", [daemon.videoLevel, Math.round(h.film().volume * 1000), h.film().muted, h.film().rate], [60, Math.round(Media.gain(60) * 1000), false, 1]);
+            const loud = h.walk(h.media(), o => o.objectName === "videoVolume", [])[0];
+            loud.clicked();
+            tally.check("the volume button under the video mutes it, its icon says so", [daemon.videoMuted, h.film().muted, loud.iconName], [true, true, "volume_off"]);
+            loud.clicked();
+            tally.check("again: the sound back", [daemon.videoMuted, loud.iconName], [false, "volume_up"]);
             h.key(Qt.Key_Escape);
             pick("note.txt");
         }, () => {
