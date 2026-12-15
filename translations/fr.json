@@ -3719,5 +3719,8 @@
   },
   "page": {
     "page": "page"
+  },
+  "zoom": {
+    "zoom": "zoom"
   }
 }

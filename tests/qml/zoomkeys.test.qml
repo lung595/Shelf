@@ -38,6 +38,20 @@ Item {
             face.search.forceActiveFocus();
             const stage = face.paneOn.shown.stage;
             tally.check("the wide preview shows the picture, the search field has the keyboard", [stage !== null && stage.photo.status === Image.Ready, face.search.activeFocus], [true, true]);
+            const walk = (node, seen) => {
+                for (const kid of Array.from(node?.children ?? []).concat(Array.from(node?.data ?? []))) {
+                    if (seen.has(kid))
+                        continue;
+                    seen.add(kid);
+                    if (kid.itemAt !== undefined && kid.model?.length > 0 && Array.from(kid.model).some(x => x?.[0] === "F1"))
+                        return kid;
+                    const hit = walk(kid, seen);
+                    if (hit)
+                        return hit;
+                }
+                return null;
+            };
+            tally.check("the foot names its zoom keys", Array.from(walk(face, new Set())?.model ?? [])[1], [["+", "-"], "zoom"]);
             qt.keyClick(Qt.Key_Plus);
             qt.keyClick(Qt.Key_Plus);
         }, () => {

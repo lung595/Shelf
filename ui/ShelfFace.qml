@@ -3407,6 +3407,7 @@ FocusScope {
                 // Only once the video's facts (a song's tags) are read: before, its keys are not taken (MediaPeek.key, AudioPeek.key)
                 "video": root.onShelf && (root.kind === "video" || root.kind === "audio") && root.columns === null && (root.wideShown?.keyed ?? false),
                 "paged": root.columns === null && (root.wideShown?.paged ?? false),
+                "zooms": root.columns === null && (root.paneOn?.stage ?? null) !== null,
                 "column": root.columns?.hint ?? "",
                 "depth": root.columns?.hintDepth ?? 0,
                 "renaming": root.renaming !== null,

@@ -5,7 +5,7 @@
 // translator, so every word comes back in the user's language.
 .pragma library
 
-// The hint line for the face's state s: { shelf, empty, previewing, video (a video, wide: its keys), paged (a page, wide), column, depth, renaming, gone, undo, queue,
+// The hint line for the face's state s: { shelf, empty, previewing, video (a video, wide: its keys), paged (a page, wide), zooms (a picture, wide), column, depth, renaming, gone, undo, queue,
 // nameable, tiles, browse, cut, qr }. qr: the pane shows a QR code that has a menu. undo is "trash" when the removal waiting is a move to the Trash,
 // "moved" when it is a "Move to" (the palette, the drop pane). queue
 // is core/Queue.js's counter ([text, n, total]) or null; nameable, a pinned
@@ -93,6 +93,9 @@ function hints(s, tr) {
     // A PDF or office page seen wide: PgUp PgDn turn it
     if (s.previewing && s.paged)
         return [leave, [[tr("PgUp"), tr("PgDn")], tr("page")], ["↑↓", tr("next")], help];
+    // A picture (or a frame) seen wide: + and - zoom it (0 fits it again, which F1 tells)
+    if (s.previewing && s.zooms)
+        return [leave, [["+", "-"], tr("zoom")], ["↑↓", tr("next")], help];
     if (s.previewing)
         return [leave, ["↑↓", tr("next")], ["↵", done], help];
     const enter = s.queue ? ["↵", tr("paste %1 of %2").replace("%1", s.queue[1]).replace("%2", s.queue[2])] : ["↵", done];

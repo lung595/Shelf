@@ -262,6 +262,7 @@ QtObject {
         I18n.trFor("shelf", "volume"),
         I18n.trFor("shelf", "A PDF or office page seen wide: the page before or after, the first or the last"),
         I18n.trFor("shelf", "page"),
+        I18n.trFor("shelf", "zoom"),
         I18n.trFor("shelf", "A video or a song: play or pause it (or click a video's picture)"),
         I18n.trFor("shelf", "In a folder's wide preview: ↵ opens the chosen entry in its app, F2 renames it"),
         I18n.trFor("shelf", "Ctrl+Space"),
