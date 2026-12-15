@@ -124,7 +124,9 @@ Item {
 
     Timer {
         property int step: 0
-        interval: 200
+        // Well past the feed's 150 ms debounce: a step that pages three replies runs long enough
+        // that a tighter tick lands before the search it waits for
+        interval: 400
         running: true
         repeat: true
         onTriggered: step < h.steps.length ? h.steps[step++]() : (stop(), tally.finish())
