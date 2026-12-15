@@ -2222,6 +2222,8 @@ FocusScope {
 
     onOnShelfChanged: {
         Qt.callLater(focusFace);
+        // M3E's shared axis X: the other tab's list comes in from its side (Shelf left, Clipboard right)
+        body.arrive(onShelf ? -1 : 1);
         previewing = false;
         narrowed = null;
         pinned = false;
