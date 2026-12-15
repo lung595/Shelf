@@ -257,6 +257,7 @@ Item {
     SequentialAnimation {
         id: leave
 
+        // Reading time, not motion: it stays as long whatever DMS's animation speed
         PauseAnimation {
             duration: 1100
         }

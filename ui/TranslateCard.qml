@@ -811,7 +811,7 @@ Item {
                             FrameAnimation {
                                 objectName: "translateShimmerRun"
                                 running: shimmer.visible && card.visible && card.face.moving
-                                onTriggered: shimmer.phase = (shimmer.phase + frameTime / 1.4) % 1
+                                onTriggered: shimmer.phase = (shimmer.phase + frameTime * 1000 / (Theme.extraLongDuration * 1.4)) % 1
                             }
 
                             Repeater {

@@ -19,6 +19,7 @@ Item {
     readonly property var shapes: ["cookie9", "clover4", "sunny", "gem", "flower", "arch"]
     property int step: 0
 
+    // Ambient timing (one shape held this long), not motion: the morph itself follows DMS's speed
     Timer {
         interval: 2600
         repeat: true

@@ -2488,7 +2488,8 @@ FocusScope {
     }
 
     // A family rested on for this long springs open (macOS's spring-loading delay is about as
-    // long); the drive opens. The gauge only fills where motion is on (DropPane).
+    // long); the drive opens. The gauge only fills where motion is on (DropPane). Interaction
+    // timing, not motion: DMS's animation speed leaves it as it is.
     NumberAnimation {
         id: spring
 
@@ -2646,7 +2647,8 @@ FocusScope {
 
         FrameAnimation {
             running: reading.visible && root.moving
-            onTriggered: reading.phase = (reading.phase + frameTime / 1.4) % 1
+            // One pass in 1.4 s at DMS's medium speed (extraLongDuration 1 s), scaled with it
+            onTriggered: reading.phase = (reading.phase + frameTime * 1000 / (Theme.extraLongDuration * 1.4)) % 1
         }
 
         Rectangle {

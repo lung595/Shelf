@@ -22,7 +22,8 @@ Item {
 
     FrameAnimation {
         running: loading.visible && loading.face.moving
-        onTriggered: loading.breath = (loading.breath + frameTime / 1.6) % 1
+        // One breath in 1.6 s at DMS's medium speed (extraLongDuration 1 s), scaled with it
+        onTriggered: loading.breath = (loading.breath + frameTime * 1000 / (Theme.extraLongDuration * 1.6)) % 1
     }
 
     Column {
