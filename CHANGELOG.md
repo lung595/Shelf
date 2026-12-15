@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - **Format… says why a drive was refused.** When UDisks does not count the drive as a removable USB drive, the sheet now says so, instead of claiming the drive was unplugged or swapped. The same goes for a drive that holds the running system, and one UDisks sees as read-only or as a partition.
 - **The palette keeps your choice.** With <kbd>Ctrl</kbd>+<kbd>K</kbd> open on a row that counts down (a held secret) or runs an action, the chosen command no longer jumps back to the top several times a second.
+- **A click on a video's picture plays it before the first Play too.** It used to do nothing until the round Play button was pressed; now a click on the poster plays the video, as on YouTube.
 - **Esc in a note's editor no longer closes the panel.** It gives the keys back to the list first, as Obsidian or VS Code leave a mode; the next <kbd>Esc</kbd> goes on as before.
 - **Shift+Space on a song only plays or pauses it.** In a wide preview of a song, <kbd>Shift</kbd>+<kbd>Space</kbd> also narrowed the preview (and widened it when narrow); it now leaves the preview as it is, as on a video.
 - **The language chip of the chosen row lights up.** On the Clipboard tab, the chip that names a copied text's language (*EN*, *DE*...) now takes the row's colour when the row is chosen, as intended, instead of staying grey.

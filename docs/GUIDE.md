@@ -610,7 +610,7 @@ Cloud sends a file with [rclone](https://rclone.org) to one of your remotes, int
 | <kbd>Space</kbd>, <kbd>→</kbd> <kbd>←</kbd> | Widen or narrow the preview: <kbd>→</kbd> widens it as <kbd>Space</kbd> does, <kbd>←</kbd> narrows it (in a place, with the preview narrow, <kbd>←</kbd> and <kbd>→</kbd> are the place's, below). With words typed in the search, <kbd>→</kbd> moves in them; in an editor, both move the caret |
 | <kbd>→</kbd> <kbd>←</kbd> | In a folder's wide preview: <kbd>→</kbd> enters it, <kbd>↑</kbd> <kbd>↓</kbd> choose an entry, <kbd>→</kbd> or <kbd>Space</kbd> opens it beside the list, <kbd>←</kbd> goes back, and from the first column narrows the preview (see [Folders in columns](#folders-in-columns)) |
 | <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>Shift</kbd>+<kbd>→</kbd> | A video or a song seen wide: 5 s back or on, played or not. On a picture's selected text, they stretch the selection instead |
-| <kbd>Shift</kbd>+<kbd>Space</kbd> | A video or a song: play or pause it, in the pane or wide, as its round button (and a click on a video's picture) does |
+| <kbd>Shift</kbd>+<kbd>Space</kbd> | A video or a song: play or pause it, in the pane or wide, as its round button (and a click on a video's picture, its poster too) does |
 | <kbd>F</kbd> | A video, a picture, a PDF or office page: widen the preview as <kbd>Space</kbd> does; <kbd>F</kbd> again, in any wide preview, or <kbd>Esc</kbd> narrows it. On any other row, on the Clipboard tab or with the search open, <kbd>F</kbd> types |
 | <kbd>K</kbd> | A video or a song seen wide: play or pause it |
 | <kbd>J</kbd> <kbd>L</kbd> | A video or a song seen wide: 10 s back or on; on a video, pressed again while the badge shows, they add up |

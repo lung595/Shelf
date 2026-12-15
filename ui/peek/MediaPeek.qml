@@ -372,9 +372,10 @@ Item {
         moving: view.host?.face.moving ?? false
         cache: false
         hold: true
-        // A click on the video pauses or plays on. The stage's, not a handler on the video: one
-        // there takes the press, and the stage could no longer be dragged or double clicked
-        onClicked: view.film !== null && view.toggle()
+        // A click on the video, or on its poster before the first Play, plays or pauses it. The
+        // stage's, not a handler on the video: one there takes the press, and the stage could no
+        // longer be dragged or double clicked
+        onClicked: view.toggle()
 
         over: Loader {
             id: reel

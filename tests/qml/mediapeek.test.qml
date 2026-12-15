@@ -249,8 +249,9 @@ Item {
                 "send": text => told.push(JSON.parse(text).command),
                 "close": () => {}
             };
-            button("Play").clicked();
-            tally.check("a video's Play pauses the music", told, [["set_property", "pause", true]]);
+            // A click on the poster plays it, as its round Play does (YouTube's way)
+            h.stage().clicked();
+            tally.check("a click on the poster plays it, and pauses the music", told, [["set_property", "pause", true]]);
             daemon.player.line = null;
             tally.check("Play plays it here: Qt's player for the file, nothing opened elsewhere", [media().film?.path, media().film?.video, h.opened], [path("clip.mkv"), true, []]);
             const track = find(media(), o => o.objectName === "track" && o.visible);
