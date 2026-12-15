@@ -5,7 +5,7 @@ import "ui"
 // Clearing a tab: the header's sweep needs two presses and folds back on a tab
 // switch; the shelf keeps its pinned rows, and the clipboard feed sends DMS's
 // clearHistory (which keeps pinned entries) when nothing was copied since the press,
-// else deletes entry by entry up to the newest of then. Run with tests/qml/run.sh.
+// else deletes every entry up to the newest of then in one deleteEntries. Run with tests/qml/run.sh.
 Item {
     id: h
     width: 650
@@ -106,7 +106,7 @@ Item {
                     "id": 2
                 }];
             feed.clear(4);
-            tally.check("a copy since: every unpinned entry up to then goes, one by one, loaded or not", fake.log.slice(1).filter(l => l.startsWith("clipboard.deleteEntry")), ['clipboard.deleteEntry {"id":3}', 'clipboard.deleteEntry {"id":2}']);
+            tally.check("a copy since: every unpinned entry up to then goes in one request, loaded or not", fake.log.slice(1), ['clipboard.search {"query":"","limit":100000,"offset":0}', 'clipboard.deleteEntries {"ids":[3,2]}']);
         }]
 
     Timer {
