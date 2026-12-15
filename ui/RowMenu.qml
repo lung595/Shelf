@@ -277,13 +277,14 @@ DContextMenu {
 
             objectName: "trashCard"
             radius: menu.itemRadius
-            color: Qt.tint(Theme.errorHover, Theme.withAlpha(Theme.error, menu.swap))
+            // Selected by the keys: the error's selected tint, as the key palette's danger rows
+            color: Qt.tint(card.selected ? Theme.errorSelected : Theme.errorHover, Theme.withAlpha(Theme.error, menu.swap))
 
-            // Pressed, selected by the keys, or under the pointer, as DMS's rows say it
+            // Pressed or under the pointer, as DMS's rows say it
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
-                color: Theme.withAlpha(card.ink, reach.pressed ? Theme.stateLayerPressed : card.selected ? Theme.stateLayerFocus : reach.containsMouse ? Theme.stateLayerHover : 0)
+                color: Theme.withAlpha(card.ink, reach.pressed ? Theme.stateLayerPressed : reach.containsMouse ? Theme.stateLayerHover : 0)
             }
 
             Item {
