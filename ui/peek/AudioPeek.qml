@@ -475,29 +475,26 @@ Item {
                 width: parent.width
                 height: view.compact ? Theme.spacingL : Theme.spacingL + chip.height
 
-                // The wave draws its track too faint to see at rest: a plain line under it says where to
-                // click. From the playhead on only: under the played part it shows between the waves
-                Rectangle {
-                    objectName: "track"
-                    x: wavy.x + wavy.width * bar.share
-                    y: wavy.y + (wavy.height - height) / 2
-                    width: wavy.width * (1 - bar.share)
-                    height: 2
-                    radius: height / 2
-                    color: Theme.withAlpha(Theme.surfaceText, 0.2)
-                }
-
+                // M3E's seek handle (thinner under a press) on an opaque track; the handle is
+                // taller than the bar's line and stands over it, centred on it
                 M3WaveProgress {
                     id: wavy
 
+                    objectName: "track"
                     x: bar.ends
+                    y: (Theme.spacingL - height) / 2
                     width: parent.width - bar.ends * 2
-                    height: Theme.spacingL
+                    height: Theme.sliderHandleHeight
                     value: bar.share
                     isPlaying: view.playing && view.moving
                     fillColor: view.accent
                     playheadColor: view.accent
-                    trackColor: Theme.withAlpha(view.accent, 0.24)
+                    trackColor: Theme.secondaryContainer
+                    showHandle: true
+                    handleWidth: barArea.pressed ? Theme.sliderHandleWidthPressed : Theme.sliderHandleWidth
+                    handleHeight: Theme.sliderHandleHeight
+                    handleGap: Theme.spacingXS
+                    handleColor: view.accent
 
                     MouseArea {
                         id: barArea

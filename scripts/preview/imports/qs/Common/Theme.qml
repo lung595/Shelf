@@ -69,6 +69,20 @@ QtObject {
     readonly property color errorSelected: withAlpha(error, 0.3)
     readonly property real stateLayerHover: 0.08
     readonly property real stateLayerPressed: 0.1
+    readonly property real stateLayerFocus: 0.1
+    // DMS's selection colour with a themed secondary container: that container and its ink
+    readonly property color selectedContainer: secondaryContainer
+    property color onSelectedContainer
+    // DMS's keyboard focus ring, at its default settings
+    readonly property real focusRingWidth: 2
+    readonly property real focusRingOffset: 3
+    readonly property color focusRingColor: primary
+    // DMS's slider sizes (M3E XS)
+    readonly property real sliderTrackHeight: 16
+    readonly property real sliderHandleWidth: 4
+    readonly property real sliderHandleWidthPressed: 2
+    readonly property real sliderHandleHeight: 28
+    readonly property real sliderHandleGap: 6
     readonly property real outlineWidth: 1
     readonly property real dividerWidth: 1
     readonly property real menuItemHeight: 40
@@ -111,8 +125,16 @@ QtObject {
             "spreadPx": 0,
             "alpha": 0.25
         })
+    readonly property var elevationLevel3: ({
+            "blurPx": 12,
+            "offsetX": 0,
+            "offsetY": 6,
+            "spreadPx": 0,
+            "alpha": 0.3
+        })
     property string fontFamily: Qt.application.font.family
     readonly property int fontWeightMedium: Font.Medium
+    readonly property int fontWeightBold: Font.Bold
     readonly property real buttonHeightXXS: 28
     property real buttonHeightXS: 32
     property real buttonHeightS: 40
@@ -203,6 +225,7 @@ QtObject {
         onError = light ? "#FFFFFF" : "#601410";
         onErrorContainer = light ? "#410E0B" : "#F9DEDC";
         onSecondaryContainer = light ? "#1D192B" : "#E8DEF8";
+        onSelectedContainer = onSecondaryContainer;
         onTertiaryContainer = light ? "#31111D" : "#FFD8E4";
     }
 }

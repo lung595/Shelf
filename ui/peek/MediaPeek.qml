@@ -805,36 +805,32 @@ Item {
             }
         }
 
-        // Played: M3's wave bar, which waves while it plays; a press or a drag seeks
-        // The wave draws its track too faint to see at rest: a plain line under it says where to
-        // click. From the playhead on only: under the played part it shows between the waves
-        Rectangle {
-            objectName: "track"
-            x: wave.x + wave.width * wave.value
-            width: wave.width * (1 - wave.value)
-            anchors.verticalCenter: parent.verticalCenter
-            height: 2
-            radius: height / 2
-            color: Theme.withAlpha(Theme.surfaceText, 0.2)
-            visible: view.film !== null
-        }
-
+        // Played: M3's wave bar, which waves while it plays, with M3E's seek handle (thinner under a
+        // press) and an opaque track; a press or a drag seeks
         M3WaveProgress {
             id: wave
 
+            objectName: "track"
             anchors.left: play.right
             anchors.right: loud.left
             anchors.margins: Theme.spacingS
             anchors.verticalCenter: parent.verticalCenter
-            height: Theme.spacingL
+            height: Theme.sliderHandleHeight
             visible: view.film !== null
             value: view.film && view.film.duration > 0 ? Math.min(1, view.film.position / view.film.duration) : 0
             isPlaying: view.playing && Theme.currentAnimationBaseDuration > 0
             fillColor: Theme.primary
             playheadColor: Theme.primary
-            trackColor: Theme.withAlpha(Theme.primary, 0.24)
+            trackColor: Theme.secondaryContainer
+            showHandle: true
+            handleWidth: seek.pressed ? Theme.sliderHandleWidthPressed : Theme.sliderHandleWidth
+            handleHeight: Theme.sliderHandleHeight
+            handleGap: Theme.spacingXS
+            handleColor: fillColor
 
             MouseArea {
+                id: seek
+
                 anchors.fill: parent
                 anchors.margins: -Theme.spacingS
                 preventStealing: true

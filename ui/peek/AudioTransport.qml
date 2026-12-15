@@ -150,30 +150,18 @@ Item {
                 Ui.Motion.Spatial {}
             }
 
-            Rectangle {
-                id: groove
-
+            // DMS's slider at M3E's XS size: its handle, keys, focus ring and wheel
+            DSlider {
                 anchors.verticalCenter: parent.verticalCenter
                 x: Theme.spacingXS
                 width: parent.reach - Theme.spacingS
-                height: Theme.spacingXS
-                radius: height / 2
-                color: Theme.withAlpha(Theme.surfaceText, 0.2)
-
-                Rectangle {
-                    width: parent.width * bar.volume / 100
-                    height: parent.height
-                    radius: height / 2
-                    color: bar.accent
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
+                size: "xs"
                 enabled: bar.live
-                cursorShape: Qt.PointingHandCursor
-                onPressed: mouse => bar.loud(Math.round((mouse.x - groove.x) / groove.width * 100))
-                onPositionChanged: mouse => pressed && bar.loud(Math.round((mouse.x - groove.x) / groove.width * 100))
+                showValue: false
+                wheelStep: 5
+                value: Math.round(bar.volume)
+                fillColor: bar.accent
+                onSliderValueChanged: newValue => bar.loud(newValue)
             }
         }
 

@@ -254,8 +254,7 @@ Item {
             daemon.player.line = null;
             tally.check("Play plays it here: Qt's player for the file, nothing opened elsewhere", [media().film?.path, media().film?.video, h.opened], [path("clip.mkv"), true, []]);
             const track = find(media(), o => o.objectName === "track" && o.visible);
-            const played = Array.from(track.parent.children).find(o => o.isPlaying !== undefined);
-            tally.check("the plain line runs from the playhead to the bar's end", [track.x, track.x + track.width], [played.x + played.width * played.value, played.x + played.width]);
+            tally.check("the seekbar has M3E's handle on an opaque track", [track.showHandle, track.handleHeight, Qt.colorEqual(track.trackColor, Theme.secondaryContainer)], [true, Theme.sliderHandleHeight, true]);
             // All at once: the made-up file cannot be opened, and Qt's player says so a moment later
             const stage = h.stage(), film = media().film;
             let up = film;
