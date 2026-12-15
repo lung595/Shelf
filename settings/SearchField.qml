@@ -51,19 +51,8 @@ DSearchField {
     // The key hint says what will happen: idle it says how to come here,
     // typing it says how to get out
     trailingContent: Component {
-        Rectangle {
-            width: hintText.implicitWidth + Theme.spacingL
-            height: Theme.spacingXL
-            radius: Theme.cornerRadiusFull
-            // A step below the field's own container, as a keycap sits in it
-            color: Theme.surfaceContainer
-            StyledText {
-                id: hintText
-                anchors.centerIn: parent
-                text: field.typed ? I18n.trFor("shelf", "Esc clears") : field.view.compact ? "/" : I18n.trFor("shelf", "Ctrl+F or /")
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.surfaceVariantText
-            }
+        DKeycap {
+            text: field.typed ? I18n.trFor("shelf", "Esc clears") : field.view.compact ? "/" : I18n.trFor("shelf", "Ctrl+F or /")
         }
     }
 }
