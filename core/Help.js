@@ -170,7 +170,7 @@ function sheet(tr) {
         [["Ctrl+Alt+C"], tr("Shelf: copy the file's path as text")],
         [[tr("Space"), "→", "←"], tr("Widen or narrow the preview: → widens it as Space does, ← narrows it, as the mouse's back button does; its forward button widens it again on the same row")],
         [["→", "←"], tr("In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview")],
-        [[tr("Shift+←"), tr("Shift+→")], tr("A video seen wide: the frame before or after, or 5 s back or on while it plays")],
+        [[tr("Shift+←"), tr("Shift+→")], tr("A video seen wide: 5 s back or on")],
         [[tr("Shift+Space")], tr("A video: play or pause it (or click its picture)")],
         [["↵", "F2"], tr("In a folder's wide preview: ↵ opens the chosen entry in its app, F2 renames it")],
         [[tr("Ctrl+Space")], tr("Tick or untick the row (or Ctrl+click)")],

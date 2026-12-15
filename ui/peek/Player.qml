@@ -14,7 +14,8 @@ Item {
     property bool video: false
     readonly property bool playing: media.playbackState === MediaPlayer.PlayingState
     // In seconds
-    readonly property real position: media.position / 1000
+    // (where it was cued or sought to while the file is still being read)
+    readonly property real position: (from >= 0 ? from : media.position) / 1000
     readonly property real duration: media.duration / 1000
     // A video's picture is shown once it played: until then the poster stays
     readonly property bool shows: video && media.hasVideo && media.playbackState !== MediaPlayer.StoppedState
@@ -27,16 +28,27 @@ Item {
     property real from: -1
     // Where it last started or was sought to, in ms: no picture two seconds on is a blank one
     property real base: 0
+    // Speed (1 is as made, its pitch kept at others), loudness (0 to 1, as the ear hears it:
+    // Media.gain) and mute, as the view sets them
+    property real rate: 1
+    property real volume: 1
+    property bool muted: false
+    // A frame step asked (frame()) and not drawn yet: a held key asks the next only then
+    property bool stepping: false
 
     signal ended
 
-    // From at seconds when given, else from where it is
-    function play(at) {
+    function open() {
         const url = Outgoing.uri(path);
         if (String(media.source) !== url) {
             drawn = false;
             media.source = url;
         }
+    }
+
+    // From at seconds when given, else from where it is
+    function play(at) {
+        open();
         if (at !== undefined)
             from = Math.round(at * 1000);
         base = from >= 0 ? from : media.position;
@@ -61,13 +73,33 @@ Item {
         error = "no picture";
     }
 
+    // Opened paused at at seconds, its frame drawn, so keys work before the first Play
+    function cue(at) {
+        open();
+        from = base = Math.round(Math.max(0, at) * 1000);
+        error = "";
+        media.pause();
+        start();
+    }
+
     function pause() {
         media.pause();
     }
 
+    // Before the file is read the time waits in from (start)
     function seek(t) {
         base = Math.round(Math.max(0, t) * 1000);
-        media.position = base;
+        if (from >= 0)
+            from = base;
+        else
+            media.position = base;
+    }
+
+    // One frame on or back, paused: a seek to the frame's time (Media.frameAt)
+    function frame(t) {
+        media.pause();
+        stepping = true;
+        seek(t);
     }
 
     // Another file: nothing stays open
@@ -79,7 +111,12 @@ Item {
     MediaPlayer {
         id: media
 
-        audioOutput: AudioOutput {}
+        audioOutput: AudioOutput {
+            volume: player.volume
+            muted: player.muted
+        }
+        playbackRate: player.rate
+        pitchCompensation: true
         videoOutput: player.video ? out : null
         onErrorOccurred: (code, text) => player.error = text
         onPositionChanged: playbackState === MediaPlayer.PlayingState && player.from < 0 && media.position > player.base + 2000 && player.blank()
@@ -92,13 +129,14 @@ Item {
         }
     }
 
-    // Only until the first picture: a video has a hundred a second
+    // Only until the first picture, or the frame a step asked: a video has a hundred a second
     Connections {
         target: out.videoSink
-        enabled: !player.drawn
+        enabled: !player.drawn || player.stepping
 
         function onVideoFrameChanged() {
             player.drawn = true;
+            player.stepping = false;
         }
     }
 

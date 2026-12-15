@@ -146,19 +146,56 @@ function at(step, duration) {
     return positive(duration) * Math.max(0, Math.min(most.steps - 1, step)) / most.steps;
 }
 
-// A key of the wide video, by name ("shift+left", "shift+right"), for where it is: s is
-// { played (a player made), position (s), scrubbing (frames can be drawn), step }. What to do:
-// { seek } (seconds), { step }, or null when the key is not the video's
+// The speeds < and > step through, as YouTube's
+const speeds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+// A key of the wide video, by name: "k", "j", "l", "m", "up", "down", ",", ".", "<", ">", "1"
+// to "9", "shift+left", "shift+right" (any other: null, not the video's). s is where it is:
+// { position, duration (s, 0 unknown), level (0 to 100), muted, rate, fps (0 unknown) }. What to
+// do, each only when it changes: { toggle } play or pause, { seek } (seconds, within the video),
+// { pause, seek } one frame back or on, { level, muted }, { rate }; {} for nothing (1 to 9 with
+// no length known)
 function press(name, s) {
-    const way = ({ "shift+left": -1, "shift+right": 1 })[name];
-    if (way === undefined)
-        return null;
-    // Played: 5 s back or on, as a player does
-    if (s.played)
-        return { "seek": Math.max(0, s.position + 5 * way) };
-    if (!s.scrubbing)
-        return null;
-    return { "step": Math.max(0, Math.min(most.steps - 1, s.step + way)) };
+    const end = positive(s.duration) || Infinity;
+    const to = t => ({ "seek": Math.max(0, Math.min(end, t)) });
+    const by = ({ "j": -10, "l": 10, "shift+left": -5, "shift+right": 5 })[name];
+    if (by !== undefined)
+        return to(s.position + by);
+    if (/^[1-9]$/.test(name))
+        return positive(s.duration) > 0 ? to(s.duration * Number(name) / 10) : {};
+    if (name === "k")
+        return { "toggle": true };
+    if (name === "m")
+        return { "muted": !s.muted };
+    // Up also unmutes, as YouTube's does
+    if (name === "up" || name === "down")
+        return { "level": Math.max(0, Math.min(100, s.level + (name === "up" ? 5 : -5))), "muted": name === "up" ? false : s.muted };
+    if (name === "," || name === ".")
+        return { "pause": true, "seek": frameAt(s.position, s.fps, name === "." ? 1 : -1) };
+    if (name === "<" || name === ">")
+        return { "rate": speed(s.rate, name === ">" ? 1 : -1) };
+    return null;
+}
+
+// The next speed of speeds that way from rate, held at the list's ends
+function speed(rate, way) {
+    const next = way > 0 ? speeds.find(v => v > rate) : speeds.slice().reverse().find(v => v < rate);
+    return next ?? (way > 0 ? speeds[speeds.length - 1] : speeds[0]);
+}
+
+// The time of the frame before or after the one at position (s), by its index, not by adding
+// 1000 / fps, so 23.976 fps never drifts; a millisecond past its start, so it reads back as the
+// same frame. shortcut: an unknown rate steps as 25 fps; read Qt's VideoFrameRate if ffprobe often says none
+function frameAt(position, fps, way) {
+    const f = positive(fps) || 25;
+    const n = Math.max(0, Math.round(position * f) + way);
+    return (Math.ceil(n * 1000 / f) + 1) / 1000;
+}
+
+// A level (0 to 100) as Qt's linear volume: the cube, as mpv's own scale (run/Player.qml), so a
+// video at 60 sounds as loud as the music at 60
+function gain(level) {
+    return Math.pow(Math.max(0, Math.min(100, level)) / 100, 3);
 }
 
 // The poster: a tenth in, past a black start; the first frame when the length is not known

@@ -250,7 +250,7 @@ QtObject {
         I18n.trFor("shelf", "In a folder's wide preview: → enters it, ↑ ↓ choose, → or Space opens the entry beside it, ← goes back, and from the first column narrows the preview"),
         I18n.trFor("shelf", "Shift+←"),
         I18n.trFor("shelf", "Shift+→"),
-        I18n.trFor("shelf", "A video seen wide: the frame before or after, or 5 s back or on while it plays"),
+        I18n.trFor("shelf", "A video seen wide: 5 s back or on"),
         I18n.trFor("shelf", "A video: play or pause it (or click its picture)"),
         I18n.trFor("shelf", "In a folder's wide preview: ↵ opens the chosen entry in its app, F2 renames it"),
         I18n.trFor("shelf", "Ctrl+Space"),

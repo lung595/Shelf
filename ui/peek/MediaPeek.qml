@@ -11,7 +11,7 @@ import "../../core/peek/Media.js" as Media
 // over it, its pixels and size, and wide (Space) what exiftool says of the shot (camera, lens,
 // exposure, ISO, focal length, date, and whether a GPS position is there, never where); without
 // exiftool its pixels come from the picture itself. A video is drawn here: ffprobe's facts, a
-// poster frame by ffmpeg, which zooms too, and a bar that scrubs it, Shift+Left and Shift+Right too (key()),
+// poster frame by ffmpeg, which zooms too, and a bar that scrubs it (wide, the keys seek the video itself: key()),
 // each frame drawn once into the row's cache folder (Peek.pagesDir), which goes with the row.
 // Play plays it right here, sound and picture, by Qt's own player (ui/peek/Player.qml), on M3's
 // wave bar; it stops when the selection moves or the panel hides. The round button on the
@@ -47,6 +47,8 @@ Item {
     property int step: 0
     property string shot: ""
     property var made: ({})
+    // The speed it plays at (< and >): each file starts at 1, as in mpv
+    property real rate: 1
     // What frames are drawn from: the file's mtime and the row, "" until stat answered
     property string stamp: ""
     // stat's byte count: the row's own size may be a formatted string
@@ -88,24 +90,64 @@ Item {
         tools: view.host ? view.host.tools : null
     }
 
-    // A key of the wide preview (ShelfFace.key, through FilePreview: the whole event), as
-    // Media.press reads it; false when it is not the video's (a plain Left closes the preview)
+    // A key of the wide video (ShelfFace.key, through FilePreview: the whole event), as
+    // Media.press reads it: K, J, L, M, ↑ ↓, , . < > and 1 to 9, Shift+← →. Characters come from
+    // event.text, so a French keyboard's < . and digits work. Every other plain printable key is
+    // taken too, doing nothing: a habit from another player must not type a search, which would
+    // close the video. / (search), F (close), the zoom's + - = 0 à and Space stay the face's.
+    // Before the first Play a seek cues the player (cue()). False when it is not the video's
     function key(event) {
+        // The search opened (/, Ctrl+F): what is typed is a search
+        if (!video || info === null || (host.face.searching ?? false))
+            return false;
         const mods = event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier);
-        const name = mods !== Qt.ShiftModifier ? "" : event.key === Qt.Key_Left ? "shift+left" : event.key === Qt.Key_Right ? "shift+right" : "";
+        const text = (event.text ?? "").toLowerCase();
+        const name = mods === Qt.ShiftModifier && event.key === Qt.Key_Left ? "shift+left"
+                     : mods === Qt.ShiftModifier && event.key === Qt.Key_Right ? "shift+right"
+                     : mods === 0 && event.key === Qt.Key_Up ? "up"
+                     : mods === 0 && event.key === Qt.Key_Down ? "down"
+                     : (mods & ~Qt.ShiftModifier) === 0 && text.length === 1 && text > " " && text !== "\x7f" ? text : "";
+        if (name === "" || ["/", "f", "+", "-", "=", "0", "à"].includes(name))
+            return false;
+        const daemon = host.daemon;
         const r = Media.press(name, {
-            "played": film !== null,
-            "position": film?.position ?? 0,
-            "scrubbing": scrubbing,
-            "step": step
+            "position": film?.position ?? (scrubbing ? Media.at(step, info.duration) : 0),
+            "duration": info.duration,
+            "level": daemon.videoLevel,
+            "muted": daemon.videoMuted,
+            "rate": rate,
+            "fps": info.fps
         });
         if (r === null)
-            return false;
-        if (r.seek !== undefined)
+            return true;
+        if (r.toggle)
+            toggle();
+        if (r.level !== undefined)
+            daemon.videoLevel = r.level;
+        if (r.muted !== undefined)
+            daemon.videoMuted = r.muted;
+        if (r.rate !== undefined)
+            rate = r.rate;
+        // A held , or . asks the next frame only once the last one is drawn
+        if (r.seek === undefined || r.pause && event.isAutoRepeat && (film?.stepping ?? false))
+            return true;
+        if (film === null)
+            cue(r.seek);
+        else if (r.pause)
+            film.frame(r.seek);
+        else
             film.seek(r.seek);
-        if (r.step !== undefined)
-            step = r.step;
         return true;
+    }
+
+    // The player opened paused at at seconds, before any Play, its frame drawn: the keys seek in
+    // the video itself, not in the poster's steps
+    function cue(at) {
+        // The decoder refused the stream as it is (frame): Qt's player would show it blank
+        if (relabelled && copy === "")
+            return;
+        reel.active = true;
+        film.cue(at);
     }
 
     // Everything for the file before is dropped; what this one needs is read once the tools are known
@@ -127,6 +169,7 @@ Item {
         copy = "";
         copying = false;
         step = 0;
+        rate = 1;
         if (path === "" || host.tools.present === null)
             return;
         row = String(host.it.id);
@@ -305,6 +348,10 @@ Item {
             sourceComponent: Player {
                 path: view.copy !== "" ? view.copy : view.path
                 video: true
+                rate: view.rate
+                // The session's level and mute (ShelfDaemon), kept from one video to the next
+                volume: Media.gain(view.host?.daemon.videoLevel ?? 100)
+                muted: view.host?.daemon.videoMuted ?? false
                 onErrorChanged: error !== "" && view.failed()
             }
         }
@@ -539,8 +586,10 @@ Item {
             anchors.rightMargin: Theme.spacingS
             anchors.verticalCenter: parent.verticalCenter
             visible: view.scrubbing || view.film !== null
-            text: view.film ? Parse.duration(view.film.position) + " / " + Parse.duration(view.film.duration)
-                  : view.scrubbing ? Parse.duration(Media.at(view.step, view.info.duration)) + " / " + Parse.duration(view.info.duration) : ""
+            // Another speed than the file's own is said beside the time
+            text: (view.film ? Parse.duration(view.film.position) + " / " + Parse.duration(view.film.duration)
+                   : view.scrubbing ? Parse.duration(Media.at(view.step, view.info.duration)) + " / " + Parse.duration(view.info.duration) : "")
+                  + (view.rate !== 1 ? " · " + view.rate + "×" : "")
             font.pixelSize: Theme.fontSizeSmall
             color: Theme.surfaceVariantText
         }

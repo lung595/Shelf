@@ -196,6 +196,10 @@ Item {
     // The music player and the lyrics finder (run/Player.qml, run/Lyrics.qml), for the card
     // of a sound's preview (ui/peek/AudioPeek.qml)
     readonly property alias player: player
+    // A video's sound in the panel (ui/peek/Player.qml): its level, 0 to 100, and whether it is
+    // muted, kept for the session so the next video plays as the last one was left (M, ↑, ↓)
+    property int videoLevel: 100
+    property bool videoMuted: false
     readonly property alias lyrics: lyrics
     // What the face shows: with mock on, only made-up rows, so a grab never pictures real data
     readonly property var shelfItems: mock ? mockShelf : store.items

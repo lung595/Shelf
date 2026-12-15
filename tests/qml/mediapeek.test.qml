@@ -12,8 +12,8 @@ import "core/Zoom.js" as Zoom
 // gets its pixels and size laid over it, wide the shot's EXIF, a GPS position said only to be
 // there; without exiftool nothing runs. A video is probed (its path after "--"), its poster drawn a
 // tenth in to the row's cache folder, the bar scrubs it a step at a time, debounced, with at most
-// two frames drawn at once (the oldest killed), Left and Right step it (through the face, wide,
-// Shift+Left and Shift+Right; a plain Left narrows the preview), a frame drawn once is not
+// two frames drawn at once (the oldest killed), wide Shift+Left and Shift+Right cue the player
+// 5 s back or on (a plain Left narrows the preview), a frame drawn once is not
 // drawn again, Play opens it in its app, and moving on kills what still runs. A video hides the
 // plain preview from the start, with its round Play button on the stage. A stream whose level
 // the decoder refuses (H.264 6.0) is drawn again with the level relabelled (a frame asked before
@@ -220,8 +220,8 @@ Item {
             media().step = 30;
         }, () => {
             tally.check("a third: the oldest is killed", [take().map(r => r.argv.slice(-1)[0]), kills()], [[frame("clip.mkv", 30)], ["ffmpeg"]]);
-            tally.check("Shift+Right steps on, the time said", [media().key({ "key": Qt.Key_Right, "modifiers": Qt.ShiftModifier }), media().step], [true, 31]);
-            tally.check("another key is not the view's", media().key({ "key": Qt.Key_Up, "modifiers": Qt.NoModifier }), false);
+            tally.check("Shift+↑ is not the video's (it ticks rows), nor Ctrl+F", [media().key({ "key": Qt.Key_Up, "modifiers": Qt.ShiftModifier, "text": "" }), media().key({ "key": Qt.Key_F, "modifiers": Qt.ControlModifier, "text": "\x06" })], [false, false]);
+            media().step = 31;
             // Through the face, wide: the plain arrows are the preview's own (Shift and an arrow
             // step, ShelfFace.key), never the video's: ← narrows it, → widens it again
             face.previewing = true;
@@ -233,8 +233,9 @@ Item {
             media().made[31] = media().made[32] = media().shot = still;
         }, () => {
             tally.check("the frame shows: the wide preview is the video's", face.wideShown === peek, true);
-            tally.check("wide, Shift+→ reaches the video through the face: a step on, still wide", h.arrow(Qt.Key_Right, Qt.ShiftModifier), [true, true, 32]);
-            tally.check("Shift+← a step back", h.arrow(Qt.Key_Left, Qt.ShiftModifier), [true, true, 31]);
+            // Before Play the player is opened paused where the frame is (cue): 5 s on, then back
+            tally.check("wide, Shift+→ reaches the video through the face: the player cued 5 s past the frame, still wide", [h.arrow(Qt.Key_Right, Qt.ShiftModifier), media().film?.position], [[true, true, 31], Media.at(31, 80) + 5]);
+            tally.check("Shift+← 5 s back", [h.arrow(Qt.Key_Left, Qt.ShiftModifier), media().film?.position], [[true, true, 31], Media.at(31, 80)]);
             face.previewing = false;
             media().step = 4;
             tally.check("a frame drawn already: shown at once, nothing drawn", [media().shot, take().length], ["file://" + frame("clip.mkv", 4), 0]);

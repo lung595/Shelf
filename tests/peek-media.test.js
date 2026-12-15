@@ -60,13 +60,32 @@ eq("a date in another form stays as it is", Media.date("yesterday"), "yesterday"
 // --- scrubbing -----------------------------------------------------------------------------
 eq("a place on the bar is a step within the steps", [Media.stepAt(0), Media.stepAt(0.5), Media.stepAt(1), Media.stepAt(-1), Media.stepAt(2)], [0, 20, 39, 0, 39]);
 eq("a step's time stays inside the video", [Media.at(0, 80), Media.at(20, 80), Media.at(39, 80), Media.at(99, 80), Media.at(5, 0)], [0, 40, 78, 78, 0]);
-const rest = { "played": false, "position": 0, "scrubbing": true, "step": 39 };
-eq("Shift+arrows before Play: a step, within the steps; nothing without frames", [Media.press("shift+right", rest), Media.press("shift+left", rest),
-   Media.press("shift+left", Object.assign({}, rest, { "step": 0 })), Media.press("shift+right", Object.assign({}, rest, { "scrubbing": false }))],
-   [{ "step": 39 }, { "step": 38 }, { "step": 0 }, null]);
-eq("played: 5 s, never before the start", [Media.press("shift+right", { "played": true, "position": 12 }), Media.press("shift+left", { "played": true, "position": 3 })],
-   [{ "seek": 17 }, { "seek": 0 }]);
-eq("another key is not the video's", Media.press("", rest), null);
+// --- the wide video's keys -----------------------------------------------------------------
+const at = { "position": 30, "duration": 80, "level": 60, "muted": true, "rate": 1, "fps": 25 };
+const with_ = o => Object.assign({}, at, o);
+eq("J and L: 10 s, within the video", [Media.press("j", at), Media.press("l", at), Media.press("j", with_({ "position": 4 })), Media.press("l", with_({ "position": 75 }))],
+   [{ "seek": 20 }, { "seek": 40 }, { "seek": 0 }, { "seek": 80 }]);
+eq("Shift and an arrow: 5 s always", [Media.press("shift+left", at), Media.press("shift+right", at), Media.press("shift+left", with_({ "position": 2 }))],
+   [{ "seek": 25 }, { "seek": 35 }, { "seek": 0 }]);
+eq("an unknown length bounds nothing past the start", Media.press("l", with_({ "duration": 0 })), { "seek": 40 });
+eq("1 to 9: a tenth of the length each; nothing without one", [Media.press("1", at), Media.press("4", at), Media.press("9", at), Media.press("5", with_({ "duration": 0 }))],
+   [{ "seek": 8 }, { "seek": 32 }, { "seek": 72 }, {}]);
+eq("K plays or pauses, M mutes or unmutes", [Media.press("k", at), Media.press("m", at), Media.press("m", with_({ "muted": false }))],
+   [{ "toggle": true }, { "muted": false }, { "muted": true }]);
+eq("Up and Down: 5 points within 0 to 100, Up unmutes too", [Media.press("up", at), Media.press("down", at), Media.press("up", with_({ "level": 98 })), Media.press("down", with_({ "level": 3, "muted": false }))],
+   [{ "level": 65, "muted": false }, { "level": 55, "muted": true }, { "level": 100, "muted": false }, { "level": 0, "muted": false }]);
+eq("< and >: YouTube's speeds, held at their ends", [Media.press(">", at), Media.press("<", at), Media.press(">", with_({ "rate": 2 })), Media.press("<", with_({ "rate": 0.25 }))],
+   [{ "rate": 1.25 }, { "rate": 0.75 }, { "rate": 2 }, { "rate": 0.25 }]);
+eq("a speed off the list goes to the next one on it", [Media.speed(1.1, 1), Media.speed(1.1, -1), Media.speed(3, -1), Media.speed(0.1, 1)], [1.25, 1, 2, 0.25]);
+eq(", and .: one frame, paused, by its index", [Media.press(".", at), Media.press(",", at), Media.press(",", with_({ "position": 0 }))],
+   [{ "pause": true, "seek": 30.041 }, { "pause": true, "seek": 29.961 }, { "pause": true, "seek": 0.001 }]);
+// 23.976 fps: a hundred steps on from frame 1000 land on frame 1100, not short of it
+let t = Media.frameAt(1000 / 23.976, 23.976, 0);
+for (let i = 0; i < 100; i++)
+    t = Media.frameAt(t, 23.976, 1);
+eq("23.976 fps never drifts; an unknown rate steps as 25 fps", [Math.round(t * 23.976), Media.frameAt(1, 0, 1)], [1100, 1.041]);
+eq("another key is not the video's", [Media.press("x", at), Media.press("", at)], [null, null]);
+eq("the level as Qt's volume: mpv's cube, within 0 to 1", [Media.gain(100), Math.round(Media.gain(60) * 1000) / 1000, Media.gain(0), Media.gain(150)], [1, 0.216, 0, 1]);
 eq("the poster a tenth in, the first frame for an unknown length", [Media.poster(100), Media.poster(0)], [4, 0]);
 eq("a frame kept with its row, as a PDF page is", Media.frameFile("/c", "7", "/v/a.mp4", "1700", 0), Peek.pageFile("/c", "7", "/v/a.mp4", "1700", 1) + ".png");
 eq("each step its own file", Media.frameFile("/c", "7", "/v/a.mp4", "1700", 3) !== Media.frameFile("/c", "7", "/v/a.mp4", "1700", 4), true);

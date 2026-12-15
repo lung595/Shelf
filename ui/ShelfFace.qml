@@ -2060,6 +2060,14 @@ FocusScope {
             root.host ? root.host.close() : root.controller?.requestCollapse();
         else if (k === Qt.Key_Space && ctrl && root.it)
             root.tick(root.it);
+        // F, as in a video player: the wide preview of a video, a picture or a page (a row whose
+        // preview zooms), as Space; F again, in any wide preview, closes it. On any other row, on
+        // the Clipboard tab, or with the search open, F types: a word that starts with F needs no
+        // / first. Held, it does it once
+        else if (k === Qt.Key_F && plain && !root.searching && root.previewing)
+            event.isAutoRepeat || root.narrow();
+        else if (k === Qt.Key_F && plain && !root.searching && !typed && root.onShelf && root.found > 0 && (root.kind === "video" || (root.paneOn?.shown?.stage ?? null) !== null))
+            event.isAutoRepeat || (root.previewing = true);
         // ← closes the wide preview, → opens it as Space does, on both tabs and on a place's file (a
         // place's own ← and →, and a folder's columns, had the key first). Not an arrow the pane's
         // editor let pass, nor → with words typed: those stay the text's. Held, the key does it once
