@@ -831,9 +831,17 @@ FocusScope {
             "menu": one && browsing ? Menu.placeEntries(placeRow(it), {
                 "apps": kbar.apps ?? [],
                 "devices": daemon.devices
-            }) : one ? Menu.entries(Object.assign({}, it, {
+            // Only the roles the menu reads: the whole row would tie the palette to its countdown
+            // and progress, rebuilt and its choice reset at each tick
+            }) : one ? Menu.entries({
+                "kind": it.kind,
+                "name": it.name,
+                "title": it.title,
+                "pinned": it.pinned,
+                "held": it.held,
+                "missing": it.missing,
                 "own": onShelf && daemon.own(model, list.currentIndex)
-            }), {
+            }, {
                 "translate": daemon.translator.on,
                 "translated": translation.shows,
                 "pdf": daemon.tools.has("pdftotext"),

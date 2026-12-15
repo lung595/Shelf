@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **The palette keeps your choice.** With <kbd>Ctrl</kbd>+<kbd>K</kbd> open on a row that counts down (a held secret) or runs an action, the chosen command no longer jumps back to the top several times a second.
 - **Shift+Space on a song only plays or pauses it.** In a wide preview of a song, <kbd>Shift</kbd>+<kbd>Space</kbd> also narrowed the preview (and widened it when narrow); it now leaves the preview as it is, as on a video.
 - **The language chip of the chosen row lights up.** On the Clipboard tab, the chip that names a copied text's language (*EN*, *DE*...) now takes the row's colour when the row is chosen, as intended, instead of staying grey.
 - **A drag that leaves no longer opens a folder.** In a place, a drag that rested on a folder or on the back arrow and then left the panel (or was dropped) no longer opened that folder, or went up one, a moment later.

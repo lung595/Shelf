@@ -85,6 +85,14 @@ Item {
         }, () => {
             tally.check("the F1 sheet has the keys: no Actions, and a click would open nothing", [face.keysShown, h.actions.visible, h.open.enabled], [true, false, false]);
             face.key(h.ev(Qt.Key_F1));
+        }, () => {
+            h.open.clicked(null);
+        }, () => {
+            h.kbar.key(h.ev(Qt.Key_Down));
+            daemon.shelfItems.setProperty(0, "progress", 0.5);
+            daemon.shelfItems.setProperty(0, "left", 30);
+            tally.check("the row's progress or countdown ticks: the palette keeps its choice", h.kbar.at, 1);
+            face.key(h.ev(Qt.Key_Escape));
         }]
 
     // Armed again once a step is done: a repeating Timer catches up after a slow step (opening
