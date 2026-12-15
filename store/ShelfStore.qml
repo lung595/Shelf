@@ -171,8 +171,9 @@ QtObject {
     }
 
     function drop(row) {
-        // An original is never deleted; erase() would refuse it anyway
-        if (row.path.startsWith(cacheRoot + "/"))
+        // An original is never deleted; erase() would refuse it anyway. Nor a download of the
+        // drive (cache/drive/): it may hold edits not sent back (core/Store.js orphans)
+        if (row.path.startsWith(cacheRoot + "/") && !row.path.startsWith(cacheRoot + "/drive/"))
             erase(row.path);
         // The PDF pages its preview drew (ui/FilePreview.qml)
         erase(Peek.pagesDir(cacheRoot, row.id));

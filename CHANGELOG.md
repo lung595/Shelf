@@ -3,6 +3,12 @@
 All notable changes to Shelf are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- **A Proton Drive file on the shelf keeps your edits.** A file of the drive put on the shelf from its download folder (dragged from the file manager, say) is no longer deleted with its row when you remove it or it expires, so edits not yet sent back are kept.
+
 ## 2.1.2 - 2026-12-10
 
 ### Changed

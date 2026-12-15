@@ -243,6 +243,12 @@ Item {
             const copy = row(h.ids.tmp).path;
             store.remove(h.ids.tmp);
             tally.check("removing a copied item deletes its cache file only", [ran("rm").map(c => c.argv), !!fs.files[copy], !!fs.files["/tmp/drag/x.pdf"]], [[["rm", "-rf", "--", copy]], false, true]);
+            const download = cache + "/drive/t1/report.odt";
+            fs.put(download, { size: 9 });
+            const dl = store.addFile(download);
+            fs.calls = [];
+            store.remove(dl);
+            tally.check("removing a row of a drive download deletes no file: it may hold edits not sent back", [row(dl), ran("rm").length, !!fs.files[download]], [null, 0, true]);
             fs.calls = [];
             store.erase(cache + "/link");
             store.erase(cache + "/../outside.txt");
