@@ -134,6 +134,10 @@ Item {
     property bool newHeld: false
     // `dms ipc call shelf renameNew`: the card shown turns its name into a field
     signal renameAsked
+    // The newest face (face) makes that row current, or shows the QR code of a text: it listens, so
+    // a face that closed meanwhile is never called
+    signal selectAsked(int at)
+    signal qrAsked(var id, string text)
     // How long a removal waits for Ctrl+Z, or for the card's Undo
     readonly property int undoMs: 5000
     // The pointer is on the card that says "Moved to Trash": its Undo must not go from under it
@@ -1674,7 +1678,7 @@ Item {
             return;
         usb.open(row.id, row.path);
         if (tab === "shelf")
-            face?.select(index);
+            selectAsked(index);
     }
 
     // A drive's "Flash…": DMS's confirmation, Cancel first, the erase in its danger style
@@ -1825,7 +1829,7 @@ Item {
         if (here.length > 0) {
             justDropped = justDropped.filter(id => store.indexOf(id) < 0);
             if (face?.items === store.items)
-                face.select(Math.min(...here));
+                selectAsked(Math.min(...here));
         }
         for (let i = 0; i < store.items.count; i++) {
             const row = store.items.get(i);
@@ -1845,7 +1849,7 @@ Item {
             if (w.said !== undefined) {
                 const shown = tab === "shelf" && face !== null;
                 if (shown)
-                    face.select(store.indexOf(w.ids[0]));
+                    selectAsked(store.indexOf(w.ids[0]));
                 if (w.said !== "" && (!shown || w.ids.length > 1))
                     ToastService.showInfo(w.said);
                 continue;
@@ -2845,7 +2849,7 @@ Item {
             if (key === "reveal")
                 return reveal(pathFrom(text));
             if (key === "qr")
-                return face?.showQr(id, text);
+                return qrAsked(id, text);
             if (key === "run")
                 return runCommand(text);
             if (key === "yaml")
@@ -2914,7 +2918,7 @@ Item {
         });
         flash.restart();
         if (face?.items === model)
-            face.select(at);
+            selectAsked(at);
     }
 
     // PyYAML's tidy copy of a YAML text (the code view's Format), then(text), or then(null) when
@@ -3570,7 +3574,7 @@ Item {
     // and makes it current, which it must not do when something new landed on top
     function point(ids, go) {
         if (go && tab === "shelf")
-            face?.select(store.indexOf(ids[0]));
+            selectAsked(store.indexOf(ids[0]));
         here = ids;
         hereFade.restart();
     }

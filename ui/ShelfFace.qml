@@ -2359,6 +2359,20 @@ FocusScope {
     }
 
     // The format's words come after its end (run/Format.qml exit); a new start empties them
+    // The daemon asks its newest face (daemon.face) for a row or a QR code
+    Connections {
+        target: root.daemon
+
+        function onSelectAsked(at) {
+            if (root.daemon.face === root)
+                root.select(at);
+        }
+        function onQrAsked(id, text) {
+            if (root.daemon.face === root)
+                root.showQr(id, text);
+        }
+    }
+
     Connections {
         target: root.daemon.formatter
 

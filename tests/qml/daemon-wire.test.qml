@@ -183,6 +183,13 @@ Item {
             qr = [id, text];
         }
     }
+    // As the face listens (ui/ShelfFace.qml): the daemon's newest face hears the ask
+    Connections {
+        target: daemon
+        function onQrAsked(id, text) {
+            daemon.face?.showQr(id, text);
+        }
+    }
     Connections {
         target: daemon.feed.rows
         function onRowsInserted(parent, first, last) {

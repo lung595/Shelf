@@ -138,6 +138,13 @@ Item {
         mock: false
         dms: dms
     }
+    // As the face listens (ui/ShelfFace.qml): the daemon's newest face hears the ask
+    Connections {
+        target: daemon
+        function onSelectAsked(at) {
+            daemon.face?.select(at);
+        }
+    }
     Tally {
         id: tally
     }
