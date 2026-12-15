@@ -250,7 +250,7 @@ Item {
                 "close": () => {}
             };
             // A click on the poster plays it, as its round Play does (YouTube's way)
-            h.stage().clicked();
+            h.stage().clicked(false);
             tally.check("a click on the poster plays it, and pauses the music", told, [["set_property", "pause", true]]);
             daemon.player.line = null;
             tally.check("Play plays it here: Qt's player for the file, nothing opened elsewhere", [media().film?.path, media().film?.video, h.opened], [path("clip.mkv"), true, []]);
@@ -265,7 +265,15 @@ Item {
             // Off the round Play button in the middle; each click pauses or plays on (stage.clicked)
             let clicks = 0;
             stage.clicked.connect(() => clicks++);
+            // Each Play pauses the music: told once, the double click's second tap toggles nothing
+            told.length = 0;
+            daemon.player.line = {
+                "send": text => told.push(JSON.parse(text).command),
+                "close": () => {}
+            };
             qt.mouseDoubleClickSequence(film, film.width * 0.3, film.height * 0.3);
+            daemon.player.line = null;
+            tally.check("a double click plays or pauses once, on its first tap", told.length, 1);
             tally.check("a double click on the video zooms it to its own pixels, as on a picture, each click told", [stage.goal, clicks], [Zoom.toggle(1, 1920 / stage.fitFrame.width, stage.most), 2]);
             stage.zoomTo(1, 0, 0, false);
             qt.mouseWheel(film, film.width / 2, film.height / 2, 0, 120, Qt.NoButton, Qt.ControlModifier);

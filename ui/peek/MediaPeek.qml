@@ -374,8 +374,8 @@ Item {
         hold: true
         // A click on the video, or on its poster before the first Play, plays or pauses it. The
         // stage's, not a handler on the video: one there takes the press, and the stage could no
-        // longer be dragged or double clicked
-        onClicked: view.toggle()
+        // longer be dragged or double clicked. The second click of a double one only zooms
+        onClicked: twice => twice || view.toggle()
 
         over: Loader {
             id: reel

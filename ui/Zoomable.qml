@@ -115,8 +115,9 @@ Item {
             "free": !paged
         })
     signal turnPage(int way)
-    // A click or tap that did not move the picture (a video pauses on it, ui/peek/MediaPeek.qml)
-    signal clicked
+    // A click or tap that did not move the picture (a video pauses on it, ui/peek/MediaPeek.qml);
+    // twice: the second of a double one, which zooms
+    signal clicked(bool twice)
     // A gesture under way: where a pinch began, the offsets the fingers ask for (before the
     // rubber), the last steps of the move for its glide, the glide's speed, the page swipe
     property var from: null
@@ -174,13 +175,14 @@ Item {
     // A tap or click beside the words at (px, py) of the frame: the second of a double one
     // toggles the zoom there. Counted here: Qt takes two taps of a finger a few px apart for two
     function tap(px, py) {
-        clicked();
         const now = {
             "t": Date.now(),
             "x": px,
             "y": py
         };
-        if (!Zoom.twice(tapped, now, Qt.styleHints.mouseDoubleClickInterval))
+        const twice = Zoom.twice(tapped, now, Qt.styleHints.mouseDoubleClickInterval);
+        clicked(twice);
+        if (!twice)
             return tapped = now;
         tapped = null;
         toggleAt(px, py);
