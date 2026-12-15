@@ -158,6 +158,7 @@ QtObject {
     readonly property var expressiveCurves: ({
             "expressiveDefaultSpatial": [0.38, 1.21, 0.22, 1, 1, 1],
             "expressiveEffects": [0.34, 0.8, 0.34, 1, 1, 1],
+            "emphasizedAccel": [0.3, 0, 0.8, 0.15, 1, 1],
             "emphasizedDecel": [0.05, 0.7, 0.1, 1, 1, 1],
             "standard": [0.2, 0, 0, 1, 1, 1]
         })

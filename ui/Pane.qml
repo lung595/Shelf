@@ -55,6 +55,8 @@ Item {
     // The new content: how far it still is from its place (1 to 0) and how much of it shows
     property real off: 0
     property real fresh: 1
+    // How far the old row's copy has faded out (fxGlide): it is gone before the new one comes in
+    property real faded: 1
     // It stays hidden, the old one in its place, until it is ready (a picture being read)
     property bool waiting: false
     // Space: the preview takes the whole pane, a card inside a glass margin (gap), with a bar
@@ -146,6 +148,7 @@ Item {
         ghost.listing = old?.listing ?? null;
         ghost.accent = old?.accent ?? Theme.primary;
         ghost.it = old?.it ?? null;
+        faded = 0;
         waiting = pane.face.moving;
         off = waiting ? 1 : 0;
         fresh = waiting ? 0 : 1;
@@ -175,21 +178,32 @@ Item {
         }
     }
 
-    ParallelAnimation {
+    // M3E's fade through: the old copy leaves fast and accelerating, then the new one fades and
+    // slides in; the two are never drawn through each other
+    SequentialAnimation {
         id: glide
 
-        Motion.Effect {
-            target: pane
-            property: "off"
-            from: 1
-            to: 0
-        }
         NumberAnimation {
             target: pane
-            property: "fresh"
-            from: 0
+            property: "faded"
             to: 1
-            duration: Theme.shorterDuration
+            duration: ghost.it ? Theme.expressiveDurations.expressiveFastEffects : 0
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.expressiveCurves.emphasizedAccel
+        }
+        ParallelAnimation {
+            Motion.Effect {
+                target: pane
+                property: "off"
+                from: 1
+                to: 0
+            }
+            Motion.Effect {
+                target: pane
+                property: "fresh"
+                from: 0
+                to: 1
+            }
         }
         // The copy of the old row is let go
         onFinished: ghost.it = null
@@ -681,7 +695,7 @@ Item {
         objectName: "ghost"
         anchors.fill: hero
         visible: it !== null
-        opacity: 1 - pane.fresh
+        opacity: 1 - pane.faded
         it: null
         accent: Theme.primary
         moving: false
