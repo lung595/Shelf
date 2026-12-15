@@ -397,7 +397,6 @@ Item {
 
         // Running with a known share: DMS's wavy bar
         M3WaveProgress {
-            lineWidth: 1.5
             visible: card.running && card.progress >= 0
             width: parent.width
             height: Theme.spacingM

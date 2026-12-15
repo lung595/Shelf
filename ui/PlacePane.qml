@@ -543,7 +543,6 @@ Item {
                     height: Theme.spacingM
                     visible: pane.card?.progress !== undefined
                     value: pane.card?.progress ?? 0
-                    lineWidth: 1.5
                     isPlaying: visible && pane.face.moving
                     fillColor: pane.tone
                     playheadColor: pane.tone

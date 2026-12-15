@@ -80,6 +80,8 @@ Item {
             // Only the first says its icon beside its word: the others stay narrow and calm
             readonly property bool pictured: compact || index === 0 && (modelData.icon ?? "") !== ""
             readonly property bool working: group.busy !== "" && group.busy === modelData.id
+            // Working, and motion allowed: the ring turns
+            readonly property bool turning: working && !group.still
             readonly property bool usable: group.busy === "" && group.enabled
             // (the group's held member: a press, or a preview's made-up one)
             readonly property bool pressed: group.held === index && usable
@@ -212,21 +214,22 @@ Item {
                 }
             }
 
-            // Its work runs (a mount): the word gives way to a turning arc, held still with motion off
+            // Its work runs (a mount): the word gives way to M3E's indeterminate wavy ring; with
+            // motion off, a still arc
+            WavyRing {
+                anchors.centerIn: parent
+                visible: member.turning
+                width: Theme.iconSizeMedium
+                height: width
+                indeterminate: true
+                color: member.ink
+            }
             DIcon {
                 anchors.centerIn: parent
-                visible: member.working
+                visible: member.working && !member.turning
                 name: "progress_activity"
                 size: Theme.iconSizeMedium
                 color: member.ink
-
-                RotationAnimation on rotation {
-                    running: member.working && !group.still
-                    from: 0
-                    to: 360
-                    duration: 900
-                    loops: Animation.Infinite
-                }
             }
 
             MouseArea {

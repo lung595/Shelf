@@ -86,12 +86,11 @@ Item {
         spacing: Theme.spacingM
         visible: loading.taken === 0
 
-        WavyRing {
+        // M3E's loading indicator for a wait of a few seconds, its shapes still with motion off
+        DLoadingIndicator {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Theme.buttonHeightM
-            height: width
-            indeterminate: true
-            color: Theme.primary
+            size: Theme.buttonHeightM
+            running: loading.visible && loading.face.moving
         }
 
         StyledText {

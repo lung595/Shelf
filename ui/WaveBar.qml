@@ -25,7 +25,6 @@ M3WaveProgress {
     readonly property bool moving: Theme.currentAnimationBaseDuration > 0 && !(typeof SettingsData !== "undefined" && SettingsData.reduceMotion)
 
     height: Theme.spacingM
-    lineWidth: 1.5
     value: known ? Math.min(1, progress) : moving ? 1 : 0
     isPlaying: visible && moving
     fillColor: tone
