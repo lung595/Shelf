@@ -8,13 +8,15 @@ Rectangle {
 
     implicitWidth: Math.max(label.implicitWidth + Theme.spacingS * 2, implicitHeight)
     implicitHeight: Math.round(label.font.pixelSize * 2)
-    radius: Theme.cornerRadiusXS
+    radius: Theme.cornerRadiusS
+    // DMS's chipSurfaceNested, which the stub has no surface ladder for
     color: Theme.surfaceContainerHighest
 
     StyledText {
         id: label
         anchors.centerIn: parent
         font.pixelSize: Theme.fontSizeSmall
-        color: Theme.secondary
+        font.weight: Theme.fontWeightMedium
+        color: Theme.surfaceText
     }
 }

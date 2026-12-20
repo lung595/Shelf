@@ -6,9 +6,9 @@ import qs.Common
 Item {
     id: button
     property string iconName: ""
-    property int iconSize: 24
+    property int iconSize: Theme.iconSizeMedium
     property color iconColor: Theme.surfaceVariantText
-    property int buttonSize: 32
+    property int buttonSize: Theme.buttonHeightXS
     property var tooltipText: null
     property string tooltipSide: "bottom"
     property bool iconFilled: false

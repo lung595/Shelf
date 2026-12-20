@@ -1,10 +1,12 @@
 import QtQuick
+import qs.Common
 
 // Stands in for DMS's DIcon offscreen: a Material Symbols ligature, filled or not.
 // Adapted from orbitBluetooth/scripts/preview/imports/qs/Widgets/DankIcon.qml (the shell's icon widget, older name) (same author).
 Text {
     property string name: ""
-    property real size: 20
+    // DMS's: an alias of its text's pixel size, the medium font size by default
+    property real size: Theme.fontSizeMedium
     property bool filled: false
     property int weight: filled ? 500 : 400
     // DMS ships the icon font under DCommon/; an installed copy is used as is

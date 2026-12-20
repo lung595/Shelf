@@ -9,7 +9,8 @@ FocusScope {
     id: field
     property alias text: input.text
     property alias font: input.font
-    property real fieldHeight: 48
+    // DMS's Style.fieldHeight at the default density
+    property real fieldHeight: Math.round(Theme.fontSizeMedium * 3)
     readonly property bool inputFocused: input.activeFocus
     property string placeholderText: ""
     property int echoMode: TextInput.Normal
