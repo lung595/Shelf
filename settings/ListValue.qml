@@ -14,15 +14,9 @@ Item {
     property var value: defaultValue
     property bool loading: false
 
-    function findSettings() {
-        for (let item = list.parent; item; item = item.parent)
-            if (item.saveValue !== undefined && item.loadValue !== undefined)
-                return item;
-        return null;
-    }
     // Each save makes DMS reload the page: only a different list is taken, so no save follows
     function loadValue() {
-        const settings = findSettings();
+        const settings = Keys.settingsOf(list);
         if (!settings || !settings.pluginService)
             return;
         const saved = Keys.value(settingKey, settings.loadValue(settingKey, defaultValue));
@@ -35,7 +29,7 @@ Item {
 
     Component.onCompleted: Qt.callLater(loadValue)
     onValueChanged: {
-        const settings = loading ? null : findSettings();
+        const settings = loading ? null : Keys.settingsOf(list);
         if (settings)
             settings.saveValue(settingKey, value);
     }

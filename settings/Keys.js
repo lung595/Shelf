@@ -151,3 +151,12 @@ function firstChoice(values, kind, action) {
         return values.quality;
     return "";
 }
+
+// The PluginSettings an item sits in, as DMS's QmlUtils.findSettings finds it: the first
+// ancestor that loads and saves values. Shared by the lists that save themselves
+function settingsOf(item) {
+    for (let at = item.parent; at; at = at.parent)
+        if (at.saveValue !== undefined && at.loadValue !== undefined)
+            return at;
+    return null;
+}
