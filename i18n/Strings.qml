@@ -170,7 +170,6 @@ QtObject {
         I18n.trFor("shelf", "Image mounted"),
         I18n.trFor("shelf", "Folder opened"),
         I18n.trFor("shelf", "Opened"),
-        I18n.trFor("shelf", "Done"),
         I18n.trFor("shelf", "The file is not a valid ISO image."),
         I18n.trFor("shelf", "The file is not a valid archive."),
         I18n.trFor("shelf", "The archive needs a password."),

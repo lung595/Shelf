@@ -3725,5 +3725,8 @@
   },
   "zoom": {
     "zoom": "zoom"
+  },
+  "%1 running": {
+    "%1 running": "%1 en cours"
   }
 }

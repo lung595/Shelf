@@ -1,0 +1,90 @@
+import QtQuick
+import qs.Common
+import qs.Services
+
+// Shelf's jobs as live activities on DMS's Island: one per kind of work, never one per file,
+// with a generic title (no file name: the Island keeps entries in memory and lists them over
+// IPC), the mean progress, a count, and Cancel. A kind's source is set by the daemon:
+// { "summary": () => null when idle, or { "title", "count", "progress" (0..1, -1 unknown),
+// "subtitle"?, "failed"? }, "cancel": () => void }. One 500 ms Timer publishes, and runs only
+// while something runs (busy). Nothing is published in private mode.
+QtObject {
+    id: root
+
+    // kind -> its source, as above
+    property var sources: ({})
+    // Something runs: the daemon's binding over the runners
+    property bool busy: false
+    // Private mode: publish nothing, and take back what shows
+    property bool hidden: false
+    // kind -> the last summary published, while it shows
+    property var shown: ({})
+    readonly property var icons: ({
+            "transfer": "cloud_sync",
+            "convert": "autorenew",
+            "device": "usb",
+            "engine": "translate"
+        })
+
+    function publish() {
+        if (hidden)
+            return clear();
+        const next = {};
+        for (const kind in sources) {
+            const s = sources[kind].summary();
+            if (!s || s.count <= 0)
+                continue;
+            next[kind] = s;
+            IslandActivityService.publish("shelf", kind, {
+                "title": s.title,
+                "subtitle": s.subtitle ?? (s.count > 1 ? I18n.trFor("shelf", "%1 running").arg(s.count) : ""),
+                "value": s.progress >= 0 ? Math.round(s.progress * 100) + " %" : "",
+                "icon": icons[kind],
+                "iconAnimation": "spin",
+                "progress": s.progress,
+                "persistent": true,
+                "announce": !shown[kind],
+                "actions": sources[kind].cancel ? [{ "id": "cancel", "label": I18n.trFor("shelf", "Cancel"), "role": "destructive" }] : []
+            });
+        }
+        // A kind that ended: its activity goes, and a short word says how it ended
+        for (const kind in shown) {
+            if (next[kind])
+                continue;
+            IslandActivityService.remove("shelf", kind);
+            const failed = (shown[kind].failed ?? 0) > 0;
+            IslandActivityService.publish("shelf", kind + "-end", {
+                "title": shown[kind].title,
+                "subtitle": failed ? I18n.trFor("shelf", "Failed") : I18n.trFor("shelf", "Done"),
+                "icon": failed ? "error" : "check_circle",
+                "severity": failed ? "error" : "",
+                "duration": 5000
+            });
+        }
+        shown = next;
+    }
+    function clear() {
+        for (const kind in shown)
+            IslandActivityService.remove("shelf", kind);
+        shown = {};
+    }
+
+    onBusyChanged: publish()
+    onHiddenChanged: publish()
+
+    readonly property Timer tick: Timer {
+        interval: 500
+        repeat: true
+        running: root.busy && !root.hidden
+        onTriggered: root.publish()
+    }
+
+    readonly property Connections actions: Connections {
+        target: IslandActivityService
+
+        function onActionInvoked(source, id, action) {
+            if (source === "shelf" && action === "cancel")
+                root.sources[id]?.cancel?.();
+        }
+    }
+}

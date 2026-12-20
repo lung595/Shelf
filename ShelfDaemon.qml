@@ -625,6 +625,13 @@ Item {
     // The rclone rcd the drive's lists and changes go through, started by the first of them
     readonly property alias rcd: rcServer
 
+    // Shelf's jobs as live activities on DMS's Island, one per kind (run/Activity.qml)
+    Activity {
+        id: activity
+
+        hidden: root.privateOn
+    }
+
     Rclone {
         id: rcServer
 
