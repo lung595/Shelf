@@ -26,7 +26,7 @@ DContextMenu {
     // so the rows this menu draws itself take them from Style, as DContextMenu's own rows do
     readonly property real rowHeight: DCommon.Style.menuRowHeight
     readonly property real rowIcon: DCommon.Style.menuItemIconSize
-    readonly property real rowFont: Theme.fontSizeSmall
+    readonly property real rowFont: DCommon.Style.fontSizeMedium
     readonly property real rowPadding: Theme.spacingM
     readonly property real rowGap: Theme.spacingM
     readonly property real rowRadius: Theme.cornerRadiusM

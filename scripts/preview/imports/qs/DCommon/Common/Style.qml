@@ -16,6 +16,7 @@ QtObject {
     readonly property color primary: Theme.primary
     // What the row menu reads for its own measures (DMS's DContextMenu rows)
     readonly property real menuRowHeight: Theme.menuItemHeight
+    readonly property real fontSizeMedium: Theme.fontSizeMedium
     readonly property real menuItemIconSize: Theme.iconSizeMedium
     // What the real M3WaveProgress reads (the music card's bar, borrowed by demo.sh)
     readonly property color surfaceVariant: Theme.surfaceContainerHighest
