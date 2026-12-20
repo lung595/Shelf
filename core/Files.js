@@ -188,9 +188,16 @@ function runs(name) {
     return (name.toLowerCase().match(/\d+|\D+/g) || []).map(r => r.replace(/^0+(?=\d)/, ""));
 }
 
-// Two names as a person sorts them, case aside: "f2" before "F10"
-function byName(x, y) {
-    return natural(runs(x), runs(y));
+// A comparer of two names as a person sorts them, case aside ("f2" before "F10"), for one
+// sort: each name is cut into runs once, not at each comparison
+function byNames() {
+    const memo = new Map();
+    const key = name => {
+        if (!memo.has(name))
+            memo.set(name, runs(name));
+        return memo.get(name);
+    };
+    return (x, y) => natural(key(x), key(y));
 }
 
 function digit(run) {

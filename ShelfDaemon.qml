@@ -625,13 +625,13 @@ Item {
         sources: ({
                 "convert": {
                     "summary": () => root.convertSummary(),
-                    "cancel": () => root.liveJobs(false).forEach(j => jobs.cancel(j.id)),
+                    "cancel": () => root.liveJobs(false).forEach(j => jobs.cancel(j.job.id)),
                     "failedSince": since => root.jobsFailed(false, since)
                 },
                 "device": {
                     "summary": () => root.deviceSummary(),
                     "cancel": () => {
-                        root.liveJobs(true).forEach(j => jobs.cancel(j.id));
+                        root.liveJobs(true).forEach(j => jobs.cancel(j.job.id));
                         if (formatter.working)
                             formatter.cancel();
                     },
@@ -642,7 +642,7 @@ Item {
                     "summary": () => root.transferSummary(),
                     "cancel": () => {
                         Object.keys(places.pulls).forEach(id => places.stop(id));
-                        root.sending().forEach(i => cloud.cancel(cloud.items.get(i).id));
+                        root.sending().forEach(s => cloud.cancel(s.id));
                     },
                     "failedSince": since => root.sendFailedAt >= since ? 1 : 0
                 },
@@ -4365,15 +4365,21 @@ Item {
 
     // The jobs running, for the Island's activities: flash and Verify (device) or every other
     // (convert), each { id, progress, job }
+    // A flash or its Verify: the device's work, not a conversion
+    function flashChoice(id) {
+        return id === usb.writer.id || id === usb.verifier.id;
+    }
     function liveJobs(device) {
-        return Object.values(jobs.live).filter(j => !j.ended && (j.choice === usb.writer || j.choice === usb.verifier) === device).map(j => {
-            const i = jobs.indexOf(j.id);
-            return { "id": j.id, "progress": i < 0 ? -1 : jobs.items.get(i).progress, "job": j };
-        });
+        const progress = {};
+        for (let i = 0; i < jobs.items.count; i++)
+            progress[jobs.items.get(i).id] = jobs.items.get(i).progress;
+        return Object.values(jobs.live).filter(j => !j.ended && flashChoice(j.choice?.id) === device).map(j => ({
+                    "progress": progress[j.id] ?? -1,
+                    "job": j
+                }));
     }
     function jobsFailed(device, since) {
-        const flash = [usb.writer.id, usb.verifier.id];
-        return Object.values(jobs.records).filter(r => r.ended >= since && !r.ok && (flash.indexOf(r.choiceId) >= 0) === device).length;
+        return Object.values(jobs.records).filter(r => r.ended >= since && !r.ok && flashChoice(r.choiceId) === device).length;
     }
     // Everything but flash: the mean progress, a batch's own when one runs, and how many are left
     function convertSummary() {
@@ -4394,13 +4400,13 @@ Item {
         const out = [];
         for (let i = 0; i < cloud.items.count; i++)
             if (!cloud.items.get(i).done)
-                out.push(i);
+                out.push(cloud.items.get(i));
         return out;
     }
     // Downloads from the drive and sends to a cloud, as one: their mean progress and count
     function transferSummary() {
         const down = Object.values(places.coming);
-        const up = sending().map(i => cloud.items.get(i).progress);
+        const up = sending().map(s => s.progress);
         const all = down.concat(up);
         if (all.length === 0)
             return null;

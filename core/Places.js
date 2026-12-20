@@ -208,7 +208,8 @@ function crumbs(root, path, fits) {
 // is. Names that start with a dot are left out unless `hidden`.
 function sorted(entries, by, hidden) {
     const list = entries.filter(e => hidden || !e.name.startsWith("."));
-    const byName = (a, b) => Files.byName(a.name, b.name);
+    const names = Files.byNames();
+    const byName = (a, b) => names(a.name, b.name);
     return list.sort(by === "new" ? (a, b) => (b.time ?? 0) - (a.time ?? 0) || byName(a, b) : (a, b) => (b.folder === true) - (a.folder === true) || byName(a, b));
 }
 

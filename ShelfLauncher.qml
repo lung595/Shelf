@@ -79,7 +79,7 @@ Item {
                         StyledText {
                             width: parent.width
                             visible: text !== ""
-                            text: [card.job?.subtitle ?? "", (card.job?.progress ?? -1) >= 0 ? Math.round(card.job.progress * 100) + " %" : ""].filter(s => s !== "").join(" · ")
+                            text: [card.job?.subtitle ?? "", card.job?.value ?? ""].filter(s => s !== "").join(" · ")
                             elide: Text.ElideRight
                             font.pixelSize: Theme.fontSizeSmall
                             font.features: ({ "tnum": 1 })

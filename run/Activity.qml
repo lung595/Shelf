@@ -38,21 +38,23 @@ QtObject {
             if (!s || s.count <= 0)
                 continue;
             next[kind] = Object.assign({}, s, {
-                "subtitle": s.subtitle ?? (s.count > 1 ? I18n.trFor("shelf", "%1 running").arg(s.count) : "")
+                "subtitle": s.subtitle ?? (s.count > 1 ? I18n.trFor("shelf", "%1 running").arg(s.count) : ""),
+                "value": s.progress >= 0 ? Math.round(s.progress * 100) + " %" : ""
             });
+            const click = sources[kind].click?.() ?? "";
             if (!shown[kind])
                 since = Object.assign({}, since, { [kind]: Date.now() });
             IslandActivityService.publish("shelf", kind, {
                 "title": s.title,
                 "subtitle": next[kind].subtitle,
-                "value": s.progress >= 0 ? Math.round(s.progress * 100) + " %" : "",
+                "value": next[kind].value,
                 "icon": icons[kind],
                 "iconAnimation": "spin",
                 "progress": s.progress,
                 "persistent": true,
                 "announce": !shown[kind],
-                "clickTarget": sources[kind].click?.() ? "shelf" : "",
-                "clickMethod": sources[kind].click?.() ?? "",
+                "clickTarget": click ? "shelf" : "",
+                "clickMethod": click,
                 "actions": sources[kind].cancel ? [{ "id": "cancel", "label": I18n.trFor("shelf", "Cancel"), "role": "destructive" }] : []
             });
         }
@@ -77,23 +79,27 @@ QtObject {
             IslandActivityService.remove("shelf", kind);
         share({});
     }
-    // The launcher's cards (ShelfLauncher.qml) read the same, through DMS's shared variables;
-    // the launcher is asked to rebuild only when a kind comes or goes
+    // The launcher's cards (ShelfLauncher.qml) read the same, through DMS's shared variables,
+    // set only when they changed (every plugin's reader is told); the launcher is asked to
+    // rebuild only when a kind comes or goes
+    property string sharedJobs: "[]"
     function share(next) {
-        const kinds = Object.keys(next).join();
-        const changed = kinds !== Object.keys(shown).join();
+        const changed = Object.keys(next).join() !== Object.keys(shown).join();
         shown = next;
-        if (!changed && kinds === "")
-            return;
-        PluginService.setGlobalVar("shelf", "jobs", Object.keys(next).map(kind => ({
+        const jobs = Object.keys(next).map(kind => ({
                     "kind": kind,
                     "title": next[kind].title,
                     "subtitle": next[kind].subtitle,
+                    "value": next[kind].value,
                     "progress": next[kind].progress,
                     "icon": icons[kind],
-                    "count": next[kind].count,
                     "cancel": sources[kind].cancel !== undefined
-                })));
+                }));
+        const said = JSON.stringify(jobs);
+        if (said !== sharedJobs) {
+            sharedJobs = said;
+            PluginService.setGlobalVar("shelf", "jobs", jobs);
+        }
         if (changed)
             PluginService.requestLauncherUpdate("shelf");
     }

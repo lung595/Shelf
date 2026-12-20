@@ -167,7 +167,7 @@ function clock(at, stamp, now, playing, duration) {
 // A folder's file names as find prints them, one per NUL: its sounds only, in name order
 function sounds(out) {
     return String(out).split("\0").filter(name => name !== "" && Peek.form(name, "") === "audio")
-        .sort(Files.byName).slice(0, most.tracks);
+        .sort(Files.byNames()).slice(0, most.tracks);
 }
 
 function listArgv(dir) {

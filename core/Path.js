@@ -52,7 +52,8 @@ function matches(entries, name) {
         const n = e.name.toLowerCase();
         return n.startsWith(q) ? 1 : n.includes(q) ? 2 : inOrder(n, q) ? 3 : -1;
     };
-    const byName = (a, b) => Files.byName(a.name, b.name);
+    const names = Files.byNames();
+    const byName = (a, b) => names(a.name, b.name);
     return entries.filter(e => name.startsWith(".") || !e.name.startsWith("."))
         .map(e => [rank(e), e])
         .filter(r => r[0] >= 0)
