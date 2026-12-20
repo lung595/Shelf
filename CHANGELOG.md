@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- **Lists in the settings are DMS's.** *Ignore copies from*, the favourite folders, the trusted drives and the watched folders use DMS's list setting: the same title, help and "No items added yet" as other plugins' lists.
 - **Never translate uses DMS's filter chips.** The chosen languages are ticked chips the keyboard reaches; a click lets one go. *Add a language* is a DMS button.
 - **Menu text at DMS's size.** The rows Shelf draws itself in its menus (*Open with*, the trash card) use the same text size as DMS 2.2's menus.
 

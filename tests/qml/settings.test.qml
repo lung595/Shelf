@@ -107,6 +107,17 @@ Item {
         id: tally
     }
 
+    // The widgets as ShelfSettings' reload and reset see them: a widget's own parts (a ListSetting
+    // inside a card) are not widgets of the page
+    function outer(item, out) {
+        for (const child of item.children) {
+            if (child.settingKey !== undefined && child.defaultValue !== undefined)
+                out.push(child);
+            else
+                outer(child, out);
+        }
+        return out;
+    }
     function walk(item, keep, out) {
         for (const child of item.children) {
             if (keep(child))
@@ -130,7 +141,7 @@ Item {
     }
 
     readonly property var steps: [() => {
-            widgets = walk(settings, c => c.settingKey !== undefined && c.defaultValue !== undefined, []);
+            widgets = outer(settings, []);
             pages = walk(settings, c => c.category !== undefined && c.view !== undefined, []);
             view = pages[0].view;
             tally.check("eight pages, in the order of the rail", pages.map(p => p.category), ["general", "places", "secrets", "actions", "translation", "cloud", "tools", "advanced"]);

@@ -112,7 +112,6 @@ CategoryPage {
     NoteRow {
         settingKey: "panelSize"
         visible: page.shown("panelSize")
-        icon: "aspect_ratio"
         label: page.label("panelSize")
         description: page.help("panelSize")
     }

@@ -38,7 +38,6 @@ CategoryPage {
         description: page.help("usbTrusted")
         defaultValue: Keys.DEFAULTS.usbTrusted
         picks: false
-        icon: "verified_user"
         rows: v => Drive.trustedRows(v)
     }
 
@@ -62,6 +61,5 @@ CategoryPage {
         label: page.label("newFolders")
         description: page.help("newFolders")
         defaultValue: Keys.DEFAULTS.newFolders
-        icon: "create_new_folder"
     }
 }

@@ -4,3 +4,4 @@ SettingRow 1.0 SettingRow.qml
 ToggleSetting 1.0 ToggleSetting.qml
 SelectionSetting 1.0 SelectionSetting.qml
 StringSetting 1.0 StringSetting.qml
+ListSetting 1.0 ListSetting.qml
