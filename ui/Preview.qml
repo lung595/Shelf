@@ -780,11 +780,7 @@ Item {
                         width: Math.min(parent.width, Math.max(local.contentWidth, pill.width) + Theme.spacingM * 2)
                         height: parent.height + Theme.spacingXS * 2
                         radius: Theme.cornerRadius
-                        color: Theme.withAlpha(Theme.surfaceText, press.pressed ? Theme.stateLayerPressed : press.containsMouse ? Theme.stateLayerHover : 0)
-
-                        Behavior on color {
-                            Motion.Tint {}
-                        }
+                        color: "transparent"
 
                         Sheen {
                             id: sheen
@@ -793,14 +789,11 @@ Item {
                             tint: view.accent
                         }
 
-                        MouseArea {
+                        StateLayer {
                             id: press
 
                             objectName: "contactCopy"
-                            anchors.fill: parent
                             visible: view.copyable
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
                             onClicked: view.copied()
                         }
 

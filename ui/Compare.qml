@@ -168,7 +168,7 @@ Item {
             Rectangle {
                 visible: row.folded
                 anchors.fill: parent
-                color: Theme.withAlpha(Theme.primary, unfold.containsMouse ? 0.16 : 0.08)
+                color: Theme.withAlpha(Theme.primary, Theme.stateLayerHover)
 
                 StyledText {
                     id: fold
@@ -179,13 +179,9 @@ Item {
                     text: row.folded ? I18n.trFor("shelf", "⋯ %1 unchanged lines").arg(row.modelData.count) : ""
                 }
 
-                MouseArea {
-                    id: unfold
-
-                    anchors.fill: parent
+                StateLayer {
                     enabled: row.folded
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    stateColor: Theme.primary
                     onClicked: view.unfold(row.index, row.modelData.key)
                 }
             }

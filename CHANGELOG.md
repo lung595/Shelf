@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - **Shelf needs Dux Modular Shell 2.2.1 or newer.** DMS 2.2 changed the motion settings and menus Shelf reads, so it no longer runs on DMS 2.1. Update DMS first; until then DMS marks Shelf *Requires DMS >=2.2.1*.
 
+- **Hover and press look like the shell's.** The places' tiles, the breadcrumb, a comparison's folded lines and a contact's address now use DMS's own state layer: the same tint as the rest of DMS, and its ripple when ripples are on in DMS.
+
 ### Fixed
 
 - **Motion works again on DMS 2.2.** The waves, the glow and the progress rings stood still, and slides and fades ran on a straight line instead of their curve, because DMS 2.2 renamed its motion settings. They move again, and DMS's *Motion off* and *Reduce motion* both stop them, springs included.

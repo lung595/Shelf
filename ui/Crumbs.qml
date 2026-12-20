@@ -198,15 +198,16 @@ Item {
                     width: crumb.root ? crumbs.rootWidth : crumbs.widthOf(crumb.label)
                     height: Theme.buttonHeightS - Theme.spacingS
                     radius: Math.min(height / 2, Theme.cornerRadiusFull)
-                    color: crumb.last ? (crumb.off ? Theme.withAlpha(Theme.surfaceText, 0.14) : Theme.selectedContainer) : Theme.withAlpha(Theme.surfaceText, over.hovered ? Theme.stateLayerHover : 0)
+                    color: crumb.last ? (crumb.off ? Theme.withAlpha(Theme.surfaceText, 0.14) : Theme.selectedContainer) : "transparent"
                     opacity: crumb.root && !crumbs.rootShown ? 0 : 1
 
                     Behavior on color {
                         Motion.Tint {}
                     }
 
-                    HoverHandler {
-                        id: over
+                    StateLayer {
+                        enabled: !crumb.last
+                        onClicked: crumbs.source.jump(crumb.depth)
                     }
 
                     Row {
@@ -232,12 +233,6 @@ Item {
                         }
                     }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        enabled: !crumb.last
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: crumbs.source.jump(crumb.depth)
-                    }
                 }
             }
         }

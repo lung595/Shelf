@@ -240,19 +240,11 @@ Item {
             }
 
             // M3E's state layer, the tile's ink over its unchanged container
-            Rectangle {
-                anchors.fill: parent
-                radius: parent.radius
-                color: Theme.withAlpha(tile.ink, press.pressed ? Theme.stateLayerPressed : tile.hover ? Theme.stateLayerHover : 0)
-            }
-
-            MouseArea {
-                id: press
-
-                anchors.fill: parent
+            StateLayer {
                 enabled: !tile.chip
+                hovered: tile.hover
+                stateColor: tile.ink
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
-                cursorShape: Qt.PointingHandCursor
                 onClicked: mouse => mouse.button === Qt.RightButton ? strip.menuAt(tile.index, tile.x + mouse.x, mouse.y, false) : strip.face.openPlace(tile.index)
             }
 
