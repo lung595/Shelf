@@ -155,6 +155,8 @@ Item {
         }, () => {
             tally.check("the nested widgets load what was saved", [widget("lifetime").value, widget("detectCards").value, widget("host").value, widget("favourites").value], ["168", false, "window", ["/home/u/Documents"]]);
             tally.check("loading writes back nothing new", service.saves.filter(([k, v]) => String(v) !== String(service.data[k])), []);
+            // DMS reloads a launcher plugin, Shelf whole, on each save its settings page makes
+            tally.check("loading saves nothing", service.saves.map(([k]) => k), []);
             tally.check("the daemon reads the saved values typed", [Keys.read(load).lifetime, Keys.read(load).detectCards, Keys.read(load).host, Keys.read(load).otpSeconds], [168, false, "window", 60]);
             // The panel's settings button: it saves the page to open, then opens the settings
             service.savePluginData("shelf", "settingsPage", "places");

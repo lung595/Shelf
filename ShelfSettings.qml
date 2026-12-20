@@ -45,6 +45,19 @@ PluginSettings {
             view.open(asked);
     }
 
+    // DMS's own saveValue, less the saves of a value already stored: a widget loading its value
+    // writes it back, and DMS reloads a launcher plugin, Shelf whole, on each save of its page
+    function saveValue(key, value) {
+        if (!pluginService || JSON.stringify(loadValue(key, null)) === JSON.stringify(value))
+            return;
+        if (!hasPermission) {
+            log.warn("Plugin", pluginId, "does not have settings_write permission");
+            return;
+        }
+        pluginService.savePluginData(pluginId, key, value);
+        settingChanged();
+    }
+
     function reload(item) {
         for (const child of item.children) {
             if (child.settingKey !== undefined && typeof child.loadValue === "function")

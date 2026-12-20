@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Fixed
+
+- **Opening Shelf's settings no longer reloads Shelf.** Each setting wrote its own value back as the page loaded, and DMS reloads a launcher plugin on every save of its settings, so Shelf restarted in the background each time its settings opened. A value saves now only when it changes.
+
 ### Changed
 
 - **Lists in the settings are DMS's.** *Ignore copies from*, the favourite folders, the trusted drives and the watched folders use DMS's list setting: the same title, help and "No items added yet" as other plugins' lists.
