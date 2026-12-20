@@ -36,7 +36,7 @@ dms ipc call shelf grab out.png  # screenshot of the face into ~/.cache/dms-shel
 dms ipc call plugins disable shelf      # DMS's own clipboard view back
 ```
 
-You need Dux Modular Shell 2.2.1 or newer with the Island, `gjs` for the unit tests and `qml-qt6` for the QML tests and previews.
+You need Dux Modular Shell 2.2.1 or newer with the Island, `gjs` for the unit tests and `qml-qt6` for the QML tests and previews. DMS 2.2 runs on dux-qt-runtime, a fork of Quickshell with the same QML API. When you read DMS's own files, read the tree `dms` runs (`ps` shows `dms qs -p <tree>`), not an older copy left in `/usr/share/quickshell/dms`.
 
 ## Architecture
 
