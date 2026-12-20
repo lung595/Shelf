@@ -59,7 +59,7 @@ Shelf lives in DMS's Island, in the place of its clipboard view. One panel, two 
 
 | Dependency | Version | Needed for |
 | --- | --- | --- |
-| [Dux Modular Shell](https://github.com/duxlabs-dev/dux-shell) | 2.1.0 or newer, with the Island | Everything |
+| [Dux Modular Shell](https://github.com/duxlabs-dev/dux-shell) | 2.2.1 or newer, with the Island | Everything |
 
 Every other tool is optional. A missing one only greys out the actions that need it, with an *Install* button, which installs it with your package manager (`dnf`, `apt-get`, `pacman` or `zypper`). Settings, Tools lists them all, with *Install* for each missing one and *Install all* for the lot.
 

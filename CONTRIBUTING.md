@@ -36,7 +36,7 @@ dms ipc call shelf grab out.png  # screenshot of the face into ~/.cache/dms-shel
 dms ipc call plugins disable shelf      # DMS's own clipboard view back
 ```
 
-You need Dux Modular Shell 2.1.0 or newer with the Island, `gjs` for the unit tests and `qml-qt6` for the QML tests and previews.
+You need Dux Modular Shell 2.2.1 or newer with the Island, `gjs` for the unit tests and `qml-qt6` for the QML tests and previews.
 
 ## Architecture
 

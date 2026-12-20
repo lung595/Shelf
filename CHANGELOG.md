@@ -3,6 +3,12 @@
 All notable changes to Shelf are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- **Shelf needs Dux Modular Shell 2.2.1 or newer.** DMS 2.2 changed the motion settings and menus Shelf reads, so it no longer runs on DMS 2.1. Update DMS first; until then DMS marks Shelf *Requires DMS >=2.2.1*.
+
 ## 2.2.0 - 2026-12-15
 
 ### Added
