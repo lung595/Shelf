@@ -166,6 +166,8 @@ Item {
             h.go();
             tally.check("two jobs at a time", [h.job("ffmpeg").length, daemon.batch.files.map(f => f.state)], [2, ["running", "running", "waiting"]]);
             tally.check("the card counts the first", Batch.counter(daemon.batch), ["%1 of %2", 1, 3]);
+            const live = IslandActivityService.entries.find(e => e.source === "shelf" && e.id === "convert");
+            tally.check("the Island shows one activity for the batch, no file named", [live?.title, live?.subtitle, live?.persistent, JSON.stringify(live).indexOf(".png")], ["Converting", "3 running", true, -1]);
             fake.play(h.job("ffmpeg")[0], [], 0);
             fake.play(h.job("ffmpeg")[1], [], 1);
         }, () => {

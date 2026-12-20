@@ -630,6 +630,54 @@ Item {
         id: activity
 
         hidden: root.privateOn
+        sources: ({
+                "convert": {
+                    "summary": () => root.convertSummary(),
+                    "cancel": () => root.liveJobs(false).forEach(j => jobs.cancel(j.id)),
+                    "failedSince": since => root.jobsFailed(false, since)
+                },
+                "device": {
+                    "summary": () => root.deviceSummary(),
+                    "cancel": () => {
+                        root.liveJobs(true).forEach(j => jobs.cancel(j.id));
+                        if (formatter.working)
+                            formatter.cancel();
+                    },
+                    "failedSince": since => root.jobsFailed(true, since) + (formatter.error !== "" ? 1 : 0)
+                },
+                "engine": {
+                    "summary": () => translator.working === null ? null : {
+                            "title": I18n.trFor("shelf", "Installing the translator"),
+                            "count": 1,
+                            "progress": translator.working.share ?? -1
+                        },
+                    "cancel": () => translator.abort(),
+                    "failedSince": since => translator.installError !== "" ? 1 : 0
+                }
+            })
+    }
+    // Work that starts pokes the Island's activities; the Timer there follows it to its end.
+    // Jobs lists a job before it holds it as live, hence the next turn
+    Connections {
+        target: jobs.items
+
+        function onRowsInserted() {
+            Qt.callLater(activity.poke);
+        }
+    }
+    Connections {
+        target: formatter
+
+        function onWorkingChanged() {
+            activity.poke();
+        }
+    }
+    Connections {
+        target: translator
+
+        function onWorkingChanged() {
+            activity.poke();
+        }
     }
 
     Rclone {
@@ -4353,6 +4401,50 @@ Item {
                 return;
             root.undoPaused ? undoTimer.stop() : undoTimer.restart();
         }
+    }
+
+    // The jobs running, for the Island's activities: flash and Verify (device) or every other
+    // (convert), each { id, progress, job }
+    function liveJobs(device) {
+        return Object.values(jobs.live).filter(j => !j.ended && (j.choice === usb.writer || j.choice === usb.verifier) === device).map(j => {
+            const i = jobs.indexOf(j.id);
+            return { "id": j.id, "progress": i < 0 ? -1 : jobs.items.get(i).progress, "job": j };
+        });
+    }
+    function jobsFailed(device, since) {
+        const flash = [usb.writer.id, usb.verifier.id];
+        return Object.values(jobs.records).filter(r => r.ended >= since && !r.ok && (flash.indexOf(r.choiceId) >= 0) === device).length;
+    }
+    // Everything but flash: the mean progress, a batch's own when one runs, and how many are left
+    function convertSummary() {
+        const run = liveJobs(false);
+        const waiting = batch ? batch.files.filter(f => f.state === "waiting").length : 0;
+        if (run.length + waiting === 0)
+            return null;
+        const known = run.filter(r => r.progress >= 0);
+        return {
+            "title": I18n.trFor("shelf", "Converting"),
+            "count": run.length + waiting,
+            "progress": batch ? Batch.progress(batch) : known.length ? known.reduce((s, r) => s + r.progress, 0) / known.length : -1
+        };
+    }
+    // A flash or its Verify (with dd's speed and the time left), else a format
+    function deviceSummary() {
+        const flash = liveJobs(true)[0];
+        if (flash) {
+            const pace = flash.job.rec.flash ?? {};
+            return {
+                "title": flash.job.choice === usb.verifier ? I18n.trFor("shelf", "Verifying") : I18n.trFor("shelf", "Flashing"),
+                "count": 1,
+                "progress": flash.progress,
+                "subtitle": [pace.speed ?? "", (pace.left ?? -1) >= 0 ? I18n.trFor("shelf", "%1 left").arg(Details.took(pace.left * 1000)) : ""].filter(s => s !== "").join(" · ")
+            };
+        }
+        return formatter.working ? {
+            "title": I18n.trFor("shelf", "Formatting"),
+            "count": 1,
+            "progress": formatter.progress
+        } : null;
     }
 
     // A job's row changed (added, its progress, its end): the flash running is read again. Jobs

@@ -6,19 +6,19 @@ import qs.Services
 // with a generic title (no file name: the Island keeps entries in memory and lists them over
 // IPC), the mean progress, a count, and Cancel. A kind's source is set by the daemon:
 // { "summary": () => null when idle, or { "title", "count", "progress" (0..1, -1 unknown),
-// "subtitle"?, "failed"? }, "cancel": () => void }. One 500 ms Timer publishes, and runs only
-// while something runs (busy). Nothing is published in private mode.
+// "subtitle"? }, "cancel": () => void, "failedSince": ms => how many failed since then }. The
+// daemon pokes it when work starts; then one 500 ms Timer publishes, and runs only while an
+// activity shows. Nothing is published in private mode.
 QtObject {
     id: root
 
     // kind -> its source, as above
     property var sources: ({})
-    // Something runs: the daemon's binding over the runners
-    property bool busy: false
     // Private mode: publish nothing, and take back what shows
     property bool hidden: false
-    // kind -> the last summary published, while it shows
+    // kind -> the last summary published, while it shows; when each kind began
     property var shown: ({})
+    property var since: ({})
     readonly property var icons: ({
             "transfer": "cloud_sync",
             "convert": "autorenew",
@@ -35,6 +35,8 @@ QtObject {
             if (!s || s.count <= 0)
                 continue;
             next[kind] = s;
+            if (!shown[kind])
+                since = Object.assign({}, since, { [kind]: Date.now() });
             IslandActivityService.publish("shelf", kind, {
                 "title": s.title,
                 "subtitle": s.subtitle ?? (s.count > 1 ? I18n.trFor("shelf", "%1 running").arg(s.count) : ""),
@@ -52,7 +54,7 @@ QtObject {
             if (next[kind])
                 continue;
             IslandActivityService.remove("shelf", kind);
-            const failed = (shown[kind].failed ?? 0) > 0;
+            const failed = (sources[kind]?.failedSince?.(since[kind]) ?? 0) > 0;
             IslandActivityService.publish("shelf", kind + "-end", {
                 "title": shown[kind].title,
                 "subtitle": failed ? I18n.trFor("shelf", "Failed") : I18n.trFor("shelf", "Done"),
@@ -69,13 +71,17 @@ QtObject {
         shown = {};
     }
 
-    onBusyChanged: publish()
+    // Work started somewhere: shown at once, then the Timer follows it
+    function poke() {
+        publish();
+    }
+
     onHiddenChanged: publish()
 
     readonly property Timer tick: Timer {
         interval: 500
         repeat: true
-        running: root.busy && !root.hidden
+        running: Object.keys(root.shown).length > 0 && !root.hidden
         onTriggered: root.publish()
     }
 

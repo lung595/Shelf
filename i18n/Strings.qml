@@ -40,7 +40,6 @@ QtObject {
         I18n.trFor("shelf", "%1 h ago"),
         I18n.trFor("shelf", "%1 d ago"),
         I18n.trFor("shelf", "Convert"),
-        I18n.trFor("shelf", "Converting"),
         I18n.trFor("shelf", "Converted, 412 KiB"),
         I18n.trFor("shelf", "Reading the text"),
         I18n.trFor("shelf", "Text read (OCR)"),

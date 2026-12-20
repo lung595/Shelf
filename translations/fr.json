@@ -3728,5 +3728,17 @@
   },
   "%1 running": {
     "%1 running": "%1 en cours"
+  },
+  "Flashing": {
+    "Flashing": "Écriture"
+  },
+  "Verifying": {
+    "Verifying": "Vérification"
+  },
+  "Formatting": {
+    "Formatting": "Formatage"
+  },
+  "Installing the translator": {
+    "Installing the translator": "Installation du traducteur"
   }
 }

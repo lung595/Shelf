@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## Unreleased
 
+### Added
+
+- **Shelf's work on the Island.** While Shelf converts, compresses or extracts, flashes or verifies a USB drive, formats one or installs the translator, the Island shows it as a live activity, even with Shelf closed: one per kind of work with its progress, how many run, the speed and time left of a flash, and *Cancel*. It says *Done* or *Failed* when it ends. File names are never shown there, and nothing shows in private mode.
+
 ### Changed
 
 - **Shelf needs Dux Modular Shell 2.2.1 or newer.** DMS 2.2 changed the motion settings and menus Shelf reads, so it no longer runs on DMS 2.1. Update DMS first; until then DMS marks Shelf *Requires DMS >=2.2.1*.
