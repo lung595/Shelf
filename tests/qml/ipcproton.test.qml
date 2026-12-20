@@ -39,7 +39,10 @@ Item {
         return 0;
     }
     // realpath answers the paths it was given, as they are
+    property string remotes: ""
     function said(argv) {
+        if (argv[0] === "rclone" && argv[1] === "listremotes")
+            return h.remotes;
         return argv[0] === "realpath" ? argv.slice(3).join("\n") : "";
     }
 
@@ -64,10 +67,22 @@ Item {
             daemon.mock = true;
             tally.check("refused in mock mode", ipc.protonCheck(), "SHELF_UNAVAILABLE");
             daemon.mock = false;
+            // The places have not looked yet: the verb asks rclone, which knows no Proton remote
             daemon.places.remote = "";
-            tally.check("refused without a Proton remote", ipc.protonCheck(), "SHELF_NO_REMOTE");
-            daemon.places.remote = "proton";
-            h.there = true;
+            ipc.protonCheck();
+        } catch (e) {
+            tally.check("no error", String(e), "");
+            tally.finish();
+        }
+    }
+
+    // Without a remote, then with one rclone names (the places still unaware of it)
+    function second() {
+        const ipc = h.find(daemon, o => o.target === "shelf" && typeof o.protonCheck === "function");
+        tally.check("refused without a Proton remote, once rclone was asked", ipc.protonCheck(), "SHELF_NO_REMOTE");
+        h.remotes = "photos: drive\nproton: protondrive";
+        h.there = true;
+        try {
             tally.check("it starts", ipc.protonCheck().startsWith("SHELF_RUNNING"), true);
         } catch (e) {
             tally.check("no error", String(e), "");
@@ -80,6 +95,7 @@ Item {
         interval: 200
         running: true
         property int step: 0
+        property bool looked: false
         repeat: true
         onTriggered: {
             const ipc = h.find(daemon, o => o.target === "shelf" && typeof o.protonCheck === "function");
@@ -87,6 +103,11 @@ Item {
             const state = h.find(daemon, o => typeof o.protonRun === "function").protonState;
             if (state.startsWith("SHELF_RUNNING") && step < 50) {
                 step++;
+                return;
+            }
+            if (!looked) {
+                looked = true;
+                h.second();
                 return;
             }
             if (h.there) {

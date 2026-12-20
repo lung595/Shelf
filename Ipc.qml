@@ -50,6 +50,19 @@ Item {
             run(Drive.remove(remote, file, false), () => run(Drive.rmdir(remote, ["shelf-test"]), local));
         };
         const fail = (sent, why) => tidy(sent, "SHELF_FAILED: " + why);
+        // The places find the remote when they first load: before that, it is asked of rclone here
+        if (remote === "") {
+            protonState = "SHELF_RUNNING: finding the remote";
+            let out = "";
+            daemon.tools.spawn(Drive.remotes(), {
+                "stdout": t => out += t + "\n",
+                "exit": code => {
+                    const found = code === 0 ? Drive.protonOf(out) : "";
+                    found === "" ? protonState = "SHELF_NO_REMOTE" : protonRun(found);
+                }
+            });
+            return;
+        }
         protonState = "SHELF_RUNNING: looking for shelf-test";
         run(["mkdir", "-p", "-m", "700", "--", scratch], code => code !== 0 ? fail(false, "no private folder") : run(["rclone", "lsf", Drive.at(remote, ["shelf-test"])], code => {
                 if (code === 0)
@@ -249,7 +262,8 @@ Item {
         // A real round trip with the Proton Drive remote, for a check by hand: 256 KB of random
         // bytes made in Shelf's private folder go to shelf-test/ through the cloud sends (so the
         // Island shows them), come back once, are compared, then are deleted on both sides.
-        // Refused in mock mode, and when shelf-test is on the drive already. Asked again, it says
+        // Refused in mock mode, without a Proton Drive remote (SHELF_NO_REMOTE, once it looked), and
+        // when shelf-test is on the drive already. Asked again, it says
         // where it stands: SHELF_RUNNING: step, then once SHELF_OK or SHELF_FAILED: why; the ask
         // after that starts a new run, so polling until it ends never sends twice
         function protonCheck(): string {
@@ -262,8 +276,6 @@ Item {
             }
             if (daemon.mock)
                 return "SHELF_UNAVAILABLE";
-            if (daemon.places.remote === "")
-                return "SHELF_NO_REMOTE";
             ipc.protonRun(daemon.places.remote);
             return ipc.protonState;
         }
