@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Common
+import qs.DCommon.Common as DCommon
 import qs.DCommon.Widgets
 
 // Preview stand-in for DMS's context menu (Widgets/DContextMenu.qml): the same properties and
@@ -15,13 +16,7 @@ Item {
     property string layerNamespace: ""
     property real menuMargin: Theme.spacingS
     property real minMenuWidth: Theme.fieldDefaultWidth
-    property real itemHeight: Theme.menuItemHeight
     property real menuPadding: Theme.spacingXS
-    property real itemIconSize: 20
-    property real itemFontSize: Theme.fontSizeSmall
-    property real itemPadding: Theme.spacingM
-    property real itemSpacing: Theme.spacingM
-    property real itemRadius: Theme.cornerRadiusM
     property bool keyboardNavigable: false
     property var transientSurfaceTracker: null
     property var targetScreen: null
@@ -35,14 +30,14 @@ Item {
     readonly property var selectable: menuItems.filter(item => item.type === "item" && !item.hidden)
     readonly property string longestMenuText: menuItems.reduce((longest, item) => (item.text || "").length > longest.length ? item.text : longest, "")
     readonly property bool hasTrailingIcons: menuItems.some(item => !!item.trailingIcon)
-    readonly property real naturalMenuWidth: customContent ? Math.max(minMenuWidth, customContentWidth) : Math.max(minMenuWidth, metrics.width + Theme.iconSize + menuPadding * 2 + itemPadding * 2 + itemSpacing + (hasTrailingIcons ? itemIconSize + itemSpacing : 0))
+    readonly property real naturalMenuWidth: customContent ? Math.max(minMenuWidth, customContentWidth) : Math.max(minMenuWidth, metrics.width + Theme.iconSize + menuPadding * 2 + Theme.spacingM * 2 + Theme.spacingM + (hasTrailingIcons ? DCommon.Style.menuItemIconSize + Theme.spacingM : 0))
     readonly property real naturalMenuHeight: (customContent ? custom.implicitHeight : menuItemsHeight()) + menuPadding * 2
 
     signal backdropRightClicked(real x, real y)
 
     function menuItemsHeight() {
         const shown = menuItems.filter(item => !item.hidden);
-        return shown.reduce((h, item) => h + (item.type === "separator" ? Theme.spacingXS + Theme.dividerWidth : item.type === "component" ? item.height ?? 0 : itemHeight), 0) + Math.max(0, shown.length - 1) * Theme.groupedListGap;
+        return shown.reduce((h, item) => h + (item.type === "separator" ? Theme.spacingXS + Theme.dividerWidth : item.type === "component" ? item.height ?? 0 : DCommon.Style.menuRowHeight), 0) + Math.max(0, shown.length - 1) * Theme.groupedListGap;
     }
     function open(screen, x, y, fromKeyboard) {
         targetScreen = screen;
@@ -90,7 +85,7 @@ Item {
 
     TextMetrics {
         id: metrics
-        font.pixelSize: root.itemFontSize
+        font.pixelSize: Theme.fontSizeSmall
         text: root.longestMenuText
     }
 
@@ -138,7 +133,7 @@ Item {
                     readonly property color ink: !usable ? Theme.onSurface_38 : modelData.isDestructive ? Theme.error : selected ? Theme.onTertiaryContainer : Theme.surfaceText
 
                     width: column.width
-                    height: line ? Theme.spacingXS + Theme.dividerWidth : part ? modelData.height ?? 0 : root.itemHeight
+                    height: line ? Theme.spacingXS + Theme.dividerWidth : part ? modelData.height ?? 0 : DCommon.Style.menuRowHeight
                     visible: !modelData.hidden
 
                     Loader {
@@ -157,28 +152,28 @@ Item {
                     Rectangle {
                         visible: !entry.line && !entry.part
                         anchors.fill: parent
-                        radius: root.itemRadius
+                        radius: Theme.cornerRadiusM
                         color: !entry.usable ? "transparent" : entry.modelData.isDestructive ? (entry.selected ? Theme.errorSelected : area.containsMouse ? Theme.errorHover : "transparent") : entry.selected ? Theme.tertiaryContainer : area.containsMouse ? Theme.withAlpha(Theme.surfaceText, Theme.stateLayerHover) : "transparent"
 
                         DIcon {
                             id: icon
 
                             anchors.left: parent.left
-                            anchors.leftMargin: root.itemPadding
+                            anchors.leftMargin: Theme.spacingM
                             anchors.verticalCenter: parent.verticalCenter
                             name: entry.modelData.icon ?? ""
-                            size: root.itemIconSize
+                            size: DCommon.Style.menuItemIconSize
                             color: entry.usable && !entry.modelData.isDestructive && !entry.selected ? Theme.surfaceVariantText : entry.ink
                         }
                         StyledText {
                             anchors.left: icon.right
-                            anchors.leftMargin: root.itemSpacing
+                            anchors.leftMargin: Theme.spacingM
                             anchors.right: trailing.visible ? trailing.left : parent.right
-                            anchors.rightMargin: trailing.visible ? root.itemSpacing : root.itemPadding
+                            anchors.rightMargin: Theme.spacingM
                             anchors.verticalCenter: parent.verticalCenter
                             text: entry.modelData.text ?? ""
                             elide: Text.ElideRight
-                            font.pixelSize: root.itemFontSize
+                            font.pixelSize: Theme.fontSizeSmall
                             color: entry.ink
                         }
                         DIcon {
@@ -186,10 +181,10 @@ Item {
 
                             visible: name !== ""
                             anchors.right: parent.right
-                            anchors.rightMargin: root.itemPadding
+                            anchors.rightMargin: Theme.spacingM
                             anchors.verticalCenter: parent.verticalCenter
                             name: entry.modelData.trailingIcon ?? ""
-                            size: root.itemIconSize
+                            size: DCommon.Style.menuItemIconSize
                             color: icon.color
                         }
                         MouseArea {

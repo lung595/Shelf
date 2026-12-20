@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Common
+import qs.DCommon.Common as DCommon
 import qs.DCommon.Widgets
 import qs.Widgets
 import "../core/Menu.js" as Entries
@@ -21,6 +22,14 @@ DContextMenu {
     id: menu
 
     required property var face
+    // The menu's own measures: DMS's DContextMenu no longer exposes them as properties (2.2),
+    // so the rows this menu draws itself take them from Style, as DContextMenu's own rows do
+    readonly property real rowHeight: DCommon.Style.menuRowHeight
+    readonly property real rowIcon: DCommon.Style.menuItemIconSize
+    readonly property real rowFont: Theme.fontSizeSmall
+    readonly property real rowPadding: Theme.spacingM
+    readonly property real rowGap: Theme.spacingM
+    readonly property real rowRadius: Theme.cornerRadiusM
     // The row it was opened on: its model and a plain copy { id, kind, name, pinned, held, missing };
     // for "Apply to all…" { id: "batch", batch: true, kinds }; for a new file's card on the
     // Island (ui/NewCard.qml) { id: "card", card: true, kind, name, buttons }; for a place's row or a
@@ -49,7 +58,7 @@ DContextMenu {
     readonly property string forGood: folder ? I18n.trFor("shelf", "Delete folder permanently…") : I18n.trFor("shelf", "Delete file permanently…")
     // What the card needs to show either wording whole, its key hint beside the first
     // (as wide as DKeycap makes it); a little air, the metrics round down
-    readonly property real cardWidth: itemPadding * 2 + itemIconSize + itemSpacing + Theme.spacingXS + Math.ceil(Math.max(trashWords.width + Theme.spacingXS + Math.max(keyWord.width + Theme.spacingS * 2, Theme.fontSizeSmall * 2), goodWords.width))
+    readonly property real cardWidth: rowPadding * 2 + rowIcon + rowGap + Theme.spacingXS + Math.ceil(Math.max(trashWords.width + Theme.spacingXS + Math.max(keyWord.width + Theme.spacingS * 2, Theme.fontSizeSmall * 2), goodWords.width))
     // Where the face asked it to open, and the panel's edges on its screen
     property real openX: 0
     property real openY: 0
@@ -89,7 +98,7 @@ DContextMenu {
     })
     // The menu's own measures, for Entries.height
     readonly property var size: ({
-            "row": itemHeight,
+            "row": rowHeight,
             "line": Theme.spacingXS + Theme.dividerWidth,
             "gap": Theme.groupedListGap,
             "pad": menuPadding,
@@ -211,7 +220,7 @@ DContextMenu {
             "action": () => entry.id === "sub" ? menu.enter(entry.key) : entry.id === "back" ? menu.back() : menu.face.picked(menu.model, menu.row.id, entry)
         })
     customContent: appLevel ? appRows : null
-    customContentWidth: Math.max(minMenuWidth, metrics.width + Theme.iconSize + menuPadding * 2 + itemPadding * 2 + itemSpacing + (hasTrailingIcons ? itemIconSize + itemSpacing : 0))
+    customContentWidth: Math.max(minMenuWidth, metrics.width + Theme.iconSize + menuPadding * 2 + rowPadding * 2 + rowGap + (hasTrailingIcons ? rowIcon + rowGap : 0))
     onMenuItemsChanged: {
         if (renderActive)
             place();
@@ -234,7 +243,7 @@ DContextMenu {
     TextMetrics {
         id: metrics
         font.family: Theme.fontFamily
-        font.pixelSize: menu.itemFontSize
+        font.pixelSize: menu.rowFont
         text: menu.appLevel ? menu.longestMenuText : ""
     }
 
@@ -245,14 +254,14 @@ DContextMenu {
     TextMetrics {
         id: trashWords
         font.family: Theme.fontFamily
-        font.pixelSize: menu.itemFontSize
+        font.pixelSize: menu.rowFont
         font.weight: Theme.fontWeightMedium
         text: menu.toTrash
     }
     TextMetrics {
         id: goodWords
         font.family: Theme.fontFamily
-        font.pixelSize: menu.itemFontSize
+        font.pixelSize: menu.rowFont
         font.weight: Theme.fontWeightMedium
         text: menu.forGood
     }
@@ -276,7 +285,7 @@ DContextMenu {
             readonly property color ink: Qt.tint(Theme.error, Theme.withAlpha(Theme.onError, menu.swap))
 
             objectName: "trashCard"
-            radius: menu.itemRadius
+            radius: menu.rowRadius
             // Selected by the keys: the error's selected tint, as the key palette's danger rows
             color: Qt.tint(card.selected ? Theme.errorSelected : Theme.errorHover, Theme.withAlpha(Theme.error, menu.swap))
 
@@ -290,9 +299,9 @@ DContextMenu {
             Item {
                 id: bin
 
-                x: menu.itemPadding
+                x: menu.rowPadding
                 anchors.verticalCenter: parent.verticalCenter
-                width: menu.itemIconSize
+                width: menu.rowIcon
                 height: width
                 // One swell as the bin turns into the other
                 scale: 1 + 0.25 * Math.sin(Math.PI * menu.swap)
@@ -300,7 +309,7 @@ DContextMenu {
                 DIcon {
                     anchors.centerIn: parent
                     name: "delete"
-                    size: menu.itemIconSize
+                    size: menu.rowIcon
                     color: card.ink
                     opacity: 1 - menu.swap
                 }
@@ -308,7 +317,7 @@ DContextMenu {
                     anchors.centerIn: parent
                     name: "delete_forever"
                     filled: true
-                    size: menu.itemIconSize
+                    size: menu.rowIcon
                     color: card.ink
                     opacity: menu.swap
                 }
@@ -316,10 +325,10 @@ DContextMenu {
 
             Column {
                 anchors.left: bin.right
-                anchors.leftMargin: menu.itemSpacing
+                anchors.leftMargin: menu.rowGap
                 anchors.verticalCenter: parent.verticalCenter
                 // The key hint gives its room back as it goes
-                width: parent.width - x - menu.itemPadding - (cap.width + Theme.spacingXS) * (1 - menu.swap)
+                width: parent.width - x - menu.rowPadding - (cap.width + Theme.spacingXS) * (1 - menu.swap)
                 spacing: Theme.spacingXXS
 
                 Item {
@@ -334,7 +343,7 @@ DContextMenu {
                         elide: Text.ElideRight
                         wrapMode: Text.NoWrap
                         maximumLineCount: 1
-                        font.pixelSize: menu.itemFontSize
+                        font.pixelSize: menu.rowFont
                         font.weight: Theme.fontWeightMedium
                         color: card.ink
                         opacity: 1 - menu.swap
@@ -345,7 +354,7 @@ DContextMenu {
                         elide: Text.ElideRight
                         wrapMode: Text.NoWrap
                         maximumLineCount: 1
-                        font.pixelSize: menu.itemFontSize
+                        font.pixelSize: menu.rowFont
                         font.weight: Theme.fontWeightMedium
                         color: card.ink
                         opacity: menu.swap
@@ -385,7 +394,7 @@ DContextMenu {
                 id: cap
 
                 anchors.right: parent.right
-                anchors.rightMargin: menu.itemPadding
+                anchors.rightMargin: menu.rowPadding
                 anchors.verticalCenter: parent.verticalCenter
                 text: I18n.trFor("shelf", "Shift")
                 opacity: 1 - menu.swap
@@ -433,28 +442,28 @@ DContextMenu {
                     readonly property color iconInk: usable && !selected ? Theme.surfaceVariantText : ink
 
                     width: parent.width
-                    height: menu.itemHeight
-                    radius: menu.itemRadius
+                    height: menu.rowHeight
+                    radius: menu.rowRadius
                     color: !usable ? "transparent" : selected ? Theme.tertiaryContainer : area.pressed ? Theme.withAlpha(Theme.surfaceText, Theme.stateLayerPressed) : area.containsMouse ? Theme.withAlpha(Theme.surfaceText, Theme.stateLayerHover) : "transparent"
 
                     Row {
                         anchors.left: parent.left
-                        anchors.leftMargin: menu.itemPadding
+                        anchors.leftMargin: menu.rowPadding
                         anchors.right: parent.right
-                        anchors.rightMargin: menu.itemPadding
+                        anchors.rightMargin: menu.rowPadding
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: menu.itemSpacing
+                        spacing: menu.rowGap
 
                         Item {
-                            width: menu.itemIconSize
-                            height: menu.itemIconSize
+                            width: menu.rowIcon
+                            height: menu.rowIcon
                             anchors.verticalCenter: parent.verticalCenter
 
                             AppIconRenderer {
                                 visible: line.modelData.app !== null
                                 anchors.centerIn: parent
                                 iconValue: line.modelData.app ? line.modelData.app.icon || "material:apps" : ""
-                                iconSize: menu.itemIconSize
+                                iconSize: menu.rowIcon
                                 fallbackText: (line.modelData.text ?? "").charAt(0).toUpperCase()
                                 iconColor: line.iconInk
                             }
@@ -462,16 +471,16 @@ DContextMenu {
                                 visible: line.modelData.app === null
                                 anchors.centerIn: parent
                                 name: line.modelData.app === null ? line.modelData.icon : ""
-                                size: menu.itemIconSize
+                                size: menu.rowIcon
                                 color: line.iconInk
                             }
                         }
                         StyledText {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - (menu.itemIconSize + menu.itemSpacing) * (trailing.visible ? 2 : 1)
+                            width: parent.width - (menu.rowIcon + menu.rowGap) * (trailing.visible ? 2 : 1)
                             text: line.modelData.text ?? ""
                             elide: Text.ElideRight
-                            font.pixelSize: menu.itemFontSize
+                            font.pixelSize: menu.rowFont
                             color: line.ink
                         }
                     }
@@ -480,10 +489,10 @@ DContextMenu {
 
                         visible: name !== ""
                         anchors.right: parent.right
-                        anchors.rightMargin: menu.itemPadding
+                        anchors.rightMargin: menu.rowPadding
                         anchors.verticalCenter: parent.verticalCenter
                         name: line.modelData.trailingIcon ?? ""
-                        size: menu.itemIconSize
+                        size: menu.rowIcon
                         color: line.iconInk
                     }
                     MouseArea {
