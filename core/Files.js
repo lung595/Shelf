@@ -171,10 +171,7 @@ function count(stdout, archive) {
 // foldersFirst: a folder's listing, its folders before its files as a file manager lists them
 // (an archive's entries are whole paths: they stay by name, each folder above what it holds).
 function listing(entries, total, foldersFirst) {
-    // A name cut into runs of digits, leading zeros aside, and of the rest, lowercased:
-    // "F010.png" -> ["f", "10", ".png"]
-    const keyed = entries.map(e => ({ "e": e, "hidden": /(^|\/)\./.test(e.name),
-                                      "runs": (e.name.toLowerCase().match(/\d+|\D+/g) || []).map(r => r.replace(/^0+(?=\d)/, "")) }));
+    const keyed = entries.map(e => ({ "e": e, "hidden": /(^|\/)\./.test(e.name), "runs": runs(e.name) }));
     keyed.sort((a, b) => {
         if (a.hidden !== b.hidden)
             return a.hidden ? 1 : -1;
@@ -183,6 +180,17 @@ function listing(entries, total, foldersFirst) {
         return natural(a.runs, b.runs) || (a.e.name < b.e.name ? -1 : a.e.name > b.e.name ? 1 : 0);
     });
     return { "total": total ?? entries.length, "hidden": keyed.filter(k => k.hidden).length, "entries": keyed.slice(0, cap).map(k => k.e) };
+}
+
+// A name cut into runs of digits, leading zeros aside, and of the rest, lowercased:
+// "F010.png" -> ["f", "10", ".png"]
+function runs(name) {
+    return (name.toLowerCase().match(/\d+|\D+/g) || []).map(r => r.replace(/^0+(?=\d)/, ""));
+}
+
+// Two names as a person sorts them, case aside: "f2" before "F10"
+function byName(x, y) {
+    return natural(runs(x), runs(y));
 }
 
 function digit(run) {

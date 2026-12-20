@@ -1,5 +1,6 @@
 .pragma library
 .import "Peek.js" as Peek
+.import "Files.js" as Files
 
 // The music player's rules (run/Player.qml): mpv's command line, where its private socket
 // lives, the JSON lines Shelf sends it and reads from it, the order of an album's queue, the
@@ -166,7 +167,7 @@ function clock(at, stamp, now, playing, duration) {
 // A folder's file names as find prints them, one per NUL: its sounds only, in name order
 function sounds(out) {
     return String(out).split("\0").filter(name => name !== "" && Peek.form(name, "") === "audio")
-        .sort((a, b) => a.localeCompare(b, undefined, { "numeric": true })).slice(0, most.tracks);
+        .sort(Files.byName).slice(0, most.tracks);
 }
 
 function listArgv(dir) {

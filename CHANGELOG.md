@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Fixed
 
 - **Motion works again on DMS 2.2.** The waves, the glow and the progress rings stood still, and slides and fades ran on a straight line instead of their curve, because DMS 2.2 renamed its motion settings. They move again, and DMS's *Motion off* and *Reduce motion* both stop them, springs included.
+- **Numbers sort as a person counts them.** A folder in the places, Tab's completion in the search and an album's queue put *file10* before *file2*; *file2* now comes first, case aside, as in DMS's file picker.
 
 ## 2.2.0 - 2026-12-15
 

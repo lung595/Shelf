@@ -1,6 +1,7 @@
 .pragma library
 
 .import "Store.js" as Store
+.import "Files.js" as Files
 
 // A path typed in the shelf's search, read as a file manager's address bar reads it: the folder
 // it names, the entries of that folder the last name typed matches, and Tab's completion.
@@ -51,7 +52,7 @@ function matches(entries, name) {
         const n = e.name.toLowerCase();
         return n.startsWith(q) ? 1 : n.includes(q) ? 2 : inOrder(n, q) ? 3 : -1;
     };
-    const byName = (a, b) => a.name.localeCompare(b.name, undefined, { "numeric": true, "sensitivity": "base" });
+    const byName = (a, b) => Files.byName(a.name, b.name);
     return entries.filter(e => name.startsWith(".") || !e.name.startsWith("."))
         .map(e => [rank(e), e])
         .filter(r => r[0] >= 0)
