@@ -78,7 +78,7 @@ FocusScope {
     property string picked: ""
     // The sheet opened: the parts come in
     property bool on: false
-    readonly property bool still: Theme.currentAnimationBaseDuration <= 0 || SettingsData.reduceMotion
+    readonly property bool still: Theme.reduceMotion
 
     readonly property real pad: Theme.spacingXL
     readonly property real badge: Theme.buttonHeightM

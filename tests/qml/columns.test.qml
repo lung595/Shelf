@@ -275,7 +275,7 @@ Item {
             tally.check("→ on the row opens it again, at rest", [key(Qt.Key_Right), face.previewing], [true, true]);
         }, () => {
             tally.check("its columns come back at rest", [cols !== null, cols.entered], [true, false]);
-            Theme.currentAnimationBaseDuration = 0;
+            SettingsData.motionDuration = -1;
             keys([Qt.Key_Right, Qt.Key_Right]);
             tally.check("motion off: the strip is in place at once", [at()[0], strip().x], ["Musique/Album", cols.pad - strip().step]);
             key(Qt.Key_Left);
@@ -290,7 +290,7 @@ Item {
             tally.check("once listed the foot is that folder's", [cols.hint, cols.facts], ["file", "3 items"]);
             key(Qt.Key_Left);
             tally.check("back at the folder previewed the breadcrumb goes as it was, never as one crumb", [crumbs().visible, crumbs().list.length], [false, 2]);
-            Theme.currentAnimationBaseDuration = 500;
+            SettingsData.motionDuration = 2;
             key(Qt.Key_Escape);
             tally.check("Esc closes the whole preview from any depth", [face.previewing, face.columns], [false, null]);
             face.select(daemon.store.indexOf("f1"));

@@ -275,7 +275,7 @@ Item {
             fakeTools.installing = "";
             fakeTools.typed = "";
             // The page's fade-in and the found setting's highlight follow DMS's animation speed
-            Theme.currentAnimationBaseDuration = 1000;
+            SettingsData.motionDuration = 4;
             view.open("secrets");
         }, () => {
             const page = pages[2];
@@ -284,7 +284,7 @@ Item {
             const fade = anims.find(a => a.animations !== undefined);
             tally.check("at speed 1000 ms: a page fades in over 300 ms, a highlight holds 600 ms and fades over 600 ms",
                         [enter?.duration, fade?.animations[0].duration, fade?.animations[1].duration], [300, 600, 600]);
-            Theme.currentAnimationBaseDuration = 500;
+            SettingsData.motionDuration = 2;
             view.open("translation");
         }, () => {
             const never = widget("neverTranslate");

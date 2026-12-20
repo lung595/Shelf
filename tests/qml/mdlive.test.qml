@@ -155,12 +155,12 @@ Item {
             ed.put(ed.src, ed.anchor(), area.cursorPosition);
             tally.check("drawn again, it does not play again", h.box().ticking, false);
             // DMS's animations off: a click's mark is at its end state at once
-            const speed = Theme.currentAnimationBaseDuration;
-            Theme.currentAnimationBaseDuration = 0;
+            const speed = SettingsData.motionDuration;
+            SettingsData.motionDuration = -1;
             ed.flip("> [!faq]- Why?");
             tally.check("with the animations off the chevron is turned at once", [find(area, o => o.turning !== undefined).turning, find(area, o => o.name === "chevron_right" && o.visible).rotation], [false, 0]);
             ed.flip("> [!faq]- Why?");
-            Theme.currentAnimationBaseDuration = speed;
+            SettingsData.motionDuration = speed;
             h.was = ed.drawn;
             Theme.isLightMode = !Theme.isLightMode;
         }, () => {

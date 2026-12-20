@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.Common
 import "../core/Ocr.js" as Ocr
+import "Curves.js" as Curves
 
 // The text tesseract read in a picture (run/Ocr.qml), laid over it where each word is drawn.
 // At rest nothing is drawn: the picture stays clean, as in Apple's Live Text. While tesseract
@@ -202,7 +203,7 @@ Item {
                     to: 1
                     duration: Theme.expressiveDurations.expressiveSlowEffects * 3
                     easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.expressiveCurves.emphasizedDecel
+                    easing.bezierCurve: Curves.emphasizedDecel
                 }
                 PauseAnimation {
                     duration: Theme.expressiveDurations.expressiveEffects

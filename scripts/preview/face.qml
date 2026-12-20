@@ -119,7 +119,7 @@ Window {
     // Time between two steps: every Behavior settles, and the drop pane's hold timer (550 ms,
     // real time even with motion off) opens the choices. Offscreen animations lag behind
     // the clock, so "running" waits one more step for its 160 ms glide to reach 50 %.
-    readonly property int settle: Theme.currentAnimationBaseDuration > 0 ? 1200 : 600
+    readonly property int settle: !Theme.motionOff ? 1200 : 600
 
     // drop-SUBJECT-HOW-FAMILY[-wide]: the drop pane under the pane's header, a family open or none.
     // SUBJECT: picture (the made-up PNG), pdf, app (an AppImage on the real shelf), code (a copied
@@ -809,7 +809,7 @@ Window {
 
         readonly property string path: win.albumDir + "/" + win.songs[0]
         readonly property var it: ({ "id": "m1", "name": win.songs[0] })
-        readonly property var face: ({ "previewing": false, "moving": Theme.currentAnimationBaseDuration > 0, "busy": false })
+        readonly property var face: ({ "previewing": false, "moving": !Theme.motionOff, "busy": false })
         readonly property var tools: win.shelf.tools
         readonly property var store: win.shelf.store
         readonly property var daemon: win.shelf

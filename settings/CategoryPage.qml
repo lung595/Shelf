@@ -16,7 +16,7 @@ Item {
 
     readonly property var info: view.info(category)
     // DMS's "None" animation speed or its Reduce motion switch (SettingsData is absent offscreen)
-    readonly property bool reduceMotion: Theme.currentAnimationBaseDuration <= 0 || (typeof SettingsData !== "undefined" && SettingsData.reduceMotion)
+    readonly property bool reduceMotion: Theme.reduceMotion
 
     // Whether the setting `key` shows: always while browsing (the page itself
     // is shown or hidden), only the matches while a search filters

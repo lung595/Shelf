@@ -3,7 +3,7 @@ import QtQuick
 
 // Preview stand-in for the DMS theme: only the tokens shelf reads, with DMS's
 // default sizes. "light" among the arguments switches to the light palette;
-// "still" sets the animation speed to 0, as DMS's "None" does, so every
+// "still" turns motion off (SettingsData.motionDuration -1), as DMS's "Off" does, so every
 // Behavior jumps and the looping motions stop. Not loaded by the plugin.
 // Adapted from smartTimer/scripts/preview/imports/qs/Common/Theme.qml (same author).
 QtObject {
@@ -11,7 +11,6 @@ QtObject {
 
     readonly property bool light: Qt.application.arguments.indexOf("light") >= 0
     property bool isLightMode: light
-    property int currentAnimationBaseDuration: Qt.application.arguments.indexOf("still") >= 0 ? 0 : 500
     // A made-up picture (mock/wallpaper.png, a gradient made with ffmpeg): previews never show the
     // user's own, and the seed's first row still has a true picture to show
     property string wallpaperPath: decodeURIComponent(Qt.resolvedUrl("../../../mock/wallpaper.png").toString().replace(/^file:\/\//, ""))
@@ -144,44 +143,65 @@ QtObject {
     property real listItemHeight: 56
     readonly property real groupedListGap: spacingXXS
 
-    // DMS's motion tokens, scaled by the animation speed as Theme.qml does
-    readonly property int shorterDuration: Math.round(currentAnimationBaseDuration * 0.2)
-    readonly property int shortDuration: Math.round(currentAnimationBaseDuration * 0.3)
+    // DMS 2.2's motion tokens (Common/Theme.qml): SettingsData.motionDuration picks the speed,
+    // -1 is "off"; with reduce motion on as well, reduceMotion is true
+    readonly property var motionDurationScales: [0.5, 0.75, 1, 1.5, 2]
+    readonly property bool motionOff: SettingsData.motionDuration < 0
+    readonly property bool reduceMotion: motionOff || SettingsData.reduceMotion
+    readonly property real motionScale: motionOff ? 0 : motionDurationScales[SettingsData.motionDuration] ?? 1
+    readonly property real springScale: motionOff ? 1 : motionScale
+
+    function motionMs(specMs) {
+        return Math.round(specMs * motionScale);
+    }
+
+    readonly property int shorterDuration: motionMs(100)
+    readonly property int shortDuration: motionMs(150)
+    readonly property int mediumDuration: motionMs(300)
+    readonly property int longDuration: motionMs(500)
+    readonly property int extraLongDuration: motionMs(1000)
     readonly property int standardEasing: Easing.OutCubic
-    readonly property int extraLongDuration: currentAnimationBaseDuration * 2
+    readonly property int emphasizedEasing: Easing.OutQuart
     readonly property var expressiveDurations: ({
-            "normal": currentAnimationBaseDuration * 0.8,
-            "expressiveFastSpatial": currentAnimationBaseDuration * 0.7,
-            "expressiveDefaultSpatial": currentAnimationBaseDuration,
-            "expressiveFastEffects": currentAnimationBaseDuration * 0.3,
-            "expressiveEffects": currentAnimationBaseDuration * 0.4,
-            "expressiveSlowEffects": currentAnimationBaseDuration * 0.6
+            "expressiveFastSpatial": motionMs(350),
+            "expressiveDefaultSpatial": motionMs(500),
+            "expressiveSlowSpatial": motionMs(650),
+            "expressiveFastEffects": motionMs(150),
+            "expressiveEffects": motionMs(200),
+            "expressiveSlowEffects": motionMs(300)
         })
     readonly property var expressiveCurves: ({
+            "expressiveFastSpatial": [0.42, 1.67, 0.21, 0.9, 1, 1],
             "expressiveDefaultSpatial": [0.38, 1.21, 0.22, 1, 1, 1],
+            "expressiveSlowSpatial": [0.39, 1.29, 0.35, 0.98, 1, 1],
+            "expressiveFastEffects": [0.31, 0.94, 0.34, 1, 1, 1],
             "expressiveEffects": [0.34, 0.8, 0.34, 1, 1, 1],
-            "emphasized": [0.05, 0, 2 / 15, 0.06, 1 / 6, 0.4, 5 / 24, 0.82, 0.25, 1, 1, 1],
-            "emphasizedAccel": [0.3, 0, 0.8, 0.15, 1, 1],
-            "emphasizedDecel": [0.05, 0.7, 0.1, 1, 1, 1],
-            "standard": [0.2, 0, 0, 1, 1, 1]
+            "expressiveSlowEffects": [0.34, 0.88, 0.34, 1, 1, 1]
         })
 
-    // DMS's springs ([stiffness, damping], unit mass, for a 500 ms transition), scaled by the
-    // animation speed as Theme.qml does; the bounce setting is left at its default
+    // DMS's springs ([stiffness, damping], unit mass), scaled by the speed as Theme.qml does;
+    // the bounce setting is left at its default
     readonly property var springSpecs: ({
-            "fastSpatial": [800, 33.9],
-            "defaultSpatial": [380, 31.2]
+            "fastSpatial": [800, 2 * 0.6 * Math.sqrt(800)],
+            "defaultSpatial": [380, 2 * 0.8 * Math.sqrt(380)],
+            "slowSpatial": [200, 2 * 0.8 * Math.sqrt(200)],
+            "standardDefaultSpatial": [700, 2 * 0.9 * Math.sqrt(700)],
+            "fastEffects": [3800, 2 * Math.sqrt(3800)],
+            "defaultEffects": [1600, 2 * Math.sqrt(1600)],
+            "slowEffects": [800, 2 * Math.sqrt(800)]
         })
-    readonly property bool springMotionDisabled: currentAnimationBaseDuration <= 0
 
-    function springPreset(name, baseDuration) {
-        const f = Math.max(0.05, baseDuration / 500);
+    function springPreset(name) {
+        const spec = springSpecs[name];
         return {
-            "stiffness": springSpecs[name][0] / (f * f),
-            "damping": springSpecs[name][1] / f,
+            "stiffness": spec[0] / (springScale * springScale),
+            "damping": spec[1] / springScale,
             "mass": 1
         };
     }
+
+    // DMS's radius strength at its default
+    readonly property real shapeScale: 1
 
     function slot(container, onContainer) {
         return {

@@ -134,10 +134,10 @@ Item {
             // A busy machine can still show the zip's pill here: let it go, so the count starts again
             if (h.later(!fx.visible))
                 return false;
-            Theme.currentAnimationBaseDuration = 0;
+            SettingsData.motionDuration = -1;
             keep("demo.mp4");
             tally.check("with motion off nothing flies: the pill is there with its count", [named("shelvedFlyer").visible, named("shelvedPill").opacity, fx.coming + fx.count, check("demo.mp4")], [false, 1, 1, true]);
-            Theme.currentAnimationBaseDuration = 500;
+            SettingsData.motionDuration = 2;
             face.wantSearch = true;
             tally.check("once the search field has the header's room, the pill is back where its tab is", face.shelfSpot(100).x < 100 + Theme.spacingL, true);
             face.wantSearch = false;

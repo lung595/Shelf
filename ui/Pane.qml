@@ -4,6 +4,7 @@ import qs.Common
 import qs.DCommon.Widgets
 import "../core/Actions.js" as Actions
 import "../core/Qr.js" as Qr
+import "Curves.js" as Curves
 
 // The pane beside the list: the current row's title, its badge and the actions of
 // its kind on top, its preview in the middle (copied code: ui/Source.qml; a picture's text,
@@ -189,7 +190,7 @@ Item {
             to: 1
             duration: ghost.it ? Theme.expressiveDurations.expressiveFastEffects : 0
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: Theme.expressiveCurves.emphasizedAccel
+            easing.bezierCurve: Curves.emphasizedAccel
         }
         ParallelAnimation {
             Motion.Effect {

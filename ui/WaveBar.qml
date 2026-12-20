@@ -22,7 +22,7 @@ M3WaveProgress {
     property color ground: Theme.surfaceContainerHigh
     readonly property bool known: progress >= 0
     // DMS lets things move: animation speed above 0 and Reduce motion off (as ShelfFace.moving)
-    readonly property bool moving: Theme.currentAnimationBaseDuration > 0 && !(typeof SettingsData !== "undefined" && SettingsData.reduceMotion)
+    readonly property bool moving: !Theme.reduceMotion
 
     height: Theme.spacingM
     value: known ? Math.min(1, progress) : moving ? 1 : 0

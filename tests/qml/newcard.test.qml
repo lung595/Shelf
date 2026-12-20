@@ -297,10 +297,10 @@ Item {
             tally.check("round ends, tight corners inside", [members[0].topLeftRadius, members[0].topRightRadius, members[4].topRightRadius, members[2].topLeftRadius], [20, Theme.cornerRadiusS, 20, Theme.cornerRadiusS]);
             group.held = 1;
             tally.check("the pressed button widens, its neighbours give way, the group as wide as before", [group.widths[1] - group.rest[1], group.widths[0] - group.rest[0], group.widths.reduce((a, b) => a + b, 0)], [Theme.spacingM, -Theme.spacingM / 2, group.rest.reduce((a, b) => a + b, 0)]);
-            const speed = Theme.currentAnimationBaseDuration;
-            Theme.currentAnimationBaseDuration = 0;
+            const speed = SettingsData.motionDuration;
+            SettingsData.motionDuration = -1;
             tally.check("motion off: no button changes width under a press, its state layer still says it", [group.widths, members[1].pressed], [group.rest, true]);
-            Theme.currentAnimationBaseDuration = speed;
+            SettingsData.motionDuration = speed;
             group.held = -1;
             tally.check("no button has the focus, nor the card: what is typed goes on", [h.card.activeFocus, ctl.keyboardDismissRequested, h.rester.running], [false, false, true]);
 

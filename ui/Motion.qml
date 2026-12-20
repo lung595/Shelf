@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Common
+import "Curves.js" as Curves
 
 // The face's M3 Expressive motion from DMS's tokens, shared by every ui/ file as
 // Motion.Spatial, Motion.Effect, Motion.Tint and Motion.Rise: one for what moves or changes shape
@@ -8,7 +9,7 @@ import qs.Common
 // tints stay. Never instantiated itself, only its components are.
 QtObject {
     component Spatial: NumberAnimation {
-        duration: SettingsData.reduceMotion ? 0 : Theme.expressiveDurations.expressiveDefaultSpatial
+        duration: Theme.reduceMotion ? 0 : Theme.expressiveDurations.expressiveDefaultSpatial
         easing.type: Easing.BezierSpline
         easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
     }
@@ -20,9 +21,9 @@ QtObject {
     // The host's size and the bars folding away for the wide preview (Space): no overshoot, so
     // a size capped at the screen's edge never passes it; none at all with DMS's reduced motion
     component Resize: NumberAnimation {
-        duration: SettingsData.reduceMotion ? 0 : Theme.expressiveDurations.expressiveDefaultSpatial
+        duration: Theme.reduceMotion ? 0 : Theme.expressiveDurations.expressiveDefaultSpatial
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: Theme.expressiveCurves.emphasizedDecel
+        easing.bezierCurve: Curves.emphasizedDecel
     }
     // One part of an Island card coming in (ui/UsbCard.qml, ui/ActionGroup.qml): it fades in
     // and rises into place, `order` beats after the sheet opened. The part starts at opacity 0
@@ -62,7 +63,7 @@ QtObject {
 
         duration: out ? Theme.expressiveDurations.expressiveFastEffects : Theme.expressiveDurations.expressiveEffects
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: out ? Theme.expressiveCurves.emphasizedAccel : Theme.expressiveCurves.emphasizedDecel
+        easing.bezierCurve: out ? Curves.emphasizedAccel : Curves.emphasizedDecel
     }
     component Tint: ColorAnimation {
         duration: Theme.expressiveDurations.expressiveSlowEffects

@@ -233,13 +233,13 @@ Item {
             face.fxGlide = true;
 
             // --- nothing may move: everything is there at once
-            Theme.currentAnimationBaseDuration = 0;
+            SettingsData.motionDuration = -1;
             face.rest(1);
             tally.check("motion off: the tab is on the pointer's row at once, the pane's row still waits", [body.tab, body.tabEnd, body.live, face.it.id], [row, row * 2, false, id(4)]);
         }, () => {
             face.show(2);
             tally.check("…and a new row lands whole: no spring, no old preview", [face.it.id, body.tab, body.tabEnd, body.live, ghost.it, pane.fresh, pane.off], [id(2), row * 2, row * 3, false, null, 1, 0]);
-            Theme.currentAnimationBaseDuration = 500;
+            SettingsData.motionDuration = 2;
         }, () => {
             SettingsData.reduceMotion = true;
             face.show(5);

@@ -813,7 +813,7 @@ Item {
             height: Theme.sliderHandleHeight
             visible: view.film !== null
             value: view.film && view.film.duration > 0 ? Math.min(1, view.film.position / view.film.duration) : 0
-            isPlaying: view.playing && Theme.currentAnimationBaseDuration > 0
+            isPlaying: view.playing && !Theme.reduceMotion
             fillColor: Theme.primary
             playheadColor: Theme.primary
             trackColor: Theme.secondaryContainer

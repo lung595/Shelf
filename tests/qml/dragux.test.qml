@@ -132,11 +132,11 @@ Item {
             over("own");
             face.mapDwell = 0.5;
             const gauge = find(face.dropPane, c => c.objectName === "gauge" && c.width > 0);
-            Theme.currentAnimationBaseDuration = 0;
+            SettingsData.motionDuration = -1;
             tally.check("the gauge fills while the pointer rests, and not where motion is off", [gauge !== null, gauge?.width], [true, 0]);
         }, () => {
             tally.check("motion off: the family opened all the same", face.mapOpen, at("own"));
-            Theme.currentAnimationBaseDuration = 500;
+            SettingsData.motionDuration = 2;
             daemon.dragging = false;
             daemon.grabbed = null;
         }]

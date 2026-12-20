@@ -212,10 +212,10 @@ Item {
             tally.check("Mount filled, Trust tonal, Ignore and Format… quiet", h.buttons().map(b => String(b.color)), [Theme.primary, Theme.secondaryContainer, Theme.surfaceContainerHighest, Theme.surfaceContainerHighest].map(String));
             group.held = 1;
             tally.check("the pressed button widens, its neighbours give way, the group as wide as before", [group.widths[1] - group.rest[1], group.widths[0] - group.rest[0], group.widths.reduce((a, b) => a + b, 0)], [Theme.spacingM, -Theme.spacingM / 2, group.rest.reduce((a, b) => a + b, 0)]);
-            const speed = Theme.currentAnimationBaseDuration;
-            Theme.currentAnimationBaseDuration = 0;
+            const speed = SettingsData.motionDuration;
+            SettingsData.motionDuration = -1;
             tally.check("motion off: no button changes width under a press", group.widths, group.rest);
-            Theme.currentAnimationBaseDuration = speed;
+            SettingsData.motionDuration = speed;
             group.held = -1;
             const at = h.text("usbName").mapToItem(h.card, 4, 4);
             ev.mouseClick(h.card, at.x, at.y, Qt.LeftButton, Qt.NoModifier, 0);

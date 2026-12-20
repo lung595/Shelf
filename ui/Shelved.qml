@@ -3,6 +3,7 @@ import Quickshell.Widgets
 import qs.Common
 import qs.DCommon.Widgets
 import "../core/Arc.js" as Arc
+import "Curves.js" as Curves
 
 // The confirmation that files went on the shelf from a place or a folder's columns (Ctrl+S, the
 // menu's Keep): ShelfFace.shelved(from, look, count, tint) plays it here. The Shelf tab is away
@@ -193,7 +194,7 @@ Item {
         to: 1
         // From one place on view to another: M3E's emphasized curve for a long trip across the face
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: Theme.expressiveCurves.emphasized
+        easing.bezierCurve: Curves.emphasized
     }
 
     Motion.Effect {

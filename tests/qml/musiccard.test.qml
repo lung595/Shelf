@@ -211,11 +211,11 @@ Item {
             tally.check("the next track's tags show", [view().info.title, view().mine], ["Second", true]);
             take();
             tally.check("motion on: the frame clock runs", find(view(), o => o.running !== undefined && o.frameTime !== undefined).running, true);
-            Theme.currentAnimationBaseDuration = 0;
+            SettingsData.motionDuration = -1;
         }, () => {
             tally.check("motion off: no frame clock, no wave, no pulse, nothing heard", [find(view(), o => o.running !== undefined && o.frameTime !== undefined).running, wavy().isPlaying, view().pulse, take().length], [false, false, 0, 0]);
             tally.check("the song still plays and the card still says so", [player.state, art().playing], ["playing", true]);
-            Theme.currentAnimationBaseDuration = 500;
+            SettingsData.motionDuration = 2;
             tally.check("the pane: one column", [view().two, view().tiny, view().width >= 260], [false, false, true]);
             const glow = find(view(), o => o.rx !== undefined && o.ry !== undefined);
             tally.check("the pane: the volume shows, the glow ends inside the card, no large figure under it",

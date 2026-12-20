@@ -174,12 +174,12 @@ Item {
             tally.check("…the list is laid out at its new width at once", h.list.width, h.body.split);
             tally.check("…the surface is never traced again", h.traced, 0);
             tally.check("…the body keeps one size all the way", new Set(h.bodySizes).size, 1);
-            Theme.currentAnimationBaseDuration = 0;
+            SettingsData.motionDuration = -1;
             face.previewing = true;
         }, () => {
             tally.check("motion off: Space opens at once, nothing scaled or clipped", [h.body.edge, h.body.zooming, h.body.zoom, h.body.still], [0, false, 1, true]);
             face.previewing = false;
-            Theme.currentAnimationBaseDuration = 500;
+            SettingsData.motionDuration = 2;
         }]
 
     Timer {

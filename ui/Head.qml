@@ -2,6 +2,7 @@ import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
 import "../core/Queue.js" as Queue
+import "Curves.js" as Curves
 
 // The face's header, one line: the two tabs as a button group, then search, the
 // paste queue, private mode, "clear all" and "add a file". The search field stays folded into its
@@ -119,14 +120,14 @@ Item {
                 NumberAnimation {
                     duration: head.face.searching ? Theme.expressiveDurations.expressiveDefaultSpatial : Theme.expressiveDurations.expressiveFastSpatial
                     easing.type: Easing.BezierSpline
-                    easing.bezierCurve: head.face.searching ? Theme.expressiveCurves.expressiveDefaultSpatial : Theme.expressiveCurves.emphasizedDecel
+                    easing.bezierCurve: head.face.searching ? Theme.expressiveCurves.expressiveDefaultSpatial : Curves.emphasizedDecel
                 }
             }
             Behavior on opacity {
                 NumberAnimation {
                     duration: head.face.searching ? Theme.expressiveDurations.expressiveEffects : Theme.expressiveDurations.expressiveFastSpatial
                     easing.type: Easing.BezierSpline
-                    easing.bezierCurve: head.face.searching ? Theme.expressiveCurves.expressiveEffects : Theme.expressiveCurves.standard
+                    easing.bezierCurve: head.face.searching ? Theme.expressiveCurves.expressiveEffects : Curves.standard
                 }
             }
         }

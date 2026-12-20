@@ -239,10 +239,10 @@ Item {
             h.counting = false;
             tally.check("back out: drawn higher over many frames, laid out once", [at()[0], new Set(h.rises).size > 3, h.laidOut() <= 1, strip().rise], ["Musique", true, true, 0]);
             tally.check("at rest the list keeps the card's own margin above it", strip().y, cols.pad);
-            Theme.currentAnimationBaseDuration = 0;
+            SettingsData.motionDuration = -1;
             keys([Qt.Key_End, Qt.Key_Up, Qt.Key_Space]);
             tally.check("motion off: the preview is open at once, the list narrow, nothing cut by a window", [cols.opening, list().width, list().parent.clip, strip().rise], [1, cols.listWidth, false, 0]);
-            Theme.currentAnimationBaseDuration = 500;
+            SettingsData.motionDuration = 2;
         }]
     property var wide: []
 

@@ -15,6 +15,9 @@ QtObject {
     property string clipboardSize: (Qt.application.arguments.find(a => a.startsWith("size=")) ?? "size=compact").slice(5)
     property bool clipboardUseOverlayLayer: false
     property bool reduceMotion: false
+    // DMS 2.2's animation speed: an index into Theme.motionDurationScales (2 is 1x), -1 is off;
+    // "still" among the arguments turns it off
+    property int motionDuration: Qt.application.arguments.indexOf("still") >= 0 ? -1 : 2
     readonly property real barInnerPaddingDefault: 4
 
     function getPrimaryBarConfig() {

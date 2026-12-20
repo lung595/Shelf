@@ -517,7 +517,7 @@ Item {
             tally.check("and is not read again, nor does it glow again", [take("tesseract").length, glint().running, text().beat], [0, false, 0]);
             // --- DMS's motion off
             h.add("still.png");
-            Theme.currentAnimationBaseDuration = 0;
+            SettingsData.motionDuration = -1;
             pick("still.png");
             // tesseract starts 300 ms from here, and the Text button waits 400 ms more to show
         }, () => {}, () => {
@@ -528,7 +528,7 @@ Item {
             ocr.toggle();
             tally.check("motion off: the Text button still reveals every paragraph, at once", [text().reveal, walk(text(), o => o.objectName === "liveWave" && o.visible, []).length], [1, 2]);
             ocr.toggle();
-            Theme.currentAnimationBaseDuration = 500;
+            SettingsData.motionDuration = 2;
             daemon.store.remove(h.ids["still.png"]);
             h.add("card.png");
             pick("card.png");
@@ -839,7 +839,7 @@ Item {
             tally.check("already in that language, no translator installed, a failure: each is said", states, ["Already in EN", "Translation is not available", "Translation failed"]);
             // A long answer for a word low in the picture: the bubble has more room above it.
             // Motion off, so the bubble has its full height once it is laid out, with the next frame
-            Theme.currentAnimationBaseDuration = 0;
+            SettingsData.motionDuration = -1;
             ocr.take(11, 11);
             part("liveBubbleTranslate").item.clicked();
             tongue.say(tongue.asked[1][0], {
@@ -869,7 +869,7 @@ Item {
             const chips = walk(stage(), o => o.objectName === "liveChip", []);
             const inside = (c, name) => find(c, o => o.objectName === name);
             tally.check("two codes: a link with its place, a Wi-Fi network without one; neither shows at rest", [ocr.codes.map(c => [c.kind, c.hidden, c.box !== null]), chips.map(c => c.shows), drawn()], [[["link", false, true], ["wifi", true, false]], [false, false], []]);
-            Theme.currentAnimationBaseDuration = 500;
+            SettingsData.motionDuration = 2;
             const mid = Ocr.place({ "x": 330, "y": 130, "w": 0, "h": 0 }, t.box);
             t.move(mid.x, mid.y, false);
             tally.check("the pointer on a code: its frame and its chip, with what it holds", [t.hotCode, drawn(), chips.map(c => c.shows), inside(chips[0], "liveChipText").text, inside(chips[0], "liveChipOpen").visible], [0, ["liveCode"], [true, false], "example.org/concert", true]);

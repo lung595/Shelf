@@ -31,9 +31,9 @@ Item {
         h.Window.window.visible = false;
         tally.check(what + ": none runs while its window is hidden", running(face), 0);
         h.Window.window.visible = true;
-        Theme.currentAnimationBaseDuration = 0;
+        SettingsData.motionDuration = -1;
         tally.check(what + ": none runs with motion at 0", running(face), 0);
-        Theme.currentAnimationBaseDuration = 500;
+        SettingsData.motionDuration = 2;
         tally.check(what + ": motions run again", running(face) >= 1, true);
     }
 
@@ -75,15 +75,15 @@ Item {
             stillWhenHidden("an action running");
             walker.stop();
             // Long enough that the timers' jitter stays well inside the gap between the two times
-            Theme.currentAnimationBaseDuration = 2000;
-            probe.interval = Theme.expressiveDurations.expressiveFastEffects + 100;
+            SettingsData.motionDuration = 4;
+            probe.interval = Theme.expressiveDurations.expressiveFastEffects + 50;
             ambient.on = false;
             probe.then = () => {
                 tally.check("a fade out is over on the fast time", ambient.opacity, 0);
                 ambient.on = true;
                 probe.then = () => {
                     tally.check("a fade in is not over on the fast time", ambient.opacity < 1, true);
-                    Theme.currentAnimationBaseDuration = 500;
+                    SettingsData.motionDuration = 2;
                     tally.finish();
                 };
                 probe.restart();

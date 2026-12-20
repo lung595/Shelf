@@ -19,7 +19,7 @@ Item {
     readonly property bool dim: view.filtering && badge === 0
     readonly property color ink: on ? Theme.onSelectedContainer : Theme.surfaceText
     // DMS's "None" animation speed or its Reduce motion switch (SettingsData is absent offscreen)
-    readonly property bool reduceMotion: Theme.currentAnimationBaseDuration <= 0 || (typeof SettingsData !== "undefined" && SettingsData.reduceMotion)
+    readonly property bool reduceMotion: Theme.reduceMotion
 
     opacity: dim ? 0.38 : 1
     activeFocusOnTab: true

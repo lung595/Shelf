@@ -57,7 +57,7 @@ Window {
     Timer {
         property bool widened: !win.args.includes("wide")
 
-        interval: Theme.currentAnimationBaseDuration > 0 ? 1200 : 600
+        interval: !Theme.motionOff ? 1200 : 600
         running: true
         repeat: true
         onTriggered: {

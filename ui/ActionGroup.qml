@@ -33,7 +33,7 @@ Item {
     readonly property real gap: Theme.groupedListGap
     readonly property real side: Theme.spacingL
     readonly property real iconWidth: Theme.buttonHeightS + Theme.spacingM
-    readonly property bool still: Theme.currentAnimationBaseDuration <= 0 || SettingsData.reduceMotion
+    readonly property bool still: Theme.reduceMotion
     // Bumped when a member is made or goes: the widths are read from the members
     property int made: 0
     readonly property var naturals: {

@@ -15,7 +15,7 @@ Item {
     property bool indeterminate: false
     property real progress: 0
     property color color: Theme.primary
-    readonly property bool moving: Theme.currentAnimationBaseDuration > 0 && !SettingsData.reduceMotion
+    readonly property bool moving: !Theme.reduceMotion
     readonly property alias strokeWidth: wave.strokeWidth
     readonly property alias trackStrokeWidth: wave.trackStrokeWidth
     readonly property alias maxWaveAmplitude: wave.maxWaveAmplitude

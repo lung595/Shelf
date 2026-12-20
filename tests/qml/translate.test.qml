@@ -240,11 +240,11 @@ Item {
             h.asked = sent[0].id;
             say(run[0], { "ready": true, "pairs": [["en", "fr"]] });
             tally.check("translating: still the bars; the eyebrow says so", [card.status, named("translateShimmer").visible, named("translateEyebrow").text, paras().length], ["translating", true, "Translating…", 0]);
-            const speed = Theme.currentAnimationBaseDuration;
+            const speed = SettingsData.motionDuration;
             const light = [face.moving, named("translateShimmerRun").running];
-            Theme.currentAnimationBaseDuration = 0;
+            SettingsData.motionDuration = -1;
             tally.check("the light travels over the bars while the face moves; with motion off they stand still", [light, face.moving, named("translateShimmerRun").running, named("translateShimmer").visible], [[true, true], false, false, true]);
-            Theme.currentAnimationBaseDuration = speed;
+            SettingsData.motionDuration = speed;
             h.barsAt = named("translateShimmer").mapToItem(card, 0, 0).y;
             tally.check("four bars, each in a line of the text's own height", named("translateShimmer").height, 4 * card.pitch);
             say(h.worker, { "id": h.asked, "part": "Veuillez redémarrer le service." });

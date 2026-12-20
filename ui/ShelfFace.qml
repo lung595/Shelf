@@ -362,7 +362,7 @@ FocusScope {
     // The ongoing motions (glow, sway, sheen, liquid) run only while the face shows and
     // DMS lets things move: animation speed above 0 and Reduce motion off.
     // SettingsData is DMS's; the preview stand-ins have none, hence typeof.
-    readonly property bool moving: visible && Window.visibility !== Window.Hidden && Theme.currentAnimationBaseDuration > 0 && !(typeof SettingsData !== "undefined" && SettingsData.reduceMotion)
+    readonly property bool moving: visible && Window.visibility !== Window.Hidden && !Theme.reduceMotion
 
     clip: true
 
@@ -2776,8 +2776,8 @@ FocusScope {
         // The spring still has somewhere to go: its frames run only then
         property bool live: false
         // DMS's springs ({ stiffness, damping }), null where DMS has none or motion is off: the curve then
-        readonly property var quick: root.fxSpring && typeof Theme.springPreset === "function" && !Theme.springMotionDisabled ? Hover.lively(Theme.springPreset("fastSpatial", Theme.currentAnimationBaseDuration), 2, 0.55) : null
-        readonly property var slow: quick && root.fxLiquid ? Hover.lively(Theme.springPreset("defaultSpatial", Theme.currentAnimationBaseDuration), 0.9, 0.6) : quick
+        readonly property var quick: root.fxSpring && !Theme.reduceMotion ? Hover.lively(Theme.springPreset("fastSpatial"), 2, 0.55) : null
+        readonly property var slow: quick && root.fxLiquid ? Hover.lively(Theme.springPreset("defaultSpatial"), 0.9, 0.6) : quick
         // The tab as drawn: from its edges (never over 2.4 rows), as far as it shows
         readonly property var span: Hover.stretch(e0, e1 + root.rowHeight, goal, root.rowHeight, 2.4)
         readonly property real tab: Math.max(0, Math.min(tall - root.rowHeight, span[0] - list.contentY + rest))
