@@ -252,6 +252,12 @@ Item {
             h.held.stdout("step erase");
             h.held.stdout("progress 0.4231");
             tally.check("the zero-fill: its step and its share done, on a bar as wide as the sheet's content, its track showing", [h.one("formatStep").text, h.one("formatBar").value, h.one("formatBar").known, h.one("formatBar").width === h.one("formatBar").parent.width && h.one("formatBar").width > 300, h.one("formatBar").trackColor.a > 0.2], ["Erasing…  42 %", 0.4231, true, true, true]);
+            const live = IslandActivityService.entries.find(e => e.source === "shelf" && e.id === "device");
+            tally.check("the closed Island shows it as a live activity, its click asks for the sheet", [live?.title, live?.clickTarget, live?.clickMethod, JSON.stringify(live).indexOf("SanDisk")], ["Formatting", "shelf", "formatShown", -1]);
+            h.sheet.close();
+            const ipc = Array.from(daemon.data).find(o => typeof o.daemon === "object" && o.data && Array.from(o.data).some(x => typeof x.formatShown === "function"));
+            const verbs = Array.from(ipc.data).find(x => typeof x.formatShown === "function");
+            tally.check("that click opens the sheet on the format running", [verbs.formatShown(), h.sheet.shouldBeVisible], ["SHELF_OK", true]);
             h.held.stdout("step format");
             tally.check("making the file system tells no share: the whole line waves, no playhead", [h.one("formatStep").text, h.one("formatBar").known, h.one("formatBar").value, h.one("formatBar").isPlaying, h.one("formatBar").playheadColor.a], ["Formatting…", false, 1, true, 0]);
             SettingsData.reduceMotion = true;

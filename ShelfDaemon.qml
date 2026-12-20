@@ -150,14 +150,6 @@ Item {
     property var usbLent: null
     // That Island's sheet is open on the card
     property bool usbShown: false
-    // The Islands whose clipboard pill shows the format or the flash running (ui/FormatPill.qml),
-    // [{ t (its entry of taken), original }]: empty when none is lent
-    property var pillLent: []
-    // A "Flash to USB" or its Verify running (run/Flash.qml), as the pill shows it:
-    // { label, drive (its name), progress }, null when none runs
-    property var flashing: null
-    // Something the pill shows runs: a format, else a flash
-    readonly property bool pillOn: formatter.working || flashing !== null
     // How long the card rests with the pointer away: longer while it still asks
     // A new file's is a word in passing: gone sooner
     readonly property int usbRest: newCard ? 6000 : usbCard && usbCard.mount !== "" ? 8000 : 20000
@@ -643,7 +635,8 @@ Item {
                         if (formatter.working)
                             formatter.cancel();
                     },
-                    "failedSince": since => root.jobsFailed(true, since) + (formatter.error !== "" ? 1 : 0)
+                    "failedSince": since => root.jobsFailed(true, since) + (formatter.error !== "" ? 1 : 0),
+                    "click": () => formatter.working ? "formatShown" : ""
                 },
                 "transfer": {
                     "summary": () => root.transferSummary(),
@@ -3903,15 +3896,11 @@ Item {
         }
         incompatible = misses;
         hosted = taken.length;
-        // An Island that came while a format or a flash runs shows it too
-        if (pillOn)
-            formatPill();
     }
 
     function giveBack() {
         hideUsb();
         giveUsb();
-        givePill();
         for (const t of taken) {
             try {
                 t.controller.sessionStarted.disconnect(root.arrive);
@@ -4116,69 +4105,6 @@ Item {
                 c.requestCollapse();
         } catch (e) {} // the Island left first (screen unplugged)
         usbBack.restart();
-    }
-
-    // A format runs (run/Format.qml), or a flash (run/Flash.qml): every closed Island that hosts
-    // the shelf folds to a pill with its step and its wave, in the clipboard's compact slot, the
-    // shelf's own (a click on it opens the shelf). Something else that takes the Island (the
-    // launcher, a notification) has it, and the pill comes back once it folds home. Done or
-    // failed: the pill folds home, and DMS's own pill is given back once it has. In dot mode the Island draws its dot instead of
-    // any pill: left alone.
-    function formatPill() {
-        if (!pillOn) {
-            pillLent.forEach(l => {
-                try {
-                    const c = l.t.controller;
-                    // A click on the pill still building the shelf: a fold would drop that open
-                    if (!c.expanded && c.activeActivity === "clipboard" && !c.destinationState?.clipboard?.pending)
-                        c.requestCollapse();
-                } catch (e) {} // the Island left first (screen unplugged)
-            });
-            if (pillLent.length > 0)
-                pillBack.restart();
-            return;
-        }
-        pillBack.stop();
-        for (const t of taken) {
-            try {
-                const c = t.controller;
-                // Not in fits(): only the pill leans on these, and an Island without them keeps its own face
-                if (t.content.clipboardCompactComponent === undefined || typeof c.setDestinationContentLength !== "function" || c.dotMode === true)
-                    continue;
-                if (!pillLent.some(l => l.t === t)) {
-                    pillLent = pillLent.concat([{
-                            "t": t,
-                            "original": t.content.clipboardCompactComponent
-                        }]);
-                    t.content.clipboardCompactComponent = pillFace;
-                }
-                if (!c.expanded && (c.activeActivity === "home" || c.activeActivity === "media"))
-                    c.requestActivity("clipboard", false, false);
-            } catch (e) {} // an internal went missing (a DMS update): that Island shows what it had
-        }
-    }
-
-    // The compact clipboard slots get DMS's own pill back, unless something else took one since
-    function givePill() {
-        pillBack.stop();
-        pillLent.forEach(l => {
-            try {
-                if (l.t.content.clipboardCompactComponent === pillFace)
-                    l.t.content.clipboardCompactComponent = l.original;
-            } catch (e) {}
-        });
-        pillLent = [];
-    }
-
-    // The Island under a pill: its controller, found up the pill's parents (the Island loads the
-    // pill inside the content the slot belongs to)
-    function pillController(item) {
-        for (let p = item; p; p = p.parent) {
-            const l = pillLent.find(l => l.t.content === p);
-            if (l)
-                return l.t.controller;
-        }
-        return null;
     }
 
     // The power menu slot gets DMS's own face back, unless something else took it since
@@ -4393,21 +4319,9 @@ Item {
         }
     }
 
-    Component {
-        id: pillFace
-
-        FormatPill {
-            daemon: root
-            controller: root.pillController(parent)
-        }
-    }
-
     Connections {
         target: root
 
-        function onPillOnChanged() {
-            root.formatPill();
-        }
         // A drag starts: a new file's card is in its way
         function onDraggingChanged() {
             if (root.dragging && root.newCard)
@@ -4499,53 +4413,6 @@ Item {
         } : null;
     }
 
-    // A job's row changed (added, its progress, its end): the flash running is read again. Jobs
-    // lists a job before it holds it as live, hence the next turn on an added row.
-    function flashLook() {
-        const j = Object.values(jobs.live).find(j => j.choice === usb.writer || j.choice === usb.verifier);
-        const i = j ? jobs.indexOf(j.id) : -1;
-        flashing = i < 0 ? null : {
-            "label": jobs.items.get(i).label,
-            "drive": j.opts.drive?.name ?? "",
-            "progress": jobs.items.get(i).progress
-        };
-    }
-
-    Connections {
-        target: jobs.items
-
-        function onRowsInserted() {
-            Qt.callLater(root.flashLook);
-        }
-        function onDataChanged() {
-            root.flashLook();
-        }
-        function onRowsRemoved() {
-            root.flashLook();
-        }
-    }
-
-    // An Island that folds home while a format or a flash runs gets the pill back
-    Instantiator {
-        model: root.pillLent
-
-        delegate: Connections {
-            required property var modelData
-
-            target: modelData.t.controller
-            ignoreUnknownSignals: true
-
-            function onExpandedChanged() {
-                if (root.pillOn)
-                    root.formatPill();
-            }
-            function onActiveActivityChanged() {
-                if (root.pillOn)
-                    root.formatPill();
-            }
-        }
-    }
-
     // What the Island lending its slot does with it: the card's sheet opened, or it closed or
     // went to something else (a click outside, Escape, the launcher) and the card goes. The
     // power menu asked for while the slot is still ours, the card gone: it gets its face at once.
@@ -4605,14 +4472,6 @@ Item {
             if (drive)
                 root.notifyUsb(drive);
         }
-    }
-
-    // The pill has folded home by then
-    Timer {
-        id: pillBack
-
-        interval: 700
-        onTriggered: root.givePill()
     }
 
     // The sheet has folded by then

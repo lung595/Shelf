@@ -6,7 +6,9 @@ import qs.Services
 // with a generic title (no file name: the Island keeps entries in memory and lists them over
 // IPC), the mean progress, a count, and Cancel. A kind's source is set by the daemon:
 // { "summary": () => null when idle, or { "title", "count", "progress" (0..1, -1 unknown),
-// "subtitle"? }, "cancel": () => void, "failedSince": ms => how many failed since then }. The
+// "subtitle"? }, "cancel": () => void, "failedSince": ms => how many failed since then,
+// "click"?: () => a method of `dms ipc call shelf` with no argument a click runs, "" for the
+// Island's own (the activity's live view) }. The
 // daemon pokes it when work starts; then one 500 ms Timer publishes, and runs only while an
 // activity shows. Nothing is published in private mode.
 QtObject {
@@ -48,6 +50,8 @@ QtObject {
                 "progress": s.progress,
                 "persistent": true,
                 "announce": !shown[kind],
+                "clickTarget": sources[kind].click?.() ? "shelf" : "",
+                "clickMethod": sources[kind].click?.() ?? "",
                 "actions": sources[kind].cancel ? [{ "id": "cancel", "label": I18n.trFor("shelf", "Cancel"), "role": "destructive" }] : []
             });
         }

@@ -180,6 +180,15 @@ Item {
             return "SHELF_USAGE: queue start|stop|next|status";
         }
 
+        // The format running: its sheet, which shows its step and share. What a click on the
+        // Island's activity runs while a format does (run/Activity.qml); nothing when none runs
+        function formatShown(): string {
+            if (!daemon.formatter.working)
+                return "SHELF_IDLE";
+            daemon.formatSheet.open();
+            return "SHELF_OK";
+        }
+
         // The USB drive that is there is read again and shown as one just plugged: its card back
         // after Ignore, without unplugging. Mounts nothing, and waits as a plug does while locked
         function usb(): string {
