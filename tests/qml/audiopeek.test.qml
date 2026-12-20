@@ -145,7 +145,7 @@ Item {
         }, () => {
             tally.check("a kept \"not found\" in the cache: nothing is asked online, none are said", [view().words.state, h.runs.some(r => r.argv[0] === "dms")], ["none", false]);
             tally.check("wide: a natural height, and nothing drawn before the sheet opens", [view().natural > 0, view().wide, take().length], [true, true, 0]);
-            find(view(), o => o.objectName === "sheetChip").clicked(null);
+            find(view(), o => o.objectName === "sheetChip").clicked();
         }, () => {
             const sheet = find(view(), o => o.rows !== undefined && o.labels !== undefined);
             tally.check("the sheet lists what the file is", sheet.rows.map(r => r[0] + "=" + r[1]),

@@ -17,6 +17,8 @@ QtObject {
     property bool reduceMotion: false
     // DMS 2.2's animation speed: an index into Theme.motionDurationScales (2 is 1x), -1 is off;
     // "still" among the arguments turns it off
+    // The volume step of one wheel notch, in percent
+    property int audioWheelScrollAmount: 5
     // DMS 2.2's switch for the fades at the edges of what scrolls
     property bool scrollShadowsEnabled: true
     property int motionDuration: Qt.application.arguments.indexOf("still") >= 0 ? -1 : 2

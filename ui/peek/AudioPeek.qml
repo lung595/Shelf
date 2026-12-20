@@ -474,31 +474,21 @@ Item {
                 }
 
                 // The sheet lies where the buttons were: Play stays in reach, in the song's colour
-                Rectangle {
+                // A circle at rest, a rounded square while it plays, as the big Play (AudioTransport)
+                DActionButton {
                     id: quick
 
                     anchors.right: parent.right
                     anchors.verticalCenter: art.verticalCenter
                     visible: view.covered && (view.tools?.has("mpv") ?? false)
-                    width: Theme.buttonHeightS
-                    height: width
-                    radius: view.playing ? Theme.cornerRadius : width / 2
-                    color: view.accent
-
-                    Behavior on radius {
-                        enabled: view.moving
-                        Ui.Motion.Spatial {}
-                    }
-
-                    DActionButton {
-                        anchors.centerIn: parent
-                        buttonSize: parent.width
-                        iconSize: Theme.iconSize
-                        iconName: view.playing ? "pause" : "play_arrow"
-                        iconColor: transport.ink
-                        tooltipText: view.playing ? I18n.trFor("shelf", "Pause") : I18n.trFor("shelf", "Play")
-                        onClicked: view.toggle()
-                    }
+                    buttonSize: Theme.buttonHeightS
+                    circular: !view.playing
+                    backgroundColor: view.accent
+                    iconSize: Theme.iconSize
+                    iconName: view.playing ? "pause" : "play_arrow"
+                    iconColor: transport.ink
+                    tooltipText: view.playing ? I18n.trFor("shelf", "Pause") : I18n.trFor("shelf", "Play")
+                    onClicked: view.toggle()
                 }
             }
 
@@ -549,78 +539,45 @@ Item {
                     }
                 }
 
-                StyledText {
+                // Its width kept for any digits, so the wave does not shift as the time ticks
+                NumericText {
                     id: played
 
                     anchors.left: parent.left
                     anchors.verticalCenter: view.compact ? wavy.verticalCenter : chip.verticalCenter
                     text: Parse.duration(view.at)
                     font.pixelSize: Theme.fontSizeSmall
-                    font.features: ({ "tnum": 1 })
                     color: Theme.surfaceVariantText
                 }
 
-                StyledText {
+                // Its width kept for any digits, so the wave does not shift as the time ticks
+                NumericText {
                     id: whole
 
                     anchors.right: parent.right
                     anchors.verticalCenter: view.compact ? wavy.verticalCenter : chip.verticalCenter
                     text: view.duration > 0 ? Parse.duration(view.duration) : ""
                     font.pixelSize: Theme.fontSizeSmall
-                    font.features: ({ "tnum": 1 })
                     color: Theme.surfaceVariantText
                 }
 
             // Between the two times: what the sound is, in three words; a click opens the technical sheet
-            Rectangle {
+            DButton {
                 id: chip
 
                 readonly property real room: bar.width - (Math.max(played.implicitWidth, whole.implicitWidth) + Theme.spacingS) * 2
 
+                objectName: "sheetChip"
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
-                visible: !view.compact && label.text !== "" && room >= 96
-                width: Math.min(room, chipRow.implicitWidth + Theme.spacingM * 2)
-                height: Theme.buttonHeightXS - Theme.spacingXS
-                radius: height / 2
-                color: Theme.withAlpha(Theme.surfaceText, chipArea.containsMouse || sheet.open ? 0.12 : 0.06)
-
-                Row {
-                    id: chipRow
-
-                    anchors.centerIn: parent
-                    spacing: Theme.spacingXXS
-
-                    StyledText {
-                        id: label
-
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, chip.room - Theme.iconSizeSmall - Theme.spacingM * 2)
-                        text: view.info === null ? "" : [view.info.codec.toUpperCase(), view.info.rate > 0 ? I18n.trFor("shelf", "%1 kHz").arg(view.info.rate / 1000) : "",
-                                                         view.info.bits > 0 ? I18n.trFor("shelf", "%1 bit").arg(view.info.bits) : view.info.bitrate > 0 ? I18n.trFor("shelf", "%1 kb/s").arg(view.info.bitrate) : ""].filter(s => s !== "").join(" · ")
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
-                        wrapMode: Text.NoWrap
-                        elide: Text.ElideRight
-                    }
-
-                    DIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: sheet.open ? "expand_more" : "expand_less"
-                        size: Theme.iconSizeSmall
-                        color: Theme.surfaceVariantText
-                    }
-                }
-
-                MouseArea {
-                    id: chipArea
-
-                    objectName: "sheetChip"
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: view.detail()
-                }
+                visible: !view.compact && text !== "" && room >= 96
+                variant: "tonal"
+                buttonHeight: Theme.buttonHeightXS
+                maximumWidth: room
+                iconName: sheet.open ? "expand_more" : "expand_less"
+                onClicked: view.detail()
+                text: view.info === null ? "" : [view.info.codec.toUpperCase(), view.info.rate > 0 ? I18n.trFor("shelf", "%1 kHz").arg(view.info.rate / 1000) : "",
+                                                 view.info.bits > 0 ? I18n.trFor("shelf", "%1 bit").arg(view.info.bits) : view.info.bitrate > 0 ? I18n.trFor("shelf", "%1 kb/s").arg(view.info.bitrate) : ""].filter(s => s !== "").join(" · ")
             }
             }
 

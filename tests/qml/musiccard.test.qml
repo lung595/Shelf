@@ -221,7 +221,7 @@ Item {
             tally.check("the pane: the volume shows, the glow ends inside the card, no large figure under it",
                         [button("Volume") !== null, glow.cx + glow.dx - glow.rx >= 0 && glow.cy + glow.dy - glow.ry >= 0 && glow.cx + glow.dx + glow.rx <= glow.width && glow.cy + glow.dy + glow.ry <= glow.height, find(face, o => o.objectName === "figures").height],
                         [true, true, 0]);
-            find(view(), o => o.objectName === "sheetChip").clicked(null);
+            find(view(), o => o.objectName === "sheetChip").clicked();
         }, () => {
             tally.check("the sheet: named, with its own way out", [find(view(), o => o.text === "Technical details" && o.visible) !== null, button("Close") !== null], [true, true]);
             const next = find(view(), o => o.tooltipText === "Next" && o.visible);

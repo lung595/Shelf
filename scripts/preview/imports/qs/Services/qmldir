@@ -3,3 +3,4 @@ singleton PopoutService 1.0 PopoutService.qml
 singleton ToastService 1.0 ToastService.qml
 singleton CompositorService 1.0 CompositorService.qml
 singleton KeybindsService 1.0 KeybindsService.qml
+singleton AudioService 1.0 AudioService.qml

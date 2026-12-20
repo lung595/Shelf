@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Common
+import qs.Services
 import qs.DCommon.Widgets
 import ".." as Ui
 
@@ -174,7 +175,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             buttonSize: Theme.buttonHeightS
             iconSize: Theme.iconSize
-            iconName: bar.muted || bar.volume === 0 ? "volume_off" : bar.volume < 50 ? "volume_down" : "volume_up"
+            iconName: AudioService.volumeIcon(bar.volume / 100, bar.muted)
             iconColor: enabled ? Theme.surfaceVariantText : Theme.onSurface_38
             enabled: bar.live
             tooltipText: I18n.trFor("shelf", "Volume")
@@ -183,7 +184,7 @@ Item {
 
         WheelHandler {
             enabled: bar.live
-            onWheel: event => bar.loud(bar.volume + (event.angleDelta.y > 0 ? 5 : -5))
+            onWheel: event => bar.loud(bar.volume + (event.angleDelta.y > 0 ? 1 : -1) * SettingsData.audioWheelScrollAmount)
         }
     }
 }

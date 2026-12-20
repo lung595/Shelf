@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Common
+import qs.Services
 import qs.DCommon.Widgets
 import ".."
 import "../../core/Parse.js" as Parse
@@ -737,7 +738,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             buttonSize: Theme.buttonHeightS
             iconSize: Theme.iconSizeMedium
-            iconName: !daemon || daemon.videoMuted || daemon.videoLevel === 0 ? "volume_off" : daemon.videoLevel < 50 ? "volume_down" : "volume_up"
+            iconName: daemon ? AudioService.volumeIcon(daemon.videoLevel / 100, daemon.videoMuted) : "volume_off"
             iconColor: Theme.surfaceText
             tooltipText: I18n.trFor("shelf", "Volume")
             tooltipSide: "top"
@@ -747,7 +748,7 @@ Item {
                 onWheel: event => {
                     if (!loud.daemon)
                         return;
-                    loud.daemon.videoLevel = Math.max(0, Math.min(100, loud.daemon.videoLevel + (event.angleDelta.y > 0 ? 5 : -5)));
+                    loud.daemon.videoLevel = Math.max(0, Math.min(100, loud.daemon.videoLevel + (event.angleDelta.y > 0 ? 1 : -1) * SettingsData.audioWheelScrollAmount));
                     loud.daemon.videoMuted = false;
                 }
             }
