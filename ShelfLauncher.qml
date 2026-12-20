@@ -65,7 +65,7 @@ Item {
                         color: Theme.primary
                     }
                     Column {
-                        width: parent.width - Theme.iconSizeMedium - cancel.width - Theme.spacingS * 2
+                        width: parent.width - Theme.iconSizeMedium - (cancel.visible ? cancel.width + Theme.spacingS : 0) - Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
 
                         StyledText {
@@ -89,6 +89,7 @@ Item {
                     DActionButton {
                         id: cancel
 
+                        visible: card.job?.cancel === true
                         anchors.verticalCenter: parent.verticalCenter
                         iconName: "close"
                         tooltipText: I18n.trFor("shelf", "Cancel")

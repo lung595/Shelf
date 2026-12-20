@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - **Shelf's work on the Island.** While Shelf downloads from Proton, sends to a cloud, converts, compresses or extracts, flashes or verifies a USB drive, formats one or installs the translator, the Island shows it as a live activity, even with Shelf closed: one per kind of work with its progress, how many run, the speed and time left of a flash, and *Cancel*. It says *Done* or *Failed* when it ends. File names are never shown there, and nothing shows in private mode.
 - **A format shows on the Island as a live activity.** Its step and share, with *Cancel*; a click opens the format's sheet. It replaces the pill that borrowed the clipboard's place on the closed Island.
+- **A tool's install shows on the Island**, while the package manager runs (no share is known, so it says no percentage).
 - **Shelf's work in the launcher.** The same work shows as live cards in DMS's launcher, with its progress and a *Cancel* button; Enter opens Shelf. Type `shelf` in the launcher to see only them.
 
 ### Changed

@@ -149,6 +149,8 @@ Item {
                 "pkg": "tesseract"
             });
             tally.check("while it installs, nothing starts a second install", h.spawned.length, 1);
+            const inst = IslandActivityService.entries.find(e => e.source === "shelf" && e.id === "install");
+            tally.check("the Island shows the install, no share known and no Cancel", [inst?.title, inst?.value, inst?.progress, inst?.actions.length], ["Installing a tool", "", -1, 0]);
             const toasts = ToastService.shown;
             h.pending.exit(126);
             tally.check("a refusal: one plain toast, then the probe again", [ToastService.shown - toasts, ToastService.said[ToastService.said.length - 1].trim(), h.spawned[1][0], d.tools.installing], [1, "The authorisation was refused.", "sh", ""]);

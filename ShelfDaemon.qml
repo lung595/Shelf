@@ -654,6 +654,15 @@ Item {
                         },
                     "cancel": () => translator.abort(),
                     "failedSince": since => translator.installError !== "" ? 1 : 0
+                },
+                // A package install (dnf and its password prompt): no share, no handle to cancel
+                "install": {
+                    "summary": () => tools.installing === "" ? null : {
+                            "title": I18n.trFor("shelf", "Installing a tool"),
+                            "count": 1,
+                            "progress": -1
+                        },
+                    "failedSince": since => tools.installError !== "" ? 1 : 0
                 }
             })
     }
@@ -670,6 +679,13 @@ Item {
         target: formatter
 
         function onWorkingChanged() {
+            activity.poke();
+        }
+    }
+    Connections {
+        target: tools
+
+        function onInstallingChanged() {
             activity.poke();
         }
     }

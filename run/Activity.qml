@@ -25,7 +25,8 @@ QtObject {
             "transfer": "cloud_sync",
             "convert": "autorenew",
             "device": "usb",
-            "engine": "translate"
+            "engine": "translate",
+            "install": "download"
         })
 
     function publish() {
@@ -90,7 +91,8 @@ QtObject {
                     "subtitle": next[kind].subtitle,
                     "progress": next[kind].progress,
                     "icon": icons[kind],
-                    "count": next[kind].count
+                    "count": next[kind].count,
+                    "cancel": sources[kind].cancel !== undefined
                 })));
         if (changed)
             PluginService.requestLauncherUpdate("shelf");

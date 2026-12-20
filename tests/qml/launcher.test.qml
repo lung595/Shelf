@@ -53,7 +53,7 @@ Item {
             tally.check("progress only: no rebuild, the shared value moves", [PluginService.updates - before, launcher.jobs[0].progress], [1, 0.5]);
             tally.check("the same cards under the trigger", launcher.getItems("shelf").length, 1);
             card.active = true;
-            tally.check("the card shows the work and its share", [card.item.job.title, card.item.job.progress], ["Converting", 0.5]);
+            tally.check("the card shows the work, its share and Cancel", [card.item.job.title, card.item.job.progress, card.item.job.cancel], ["Converting", 0.5, true]);
             IslandActivityService.invoke("shelf", card.item.launcherItem.kind, "cancel");
             tally.check("its Cancel reaches the kind's source", h.cancels, 1);
             card.active = false;
