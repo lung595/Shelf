@@ -208,25 +208,12 @@ Item {
     }
 
     // How many words the search finds in this picture, while one is typed
-    Rectangle {
+    DBadge {
         objectName: "liveButtonCount"
         x: pill.width - width * 0.6
         y: -height * 0.4
         visible: button.found && button.live.query.trim() !== "" && button.live.hits.length > 0
-        width: Math.max(height, count.implicitWidth + Theme.spacingXS * 2)
-        height: Theme.iconSizeSmall
-        radius: height / 2
-        color: Theme.primary
-
-        StyledText {
-            id: count
-
-            anchors.centerIn: parent
-            text: String(button.live?.hits.length ?? 0)
-            font.pixelSize: Theme.fontSizeXSmall
-            font.weight: Theme.fontWeightBold
-            color: Theme.primaryText
-        }
+        text: String(button.live?.hits.length ?? 0)
     }
 
     // QR codes cannot be read yet: zbar, greyed as a missing program is, a click installs it

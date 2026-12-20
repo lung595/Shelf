@@ -785,46 +785,20 @@ FocusScope {
             }
         }
 
-        Rectangle {
+        DButton {
             id: undo
-
-            // The tests click it as a button
-            signal clicked
 
             objectName: card.notice ? "usb-" + card.notice.id : ""
             anchors.right: parent.right
             anchors.rightMargin: Theme.spacingXS
             anchors.verticalCenter: parent.verticalCenter
-            width: undoWords.implicitWidth + Theme.spacingL * 2
-            height: parent.height - Theme.spacingXS * 2
-            radius: height / 2
-            color: Theme.withAlpha(Theme.primary, undoArea.pressed ? Theme.stateLayerPressed : undoArea.containsMouse ? Theme.stateLayerHover : 0)
-            Accessible.role: Accessible.Button
-            Accessible.name: undoWords.text
-            Accessible.onPressAction: clicked()
+            variant: "text"
+            buttonHeight: Theme.buttonHeightXS
+            enabled: card.notice !== null
+            text: card.notice?.button ?? ""
             onClicked: {
                 if (card.notice)
                     card.act(card.notice.id);
-            }
-
-            StyledText {
-                id: undoWords
-
-                anchors.centerIn: parent
-                text: card.notice?.button ?? ""
-                textFormat: Text.PlainText
-                color: Theme.primary
-                font.pixelSize: Theme.fontSizeMedium
-                font.weight: Theme.fontWeightMedium
-            }
-            MouseArea {
-                id: undoArea
-
-                anchors.fill: parent
-                enabled: card.notice !== null
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: undo.clicked()
             }
         }
     }

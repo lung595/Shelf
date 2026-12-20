@@ -113,30 +113,15 @@ Item {
         }
 
         // How many went, on the pill's corner: it comes as the icon lands and goes with the pill
-        Rectangle {
+        DBadge {
             id: badge
 
             objectName: "shelvedCount"
             x: pill.width - width / 2 - Theme.spacingXS
             y: -height / 2 + Theme.spacingXXS
-            width: Math.max(height, said.implicitWidth + Theme.spacingS)
-            height: Theme.fontSizeSmall + Theme.spacingXS + Theme.spacingXXS
-            radius: height / 2
-            color: Theme.secondaryContainer
-            border.width: 1
-            border.color: Theme.withAlpha(Theme.primary, 0.5)
+            text: "+" + fx.count
             opacity: 0
             scale: 0.6
-
-            StyledText {
-                id: said
-
-                anchors.centerIn: parent
-                text: "+" + fx.count
-                font.pixelSize: Theme.fontSizeSmall
-                font.weight: Theme.fontWeightBold
-                color: Theme.primary
-            }
         }
     }
 
