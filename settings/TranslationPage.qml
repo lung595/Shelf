@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Common
+import qs.Modules.Settings.Widgets
 import qs.DCommon.Widgets
 import qs.Modules.Plugins
 import "Keys.js" as Keys
@@ -74,18 +75,14 @@ CategoryPage {
 
     // What the engine is doing or holds: the download's bar and step, the reason of a failure,
     // or the models on the disk and whether the translator's network is blocked
-    Rectangle {
+    SettingsGroup {
         visible: page.shown("translateEngine") && page.translator !== null && page.translator.probed
         width: parent.width
-        height: visible ? state.implicitHeight + Theme.spacingM * 2 : 0
-        radius: Theme.cornerRadiusL
-        color: Theme.surfaceContainer
 
         Column {
             id: state
-            x: Theme.spacingM
-            y: Theme.spacingM
-            width: parent.width - Theme.spacingM * 2
+            // A width before the group lays it out: a Column measures no child 0 wide
+            width: parent.width
             spacing: Theme.spacingS
 
             Ui.WaveBar {

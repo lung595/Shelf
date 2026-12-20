@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Common
+import qs.Modules.Settings.Widgets
 import qs.Services
 import qs.DCommon.Widgets
 
@@ -134,17 +135,14 @@ Column {
         }
     }
 
-    Rectangle {
+    SettingsGroup {
         width: parent.width
-        height: list.implicitHeight + Theme.spacingS * 2
-        radius: Theme.cornerRadiusL
-        color: Theme.surfaceContainer
+        customPaddingV: Theme.spacingS
 
         Column {
             id: list
-            x: Theme.spacingM
-            y: Theme.spacingS
-            width: parent.width - Theme.spacingM * 2
+            // A width before the group lays it out: a Column measures no child 0 wide
+            width: parent.width
 
             Repeater {
                 model: card.rows

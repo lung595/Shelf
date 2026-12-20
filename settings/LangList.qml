@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Common
+import qs.Modules.Settings.Widgets
 import qs.DCommon.Widgets
 import "Keys.js" as Keys
 import "../core/Translate.js" as Translate
@@ -9,7 +10,7 @@ import "../core/Translate.js" as Translate
 // go, and an "Add a language" button. That one opens a search field over the other languages Argos has, a
 // few rows of them at a time: a click on one adds it. The user's own language is left out: it
 // is never translated anyway. Like AppList, it loads and saves itself as DMS's setting widgets do.
-Rectangle {
+SettingsGroup {
     id: list
 
     required property string settingKey
@@ -71,16 +72,11 @@ Rectangle {
             settings.saveValue(settingKey, value);
     }
 
-    width: parent ? parent.width : 0
-    height: visible ? column.implicitHeight + Theme.spacingM * 2 : 0
-    radius: Theme.cornerRadiusL
-    color: Theme.surfaceContainer
 
     Column {
         id: column
-        x: Theme.spacingM
-        y: Theme.spacingM
-        width: parent.width - Theme.spacingM * 2
+        // A width before the group lays it out: a Column measures no child 0 wide
+        width: parent.width
         spacing: Theme.spacingS
 
         Column {

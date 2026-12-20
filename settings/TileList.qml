@@ -1,12 +1,13 @@
 import QtQuick
 import qs.Common
+import qs.Modules.Settings.Widgets
 import qs.DCommon.Widgets
 import "Keys.js" as Keys
 
 // The tiles above the shelf, one row each in their order: its icon and name, arrows that move
 // it up or down the list (the first tile sits on the left of the row), and a switch that shows or hides it. A hidden tile stays listed,
 // greyed. A card of the page like FolderList; its two lists save themselves (ListValue).
-Rectangle {
+SettingsGroup {
     id: card
 
     property alias order: order
@@ -43,10 +44,6 @@ Rectangle {
         hidden.value = on ? hidden.value.filter(p => p !== id) : Keys.value("placesHidden", hidden.value.concat([id]));
     }
 
-    width: parent ? parent.width : 0
-    height: visible ? column.implicitHeight + Theme.spacingM * 2 : 0
-    radius: Theme.cornerRadiusL
-    color: Theme.surfaceContainer
 
     ListValue {
         id: order
@@ -61,9 +58,8 @@ Rectangle {
 
     Column {
         id: column
-        x: Theme.spacingM
-        y: Theme.spacingM
-        width: parent.width - Theme.spacingM * 2
+        // A width before the group lays it out: a Column measures no child 0 wide
+        width: parent.width
         spacing: Theme.spacingS
 
         Column {

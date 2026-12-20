@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Common
+import qs.Modules.Settings.Widgets
 import qs.DCommon.Widgets
 import qs.Modals.FileBrowser
 import qs.Modules.Plugins
@@ -12,7 +13,7 @@ import "../core/Menu.js" as Menu
 // which loads, lists and saves them; its input is "Add a folder", each folder has its Remove
 // button. The reset sets `value` as on DMS's widgets. With picks off it only lists and removes
 // (the trusted USB drives: rows maps the entries).
-Rectangle {
+SettingsGroup {
     id: list
 
     required property string settingKey
@@ -41,16 +42,9 @@ Rectangle {
         setting.items = setting.items.filter(p => p !== path);
     }
 
-    width: parent ? parent.width : 0
-    height: visible ? setting.implicitHeight + Theme.spacingM * 2 : 0
-    radius: Theme.cornerRadiusL
-    color: Theme.surfaceContainer
 
     ListSetting {
         id: setting
-        x: Theme.spacingM
-        y: Theme.spacingM
-        width: parent.width - Theme.spacingM * 2
         settingKey: list.settingKey
         label: list.label
         description: list.description

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Common
+import qs.Modules.Settings.Widgets
 import qs.DCommon.Widgets
 import "../core/Catalogue.js" as Catalogue
 import "../core/Ocr.js" as Ocr
@@ -61,18 +62,15 @@ CategoryPage {
         }
     }
 
-    Rectangle {
+    SettingsGroup {
         visible: page.shown("tools")
         width: parent.width
-        height: list.implicitHeight + Theme.spacingS * 2
-        radius: Theme.cornerRadiusL
-        color: Theme.surfaceContainer
+        customPaddingV: Theme.spacingS
 
         Column {
             id: list
-            x: Theme.spacingM
-            y: Theme.spacingS
-            width: parent.width - Theme.spacingM * 2
+            // A width before the group lays it out: a Column measures no child 0 wide
+            width: parent.width
 
             Repeater {
                 model: page.packages

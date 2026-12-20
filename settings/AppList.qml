@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Common
+import qs.Modules.Settings.Widgets
 import qs.DCommon.Widgets
 import qs.Modules.Plugins
 import "Keys.js" as Keys
@@ -8,7 +9,7 @@ import "Keys.js" as Keys
 // app ids: a card around DMS's ListSetting, which loads, lists and saves them; its inputs are a
 // field and Add, each app has its Remove button. What is not an app id, a second copy or one past
 // the most is dropped (Keys.value), when added and when loaded.
-Rectangle {
+SettingsGroup {
     id: list
 
     required property string settingKey
@@ -29,16 +30,9 @@ Rectangle {
         field.text = "";
     }
 
-    width: parent ? parent.width : 0
-    height: visible ? setting.implicitHeight + Theme.spacingM * 2 : 0
-    radius: Theme.cornerRadiusL
-    color: Theme.surfaceContainer
 
     ListSetting {
         id: setting
-        x: Theme.spacingM
-        y: Theme.spacingM
-        width: parent.width - Theme.spacingM * 2
         settingKey: list.settingKey
         label: list.label
         description: list.description

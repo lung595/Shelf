@@ -118,6 +118,13 @@ Item {
         }
         return out;
     }
+    // Places' tile card, up from one of its two lists (DMS's SettingsGroup holds them in its host)
+    function tileList() {
+        let at = widget("placeOrder");
+        while (at && typeof at.move !== "function")
+            at = at.parent;
+        return at;
+    }
     function walk(item, keep, out) {
         for (const child of item.children) {
             if (keep(child))
@@ -162,11 +169,11 @@ Item {
             service.savePluginData("shelf", "settingsPage", "places");
         }, () => {
             tally.check("the panel's settings button opens Places, and the ask is forgotten", [shown(), service.data.settingsPage], [["places"], ""]);
-            const tiles = widget("placeOrder").parent;
+            const tiles = tileList();
             tiles.move("proton", -1);
             tiles.show("recents", false);
         }, () => {
-            const tiles = widget("placeOrder").parent;
+            const tiles = tileList();
             tally.check("the arrows move a tile, a switch hides it and it stays listed", [Keys.read(load).placeOrder.slice(0, 4), Keys.read(load).placesHidden, tiles.order.value.length], [["recents", "downloads", "proton", "screenshots"], ["recents"], 6]);
             tiles.show("recents", true);
             tiles.move("proton", 1);
