@@ -34,12 +34,14 @@ QtObject {
             const s = sources[kind].summary();
             if (!s || s.count <= 0)
                 continue;
-            next[kind] = s;
+            next[kind] = Object.assign({}, s, {
+                "subtitle": s.subtitle ?? (s.count > 1 ? I18n.trFor("shelf", "%1 running").arg(s.count) : "")
+            });
             if (!shown[kind])
                 since = Object.assign({}, since, { [kind]: Date.now() });
             IslandActivityService.publish("shelf", kind, {
                 "title": s.title,
-                "subtitle": s.subtitle ?? (s.count > 1 ? I18n.trFor("shelf", "%1 running").arg(s.count) : ""),
+                "subtitle": next[kind].subtitle,
                 "value": s.progress >= 0 ? Math.round(s.progress * 100) + " %" : "",
                 "icon": icons[kind],
                 "iconAnimation": "spin",
@@ -63,12 +65,31 @@ QtObject {
                 "duration": 5000
             });
         }
-        shown = next;
+        share(next);
     }
     function clear() {
         for (const kind in shown)
             IslandActivityService.remove("shelf", kind);
-        shown = {};
+        share({});
+    }
+    // The launcher's cards (ShelfLauncher.qml) read the same, through DMS's shared variables;
+    // the launcher is asked to rebuild only when a kind comes or goes
+    function share(next) {
+        const kinds = Object.keys(next).join();
+        const changed = kinds !== Object.keys(shown).join();
+        shown = next;
+        if (!changed && kinds === "")
+            return;
+        PluginService.setGlobalVar("shelf", "jobs", Object.keys(next).map(kind => ({
+                    "kind": kind,
+                    "title": next[kind].title,
+                    "subtitle": next[kind].subtitle,
+                    "progress": next[kind].progress,
+                    "icon": icons[kind],
+                    "count": next[kind].count
+                })));
+        if (changed)
+            PluginService.requestLauncherUpdate("shelf");
     }
 
     // Work started somewhere: shown at once, then the Timer follows it

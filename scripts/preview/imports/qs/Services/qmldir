@@ -5,3 +5,4 @@ singleton CompositorService 1.0 CompositorService.qml
 singleton KeybindsService 1.0 KeybindsService.qml
 singleton AudioService 1.0 AudioService.qml
 singleton IslandActivityService 1.0 IslandActivityService.qml
+singleton PluginService 1.0 PluginService.qml
