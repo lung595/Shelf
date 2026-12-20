@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Common
 import "ui" as Ui
 
 // ui/EdgeFade.qml: the overlay lies in the view it fades, a view that fits or a backend without
@@ -66,6 +67,9 @@ Item {
             tally.check("at its end the bottom edge is crisp", [edges.above, edges.below], [1, 0]);
             edges.blurred = false;
             tally.check("blurred off: the edges only fade", edges.sigma, 0);
+            SettingsData.scrollShadowsEnabled = false;
+            tally.check("DMS's scroll shadows off: no overlay, the content drawn as it is", [edges.visible, source.hideSource], [false, false]);
+            SettingsData.scrollShadowsEnabled = true;
             mover.y = 7;
             later.start();
         } catch (e) {

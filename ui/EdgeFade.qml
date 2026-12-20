@@ -7,7 +7,7 @@ import qs.Common
 // fadeEdges) shows as a grey slab over it. Each edge comes in with the distance scrolled past
 // it, as Material's fading edge does, so a list at its top has a sharp top. Declared beside the
 // view: it lays itself over it, under its scrollbar, and the view takes no layer.
-// A copy of dux-qml-common's DEdgeFade (and its shader, ui/shaders/), until that ships in DMS
+// Shelf's own: DMS 2.2's DEdgeFade fades the top edge only. It follows DMS's scroll shadows setting
 // (the .qsb is built with: qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o edge_blur.frag.qsb edge_blur.frag)
 Item {
     id: edges
@@ -19,8 +19,9 @@ Item {
     property bool blurred: true
     readonly property real above: Math.min(1, Math.max(0, (target.contentY - target.originY) / length))
     readonly property real below: Math.min(1, Math.max(0, (target.originY + target.contentHeight - target.height - target.contentY) / length))
-    // Only a view with something to scroll is drawn through the shader: one that fits stays as it is
-    readonly property bool needed: target.contentHeight > target.height + 1
+    // Only a view with something to scroll is drawn through the shader: one that fits stays as it
+    // is, and so does every view when the user turned DMS's scroll shadows off
+    readonly property bool needed: SettingsData.scrollShadowsEnabled && target.contentHeight > target.height + 1
 
     readonly property real pixelRatio: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     // Where the view sat in the window at the last frame (the Connections below)
