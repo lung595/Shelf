@@ -3740,5 +3740,11 @@
   },
   "Installing the translator": {
     "Installing the translator": "Installation du traducteur"
+  },
+  "Downloading from Proton": {
+    "Downloading from Proton": "Téléchargement depuis Proton"
+  },
+  "Transferring": {
+    "Transferring": "Transfert"
   }
 }

@@ -645,6 +645,14 @@ Item {
                     },
                     "failedSince": since => root.jobsFailed(true, since) + (formatter.error !== "" ? 1 : 0)
                 },
+                "transfer": {
+                    "summary": () => root.transferSummary(),
+                    "cancel": () => {
+                        Object.keys(places.pulls).forEach(id => places.stop(id));
+                        root.sending().forEach(i => cloud.cancel(cloud.items.get(i).id));
+                    },
+                    "failedSince": since => root.sendFailedAt >= since ? 1 : 0
+                },
                 "engine": {
                     "summary": () => translator.working === null ? null : {
                             "title": I18n.trFor("shelf", "Installing the translator"),
@@ -669,6 +677,28 @@ Item {
         target: formatter
 
         function onWorkingChanged() {
+            activity.poke();
+        }
+    }
+    Connections {
+        target: cloud.items
+
+        function onRowsInserted() {
+            Qt.callLater(activity.poke);
+        }
+    }
+    Connections {
+        target: cloud
+
+        function onFinished(id, ok, error) {
+            if (!ok)
+                root.sendFailedAt = Date.now();
+        }
+    }
+    Connections {
+        target: places
+
+        function onComingChanged() {
             activity.poke();
         }
     }
@@ -4426,6 +4456,28 @@ Item {
             "title": I18n.trFor("shelf", "Converting"),
             "count": run.length + waiting,
             "progress": batch ? Batch.progress(batch) : known.length ? known.reduce((s, r) => s + r.progress, 0) / known.length : -1
+        };
+    }
+    // The sends under way (rows of cloud.items), and when one last failed
+    property real sendFailedAt: 0
+    function sending() {
+        const out = [];
+        for (let i = 0; i < cloud.items.count; i++)
+            if (!cloud.items.get(i).done)
+                out.push(i);
+        return out;
+    }
+    // Downloads from the drive and sends to a cloud, as one: their mean progress and count
+    function transferSummary() {
+        const down = Object.values(places.coming);
+        const up = sending().map(i => cloud.items.get(i).progress);
+        const all = down.concat(up);
+        if (all.length === 0)
+            return null;
+        return {
+            "title": up.length === 0 ? I18n.trFor("shelf", "Downloading from Proton") : down.length === 0 ? I18n.trFor("shelf", "Sending") : I18n.trFor("shelf", "Transferring"),
+            "count": all.length,
+            "progress": all.reduce((s, p) => s + Math.max(0, p), 0) / all.length
         };
     }
     // A flash or its Verify (with dd's speed and the time left), else a format

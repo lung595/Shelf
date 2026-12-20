@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
-- **Shelf's work on the Island.** While Shelf converts, compresses or extracts, flashes or verifies a USB drive, formats one or installs the translator, the Island shows it as a live activity, even with Shelf closed: one per kind of work with its progress, how many run, the speed and time left of a flash, and *Cancel*. It says *Done* or *Failed* when it ends. File names are never shown there, and nothing shows in private mode.
+- **Shelf's work on the Island.** While Shelf downloads from Proton, sends to a cloud, converts, compresses or extracts, flashes or verifies a USB drive, formats one or installs the translator, the Island shows it as a live activity, even with Shelf closed: one per kind of work with its progress, how many run, the speed and time left of a flash, and *Cancel*. It says *Done* or *Failed* when it ends. File names are never shown there, and nothing shows in private mode.
 
 ### Changed
 

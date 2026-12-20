@@ -175,6 +175,8 @@ Item {
             fake.play(fake.last(), [h.stats(512, 1024)], undefined, "stderr");
         }, () => {
             tally.check("its progress is on the row and on the tile", [h.row().op, h.row().progress, daemon.actedProgress, daemon.acted.label], ["Send to gdrive and share", 0.5, 0.5, "Send to gdrive and share"]);
+            const live = IslandActivityService.entries.find(e => e.source === "shelf" && e.id === "transfer");
+            tally.check("…and on the Island, its file not named", [live?.title, live?.persistent, JSON.stringify(live).indexOf("photo")], ["Sending", true, -1]);
             daemon.face = null;
             fake.play(fake.last(), [], 0);
             tally.check("then its link is asked for", fake.last().argv, ["rclone", "link", "gdrive:Shelf/photo.webp"]);
