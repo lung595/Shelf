@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Effects
 import qs.Common
 import qs.DCommon.Widgets
-import ".." as Ui
 import "../../core/Lyrics.js" as Lyrics
 import "../../core/LyricsModel.js" as LyricsModel
 
@@ -366,68 +365,27 @@ Item {
     }
 
     // Back to the song after browsing
-    Rectangle {
+    // As DMS's own lyrics overlay: a tonal button
+    DButton {
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottomMargin: Theme.spacingS
         visible: words.free && list.visible
-        width: follow.implicitWidth + Theme.spacingL * 2
-        height: Theme.buttonHeightXS
-        radius: height / 2
-        color: Theme.surfaceContainerHighest
-
-        StyledText {
-            id: follow
-
-            anchors.centerIn: parent
-            text: I18n.trFor("shelf", "Follow")
-            font.pixelSize: Theme.fontSizeSmall
-            color: Theme.surfaceText
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                back.stop();
-                words.free = false;
-            }
+        variant: "tonal"
+        buttonHeight: Theme.buttonHeightXS
+        text: I18n.trFor("shelf", "Follow")
+        onClicked: {
+            back.stop();
+            words.free = false;
         }
     }
 
-    // Being looked for: three bars that breathe
-    Column {
+    // Being looked for: DMS's loading indicator, as its lyrics overlay shows; still unless the
+    // face moves
+    DLoadingIndicator {
         anchors.centerIn: parent
         visible: words.found?.state === "loading"
-        spacing: Theme.spacingM
-
-        Repeater {
-            model: [0.7, 0.5, 0.6]
-
-            Rectangle {
-                required property real modelData
-
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(words.width, 320) * modelData
-                height: Theme.spacingM
-                radius: height / 2
-                color: Theme.withAlpha(Theme.surfaceText, 0.12)
-
-                SequentialAnimation on opacity {
-                    running: parent.visible && words.moving
-                    loops: Animation.Infinite
-
-                    Ui.Motion.Effect {
-                        to: 0.4
-                        duration: Theme.expressiveDurations.expressiveSlowEffects * 2
-                    }
-                    Ui.Motion.Effect {
-                        to: 1
-                        duration: Theme.expressiveDurations.expressiveSlowEffects * 2
-                    }
-                }
-            }
-        }
+        running: visible && words.moving
     }
 
     // No words to show: none found, or a song without any. The card then gives the lyrics' room
