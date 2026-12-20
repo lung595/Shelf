@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- **Never translate uses DMS's filter chips.** The chosen languages are ticked chips the keyboard reaches; a click lets one go. *Add a language* is a DMS button.
 - **Menu text at DMS's size.** The rows Shelf draws itself in its menus (*Open with*, the trash card) use the same text size as DMS 2.2's menus.
 
 ## 3.0.0 - 2026-12-20

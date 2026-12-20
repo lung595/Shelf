@@ -288,17 +288,19 @@ Item {
             view.open("translation");
         }, () => {
             const never = widget("neverTranslate");
-            const chip = code => walk(never, c => c.objectName === "lang-" + code, [])[0];
-            const pick = code => walk(never, c => c.objectName === "pick-" + code, [])[0];
             const named = name => walk(never, c => c.objectName === name, [])[0];
-            const visible = prefix => walk(never, c => String(c.objectName).startsWith(prefix) && c.visible, []).length;
+            // A chip of DMS's filter chips, by the language's code: the chosen ones, or the found
+            const chips = (group, code) => walk(named(group), c => typeof c.activate === "function" && (code === undefined || c.value === code) && c.visible && named(group).visible, []);
+            const chip = code => chips("langChosen", code)[0];
+            const pick = code => chips("langPicks", code)[0];
+            const visible = prefix => chips(prefix === "lang-" ? "langChosen" : "langPicks").length;
             tally.check("Translation: my language follows the system until picked, and the help line says which that is now", [widget("myLanguage").value, widget("myLanguage").options[0].label, widget("myLanguage").options.length, widget("myLanguage").description.endsWith("(now " + I18n.trFor("shelf", Translate.names[never.my]) + ")")], ["auto", "Automatic", 51, true]);
             tally.check("Never translate: no wall of languages, only an Add chip until one is chosen", [visible("lang-"), visible("pick-"), named("langAdd").visible, named("langSearch").visible], [0, 0, true, false]);
             named("langAdd").clicked();
             tally.check("Add opens the search over every other language, mine left out", [named("langSearch").visible, pick("de") !== undefined, pick(never.my) === undefined, never.found.length], [true, true, true, 49]);
             named("langSearch").text = "germ";
             tally.check("a few letters find it, by its name here or in English", never.found.map(l => l.code), ["de"]);
-            pick("de").clicked();
+            pick("de").activate();
             tally.check("a click adds it as a chip and closes the search", [chip("de").visible, never.adding, named("langSearch").text], [true, false, ""]);
             named("langAdd").clicked();
             named("langSearch").text = "span";
@@ -307,7 +309,7 @@ Item {
             named("langSearch").text = "xyzzy";
             tally.check("Enter takes the first one found; a name nobody has says so", [never.value, named("langNone").visible], [["de", "es"], true]);
             named("langAdd").clicked();
-            chip("de").clicked();
+            chip("de").activate();
             const engine = walk(pages[4], c => c.objectName === "engineButton", [])[0];
             const state = walk(pages[4], c => c.objectName === "engineState", [])[0];
             tally.check("no engine: the row offers the install and says its size", [engine.visible, engine.text, state.text.includes("1.4")], [true, "Install translation", true]);

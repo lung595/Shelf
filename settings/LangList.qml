@@ -5,8 +5,8 @@ import "Keys.js" as Keys
 import "../core/Translate.js" as Translate
 
 // The languages never to translate (Translation, Never translate), saved as their codes: a card
-// with its label and help, then the chosen languages only, as chips a click lets go, and an
-// "Add a language" chip. That one opens a search field over the other languages Argos has, a
+// with its label and help, then the chosen languages only, as DMS's filter chips a click lets
+// go, and an "Add a language" button. That one opens a search field over the other languages Argos has, a
 // few rows of them at a time: a click on one adds it. The user's own language is left out: it
 // is never translated anyway. Like AppList, it loads and saves itself as DMS's setting widgets do.
 Rectangle {
@@ -102,30 +102,28 @@ Rectangle {
             }
         }
 
-        Flow {
+        // The chosen languages, ticked: a click lets one go
+        DFilterChips {
+            objectName: "langChosen"
             width: parent.width
-            spacing: Theme.spacingXS
+            visible: list.chosen.length > 0
+            multiSelect: true
+            model: list.chosen.map(l => ({
+                        "label": l.name,
+                        "value": l.code
+                    }))
+            selectedValues: list.value
+            onSelectionToggled: (index, selected) => list.toggle(list.chosen[index].code)
+        }
 
-            Repeater {
-                model: list.chosen
-
-                Tag {
-                    required property var modelData
-                    objectName: "lang-" + modelData.code
-                    word: modelData.name
-                    icon: "close"
-                    on: true
-                    onClicked: list.toggle(modelData.code)
-                }
-            }
-
-            Tag {
-                objectName: "langAdd"
-                visible: !list.full
-                word: I18n.trFor("shelf", "Add a language")
-                icon: list.adding ? "expand_less" : "add"
-                onClicked: list.adding = !list.adding
-            }
+        DButton {
+            objectName: "langAdd"
+            visible: !list.full
+            variant: "tonal"
+            buttonHeight: Theme.buttonHeightXS
+            text: I18n.trFor("shelf", "Add a language")
+            iconName: list.adding ? "expand_less" : "add"
+            onClicked: list.adding = !list.adding
         }
 
         DTextField {
@@ -140,27 +138,23 @@ Rectangle {
         // Four rows of them at most: the others are a scroll or a few letters away
         DFlickable {
             width: parent.width
-            height: Math.min(finds.height, Theme.buttonHeightXXS * 4 + Theme.spacingXS * 3)
+            height: Math.min(finds.height, Theme.buttonHeightXS * 4 + finds.spacing * 3)
             visible: list.adding && list.found.length > 0
             contentWidth: width
             contentHeight: finds.height
             clip: true
 
-            Flow {
+            // The others, not ticked: a click adds one
+            DFilterChips {
                 id: finds
+                objectName: "langPicks"
                 width: parent.width - Theme.spacingM
-                spacing: Theme.spacingXS
-
-                Repeater {
-                    model: list.adding ? list.found : []
-
-                    Tag {
-                        required property var modelData
-                        objectName: "pick-" + modelData.code
-                        word: modelData.name
-                        onClicked: list.add(modelData.code)
-                    }
-                }
+                multiSelect: true
+                model: list.adding ? list.found.map(l => ({
+                            "label": l.name,
+                            "value": l.code
+                        })) : []
+                onSelectionToggled: (index, selected) => list.add(list.found[index].code)
             }
         }
 
@@ -171,49 +165,6 @@ Rectangle {
             text: I18n.trFor("shelf", "No language by that name")
             font.pixelSize: Theme.fontSizeSmall
             color: Theme.surfaceVariantText
-        }
-    }
-
-    // A chip a click acts on: a chosen language (tinted, a cross before its name), a language to
-    // add, or the Add chip with its icon
-    component Tag: Rectangle {
-        id: chip
-
-        property string word: ""
-        property string icon: ""
-        property bool on: false
-        signal clicked
-
-        width: name.implicitWidth + Theme.spacingM * 2 + (sign.visible ? sign.width + Theme.spacingXS : 0)
-        height: Theme.buttonHeightXXS
-        radius: height / 2
-        color: on ? Theme.selectedContainer : area.containsMouse ? Theme.surfaceContainerHighest : Theme.surfaceContainerHigh
-
-        DIcon {
-            id: sign
-            x: Theme.spacingM
-            anchors.verticalCenter: parent.verticalCenter
-            visible: chip.icon !== ""
-            name: chip.icon
-            size: Theme.fontSizeMedium
-            color: chip.on ? Theme.onSelectedContainer : Theme.surfaceVariantText
-        }
-        StyledText {
-            id: name
-            anchors.right: parent.right
-            anchors.rightMargin: Theme.spacingM
-            anchors.verticalCenter: parent.verticalCenter
-            text: chip.word
-            font.pixelSize: Theme.fontSizeSmall
-            font.weight: chip.on ? Theme.fontWeightMedium : Theme.fontWeight
-            color: chip.on ? Theme.onSelectedContainer : Theme.surfaceText
-        }
-        MouseArea {
-            id: area
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: chip.clicked()
         }
     }
 }

@@ -22,3 +22,4 @@ FocusRing 1.0 FocusRing.qml
 DLoadingIndicator 1.0 DLoadingIndicator.qml
 StateLayer 1.0 StateLayer.qml
 NumericText 1.0 NumericText.qml
+DFilterChips 1.0 DFilterChips.qml
