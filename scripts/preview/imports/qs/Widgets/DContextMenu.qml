@@ -35,9 +35,12 @@ Item {
 
     signal backdropRightClicked(real x, real y)
 
+    // DCommon.Style.menuDividerHeight at DMS's default density
+    readonly property real dividerHeight: Theme.spacingS * 2
+
     function menuItemsHeight() {
         const shown = menuItems.filter(item => !item.hidden);
-        return shown.reduce((h, item) => h + (item.type === "separator" ? Theme.spacingXS + Theme.dividerWidth : item.type === "component" ? item.height ?? 0 : DCommon.Style.menuRowHeight), 0) + Math.max(0, shown.length - 1) * Theme.groupedListGap;
+        return shown.reduce((h, item) => h + (item.type === "separator" ? root.dividerHeight : item.type === "component" ? item.height ?? 0 : DCommon.Style.menuRowHeight), 0) + Math.max(0, shown.length - 1) * Theme.groupedListGap;
     }
     function open(screen, x, y, fromKeyboard) {
         targetScreen = screen;
@@ -85,7 +88,7 @@ Item {
 
     TextMetrics {
         id: metrics
-        font.pixelSize: Theme.fontSizeSmall
+        font.pixelSize: Theme.fontSizeMedium
         text: root.longestMenuText
     }
 
@@ -133,7 +136,7 @@ Item {
                     readonly property color ink: !usable ? Theme.onSurface_38 : modelData.isDestructive ? Theme.error : selected ? Theme.onTertiaryContainer : Theme.surfaceText
 
                     width: column.width
-                    height: line ? Theme.spacingXS + Theme.dividerWidth : part ? modelData.height ?? 0 : DCommon.Style.menuRowHeight
+                    height: line ? root.dividerHeight : part ? modelData.height ?? 0 : DCommon.Style.menuRowHeight
                     visible: !modelData.hidden
 
                     Loader {
@@ -173,7 +176,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: entry.modelData.text ?? ""
                             elide: Text.ElideRight
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: Theme.fontSizeMedium
                             color: entry.ink
                         }
                         DIcon {
