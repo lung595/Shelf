@@ -1,18 +1,73 @@
 import QtQuick
+import QtCore
 import Quickshell
 import Quickshell.Io
 import qs.Common
 import qs.Services
 import "core/Actions.js" as Actions
 import "core/Feed.js" as Feed
+import "core/Cloud.js" as Cloud
+import "core/Drive.js" as Drive
 
 // `dms ipc call shelf …`: the commands a script, a key the user binds or a check sends the
 // daemon (ShelfDaemon.qml), which holds every bit of state; half of them are mockup and dev tools
 // The handler sits inside: a property of IpcHandler itself is offered over IPC, and the daemon
 // (a var) cannot be ("Type QVariant cannot be used across IPC")
 Item {
+    id: ipc
+
     // ShelfDaemon.qml
     required property var daemon
+
+    // protonCheck's last word, "" before the first run
+    property string protonState: ""
+    // Shelf's private folder under the session's runtime folder, run/Rclone.qml's own
+    readonly property string scratch: String(StandardPaths.writableLocation(StandardPaths.RuntimeLocation)).replace(/^file:\/\//, "").replace(/\/+$/, "") + "/dms-shelf"
+
+    // protonCheck's steps, one process after the other: the folder there already stops it before
+    // anything is sent; after a send, a failure still deletes what went up. Nothing of the user's
+    // is touched: deletefile names the one file, rmdir leaves a folder with anything else in it
+    function protonRun(remote) {
+        const up = scratch + "/shelf-test-up.bin", down = scratch + "/shelf-test-down.bin";
+        const file = ["shelf-test", "probe.bin"];
+        const run = (argv, next) => daemon.tools.spawn(argv, {
+                "env": Cloud.env,
+                "exit": code => next(code)
+            });
+        const tidy = (sent, word) => {
+            const local = () => run(["rm", "-f", "--", up, down], () => protonState = word);
+            if (!sent)
+                return local();
+            run(Drive.remove(remote, file, false), () => run(["rclone", "rmdir", Drive.at(remote, ["shelf-test"])], local));
+        };
+        const fail = (sent, why) => tidy(sent, "SHELF_FAILED: " + why);
+        protonState = "SHELF_RUNNING: looking for shelf-test";
+        run(["mkdir", "-p", "-m", "700", "--", scratch], code => code !== 0 ? fail(false, "no private folder") : run(["rclone", "lsf", Drive.at(remote, ["shelf-test"])], code => {
+                if (code === 0)
+                    return fail(false, "shelf-test is already on the drive");
+                if (code !== 3)
+                    return fail(false, "the drive did not answer");
+                run(["dd", "if=/dev/urandom", "of=" + up, "bs=65536", "count=4", "status=none"], code => {
+                    if (code !== 0)
+                        return fail(false, "no file made");
+                    protonState = "SHELF_RUNNING: sending";
+                    const id = daemon.cloud.send(up, {
+                        "remote": remote
+                    }, "probe.bin", "shelf-test", false);
+                    const sent = (done, ok) => {
+                        if (done !== id)
+                            return;
+                        daemon.cloud.finished.disconnect(sent);
+                        daemon.cloud.forget(id);
+                        if (!ok)
+                            return fail(true, "the send failed");
+                        protonState = "SHELF_RUNNING: fetching back";
+                        run(Drive.download(remote, file, down), code => code !== 0 ? fail(true, "the fetch failed") : run(["cmp", "-s", "--", up, down], code => code !== 0 ? fail(true, "the bytes differ") : tidy(true, "SHELF_OK: sent, fetched back the same 262144 bytes, deleted")));
+                    };
+                    daemon.cloud.finished.connect(sent);
+                });
+            }));
+    }
 
     IpcHandler {
         target: "shelf"
@@ -182,6 +237,28 @@ Item {
 
         // The format running: its sheet, which shows its step and share. What a click on the
         // Island's activity runs while a format does (run/Activity.qml); nothing when none runs
+        // A real round trip with the Proton Drive remote, for a check by hand: 256 KB of random
+        // bytes made in Shelf's private folder go to shelf-test/ through the cloud sends (so the
+        // Island shows them), come back once, are compared, then are deleted on both sides.
+        // Refused in mock mode, and when shelf-test is on the drive already. Asked again, it says
+        // where it stands: SHELF_RUNNING: step, then once SHELF_OK or SHELF_FAILED: why; the ask
+        // after that starts a new run, so polling until it ends never sends twice
+        function protonCheck(): string {
+            const word = ipc.protonState;
+            if (word.startsWith("SHELF_RUNNING"))
+                return word;
+            if (word !== "") {
+                ipc.protonState = "";
+                return word;
+            }
+            if (daemon.mock)
+                return "SHELF_UNAVAILABLE";
+            if (daemon.places.remote === "")
+                return "SHELF_NO_REMOTE";
+            ipc.protonRun(daemon.places.remote);
+            return ipc.protonState;
+        }
+
         function formatShown(): string {
             if (!daemon.formatter.working)
                 return "SHELF_IDLE";
