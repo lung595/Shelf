@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Shelf needs Dux Modular Shell 2.2.1 or newer.** DMS 2.2 changed the motion settings and menus Shelf reads, so it no longer runs on DMS 2.1. Update DMS first; until then DMS marks Shelf *Requires DMS >=2.2.1*.
 
 - **Hover and press look like the shell's.** The places' tiles, the breadcrumb, a comparison's folded lines and a contact's address now use DMS's own state layer: the same tint as the rest of DMS, and its ripple when ripples are on in DMS.
+- **A video's frame bar is DMS's slider.** Before the first Play, the bar that picks a frame now takes the arrow keys and shows a focus ring, as DMS's sliders do.
 - **Music controls closer to DMS.** The song's details chip is a DMS button, the times beside the wave keep their width so the wave no longer shifts as they tick, the small Play turns square while playing as the big one does, and the volume icon and wheel step follow DMS (its *wheel scroll amount* setting).
 - **Lyrics wait like DMS's.** While a song's words are looked for, DMS's loading indicator turns where three grey bars breathed, and *Follow* is a DMS button.
 - **Scroll shadows follow DMS.** Turning off *Scroll shadows* in DMS's settings now also removes the soft fades at the edges of Shelf's lists.

@@ -754,51 +754,21 @@ Item {
             }
         }
 
-        // The bar: a press or a drag picks the time
-        Item {
+        // The bar: DMS's slider, one stop a step; a press, a drag or an arrow picks the time
+        DSlider {
             id: bar
 
+            objectName: "scrubber"
             anchors.left: play.right
             anchors.right: loud.left
             anchors.margins: Theme.spacingS
             anchors.verticalCenter: parent.verticalCenter
-            height: parent.height
             visible: view.scrubbing && view.film === null
-
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width
-                height: 4
-                radius: height / 2
-                color: Theme.withAlpha(Theme.surfaceText, 0.2)
-
-                Rectangle {
-                    width: parent.width * (view.step + 0.5) / Media.most.steps
-                    height: parent.height
-                    radius: height / 2
-                    color: Theme.primary
-                }
-            }
-
-            Rectangle {
-                x: bar.width * (view.step + 0.5) / Media.most.steps - width / 2
-                anchors.verticalCenter: parent.verticalCenter
-                width: 12
-                height: 12
-                radius: width / 2
-                color: Theme.primary
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                preventStealing: true
-                cursorShape: Qt.PointingHandCursor
-                onPressed: mouse => view.step = Media.stepAt(mouse.x / width)
-                onPositionChanged: mouse => {
-                    if (pressed)
-                        view.step = Media.stepAt(mouse.x / width);
-                }
-            }
+            minimum: 0
+            maximum: Media.most.steps - 1
+            value: view.step
+            showValue: false
+            onSliderValueChanged: newValue => view.step = newValue
         }
 
         // Played: M3's wave bar, which waves while it plays, with M3E's seek handle (thinner under a
