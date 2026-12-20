@@ -182,7 +182,7 @@ Item {
         // A pill; with a line over its buttons or the translation under them, a card
         radius: bubble.answer !== null || bubble.valued ? Theme.cornerRadiusL : height / 2
         color: Theme.surfaceContainerHigh
-        border.width: 1
+        border.width: Theme.outlineWidth
         border.color: Theme.withAlpha(Theme.surfaceText, 0.12)
         clip: true
 

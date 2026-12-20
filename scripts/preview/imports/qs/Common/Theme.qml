@@ -83,6 +83,7 @@ QtObject {
     readonly property real sliderHandleHeight: 28
     readonly property real sliderHandleGap: 6
     readonly property real outlineWidth: 1
+    readonly property real outlineWidthFocused: 2
     readonly property real dividerWidth: 1
     readonly property real menuItemHeight: 40
     readonly property real fieldDefaultWidth: 200

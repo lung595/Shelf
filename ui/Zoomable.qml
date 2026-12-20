@@ -806,7 +806,7 @@ Item {
             height: size
             radius: size / 2
             color: Theme.surface
-            border.width: 1
+            border.width: Theme.outlineWidth
             border.color: Theme.withAlpha(Theme.surfaceText, 0.85)
 
             Image {
@@ -827,7 +827,7 @@ Item {
                 anchors.fill: parent
                 radius: width / 2
                 color: "transparent"
-                border.width: 2
+                border.width: Theme.outlineWidthFocused
                 border.color: Theme.withAlpha(Theme.surface, 0.9)
             }
             Rectangle {
@@ -835,7 +835,7 @@ Item {
                 anchors.margins: Theme.spacingXXS
                 radius: width / 2
                 color: "transparent"
-                border.width: 1
+                border.width: Theme.outlineWidth
                 border.color: Theme.primary
             }
             // Its pointer: the middle of the loupe
@@ -845,7 +845,7 @@ Item {
                 height: 6
                 radius: width / 2
                 color: "transparent"
-                border.width: 1
+                border.width: Theme.outlineWidth
                 border.color: Theme.primary
             }
         }

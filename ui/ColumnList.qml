@@ -415,7 +415,7 @@ Item {
                     anchors.fill: parent
                     radius: width / 2
                     color: "transparent"
-                    border.width: 1
+                    border.width: Theme.outlineWidth
                     border.color: Theme.primary
                     opacity: 0
                 }
@@ -446,7 +446,7 @@ Item {
                     anchors.fill: parent
                     radius: width / 2
                     color: Theme.secondaryContainer
-                    border.width: 1
+                    border.width: Theme.outlineWidth
                     border.color: Theme.withAlpha(Theme.primary, 0.5)
                     scale: entry.kept ? 1 : 0
                     rotation: entry.kept ? 0 : -90

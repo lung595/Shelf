@@ -747,7 +747,7 @@ Item {
             anchors.fill: parent
             radius: width / 2
             color: "transparent"
-            border.width: 1
+            border.width: Theme.outlineWidth
             border.color: Theme.primary
             opacity: 0
         }
@@ -778,7 +778,7 @@ Item {
             anchors.fill: parent
             radius: width / 2
             color: sky.kept ? Theme.secondaryContainer : Theme.surfaceContainerHighest
-            border.width: 1
+            border.width: Theme.outlineWidth
             border.color: Theme.withAlpha(sky.kept ? Theme.primary : Theme.outline, 0.5)
             scale: sky.on ? 1 : 0
             rotation: sky.on ? 0 : -90

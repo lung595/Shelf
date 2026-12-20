@@ -106,7 +106,7 @@ Item {
         visible: opacity > 0
         radius: Theme.cornerRadiusS
         color: Theme.withAlpha(Theme.primary, 0.16)
-        border.width: 1
+        border.width: Theme.outlineWidth
         border.color: Theme.primary
     }
     SequentialAnimation {

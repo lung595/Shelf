@@ -3270,7 +3270,7 @@ FocusScope {
                         visible: row !== null
                         radius: root.bend
                         color: Theme.withAlpha(Theme.primary, joined ? 0.12 : 0.05)
-                        border.width: 1
+                        border.width: Theme.outlineWidth
                         border.color: Theme.withAlpha(Theme.primary, joined ? 0.9 : 0.4)
 
                         Behavior on color {

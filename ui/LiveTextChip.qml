@@ -75,7 +75,7 @@ Rectangle {
     height: Theme.buttonHeightXS
     radius: height / 2
     color: Theme.surfaceContainerHigh
-    border.width: 1
+    border.width: Theme.outlineWidth
     border.color: Theme.withAlpha(Theme.surfaceText, 0.12)
     visible: shows || opacity > 0
     opacity: shows ? 1 : 0

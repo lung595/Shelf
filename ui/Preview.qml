@@ -953,7 +953,7 @@ Item {
                             height: width
                             radius: width / 2
                             color: Theme.blend(chip.color, modelData >= 0 ? Theme.contrastLight : Theme.contrastDark, Math.abs(modelData))
-                            border.width: 1
+                            border.width: Theme.outlineWidth
                             border.color: Theme.withAlpha(Theme.scrimColor, 0.12)
                         }
                     }
