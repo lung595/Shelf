@@ -8,6 +8,7 @@ import "core/Actions.js" as Actions
 import "core/Feed.js" as Feed
 import "core/Cloud.js" as Cloud
 import "core/Drive.js" as Drive
+import "core/Store.js" as Store
 
 // `dms ipc call shelf …`: the commands a script, a key the user binds or a check sends the
 // daemon (ShelfDaemon.qml), which holds every bit of state; half of them are mockup and dev tools
@@ -34,11 +35,19 @@ Item {
                 "env": Cloud.env,
                 "exit": code => next(code)
             });
+        // The shelf's one delete (core/Store.js), inside the private folder only
+        const drop = (path, next) => Store.remove(path, scratch, (argv, input, done) => {
+                let lines = "";
+                daemon.tools.spawn(argv, {
+                    "stdout": t => lines += t + "\n",
+                    "exit": code => done(code, lines)
+                });
+            }, next);
         const tidy = (sent, word) => {
-            const local = () => run(["rm", "-f", "--", up, down], () => protonState = word);
+            const local = () => drop(up, () => drop(down, () => protonState = word));
             if (!sent)
                 return local();
-            run(Drive.remove(remote, file, false), () => run(["rclone", "rmdir", Drive.at(remote, ["shelf-test"])], local));
+            run(Drive.remove(remote, file, false), () => run(Drive.rmdir(remote, ["shelf-test"]), local));
         };
         const fail = (sent, why) => tidy(sent, "SHELF_FAILED: " + why);
         protonState = "SHELF_RUNNING: looking for shelf-test";

@@ -38,6 +38,10 @@ Item {
             return h.there ? 0 : 3;
         return 0;
     }
+    // realpath answers the paths it was given, as they are
+    function said(argv) {
+        return argv[0] === "realpath" ? argv.slice(3).join("\n") : "";
+    }
 
     Component.onCompleted: {
         try {
@@ -46,7 +50,12 @@ Item {
                 "spawn": (argv, on) => {
                     h.argvs = h.argvs.concat([argv]);
                     const code = h.play(argv);
-                    Qt.callLater(() => on.exit && on.exit(code));
+                    const out = h.said(argv);
+                    Qt.callLater(() => {
+                        if (out !== "" && on.stdout)
+                            on.stdout(out);
+                        on.exit && on.exit(code);
+                    });
                     return {
                         "kill": () => {}
                     };
@@ -93,9 +102,9 @@ Item {
             const ran = h.argvs.map(a => a.join(" "));
             tally.check("an empty drive: sent, fetched back, the same bytes, all deleted", state, "SHELF_OK: sent, fetched back the same 262144 bytes, deleted");
             tally.check("sent to shelf-test, fetched from it once", [ran.filter(r => /^rclone copyto .* proton:shelf-test\/probe\.bin/.test(r)).length, ran.filter(r => /^rclone copyto proton:shelf-test\/probe\.bin /.test(r)).length], [1, 1]);
-            tally.check("the file deleted, then the folder only when empty, never purged", [ran.some(r => r.includes("rclone deletefile proton:shelf-test/probe.bin")), ran.some(r => r.startsWith("rclone rmdir proton:shelf-test")), ran.some(r => r.includes("purge"))], [true, true, false]);
-            const last = ran.map((r, i) => r.includes("shelf-test-up.bin") && r.startsWith("rm -f") ? i : -1).filter(i => i >= 0);
-            tally.check("the local copies go last, after the folder", [last.length, last[0] > ran.findIndex(r => r.startsWith("rclone rmdir"))], [1, true]);
+            tally.check("the file deleted, then the folder only when empty, never purged", [ran.some(r => r.includes("rclone deletefile proton:shelf-test/probe.bin")), ran.some(r => r.includes("rclone rmdir proton:shelf-test")), ran.some(r => r.includes("purge"))], [true, true, false]);
+            const last = ran.map((r, i) => r.startsWith("realpath -e -- ") && r.includes("shelf-test-") ? i : -1).filter(i => i >= 0);
+            tally.check("the local copies go last, after the folder, through the shelf's one delete", [last.length, last[0] > ran.findIndex(r => r.includes("rclone rmdir"))], [2, true]);
             tally.check("the send is gone from the cloud list", daemon.cloud.items.count, 0);
             tally.check("polled until it ended, it ran once", [ipc.protonCheck(), h.argvs.filter(a => a[0] === "dd").length], [state, 1]);
             tally.finish();

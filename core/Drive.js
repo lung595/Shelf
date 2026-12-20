@@ -151,6 +151,11 @@ function mkdir(remote, path) {
     return limited(60, ["rclone", "mkdir", at(remote, path)].concat(patient));
 }
 
+// A folder of the drive only when empty: rclone refuses one with anything in it
+function rmdir(remote, path) {
+    return limited(60, ["rclone", "rmdir", at(remote, path)].concat(patient));
+}
+
 // --- the same through rclone rcd (run/Rclone.qml) ------------------------------------------------
 // One rcd kept running answers in 0.1 s what a plain rclone takes 0.7 to 3.5 s for: its Proton
 // session stays unlocked between asks. Each ask is [method, params, secs], the twin of the plain
